@@ -7,24 +7,27 @@ import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
 import com.github.chriskn.gitlens.analyzer.BasicMetricsAnalyzer
+import com.github.chriskn.gitlens.analyzer.ChangeCouplingAnalyzer
+import com.github.chriskn.gitlens.analyzer.CodeHealthScorer
+import com.github.chriskn.gitlens.analyzer.CommitMessageAnalyzer
+import com.github.chriskn.gitlens.analyzer.FeatureFootprintAnalyzer
 import com.github.chriskn.gitlens.analyzer.OwnershipAnalyzer
+import com.github.chriskn.gitlens.analyzer.TruckFactorAnalyzer
 import com.github.chriskn.gitlens.anonymizer.AuthorAnonymizer
 import com.github.chriskn.gitlens.config.AnonymizeConfig
 import com.github.chriskn.gitlens.config.AnonymizeMode
 import com.github.chriskn.gitlens.config.ConfigLoader
+import com.github.chriskn.gitlens.export.AnalysisBundle3b
 import com.github.chriskn.gitlens.export.CsvExporter
 import com.github.chriskn.gitlens.export.HtmlReportBuilder
 import com.github.chriskn.gitlens.export.JsonExporter
 import com.github.chriskn.gitlens.reader.GitHistoryReader
-import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
 class AnalyzeCommand : CliktCommand(
     name = "analyze",
     help = "Run the full analysis pipeline and produce HTML + JSON + CSV reports."
 ) {
-    private val log = LoggerFactory.getLogger(AnalyzeCommand::class.java)
-
     val input: Path by option("-i", "--input", help = "Path to the Git repository.")
         .path(mustExist = true, canBeFile = false)
         .default(Path.of("."))
@@ -85,16 +88,36 @@ class AnalyzeCommand : CliktCommand(
         echo("Running OwnershipAnalyzer …")
         val ownershipResult = OwnershipAnalyzer().analyze(snapshot, cfg)
 
+        echo("Running CommitMessageAnalyzer …")
+        val commitMessages = CommitMessageAnalyzer().analyze(snapshot, cfg)
+
+        echo("Running TruckFactorAnalyzer …")
+        val truckFactor = TruckFactorAnalyzer().analyze(snapshot, cfg)
+
+        echo("Running ChangeCouplingAnalyzer …")
+        val changeCoupling = ChangeCouplingAnalyzer().analyze(snapshot, cfg)
+
+        echo("Running FeatureFootprintAnalyzer …")
+        val featureFootprint = FeatureFootprintAnalyzer().analyze(snapshot, cfg)
+
+        echo("Running CodeHealthScorer …")
+        val codeHealth = CodeHealthScorer().score(snapshot, basicMetrics, ownershipResult, truckFactor, cfg)
+
+        val bundle3b = AnalysisBundle3b(commitMessages, truckFactor, changeCoupling, featureFootprint, codeHealth)
+
         echo("Exporting to $output …")
-        JsonExporter().export(snapshot, basicMetrics, ownershipResult, output)
-        CsvExporter().export(snapshot, basicMetrics, ownershipResult, output)
-        HtmlReportBuilder().build(snapshot, basicMetrics, ownershipResult, output)
+        JsonExporter().export(snapshot, basicMetrics, ownershipResult, output, bundle3b)
+        CsvExporter().export(snapshot, basicMetrics, ownershipResult, output, bundle3b)
+        HtmlReportBuilder().build(snapshot, basicMetrics, ownershipResult, output, bundle3b)
 
         echo("")
         echo("Done. Reports written to $output:")
-        echo("  report.html   — open in browser")
-        echo("  app-data.json — machine-readable")
-        echo("  files.csv     — Code Maat compatible")
+        echo("  report.html        — open in browser")
+        echo("  app-data.json      — machine-readable")
+        echo("  files.csv")
         echo("  authors.csv")
+        echo("  change-coupling.csv (${changeCoupling.pairs.size} pairs)")
+        echo("  features.csv        (${featureFootprint.features.size} features)")
+        echo("  Code Health: REFACTOR=${codeHealth.refactorFiles.size}, SUPERVISE=${codeHealth.superviseFiles.size} (beta)")
     }
 }

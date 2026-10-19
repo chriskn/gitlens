@@ -26,5 +26,7 @@ Thumbs.db
 
 # Local-only reports
 report/
+out/
+out-*/
 app-data.json
 *.local.yml

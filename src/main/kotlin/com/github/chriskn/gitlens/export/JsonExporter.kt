@@ -2,7 +2,6 @@ package com.github.chriskn.gitlens.export
 
 import com.github.chriskn.gitlens.analyzer.BasicMetricsResult
 import com.github.chriskn.gitlens.analyzer.OwnershipResult
-import com.github.chriskn.gitlens.model.AuthorId
 import com.github.chriskn.gitlens.model.RepositorySnapshot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -22,6 +21,11 @@ data class AppData(
     val summary: AppSummary,
     val files: List<AppFile>,
     val authors: List<AppAuthor>,
+    val truckFactor: AppTruckFactor? = null,
+    val changeCoupling: List<AppCouplingPair>? = null,
+    val features: List<AppFeature>? = null,
+    val commitMessageInsights: AppCommitMessageInsights? = null,
+    val codeHealth: AppCodeHealth? = null,
 )
 
 @Serializable
@@ -41,6 +45,7 @@ data class AppSummary(
     val firstCommit: String?,
     val lastCommit: String?,
     val minorContributorCountRepo: Int,
+    val projectTruckFactor: Int? = null,
 )
 
 @Serializable
@@ -59,6 +64,11 @@ data class AppFile(
     val majorContributorCount: Int,
     val minorContributorCount: Int,
     val fragmentation: Double,
+    val isOrphan: Boolean = false,
+    val isKnowledgeIsland: Boolean = false,
+    val soc: Double = 0.0,
+    val healthScore: Double? = null,
+    val healthClass: String? = null,
 )
 
 @Serializable
@@ -70,6 +80,53 @@ data class AppAuthor(
     val firstSeen: String?,
     val lastSeen: String?,
     val activeSpanDays: Long?,
+)
+
+@Serializable
+data class AppTruckFactor(
+    val projectTruckFactor: Int,
+    val orphanFiles: List<String>,
+    val knowledgeIslands: List<String>,
+)
+
+@Serializable
+data class AppCouplingPair(
+    val fileA: String,
+    val fileB: String,
+    val support: Int,
+    val confidenceAB: Double,
+    val confidenceBA: Double,
+    val lift: Double,
+)
+
+@Serializable
+data class AppFeature(
+    val key: String,
+    val kind: String,
+    val totalCommits: Int,
+    val authorCount: Int,
+    val fileCount: Int,
+    val moduleCount: Int,
+    val firstTouched: String?,
+    val lastTouched: String?,
+)
+
+@Serializable
+data class AppCommitMessageInsights(
+    val typeDistribution: Map<String, Int>,
+    val issueKeyDensity: Double,
+    val bigBangCount: Int,
+    val breakingChangeCount: Int,
+    val hygieneScore: Double,
+    val coAuthoredCommitCount: Int,
+)
+
+@Serializable
+data class AppCodeHealth(
+    val repoHealthClass: String,
+    val refactorCount: Int,
+    val superviseCount: Int,
+    val beta: Boolean = true,
 )
 
 // ──────── Exporter ────────
@@ -89,10 +146,10 @@ class JsonExporter {
         basicMetrics: BasicMetricsResult,
         ownershipResult: OwnershipResult,
         outputDir: Path,
+        bundle3b: AnalysisBundle3b? = null,
     ) {
         outputDir.createDirectories()
-
-        val appData = buildAppData(snapshot, basicMetrics, ownershipResult)
+        val appData = buildAppData(snapshot, basicMetrics, ownershipResult, bundle3b)
         outputDir.resolve("app-data.json").writeText(json.encodeToString(appData))
     }
 
@@ -100,9 +157,17 @@ class JsonExporter {
         snapshot: RepositorySnapshot,
         metrics: BasicMetricsResult,
         ownership: OwnershipResult,
+        bundle3b: AnalysisBundle3b?,
     ): AppData {
+        val tf = bundle3b?.truckFactor
+        val cc = bundle3b?.changeCoupling
+        val ff = bundle3b?.featureFootprint
+        val cm = bundle3b?.commitMessages
+
         val files = metrics.fileMetrics.values.map { fm ->
             val own = ownership.fileOwnership[fm.path]
+            val tfFile = tf?.fileFactors?.get(fm.path)
+            val health = bundle3b?.codeHealth?.fileHealth?.get(fm.path)
             AppFile(
                 path = fm.path,
                 totalCommits = fm.totalCommits,
@@ -118,6 +183,11 @@ class JsonExporter {
                 majorContributorCount = own?.majorContributors?.size ?: 0,
                 minorContributorCount = own?.minorContributorCount ?: 0,
                 fragmentation = (own?.fragmentation ?: 0.0).round4(),
+                isOrphan = tfFile?.isOrphan ?: false,
+                isKnowledgeIsland = tfFile?.isKnowledgeIsland ?: false,
+                soc = (cc?.socByFile?.get(fm.path) ?: 0.0).round4(),
+                healthScore = health?.score?.round4(),
+                healthClass = health?.healthClass?.name,
             )
         }.sortedByDescending { it.totalCommits }
 
@@ -134,6 +204,34 @@ class JsonExporter {
             )
         }.sortedByDescending { it.totalCommits }
 
+        val couplingPairs = cc?.pairs?.take(5000)?.map { p ->
+            AppCouplingPair(p.fileA, p.fileB, p.support, p.confidenceAB.round4(), p.confidenceBA.round4(), p.lift.round4())
+        }
+
+        val features = ff?.features?.map { feat ->
+            AppFeature(
+                key = feat.key,
+                kind = feat.kind,
+                totalCommits = feat.totalCommits,
+                authorCount = feat.authors.size,
+                fileCount = feat.files.size,
+                moduleCount = feat.modules.size,
+                firstTouched = feat.firstTouched?.toIso(),
+                lastTouched = feat.lastTouched?.toIso(),
+            )
+        }
+
+        val cmInsights = cm?.let {
+            AppCommitMessageInsights(
+                typeDistribution = it.typeDistribution,
+                issueKeyDensity = it.issueKeyDensity.round4(),
+                bigBangCount = it.bigBangCount,
+                breakingChangeCount = it.breakingChangeCount,
+                hygieneScore = it.hygieneScore.round4(),
+                coAuthoredCommitCount = it.coAuthoredCommitCount,
+            )
+        }
+
         return AppData(
             metadata = AppMetadata(
                 generatedAt = Instant.now().toIso(),
@@ -148,9 +246,21 @@ class JsonExporter {
                 firstCommit = metrics.repoFirstCommit?.toIso(),
                 lastCommit = metrics.repoLastCommit?.toIso(),
                 minorContributorCountRepo = ownership.minorContributorCountRepo,
+                projectTruckFactor = tf?.projectTruckFactor,
             ),
             files = files,
             authors = authors,
+            truckFactor = tf?.let { AppTruckFactor(it.projectTruckFactor, it.orphanFiles, it.knowledgeIslands) },
+            changeCoupling = couplingPairs,
+            features = features,
+            commitMessageInsights = cmInsights,
+            codeHealth = bundle3b?.codeHealth?.let { ch ->
+                AppCodeHealth(
+                    repoHealthClass = ch.repoHealthClass.name,
+                    refactorCount = ch.refactorFiles.size,
+                    superviseCount = ch.superviseFiles.size,
+                )
+            },
         )
     }
 }
