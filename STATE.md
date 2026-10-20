@@ -54,19 +54,27 @@ Zweck: Einstiegsdokument für Fortsetzung in einer späteren Sitzung.
 
 ## Phase 7 — Ausstehend
 
-### Priorität 1: Code-Health-Kalibrierung
-Ziel: grob ⅓/⅓/⅓ auf OK/Supervise/Refactor (nicht alles grün oder alles rot).
-Ist-Zustand: checkstyle zeigt `REFACTOR=1, SUPERVISE=1` → fast alles grün → Gewichte anpassen.
-Aktion: `app-data.json` der 3 Repos laden, `codeHealth`-Verteilung prüfen, ggf. Gewichte in `GitlensConfig.CodeHealthWeights` anpassen.
+### Phase 7a — Erweiterte Datei-Metriken (Priorität 1)
+Neue Felder in `AppFile` / `files.csv` (kein neuer Analyzer, nur Exporter-Joins):
+- `distinctAuthors`, `recentAuthors`, `authorList` (Top-N)
+- `coCommitterCount` (Co-Authored-By auf Datei-Ebene)
+- `hotspotScore` + `hotspotRank` (bisher nur in `hotspots.csv`)
+- `fixRatio` (RepeatOffender), `bugFixStormCount`, `avgCommitRisk`, `maxCommitRisk`
+- `fileTruckFactor` (intern vorhanden, nicht exportiert)
 
-### Priorität 2: Doku + Release
-- `README.md` (Usage, Flags, DE↔EN-Terminologie, Beispiele)
-- `gitlens.yml.example` (alle Felder mit Kommentaren)
-- `--help`-Text-Qualität prüfen (Clikt-Strings in Command-Klassen)
-- `Versionsnummer 0.1.0` in `HtmlReportBuilder`-Footer und ggf. `--version`
+### Phase 7b — Package-Rollup (Priorität 2)
+- `PackageRollupAnalyzer`: aggregiert alle Datei-Metriken auf Verzeichnis-Ebene
+- `PackageChangeCouplingAnalyzer`: leitet Package-Coupling aus Datei-Coupling ab
+- Neue Output-Dateien: `packages.csv`, `package-coupling.csv`
+- Neue `app-data.json`-Sektion: `packages[]`
+- HTML-Report: neue Packages-Sektion mit sortierbarer Tabelle
+- Flag `--source-root`: strips Prefix für FQN-ähnliche Package-Namen
 
-### Priorität 3: Smoke-Test auf jarlens
-`C:\workspace\jarlens` (mittelgroß) laut PLAN.md §8.
+### Priorität 3: Code-Health-Kalibrierung
+Checkstyle zeigt fast alles grün → Gewichte anpassen.
+
+### Priorität 4: Doku + Release
+README, `gitlens.yml.example`, `--version`, Help-Texte.
 
 ---
 

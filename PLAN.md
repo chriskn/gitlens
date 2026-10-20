@@ -325,12 +325,139 @@ Tasks:
 - `--help`-Text pro Subcommand ordentlich.
 - Versionsnummer 0.1.0, Release-Build.
 
+### Phase 7a — Erweiterte Datei-Metriken
+
+**Ziel:** `files.csv` und `app-data.json files[]` enthalten alle relevanten Datei-Metriken in einer Zeile — keine getrennten CSV-Dateien mehr nötig um ein vollständiges Bild zu bekommen.
+
+**Kontext:** Bisher liegen Hotspot-Score, Repeat-Offender-Flag und Bug-Fix-Storm-Daten in separaten Strukturen. Commit-basierte Risikoscores existieren nur per Commit, nicht aggregiert auf Dateiebene. Committer-Listen fehlen völlig im File-Export.
+
+Tasks:
+
+**Neue Felder in `AppFile` / `files.csv`:**
+
+| Feld | Quelle | Beschreibung |
+|---|---|---|
+| `distinctAuthors` | BasicMetrics/Commits | Anzahl unterschiedlicher Autoren die je diese Datei angefasst haben |
+| `recentAuthors` | BasicMetrics | Autoren aktiv in letzten 12 Monaten (Config: `recent-months`) |
+| `authorList` | BasicMetrics | Top-N Autoren-IDs sortiert nach Commit-Anteil (max. 10, Config) |
+| `coCommitterCount` | CommitMessage | Distinct Co-Authors (via Co-Authored-By-Trailer) auf Commits dieser Datei |
+| `hotspotScore` | HotspotAnalyzer | Bisher nur in `hotspots.csv`; jetzt auch in `files[]` und `files.csv` |
+| `hotspotRank` | HotspotAnalyzer | Rang unter allen Dateien (1 = heißestes Hotspot) |
+| `fixRatio` | RepeatOffenderAnalyzer | Anteil fix:-Commits (0.0–1.0); 0.0 wenn unter min-commits-Schwelle |
+| `bugFixStormCount` | BugFixStormAnalyzer | Anzahl identifizierter Bugfix-Stürme |
+| `avgCommitRisk` | RiskPerCommitAnalyzer | Durchschnittlicher Commit-Risiko-Score über alle Commits auf diese Datei |
+| `maxCommitRisk` | RiskPerCommitAnalyzer | Höchster Einzel-Commit-Risiko-Score |
+| `fileTruckFactor` | TruckFactorAnalyzer | Bereits intern vorhanden, aber nicht exportiert |
+
+**CSV-Header Erweiterung** (`files.csv`):
+```
+entity,n-revisions,abs-churn,rel-churn,first-commit,last-commit,mtbc-days,
+distinct-authors,recent-authors,author-list,co-committer-count,
+main-dev,main-dev-doa,entity-ownership,fragmentation,
+n-minor-contributors,n-major-contributors,
+is-orphan,is-knowledge-island,file-truck-factor,soc,
+hotspot-score,hotspot-rank,fix-ratio,bug-fix-storms,
+avg-commit-risk,max-commit-risk,
+health-score,health-class
+```
+
+**Keine neuen Analyzer** — nur Daten-Joins im Exporter. `AnalysisBundle5` bekommt Zugriff auf `RiskPerCommitResult` für den Datei-Aggregat.
+
+Unit-Tests: `FileMetricsExportTest` — prüft dass alle neuen Felder korrekt befüllt werden (3 Szenarien: normal, `--no-blame`, leeres Repo).
+
+---
+
+### Phase 7b — Package-Rollup
+
+**Ziel:** `packages.csv` und `app-data.json packages[]` — Aggregation aller Datei-Metriken auf Package-Ebene. Package = Verzeichnispfad der Datei (konfigurierbar: Roh-Pfad oder `src/main/kotlin/`-Strip für Java/Kotlin-Projekte).
+
+**Kontext:** Packages sind die natürliche Brücke zu Architektur-Tools (jarlens `packages.csv`) und statischer Analyse. Package-Level erlaubt Fragen wie „welches Package hat den niedrigsten Truck Factor?" oder „wo wird am meisten geändert ohne klaren Eigentümer?".
+
+Tasks:
+
+**Neuer `PackageRollupAnalyzer`:**
+- Leitet Package aus Dateipfad ab: Default = Parent-Verzeichnis; mit `--source-root src/main/kotlin` wird das Prefix abgeschnitten → ergibt FQN-ähnliches `com/example/service`
+- Aggregiert pro Package alle Dateien:
+
+| Feld | Aggregation |
+|---|---|
+| `package` | Verzeichnispfad |
+| `depth` | Verzeichnistiefe |
+| `fileCount` | Anzahl Dateien |
+| `totalCommits` | Summe |
+| `absChurn` | Summe |
+| `relChurn` | Mittelwert |
+| `distinctAuthors` | Union aller Datei-Autoren |
+| `recentAuthors` | Union, aktiv letzte 12 Monate |
+| `mainAuthor` | Häufigster Autor nach Commit-Anteil |
+| `mainAuthorCommitShare` | Anteil des Haupt-Autors |
+| `fragmentation` | Mittelwert über Dateien |
+| `orphanCount` / `orphanRatio` | Summe / Rate |
+| `knowledgeIslandCount` | Summe |
+| `packageTruckFactor` | Min. Autoren um >50% der Dateien im Package zu decken |
+| `hotspotScore` | Max über Dateien |
+| `hotspotFileCount` | Dateien mit Score > Median |
+| `avgFixRatio` | Mittelwert |
+| `maxBugFixStorms` | Max über Dateien |
+| `avgCommitRisk` | Mittelwert |
+| `healthOkCount` / `healthSuperviseCount` / `healthRefactorCount` | Zählung |
+| `dominantHealthClass` | Mehrheit |
+
+**Package-Change-Coupling** (`PackageChangeCouplingAnalyzer`):
+- Leitet aus existierendem `ChangeCouplingResult` ab: Dateipaar → Package-Paar
+- Aggregiert Support/Confidence auf Package-Ebene
+- Output: `package-coupling.csv` (Spalten: `package-a,package-b,support,confidence,file-pair-count`)
+- Cap: max. 500 Paare (Package-Ebene viel kleiner als Datei-Ebene)
+
+**Neue Output-Dateien:**
+```
+out/
+├── packages.csv           ← neu
+├── package-coupling.csv   ← neu
+```
+
+**`app-data.json` Erweiterung:**
+```json
+"packages": [
+  {
+    "package": "src/analyzer",
+    "depth": 1,
+    "fileCount": 15,
+    "totalCommits": 340,
+    "absChurn": 8200,
+    "relChurn": 0.42,
+    "distinctAuthors": 3,
+    "recentAuthors": 2,
+    "mainAuthor": "alice@example.com",
+    "mainAuthorCommitShare": 0.71,
+    "fragmentation": 0.28,
+    "orphanCount": 1,
+    "orphanRatio": 0.07,
+    "knowledgeIslandCount": 3,
+    "packageTruckFactor": 2,
+    "hotspotScore": 142.3,
+    "avgFixRatio": 0.18,
+    "avgCommitRisk": 2.4,
+    "healthOkCount": 10,
+    "healthSuperviseCount": 3,
+    "healthRefactorCount": 2,
+    "dominantHealthClass": "OK"
+  }
+]
+```
+
+**HTML-Report:** neue Sektion „Packages" mit sortierbarer Tabelle (analog Files-Tabelle) + Package-Change-Coupling-Matrix.
+
+Unit-Tests: `PackageRollupAnalyzerTest` (happy-path, flat repo ohne Packages, tief verschachteltes Layout), `PackageChangeCouplingAnalyzerTest`.
+
+---
+
 ## 9. Abhängigkeits-Reihenfolge
 
 ```
 0 → 1 → 2 → 3a → 3b → 3c → 4 → 6
                         ↓
-                        5 → 4-Erweiterung
+                        5 → 4-Erweiterung → 7a → 7b
 ```
 
 **Innerhalb Phase 3 fest:**
@@ -346,10 +473,13 @@ Nach jeder Teilphase 3a/3b/3c **muss** `gitlens analyze` auf dem eigenen Repo du
 out/
 ├── report.html                 # Mensch
 ├── app-data.json               # Maschine
-├── files.csv
+├── files.csv                   # Phase 3a+; Phase 7a: erweitert
 ├── authors.csv
+├── packages.csv                # Phase 7b: neu
 ├── change-coupling.csv         # ≤ 5000 Zeilen (Cap aus Phase 3b)
+├── package-coupling.csv        # Phase 7b: neu, ≤ 500 Paare
 ├── features.csv
+├── hotspots.csv                # Phase 5; Phase 7a: Felder auch in files.csv
 ├── coauthor-graph.json         # SOLL
 ├── offboarding-<ids>.json      # nur nach `gitlens offboard`
 └── anon-mapping.json           # nur wenn --anonymize und nicht --no-mapping
@@ -375,7 +505,8 @@ out/
 | Churn ohne Normalisierung | immer absolute + relative Churn reporten |
 | DSGVO-Fehlanspruch | Doku: Pseudonymisierung ≠ Anonymisierung |
 | Code-Health-Score wirkt wissenschaftlich obwohl unkalibriert | Als "beta" markieren bis Phase-6-Kalibrierung, Gewichte in Config exponieren |
-| HEAD-SHA-Cache verliert alles bei Branch-Switch | Dokumentierter Erweiterungspfad: pro-Commit-Caching (nicht PoC-Scope) |
+| Package-Ableitung aus Pfad fragil bei Custom-Layouts | `--source-root`-Flag; Default = Roh-Verzeichnispfad funktioniert immer |
+| Package-Coupling-Matrix explodiert | Cap 500 Paare + gleicher Filter wie Datei-Coupling |
 | Nicht-UTF-8 / Binaries crashen Reader | REPLACE-Decoder + `RawText.isBinary`-Filter in Phase 1 |
 
 ---
