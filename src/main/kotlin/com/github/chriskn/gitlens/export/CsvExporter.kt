@@ -15,6 +15,7 @@ class CsvExporter {
         ownershipResult: OwnershipResult,
         outputDir: Path,
         bundle3b: AnalysisBundle3b? = null,
+        bundle5: AnalysisBundle5? = null,
     ) {
         outputDir.createDirectories()
         exportFiles(snapshot, basicMetrics, ownershipResult, bundle3b, outputDir.resolve("files.csv"))
@@ -23,6 +24,7 @@ class CsvExporter {
             exportChangeCoupling(it, outputDir.resolve("change-coupling.csv"))
             exportFeatures(it, outputDir.resolve("features.csv"))
         }
+        bundle5?.let { exportHotspots(it, outputDir.resolve("hotspots.csv")) }
     }
 
     private fun exportFiles(
@@ -129,6 +131,23 @@ class CsvExporter {
                         feat.modules.size,
                         feat.firstTouched?.toIso() ?: "",
                         feat.lastTouched?.toIso() ?: "",
+                    ).joinToString(",")
+                )
+            }
+        }
+    }
+
+    private fun exportHotspots(bundle5: AnalysisBundle5, path: Path) {
+        path.bufferedWriter().use { w ->
+            w.appendLine("entity,score,n-revisions,loc,days-since-last-change")
+            for (hs in bundle5.hotspots.hotspots) {
+                w.appendLine(
+                    listOf(
+                        hs.path.csvEscape(),
+                        hs.score.fmt4(),
+                        hs.revisions,
+                        hs.loc,
+                        hs.daysSinceLastChange ?: "",
                     ).joinToString(",")
                 )
             }

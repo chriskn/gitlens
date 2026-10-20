@@ -15,6 +15,7 @@ data class GitlensConfig(
     val extraExcludePaths: List<String> = emptyList(),
     val extraIncludePaths: List<String> = emptyList(),
     val noCache: Boolean = false,
+    val skipBlame: Boolean = false,
 )
 
 data class ConventionalCommitsConfig(

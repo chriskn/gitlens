@@ -26,6 +26,11 @@ data class AppData(
     val features: List<AppFeature>? = null,
     val commitMessageInsights: AppCommitMessageInsights? = null,
     val codeHealth: AppCodeHealth? = null,
+    val hotspots: List<AppHotspot>? = null,
+    val repeatOffenders: List<AppRepeatOffender>? = null,
+    val commitRhythm: AppCommitRhythm? = null,
+    val bugFixStorms: List<AppBugFixStorm>? = null,
+    val riskSummary: AppRiskSummary? = null,
 )
 
 @Serializable
@@ -129,6 +134,28 @@ data class AppCodeHealth(
     val beta: Boolean = true,
 )
 
+@Serializable
+data class AppHotspot(val path: String, val score: Double, val revisions: Int, val loc: Int)
+
+@Serializable
+data class AppRepeatOffender(val path: String, val fixCommits: Int, val totalCommits: Int, val fixRatio: Double)
+
+@Serializable
+data class AppRhythmBucket(val hour: Int, val dow: Int, val count: Int)
+
+@Serializable
+data class AppCommitRhythm(
+    val nightRatio: Double,
+    val weekendRatio: Double,
+    val repoHistogram: List<AppRhythmBucket>,
+)
+
+@Serializable
+data class AppBugFixStorm(val path: String, val stormCount: Int, val totalFixCommits: Int)
+
+@Serializable
+data class AppRiskSummary(val avgRisk: Double, val highRiskCount: Int)
+
 // ──────── Exporter ────────
 
 private val ISO = DateTimeFormatter.ISO_OFFSET_DATE_TIME.withZone(ZoneOffset.UTC)
@@ -147,9 +174,10 @@ class JsonExporter {
         ownershipResult: OwnershipResult,
         outputDir: Path,
         bundle3b: AnalysisBundle3b? = null,
+        bundle5: AnalysisBundle5? = null,
     ) {
         outputDir.createDirectories()
-        val appData = buildAppData(snapshot, basicMetrics, ownershipResult, bundle3b)
+        val appData = buildAppData(snapshot, basicMetrics, ownershipResult, bundle3b, bundle5)
         outputDir.resolve("app-data.json").writeText(json.encodeToString(appData))
     }
 
@@ -158,6 +186,7 @@ class JsonExporter {
         metrics: BasicMetricsResult,
         ownership: OwnershipResult,
         bundle3b: AnalysisBundle3b?,
+        bundle5: AnalysisBundle5? = null,
     ): AppData {
         val tf = bundle3b?.truckFactor
         val cc = bundle3b?.changeCoupling
@@ -259,6 +288,28 @@ class JsonExporter {
                     repoHealthClass = ch.repoHealthClass.name,
                     refactorCount = ch.refactorFiles.size,
                     superviseCount = ch.superviseFiles.size,
+                )
+            },
+            hotspots = bundle5?.hotspots?.hotspots?.map {
+                AppHotspot(it.path, it.score.round4(), it.revisions, it.loc)
+            },
+            repeatOffenders = bundle5?.repeatOffenders?.offenders?.map {
+                AppRepeatOffender(it.path, it.fixCommits, it.totalCommits, it.fixRatio.round4())
+            },
+            commitRhythm = bundle5?.commitRhythm?.let { cr ->
+                AppCommitRhythm(
+                    nightRatio = cr.nightRatio.round4(),
+                    weekendRatio = cr.weekendRatio.round4(),
+                    repoHistogram = cr.repoHistogram.map { b -> AppRhythmBucket(b.hour, b.dow, b.count) },
+                )
+            },
+            bugFixStorms = bundle5?.bugFixStorms?.storms?.map {
+                AppBugFixStorm(it.path, it.stormCount, it.totalFixCommits)
+            },
+            riskSummary = bundle5?.riskPerCommit?.let { rpc ->
+                AppRiskSummary(
+                    avgRisk = rpc.avgRisk.round4(),
+                    highRiskCount = rpc.highRiskCount,
                 )
             },
         )

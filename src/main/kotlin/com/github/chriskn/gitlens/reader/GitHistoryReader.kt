@@ -10,7 +10,6 @@ import com.github.chriskn.gitlens.model.CoAuthor
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.RepositorySnapshot
 import org.eclipse.jgit.api.Git
-import org.eclipse.jgit.diff.DiffConfig
 import org.eclipse.jgit.diff.DiffFormatter
 import org.eclipse.jgit.diff.RawText
 import org.eclipse.jgit.lib.ConfigConstants
@@ -21,9 +20,6 @@ import org.eclipse.jgit.revwalk.RevCommit
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.revwalk.filter.RevFilter
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
-import org.eclipse.jgit.treewalk.filter.AndTreeFilter
-import org.eclipse.jgit.treewalk.filter.PathFilterGroup
-import org.eclipse.jgit.treewalk.filter.TreeFilter
 import org.eclipse.jgit.util.io.DisabledOutputStream
 import org.slf4j.LoggerFactory
 import java.nio.charset.CodingErrorAction
@@ -33,6 +29,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 private val log = LoggerFactory.getLogger("GitHistoryReader")
 
@@ -92,8 +91,8 @@ class GitHistoryReader : RepositoryReader {
             for (revCommit in walk) {
                 val ts = Instant.ofEpochSecond(revCommit.commitTime.toLong())
 
-                if (since != null && ts.isBefore(since)) continue
-                if (until != null && ts.isAfter(until)) break
+                if (since != null && ts.isBefore(since)) break   // walk is newest-first; older commits follow
+                if (until != null && ts.isAfter(until)) continue  // too new, keep looking for in-range commits
 
                 val isMerge = revCommit.parentCount > 1
                 val changes = readChanges(revCommit, formatter, repo, pathMatchers)
@@ -199,52 +198,75 @@ class GitHistoryReader : RepositoryReader {
     }
 
     private fun readBlame(repo: Repository, config: GitlensConfig): Map<String, BlameEntry> {
+        if (config.skipBlame) {
+            log.info("Blame skipped (--no-blame)")
+            return emptyMap()
+        }
+
         val git = Git(repo)
         val pathMatchers = buildPathMatchers(config)
-        val blameMap = mutableMapOf<String, BlameEntry>()
+        val blameMap = ConcurrentHashMap<String, BlameEntry>()
 
-        // Walk the working tree to find existing files
+        // Single tree-walk pass: separate text files from binary files
         val headCommit = repo.resolve(Constants.HEAD) ?: return emptyMap()
-        val walk = org.eclipse.jgit.treewalk.TreeWalk(repo)
-        walk.addTree(repo.parseCommit(headCommit).tree)
-        walk.isRecursive = true
+        val treeWalk = org.eclipse.jgit.treewalk.TreeWalk(repo)
+        treeWalk.addTree(repo.parseCommit(headCommit).tree)
+        treeWalk.isRecursive = true
 
-        var fileCount = 0
-        var binarySkipped = 0
-
-        while (walk.next()) {
-            val path = walk.pathString
+        val textFiles = mutableListOf<String>()
+        while (treeWalk.next()) {
+            val path = treeWalk.pathString
             if (!pathMatchers.matches(path)) continue
-
             try {
-                val loader = repo.open(walk.getObjectId(0))
-                val bytes = loader.getCachedBytes(8192)
+                val bytes = repo.open(treeWalk.getObjectId(0)).getCachedBytes(8192)
                 if (RawText.isBinary(bytes)) {
                     blameMap[path] = BlameEntry(path, emptyMap(), 0, isBinary = true)
-                    binarySkipped++
-                    continue
+                } else {
+                    textFiles += path
                 }
-
-                val result = git.blame().setFilePath(path).setFollowFileRenames(true).call()
-                if (result == null) continue
-
-                val linesByAuthor = mutableMapOf<AuthorId, Int>()
-                var totalLines = 0
-                for (i in 0 until result.resultContents.size()) {
-                    val name = result.getSourceAuthor(i)?.name ?: ""
-                    val email = result.getSourceAuthor(i)?.emailAddress ?: ""
-                    val id = AuthorId(canonicalize(name, email))
-                    linesByAuthor[id] = (linesByAuthor[id] ?: 0) + 1
-                    totalLines++
-                }
-                blameMap[path] = BlameEntry(path, linesByAuthor, totalLines, isBinary = false)
-                fileCount++
             } catch (e: Exception) {
-                log.warn("Blame failed for {}: {}", path, e.message)
+                log.warn("Could not read {}: {}", path, e.message)
             }
         }
 
-        log.info("Blame complete: {} files processed, {} binary skipped", fileCount, binarySkipped)
+        val totalText = textFiles.size
+        val binaryCount = blameMap.size
+        log.info("Starting blame: {} text files, {} binary skipped", totalText, binaryCount)
+
+        val threads = minOf(4, Runtime.getRuntime().availableProcessors())
+        val pool = Executors.newFixedThreadPool(threads)
+        val done = AtomicInteger(0)
+
+        try {
+            val futures = textFiles.map { path ->
+                pool.submit {
+                    try {
+                        val result = git.blame().setFilePath(path).setFollowFileRenames(true).call()
+                        if (result != null) {
+                            val linesByAuthor = mutableMapOf<AuthorId, Int>()
+                            var totalLines = 0
+                            for (i in 0 until result.resultContents.size()) {
+                                val name = result.getSourceAuthor(i)?.name ?: ""
+                                val email = result.getSourceAuthor(i)?.emailAddress ?: ""
+                                val id = AuthorId(canonicalize(name, email))
+                                linesByAuthor[id] = (linesByAuthor[id] ?: 0) + 1
+                                totalLines++
+                            }
+                            blameMap[path] = BlameEntry(path, linesByAuthor, totalLines, isBinary = false)
+                        }
+                    } catch (e: Exception) {
+                        log.warn("Blame failed for {}: {}", path, e.message)
+                    }
+                    val n = done.incrementAndGet()
+                    if (n % 50 == 0 || n == totalText) log.info("  Blame: {}/{}", n, totalText)
+                }
+            }
+            futures.forEach { it.get() }
+        } finally {
+            pool.shutdown()
+        }
+
+        log.info("Blame complete: {} text files, {} binary", totalText, binaryCount)
         return blameMap
     }
 
