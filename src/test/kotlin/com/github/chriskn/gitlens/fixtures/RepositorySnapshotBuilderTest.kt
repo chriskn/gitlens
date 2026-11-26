@@ -1,9 +1,8 @@
 package com.github.chriskn.gitlens.fixtures
 
-import io.kotest.assertions.withClue
-import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RepositorySnapshotBuilderTest {
@@ -11,8 +10,8 @@ class RepositorySnapshotBuilderTest {
     @Test
     fun `empty snapshot is valid`() {
         val snap = repositorySnapshot { }
-        snap.commits shouldHaveSize 0
-        snap.authors.isEmpty() shouldBe true
+        assertEquals(0, snap.commits.size)
+        assertTrue(snap.authors.isEmpty())
     }
 
     @Test
@@ -27,13 +26,13 @@ class RepositorySnapshotBuilderTest {
             }
         }
 
-        snap.commits shouldHaveSize 1
-        snap.authors.size shouldBe 1
-        snap.blameEntries.size shouldBe 1
+        assertEquals(1, snap.commits.size)
+        assertEquals(1, snap.authors.size)
+        assertEquals(1, snap.blameEntries.size)
 
         val blame = snap.blameEntries["src/Main.kt"]!!
-        blame.totalLines shouldBe 42
-        blame.linesByAuthor.values.sum() shouldBe 42
+        assertEquals(42, blame.totalLines)
+        assertEquals(42, blame.linesByAuthor.values.sum())
     }
 
     @Test
@@ -50,10 +49,8 @@ class RepositorySnapshotBuilderTest {
         }
 
         val blame = snap.blameEntries["src/Foo.kt"]!!
-        blame.totalLines shouldBe 95
-        withClue("Alice owns 75 lines") {
-            blame.linesByAuthor.entries.first { it.value == 75 } shouldNotBe null
-        }
+        assertEquals(95, blame.totalLines)
+        assertNotNull(blame.linesByAuthor.entries.first { it.value == 75 }, "Alice owns 75 lines")
     }
 
     @Test
@@ -64,7 +61,7 @@ class RepositorySnapshotBuilderTest {
             commit("c2", "carol@example.com") { renamed("src/Old.kt", "src/New.kt") }
         }
         val renamedChange = snap.commits.last().changes.first()
-        renamedChange.oldPath shouldBe "src/Old.kt"
-        renamedChange.path shouldBe "src/New.kt"
+        assertEquals("src/Old.kt", renamedChange.oldPath)
+        assertEquals("src/New.kt", renamedChange.path)
     }
 }

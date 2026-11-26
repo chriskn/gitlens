@@ -3,9 +3,9 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.epoch
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class BugFixStormAnalyzerTest {
@@ -18,7 +18,7 @@ class BugFixStormAnalyzerTest {
     fun `empty snapshot yields no storms`() {
         val snap = repositorySnapshot { }
         val msgs = msgAnalyzer.analyze(snap, cfg)
-        analyzer.analyze(snap, msgs, cfg).storms.shouldBeEmpty()
+        assertTrue(analyzer.analyze(snap, msgs, cfg).storms.isEmpty())
     }
 
     @Test
@@ -42,9 +42,9 @@ class BugFixStormAnalyzerTest {
         val result = analyzer.analyze(snap, msgs, cfg)
 
         val storm = result.storms.find { it.path == "src/Unstable.kt" }
-        storm shouldNotBe null
-        storm!!.stormCount shouldBe 1
-        storm.totalFixCommits shouldBe 3
+        assertNotNull(storm)
+        assertEquals(1, storm!!.stormCount)
+        assertEquals(3, storm.totalFixCommits)
     }
 
     @Test
@@ -63,7 +63,7 @@ class BugFixStormAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        result.storms.none { it.path == "src/AlmostStorm.kt" } shouldBe true
+        assertTrue(result.storms.none { it.path == "src/AlmostStorm.kt" })
     }
 
     @Test
@@ -86,7 +86,7 @@ class BugFixStormAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        result.storms.none { it.path == "src/Spread.kt" } shouldBe true
+        assertTrue(result.storms.none { it.path == "src/Spread.kt" })
     }
 
     @Test
@@ -103,6 +103,6 @@ class BugFixStormAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        result.storms.none { it.path == "src/Stable.kt" } shouldBe true
+        assertTrue(result.storms.none { it.path == "src/Stable.kt" })
     }
 }

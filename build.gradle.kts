@@ -40,9 +40,8 @@ dependencies {
     implementation("org.slf4j:slf4j-simple:2.0.16")
 
     // Test
-    testImplementation(kotlin("test"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
-    testImplementation("io.kotest:kotest-assertions-core:5.9.1")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 application {

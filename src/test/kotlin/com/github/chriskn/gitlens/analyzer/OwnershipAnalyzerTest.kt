@@ -2,10 +2,9 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.doubles.shouldBeLessThan
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class OwnershipAnalyzerTest {
@@ -22,10 +21,10 @@ class OwnershipAnalyzerTest {
         }
         val result = analyzer.analyze(snap, cfg)
         val own = result.fileOwnership["src/Foo.kt"]!!
-        own.mainAuthor shouldNotBe null
-        own.majorContributors.size shouldBe 1
-        own.minorContributorCount shouldBe 0
-        own.fragmentation shouldBeLessThan 0.01  // single author = no fragmentation
+        assertNotNull(own.mainAuthor)
+        assertEquals(1, own.majorContributors.size)
+        assertEquals(0, own.minorContributorCount)
+        assertTrue(own.fragmentation < 0.01)  // single author = no fragmentation
     }
 
     @Test
@@ -43,9 +42,9 @@ class OwnershipAnalyzerTest {
         }
         val result = analyzer.analyze(snap, cfg)
         val own = result.fileOwnership["src/Foo.kt"]!!
-        own.majorContributors.size shouldBe 1   // only Alice (97% >= 5%)
-        own.minorContributorCount shouldBe 1    // Bob (3% < 5%)
-        result.minorContributorCountRepo shouldBe 1
+        assertEquals(1, own.majorContributors.size)   // only Alice (97% >= 5%)
+        assertEquals(1, own.minorContributorCount)    // Bob (3% < 5%)
+        assertEquals(1, result.minorContributorCountRepo)
     }
 
     @Test
@@ -61,7 +60,7 @@ class OwnershipAnalyzerTest {
         }
         val result = analyzer.analyze(snap, cfg)
         val own = result.fileOwnership["src/F.kt"]!!
-        own.fragmentation shouldBeGreaterThan 0.9  // near-equal split = high entropy
+        assertTrue(own.fragmentation > 0.9)  // near-equal split = high entropy
     }
 
     @Test
@@ -80,6 +79,6 @@ class OwnershipAnalyzerTest {
         // Alice made the first commit (FA=1) — should have higher DoA
         val aliceId = own.doaByAuthor.keys.first { it.canonical.contains("alice") }
         val bobId = own.doaByAuthor.keys.first { it.canonical.contains("bob") }
-        own.doaByAuthor[aliceId]!! shouldBeGreaterThan own.doaByAuthor[bobId]!!
+        assertTrue(own.doaByAuthor[aliceId]!! > own.doaByAuthor[bobId]!!)
     }
 }

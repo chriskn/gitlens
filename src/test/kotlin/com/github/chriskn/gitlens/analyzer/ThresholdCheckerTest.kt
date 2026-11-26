@@ -7,8 +7,9 @@ import com.github.chriskn.gitlens.export.AppFile
 import com.github.chriskn.gitlens.export.AppMetadata
 import com.github.chriskn.gitlens.export.AppSummary
 import com.github.chriskn.gitlens.export.AppTruckFactor
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ThresholdCheckerTest {
@@ -82,17 +83,17 @@ class ThresholdCheckerTest {
     fun `healthy repo yields no violations and exit code 0`() {
         val data = minimalAppData(totalFiles = 10, truckFactor = 4, orphanFiles = emptyList())
         val result = checker.check(data, cfg)
-        result.violations.shouldBeEmpty()
-        result.passed shouldBe true
-        result.exitCode shouldBe 0
+        assertTrue(result.violations.isEmpty())
+        assertTrue(result.passed)
+        assertEquals(0, result.exitCode)
     }
 
     @Test
     fun `truck factor below 2 yields FAIL violation`() {
         val data = minimalAppData(truckFactor = 1)
         val result = checker.check(data, cfg)
-        result.passed shouldBe false
-        result.violations.any { it.rule == "truck-factor-min" && it.severity == ThresholdSeverity.FAIL } shouldBe true
+        assertFalse(result.passed)
+        assertTrue(result.violations.any { it.rule == "truck-factor-min" && it.severity == ThresholdSeverity.FAIL })
     }
 
     @Test
@@ -102,7 +103,7 @@ class ThresholdCheckerTest {
             orphanFiles = (1..4).map { "src/Orphan$it.kt" },  // 40%
         )
         val result = checker.check(data, cfg)
-        result.violations.any { it.rule == "orphan-file-ratio" && it.severity == ThresholdSeverity.FAIL } shouldBe true
+        assertTrue(result.violations.any { it.rule == "orphan-file-ratio" && it.severity == ThresholdSeverity.FAIL })
     }
 
     @Test
@@ -112,15 +113,15 @@ class ThresholdCheckerTest {
             orphanFiles = (1..2).map { "src/Orphan$it.kt" },  // 20%
         )
         val result = checker.check(data, cfg)
-        result.violations.any { it.rule == "orphan-file-ratio" && it.severity == ThresholdSeverity.WARN } shouldBe true
-        result.passed shouldBe true  // WARN only
+        assertTrue(result.violations.any { it.rule == "orphan-file-ratio" && it.severity == ThresholdSeverity.WARN })
+        assertTrue(result.passed)  // WARN only
     }
 
     @Test
     fun `refactor ratio above 40 percent yields FAIL violation`() {
         val data = minimalAppData(totalFiles = 10, refactorCount = 5)  // 50%
         val result = checker.check(data, cfg)
-        result.violations.any { it.rule == "health-refactor-ratio" && it.severity == ThresholdSeverity.FAIL } shouldBe true
+        assertTrue(result.violations.any { it.rule == "health-refactor-ratio" && it.severity == ThresholdSeverity.FAIL })
     }
 
     @Test
@@ -132,7 +133,7 @@ class ThresholdCheckerTest {
             orphanFiles = (1..4).map { "src/O$it.kt" },
         )
         val result = checker.check(data, cfg)
-        result.violations.size shouldBe 3
-        result.passed shouldBe false
+        assertEquals(3, result.violations.size)
+        assertFalse(result.passed)
     }
 }

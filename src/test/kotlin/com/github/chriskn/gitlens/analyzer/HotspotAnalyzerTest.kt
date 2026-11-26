@@ -3,12 +3,8 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.epoch
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.doubles.shouldBeLessThan
-import io.kotest.matchers.ints.shouldBeLessThan as intShouldBeLessThan
-import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class HotspotAnalyzerTest {
@@ -22,7 +18,7 @@ class HotspotAnalyzerTest {
         val snap = repositorySnapshot { }
         val basic = basicAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, basic, cfg)
-        result.hotspots.shouldBeEmpty()
+        assertTrue(result.hotspots.isEmpty())
     }
 
     @Test
@@ -45,9 +41,9 @@ class HotspotAnalyzerTest {
 
         val hotIdx = result.hotspots.indexOfFirst { it.path == "src/Hot.kt" }
         val coldIdx = result.hotspots.indexOfFirst { it.path == "src/Cold.kt" }
-        hotIdx shouldBe 0
-        hotIdx intShouldBeLessThan coldIdx
-        result.hotspots[hotIdx].score shouldBeGreaterThan result.hotspots[coldIdx].score
+        assertEquals(0, hotIdx)
+        assertTrue(hotIdx < coldIdx)
+        assertTrue(result.hotspots[hotIdx].score > result.hotspots[coldIdx].score)
     }
 
     @Test
@@ -64,7 +60,7 @@ class HotspotAnalyzerTest {
         val basic = basicAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, basic, cfg)
 
-        result.hotspots.none { it.path == "assets/logo.png" } shouldBe true
+        assertTrue(result.hotspots.none { it.path == "assets/logo.png" })
     }
 
     @Test
@@ -89,6 +85,6 @@ class HotspotAnalyzerTest {
 
         val recentScore = result.hotspots.first { it.path == "src/Recent.kt" }.score
         val staleScore = result.hotspots.first { it.path == "src/Stale.kt" }.score
-        recentScore shouldBeGreaterThan staleScore
+        assertTrue(recentScore > staleScore)
     }
 }

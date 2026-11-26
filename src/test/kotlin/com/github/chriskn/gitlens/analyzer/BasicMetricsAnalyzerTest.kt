@@ -3,11 +3,9 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.epoch
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import io.kotest.assertions.withClue
-import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.doubles.shouldBeLessThan
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class BasicMetricsAnalyzerTest {
@@ -19,8 +17,8 @@ class BasicMetricsAnalyzerTest {
     fun `empty snapshot yields zero counts`() {
         val snap = repositorySnapshot { }
         val result = analyzer.analyze(snap, cfg)
-        result.totalCommits shouldBe 0
-        result.fileMetrics.isEmpty() shouldBe true
+        assertEquals(0, result.totalCommits)
+        assertTrue(result.fileMetrics.isEmpty())
     }
 
     @Test
@@ -36,11 +34,11 @@ class BasicMetricsAnalyzerTest {
         }
         val result = analyzer.analyze(snap, cfg)
         val fm = result.fileMetrics["src/Foo.kt"]!!
-        fm.totalCommits shouldBe 2
-        fm.absChurnAdded shouldBe 120
-        fm.absChurnDeleted shouldBe 5
-        fm.mtbcDays shouldNotBe null
-        withClue("MTBC should be ~151 days") { fm.mtbcDays!! shouldBeGreaterThan 100.0 }
+        assertEquals(2, fm.totalCommits)
+        assertEquals(120, fm.absChurnAdded)
+        assertEquals(5, fm.absChurnDeleted)
+        assertNotNull(fm.mtbcDays)
+        assertTrue(fm.mtbcDays!! > 100.0, "MTBC should be ~151 days")
     }
 
     @Test
@@ -56,8 +54,8 @@ class BasicMetricsAnalyzerTest {
         }
         val result = analyzer.analyze(snap, cfg)
         val am = result.authorMetrics.values.first()
-        am.totalCommits shouldBe 2
-        am.activeSpanDays shouldNotBe null
-        withClue("span should be over 800 days") { am.activeSpanDays!!.toDouble() shouldBeGreaterThan 800.0 }
+        assertEquals(2, am.totalCommits)
+        assertNotNull(am.activeSpanDays)
+        assertTrue(am.activeSpanDays!!.toDouble() > 800.0, "span should be over 800 days")
     }
 }

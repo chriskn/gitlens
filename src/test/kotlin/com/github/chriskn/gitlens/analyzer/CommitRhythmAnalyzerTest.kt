@@ -2,9 +2,8 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.doubles.shouldBeLessThan
-import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -21,10 +20,10 @@ class CommitRhythmAnalyzerTest {
     fun `empty snapshot returns zero ratios`() {
         val snap = repositorySnapshot { }
         val result = analyzer.analyze(snap, cfg)
-        result.nightRatio shouldBe 0.0
-        result.weekendRatio shouldBe 0.0
-        result.repoHistogram.isEmpty() shouldBe true
-        result.authorRhythms.isEmpty() shouldBe true
+        assertEquals(0.0, result.nightRatio)
+        assertEquals(0.0, result.weekendRatio)
+        assertTrue(result.repoHistogram.isEmpty())
+        assertTrue(result.authorRhythms.isEmpty())
     }
 
     @Test
@@ -45,8 +44,8 @@ class CommitRhythmAnalyzerTest {
             }
         }
         val result = analyzer.analyze(snap, cfg)
-        result.nightRatio shouldBeGreaterThan 0.4
-        result.nightRatio shouldBeLessThan 0.6
+        assertTrue(result.nightRatio > 0.4)
+        assertTrue(result.nightRatio < 0.6)
     }
 
     @Test
@@ -68,7 +67,7 @@ class CommitRhythmAnalyzerTest {
             }
         }
         val result = analyzer.analyze(snap, cfg)
-        result.weekendRatio shouldBe 0.5
+        assertEquals(0.5, result.weekendRatio)
     }
 
     @Test
@@ -88,10 +87,10 @@ class CommitRhythmAnalyzerTest {
             }
         }
         val result = analyzer.analyze(snap, cfg)
-        result.authorRhythms.size shouldBe 2
+        assertEquals(2, result.authorRhythms.size)
 
         val bobRhythm = result.authorRhythms.first { it.authorId.canonical == "bob@example.com" }
-        bobRhythm.nightCommits shouldBe 5
-        bobRhythm.peakHour shouldBe 22
+        assertEquals(5, bobRhythm.nightCommits)
+        assertEquals(22, bobRhythm.peakHour)
     }
 }

@@ -2,9 +2,8 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.doubles.shouldBeLessThan
-import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class CodeHealthScorerTest {
@@ -21,9 +20,9 @@ class CodeHealthScorerTest {
 
         val result = scorer.score(snapshot, basic, ownership, tf, config)
 
-        result.fileHealth shouldBe emptyMap()
-        result.repoHealthClass shouldBe HealthClass.OK
-        result.beta shouldBe true
+        assertTrue(result.fileHealth.isEmpty())
+        assertEquals(HealthClass.OK, result.repoHealthClass)
+        assertTrue(result.beta)
     }
 
     @Test
@@ -43,10 +42,10 @@ class CodeHealthScorerTest {
 
         val result = scorer.score(snapshot, basic, ownership, tf, config)
 
-        result.fileHealth.size shouldBe 1
+        assertEquals(1, result.fileHealth.size)
         val h = result.fileHealth["src/Main.kt"]!!
-        h.score shouldBeGreaterThan 0.0
-        h.score shouldBeLessThan 10.01   // allow for rounding
+        assertTrue(h.score > 0.0)
+        assertTrue(h.score < 10.01)   // allow for rounding
     }
 
     @Test
@@ -83,7 +82,7 @@ class CodeHealthScorerTest {
 
         val stableScore = result.fileHealth["src/Stable.kt"]!!.score
         val hotScore = result.fileHealth["src/Hot.kt"]!!.score
-        stableScore shouldBeGreaterThan hotScore
+        assertTrue(stableScore > hotScore)
     }
 
     @Test
@@ -115,7 +114,7 @@ class CodeHealthScorerTest {
 
         // Orphan should score lower than the actively maintained file
         if (orphanHealth != null && freshHealth != null) {
-            orphanHealth.score shouldBeLessThan freshHealth.score + 0.01 // allow equal in degenerate case
+            assertTrue(orphanHealth.score < freshHealth.score + 0.01) // allow equal in degenerate case
         }
     }
 }

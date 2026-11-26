@@ -6,8 +6,9 @@ import com.github.chriskn.gitlens.export.AppFile
 import com.github.chriskn.gitlens.export.AppMetadata
 import com.github.chriskn.gitlens.export.AppSummary
 import com.github.chriskn.gitlens.export.AppTruckFactor
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class DeltaAnalyzerTest {
@@ -83,12 +84,12 @@ class DeltaAnalyzerTest {
         val a = makeAppData("/repo", "aaaa1234", "2024-01-01T00:00:00Z")
         val result = analyzer.diff(a, a)
 
-        result.truckFactorDelta shouldBe 0
-        result.totalFilesDelta shouldBe 0
-        result.totalAuthorsDelta shouldBe 0
-        result.newRiskFiles.shouldBeEmpty()
-        result.resolvedRiskFiles.shouldBeEmpty()
-        result.refactorCountDelta shouldBe 0
+        assertEquals(0, result.truckFactorDelta)
+        assertEquals(0, result.totalFilesDelta)
+        assertEquals(0, result.totalAuthorsDelta)
+        assertTrue(result.newRiskFiles.isEmpty())
+        assertTrue(result.resolvedRiskFiles.isEmpty())
+        assertEquals(0, result.refactorCountDelta)
     }
 
     @Test
@@ -105,8 +106,8 @@ class DeltaAnalyzerTest {
         ))
         val result = analyzer.diff(a, b)
 
-        result.newRiskFiles.contains("src/NewRisky.kt") shouldBe true
-        result.totalFilesDelta shouldBe 1
+        assertTrue(result.newRiskFiles.contains("src/NewRisky.kt"))
+        assertEquals(1, result.totalFilesDelta)
     }
 
     @Test
@@ -121,8 +122,8 @@ class DeltaAnalyzerTest {
         ))
         val result = analyzer.diff(a, b)
 
-        result.resolvedRiskFiles.contains("src/Fixed.kt") shouldBe true
-        result.newRiskFiles.contains("src/Fixed.kt") shouldBe false
+        assertTrue(result.resolvedRiskFiles.contains("src/Fixed.kt"))
+        assertFalse(result.newRiskFiles.contains("src/Fixed.kt"))
     }
 
     @Test
@@ -131,7 +132,7 @@ class DeltaAnalyzerTest {
         val b = makeAppData("/repo", "bbb", "2024-06-01T00:00:00Z", truckFactor = 5)
         val result = analyzer.diff(a, b)
 
-        result.truckFactorDelta shouldBe 2
+        assertEquals(2, result.truckFactorDelta)
     }
 
     @Test
@@ -150,7 +151,7 @@ class DeltaAnalyzerTest {
         ))
         val result = analyzer.diff(a, b)
 
-        result.biggestChurnGainers.isNotEmpty() shouldBe true
-        result.biggestChurnGainers.first().path shouldBe "src/Growing.kt"
+        assertTrue(result.biggestChurnGainers.isNotEmpty())
+        assertEquals("src/Growing.kt", result.biggestChurnGainers.first().path)
     }
 }

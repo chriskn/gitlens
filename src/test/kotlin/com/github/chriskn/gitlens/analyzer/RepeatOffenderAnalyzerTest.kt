@@ -2,10 +2,9 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RepeatOffenderAnalyzerTest {
@@ -18,7 +17,7 @@ class RepeatOffenderAnalyzerTest {
     fun `empty snapshot yields no offenders`() {
         val snap = repositorySnapshot { }
         val msgs = msgAnalyzer.analyze(snap, cfg)
-        analyzer.analyze(snap, msgs, cfg).offenders.shouldBeEmpty()
+        assertTrue(analyzer.analyze(snap, msgs, cfg).offenders.isEmpty())
     }
 
     @Test
@@ -43,9 +42,9 @@ class RepeatOffenderAnalyzerTest {
         val result = analyzer.analyze(snap, msgs, cfg)
 
         val offender = result.offenders.find { it.path == "src/Buggy.kt" }
-        offender shouldNotBe null
-        offender!!.fixCommits shouldBe 3
-        offender.fixRatio shouldBeGreaterThan 0.5
+        assertNotNull(offender)
+        assertEquals(3, offender!!.fixCommits)
+        assertTrue(offender.fixRatio > 0.5)
     }
 
     @Test
@@ -62,7 +61,7 @@ class RepeatOffenderAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        result.offenders.none { it.path == "src/Rare.kt" } shouldBe true
+        assertTrue(result.offenders.none { it.path == "src/Rare.kt" })
     }
 
     @Test
@@ -85,7 +84,7 @@ class RepeatOffenderAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        result.offenders.none { it.path == "src/Clean.kt" } shouldBe true
+        assertTrue(result.offenders.none { it.path == "src/Clean.kt" })
     }
 
     @Test
@@ -117,6 +116,6 @@ class RepeatOffenderAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        result.offenders.first().path shouldBe "src/MostBuggy.kt"
+        assertEquals("src/MostBuggy.kt", result.offenders.first().path)
     }
 }
