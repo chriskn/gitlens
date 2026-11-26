@@ -1,6 +1,6 @@
 plugins {
-    kotlin("jvm") version "2.0.21"
-    kotlin("plugin.serialization") version "2.0.21"
+    kotlin("jvm") version "2.3.0"
+    kotlin("plugin.serialization") version "2.3.0"
     id("com.gradleup.shadow") version "8.3.6"
     application
 }
@@ -26,7 +26,10 @@ dependencies {
     implementation("com.github.ajalt.clikt:clikt:4.4.0")
 
     // JSON
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+
+    // YAML config (same library and version as jarlens)
+    implementation("com.charleskorn.kaml:kaml:0.83.0")
 
     // YAML config
     implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.2")
@@ -41,6 +44,7 @@ dependencies {
 
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
+    testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

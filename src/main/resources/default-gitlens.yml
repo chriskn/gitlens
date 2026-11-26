@@ -1,0 +1,92 @@
+# gitlens defaults (bundled in the jar, template for gitlens.yml.example).
+# Precedence: this file < gitlens.yml (-c or <input>/gitlens.yml) < command line.
+# A list in gitlens.yml replaces the list below completely. Unknown keys and wrong types are errors.
+# Durations: <n><unit> with t = days, w = weeks, m = calendar months, j = years (90t, 20w, 6m, 2j).
+# All patterns are Java regular expressions applied with find() to the whole commit message.
+
+analysis:
+  branch: HEAD
+  since: null                  # duration or ISO date; empty = read the full history
+  until: null                  # duration or ISO date; empty = up to the analysed commit
+  includePaths: []             # empty = all paths
+  excludePaths:
+    - '**/src/*[Tt]est*/**'
+    - '**/generated/**'
+    - '**/build/**'
+    - '**/target/**'
+    - '**/node_modules/**'
+  activeAuthorPeriod: 2m       # an author is active if they committed within this period before window_end_date
+  readProcesses: null          # parallel git log processes; empty = min(cores, 8)
+
+filters:
+  ignoreMergeCommits: true
+  maxFilesPerCommit: 30        # Change Coupling only: larger commits do not count as co-change
+  ignoreCommitMessages:
+    - '^\[maven-release-plugin\]'
+    - '^Merge pull request'
+  bugfixPatterns:
+    - '(?i)\bfix(es|ed)?\b'
+    - '(?i)\bbug\b'
+    - '(?i)\bhotfix\b'
+
+changeCoupling:
+  minSharedCommits: 3
+  minCouplingDegree: 0.3
+  maxPairs: null               # empty = no cap
+
+insights:
+  enabled:
+    - churn_size
+    - repeat_offenders
+    - bugfix_storms
+    - commit_risk
+    - commit_messages
+    - features
+    - authors
+    - author_graphs
+  issueKeyPatterns:
+    - '[A-Z][A-Z0-9]+-\d+'
+    - '#\d+'
+    - 'GH-\d+'
+  conventionalCommits:
+    types: [feat, fix, docs, style, refactor, test, chore, build, ci, perf, revert]
+  featureTags: {}
+  bigBang:
+    maxFiles: 20
+    maxLines: 1000
+  commitMessages:
+    shortMessageLength: 10
+  ownership:
+    majorCutoff: 0.05
+  truckFactor:
+    coverage: 0.5
+  mainAuthorInactivePeriod: 12m
+  stableMeanPeriod: 90t
+  churnSize:
+    halfLife: 180t
+  lateNightHours: 0-4          # <from>-<to> in whole hours of the committer's local time, <to> excluded
+  repeatOffenders:
+    minCommits: 3
+  bugfixStorm:
+    minFixes: 3
+    window: 30t
+  commitRisk:
+    weights:
+      bigBang: 3.0
+      lateNight: 2.0
+      churnSizeTouch: 2.0
+      noIssueKey: 1.5
+      newToModule: 1.5
+  historyRisk:
+    weights:
+      relChurn: 0.3
+      minorCount: 0.3
+      invTruckFactor: 0.2
+      fractalValue: 0.1
+      mainAuthorInactive: 0.1
+    refactorBelow: 3.0
+    superviseBelow: 6.0
+
+anonymize:
+  mode: pseudonymize           # pseudonymize | role-only | off
+  saltFile: ~/.gitlens/salt

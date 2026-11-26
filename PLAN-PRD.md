@@ -229,14 +229,18 @@ Entfallen: `thresholds.*` (als Block), `thresholds.recentMonths`, `methods.*`, `
 ## 3. Schichten und Paketstruktur
 
 ```
-Main     → cli
-cli      → config, reader, filter, index, analyzer, export
-reader   → anonymizer, model
-analyzer → index, model
-filter, index, export, anonymizer, config → model
+Root (Main, GitlensCommand) → cli, config, model
+cli       → config, reader, filter, index, analyzer, export, anonymizer, model
+reader    → config, anonymizer, model
+filter    → config, model
+index     → model
+analyzer  → config, index, model
+export    → model
+anonymizer → config, model
+config, model → (keine anderen Schichten)
 ```
 
-Der ArchUnit-Test (Phase 9) prüft genau diese Richtungen, andere Abhängigkeiten sind verboten.
+Der ArchUnit-Test (Phase 9) prüft genau diese Richtungen, andere Abhängigkeiten sind verboten. Die PoC-Exporter sind bis Phase 14 ausgenommen (`export.table` ist die neue Schicht `export`).
 
 ```
 cli/        GitlensCommand (Root, -i -o -c -s -b -f), CheckCommand, DiffCommand, OffboardCommand, ScanCommand, SuggestMailmapCommand
@@ -323,17 +327,27 @@ Neue Zählung ab 8. Die Phasen 0–7b des PoC sind abgeschlossen. Jede Phase end
 7. **Blame (nur Insights `ownership_doa` und `history_risk_score`, D5).** Der PoC blamt **alle Textdateien am HEAD** (Checkstyle 9.864 Dateien, davon nur 3.318 Produktivquellcode in `.java`/`.kt`; Beam 15.940, davon 4.720), jede vollständig über die **gesamte Historie**, mit Rename-Verfolgung, in 4 JGit-Threads. Maßnahmen, die in Phase 14b vor der Umsetzung der Insights gemessen werden (nach erwartetem Nutzen geordnet): (a) **Umfang** auf die Dateien beschränken, die eine `class_fqn`-Zeile bekommen (Produktiv-`.java`/`.kt` nach `analysis.excludePaths`), das ist etwa ein Drittel der Dateien; (b) **Verfahren, ohne neue Abhängigkeit (D32):** zuerst `git blame --line-porcelain` im Subprozess, parallel wie der Reader (`git` ist ohnehin Pflicht, kein eigener Algorithmus). Bleibt das nach (a), (c) und (d) zu langsam, wird der Ansatz von `git-files-blame` (SonarSource) nachgebaut: die Historie einmal rückwärts durchlaufen und die noch nicht zugeordneten Bereiche aller Dateien gemeinsam mitführen, Rename-Erkennung nur für die geblamten Dateien, Blob-Inhalte wiederverwenden. Die Bibliothek selbst wird **nicht** eingebunden: LGPL-3.0, gepatchtes JGit, kleiner Nutzerkreis (9 Sterne), vom Hersteller für den eigenen Bedarf gepflegt. Ihre Zahlen (Linux `net/ethtool` etwa 100 s auf 5 s) sind Herstellerangaben. Ein Nachbau ist aufwendig, weil Renames und Merges korrekt behandelt werden müssen; vor einem Nachbau wird der Aufwand geschätzt. Jedes Verfahren kann einzelne Zeilen anders zuordnen als JGit `BlameCommand`, die Abweichung wird wie in Phase 8 gemessen; (c) bei gesetztem `since` Blame auf den gelesenen Zeitraum begrenzen (`git blame --since`), das passt zu §2.3, Punkt 3; (d) **Cache je Datei** mit dem Schlüssel (Pfad, letzter Commit, der die Datei berührt): Das Ergebnis ändert sich nur, wenn ein Commit die Datei berührt, Folgeläufe blamen nur geänderte Dateien. Nicht von gitlens umgesetzt: Ein Commit-Graph mit `--changed-paths` beschleunigt `git blame` laut Git-Entwicklern deutlich (Linux-Kernel 0,83 s auf 0,24 s je Pfad), schreibt aber in das Repository; die README nennt `git commit-graph write --reachable --changed-paths` als Tipp. Bis zur Umsetzung nennen Hilfe und README die Dauer (etwa 9 Minuten bei 18.000 Commits).
 8. **Richtwert statt Ziel (D31):** Auf diesem Rechner braucht Beam (49.197 Commits, 36.826 ohne Merges) 22,7 s. Die frühere Vorgabe „unter 20 s für 50.000 Commits“ war nur eine grobe Richtlinie und gilt nicht mehr als Anforderung.
 
-### Phase 9 — Vertrag und Skelett
+### Phase 9 — Vertrag und Skelett (abgeschlossen am 2026-11-26)
 
-**Ziel:** `gitlens -i <repo> -o out/ -f csv,json` erzeugt `gitlens_summary.json` und leere, korrekt benannte Tabellen mit PRD-Headern.
+**Ziel:** `gitlens -i <repo> -o out/ -f csv,json` erzeugt `gitlens_summary.json` und leere, korrekt benannte Tabellen mit PRD-Headern. Erreicht, 158 Tests grün (64 aus dem PoC, 94 neu), zusätzlich geprüft mit dem gebauten JAR auf Checkstyle.
 
-- Root-Command mit allen Optionen aus §2.8. Subcommands bleiben dran. Der Aufruf ohne Subcommand führt die Analyse aus (Clikt `invokeWithoutSubcommand`).
-- Exit-Codes 0/1/2 (§2.2), Test dafür.
-- `GitlensConfig` im PRD-Schema, kaml-Loader, CLI überschreibt Config, leere Config = Defaults aus `default-gitlens.yml` (Inhalt: §2.8), unbekannte Schlüssel sind Fehler. Der Default-Pfad `<input>/gitlens.yml` gilt, wenn vorhanden. Muster-Regeln aus §2.5: keine Muster im Code, ungültige Ausdrücke beenden den Lauf mit Exit-Code 1.
-- `DurationParser`: Dauer `<n><t|w|m|j>` (`90t`, `20w`, `6m`, `2j`) oder Datum `2025-01-01` für `since` und `until`, dasselbe Format für alle Dauer-Einstellungen (§2.6); ohne `since` volle Historie (§2.3). Ergebnis in `window_start_date` (leer ohne `since`) und `window_end_date`.
-- Row-Definitionen mit allen PRD-Spalten (Namen, Typ, Reihenfolge), CSV- und JSON-Writer, deterministische Sortierung nach Join-Key, UTF-8, Punkt als Dezimaltrenner, 3 Nachkommastellen.
-- `gitlens_summary.json` mit allen Feldern aus §2.9. Die Uhr ist injizierbar, damit Golden-Tests stabil bleiben.
-- `AnalysisResult` (sealed) ersetzt die Bundles. ArchUnit-Test für die Schichten aus §3.
+- [x] **Root-Command** mit allen Optionen aus §2.8, `--version` (aus dem Manifest, `dev` ohne JAR) und `--help`. Der Aufruf ohne Subcommand führt die Analyse aus (`invokeWithoutSubcommand`); fehlt `-i` oder `-o`, ist das ein Nutzungsfehler. Die Subcommands bleiben.
+- [x] **Exit-Codes 0, 1 und 2** (§2.2). Clikt 4.4 meldet Parse-Fehler mit 1 und `parse` ist final; deshalb bildet `runCli` (`Main.kt`) sie ab: Nutzungsfehler 2, Konfigurations- und Git-Fehler 1. Tests für jede Klasse.
+- [x] **`Settings`** (PRD-Schema, bewusst ohne Defaults im Code), mitgelieferte `default-gitlens.yml` und **`SettingsLoader`** (kaml): Vorrang Default, `gitlens.yml`, Kommandozeile; eine Liste ersetzt die Liste; unbekannte Schlüssel, falsche Typen, ungültige Ausdrücke, Dauern und Fenster sind Fehler mit Schlüssel (bei YAML-Fehlern mit Zeile) und mehrere Fehler werden zusammen gemeldet; eine leere oder nur auskommentierte Datei bedeutet „Defaults“. Kommandozeilenwerte werden schon beim Lesen der Option geprüft (Exit-Code 2).
+- [x] **`DurationParser`** (`t`, `w`, `m`, `j`, Datum) und `LateNightWindow`.
+- [x] **Row-Definitionen** `Tables` (jede Spalte einmal: Name, Typ, Wert), `CsvWriter` und `JsonTableWriter`: Reihenfolge und Namen wie im PRD (Test gegen die PRD-Listen), Sortierung nach Join-Key, UTF-8 ohne BOM, `
+`, Punkt, drei Nachkommastellen, fehlender Wert leer beziehungsweise `null`, JSON mit `schema_version`, Tabellenname und Spaltenliste.
+- [x] **`gitlens_summary.json`** mit allen Feldern aus §2.9, injizierbare Uhr, Konfigurations-Hash (SHA-256 der effektiven Konfiguration) und der aufgelösten Konfiguration. Zähler sind 0 und `salt_id` ist `null`, bis Phase 10 liest und pseudonymisiert.
+- [x] **`AnalysisResult`** (sealed, in `model`) und `AnalysisRunner` als Skelett: löst Branch und Spitze über `GitCli` auf (`git rev-parse`, Committer-Datum), rechnet `window_start_date` und `window_end_date` nach §2.3, Punkt 8, und schreibt die Dateien. `-f excel` und `-f html` enden bis Phase 14a mit Exit-Code 1 und einer Meldung.
+- [x] **ArchUnit-Test** der Schichten aus §3 (`ArchitectureTest`). Die PoC-Exporter (`export` ohne `export.table`) liegen bis Phase 14 außerhalb der Regel, weil sie von den Analyzern abhängen, was die neue Schichtung verbietet; alles andere wird geprüft, jeder neue Verstoß lässt den Test scheitern. Ein erster Versuch mit eingefrorenen Verstößen (ArchUnit-Freezing) wurde verworfen: Der Bestand hing vom Zustand des PoC-Codes ab und schlug in einem sauberen Checkout fehl.
+
+**Abweichungen und Funde**
+1. **Kotlin 2.3.0 statt 2.0.21** (D33): kaml 0.83.0, kotlinx-serialization 1.8.1 und ArchUnit 1.5.1 wie in jarlens. PoC-Code und PoC-Tests bauen unverändert weiter. Clikt bleibt bei 4.4 (jarlens nutzt 5.1.0, eine Migration ist für dieses Vorhaben nicht nötig).
+2. **Zwei Konfigurationsklassen nebeneinander:** `Settings` und `SettingsLoader` sind das Produkt. Die PoC-Klassen `GitlensConfig` und `ConfigLoader` (Jackson) bleiben, bis die Analyzer in Phase 14 migriert sind (D23).
+3. **Glob-Semantik für Phase 10:** Javas `PathMatcher` lässt `**/` nicht null Verzeichnisse zu. Das Default-Muster `**/src/*[Tt]est*/**` träfe dann `src/test/...` im Wurzelverzeichnis nicht. Phase 10 braucht einen eigenen Glob-nach-Regex-Übersetzer (gitignore-Stil) mit Tests.
+4. **`TestRepo`** (echtes Git-Repository mit festen Identitäten und Daten, unabhängig von der Konfiguration des Benutzers) ist die Grundlage für die Tests von Reader und Kommandozeile.
+
+**Nicht in Phase 9, bewusst verschoben:** das Lesen der Historie und die Zähler der Summary, `salt_id` und die Pseudonymisierung, die Wirkung von `--no-cache` und `--write-mapping` (die Optionen werden angenommen), Excel und HTML (14a).
 
 ### Phase 10 — Reader und Filter
 
@@ -348,6 +362,7 @@ Neue Zählung ab 8. Die Phasen 0–7b des PoC sind abgeschlossen. Jede Phase end
 - Mailmap wie bisher. Autoren-ID = kanonischer Name nach Mailmap.
 - **Message-Merkmale und Anonymisierung (D28, §12.2):** Direkt nach dem Lesen werden je Commit Bugfix-Treffer, Ignore-Treffer, Issue-Keys, Conventional-Commit-Typ, `Co-Authored-By`-Identitäten, Hygiene-Flags und Länge abgeleitet; dann Mailmap, dann Pseudonymisierung. Im anonymisierten Modus enthält das Modell danach keinen Rohtext der Messages. Der Leak-Test aus §12.4 gehört zur Abnahme dieser Phase.
 - Cache mit dem vollständigen Schlüssel aus §2.3, Punkt 7 (D26).
+- **Glob-Übersetzer** für `includePaths` und `excludePaths` (Punkt 3 der Funde aus Phase 9): `**/` darf null Verzeichnisse treffen, Tests mit `src/test/A.java` im Wurzelverzeichnis und verschachtelt.
 - Tests: Rename-Kette, Binärdatei, Merge-Only-Repo, nicht-UTF-8, Shallow-Clone, Gitlink (Submodul) im HEAD-Baum, `git` fehlt oder ist zu alt (Exit-Code 1), abweichende `~/.gitconfig`, Merge-Zählung, Chunk-Grenzen (Ergebnis unabhängig von `analysis.readProcesses`), `until`-Tag eingeschlossen, Cache-Schlüssel (jede Komponente ändert den Schlüssel), Uhrabweichung (Verhalten dokumentiert), Leak-Test.
 
 ### Phase 11 — Klassen- und Package-Tabelle
@@ -463,7 +478,7 @@ Vier Teilschritte, jeder mit eigener Abnahme: Tests aus §2.5 und §2.7 grün, G
 
 ---
 
-## 9. Entscheidungen (D1 bis D32; keine offen)
+## 9. Entscheidungen (D1 bis D33; keine offen)
 
 | # | Frage | Empfehlung |
 |---|---|---|
@@ -499,6 +514,7 @@ Vier Teilschritte, jeder mit eigener Abnahme: Tests aus §2.5 und §2.7 grün, G
 | D30 | jarlens-Spalte `Source File` | **Entschieden:** Vorbedingung für die Abnahme von Phase 11, umgesetzt vom jarlens-Eigentümer; ohne sie Abnahme über `class_fqn` mit Ursachenliste. §11. |
 | D31 | Laufzeitvorgabe „50.000 Commits unter 20 s“ (PRD 5) | **Entschieden 2026-11-26: entfällt als Anforderung.** Sie war nur eine grobe Richtlinie. Gemessen sind 22,7 s auf Beam (Phase 8); Phase 15 vergleicht mit diesen Werten, ohne Zeitlimit. |
 | D32 | Abhängigkeit von `git-files-blame` für Blame | **Entschieden 2026-11-26: keine Abhängigkeit.** Ansätze werden übernommen, ein Nachbau nur, wenn nativer paralleler `git blame` nach Umfangsbeschränkung, `since` und Cache zu langsam bleibt und der Aufwand vertretbar ist. §5, Phase 8, D3 Punkt 7. |
+| D33 | Kotlin- und Bibliotheksversionen | **Entschieden 2026-11-26:** wie jarlens: Kotlin 2.3.0, kaml 0.83.0, kotlinx-serialization 1.8.1, ArchUnit 1.5.1. Clikt bleibt bei 4.4. Phase 9. |
 
 ---
 

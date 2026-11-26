@@ -7,9 +7,9 @@ Zweck: Einstiegsdokument für Fortsetzung in einer späteren Sitzung.
 
 ## Aktueller Status
 
-**Implementierung:** PoC-Phasen 0–7b abgeschlossen (sauberer Build mit `gradlew clean test shadowJar`, 64 Tests grün, **nur JUnit 5**, kein Kotest und kein `kotlin-test`). Produktplan: `PLAN-PRD.md`, Phasen 8 bis 15. **Phase 8 (Messung, Entscheidung D3) ist abgeschlossen**, Phase 9 (Vertrag und Skelett) ist die nächste Phase.
+**Implementierung:** PoC-Phasen 0–7b abgeschlossen. Produktplan: `PLAN-PRD.md`, Phasen 8 bis 15. **Phase 8 (Messung, D3) und Phase 9 (Vertrag und Skelett) sind abgeschlossen:** `gitlens -i <repo> -o <out>` schreibt `gitlens_summary.json` und die leeren Tabellen im Vertragsformat. Sauberer Build mit `gradlew clean test`, 158 Tests grün (64 PoC, 94 neu), **nur JUnit 5**. Als Nächstes folgt **Phase 10 (Reader und Filter)**.
 
-**Git-Stand:** Die Dokumente, die JUnit-5-Umstellung (`build.gradle.kts`, 12 Testdateien) und die PoC-Änderungen von Phase 7a/7b sind noch nicht committet. Die Umstellung auf JUnit 5 bleibt erhalten. Die Test-Änderungen enthalten laut Durchsicht nur die Umstellung der Assertions und lassen sich getrennt vom übrigen PoC-Code committen.
+**Git-Stand:** Dokumente (`96726b0`) und JUnit-5-Umstellung (`23c77a3`) sind committet. Phase 9 steht im Arbeitsverzeichnis und wird committet, sobald ein sauberer Checkout sie baut. Die PoC-Änderungen von Phase 7a/7b (`app-data.json`-Exporter, `PackageRollupAnalyzer`, `PackageChangeCouplingAnalyzer`, Reader-Anpassungen) bleiben uncommittet, weil Phasen 9 bis 14 sie ersetzen (`PLAN-PRD.md`, Phase 8).
 
 **Dokumente:** `Anforderungsdokument Gitlens.md` (PRD 1.1, Änderungen in 1.3), `PLAN-PRD.md` (Plan, Entscheidungen D1 bis D32 in §9, alle getroffen), `research/METRICS-VERIFICATION.md` (Namen und Definitionen gegen die Literatur), `research/phase8/` (Messprogramme und Rohdaten), `research/LITERATURE.md` (Hintergrund), `PLAN.md` (PoC-Plan, nur Historie).
 

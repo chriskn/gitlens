@@ -1,24 +1,82 @@
 package com.github.chriskn.gitlens
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.ProgramResult
+import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.subcommands
+import com.github.ajalt.clikt.parameters.options.convert
+import com.github.ajalt.clikt.parameters.options.default
+import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.versionOption
+import com.github.ajalt.clikt.parameters.types.choice
+import com.github.ajalt.clikt.parameters.types.path
+import com.github.chriskn.gitlens.cli.AnalysisRunner
 import com.github.chriskn.gitlens.cli.AnalyzeCommand
 import com.github.chriskn.gitlens.cli.CheckCommand
 import com.github.chriskn.gitlens.cli.DiffCommand
 import com.github.chriskn.gitlens.cli.OffboardCommand
+import com.github.chriskn.gitlens.cli.OutputFormat
+import com.github.chriskn.gitlens.cli.RunOptions
 import com.github.chriskn.gitlens.cli.ScanCommand
 import com.github.chriskn.gitlens.cli.SuggestMailmapCommand
+import com.github.chriskn.gitlens.cli.ToolVersion
+import com.github.chriskn.gitlens.config.ANONYMIZE_MODES
+import com.github.chriskn.gitlens.config.CliOverrides
+import com.github.chriskn.gitlens.config.ConfigException
+import com.github.chriskn.gitlens.config.DurationParser
+import com.github.chriskn.gitlens.config.InvalidValueException
+import com.github.chriskn.gitlens.config.KNOWN_INSIGHTS
+import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.config.withOverrides
+import com.github.chriskn.gitlens.model.AnalysisResult
+import java.time.Clock
 
-class GitlensCommand : CliktCommand(
+/**
+ * Root command. Without a subcommand it runs the analysis and writes the contract files (PLAN-PRD §2.8):
+ * `gitlens -i <repo> -o <out> [options]`. Exit codes (PRD 5): 0 success, 1 technical or configuration error,
+ * 2 invalid command line arguments.
+ */
+class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktCommand(
     name = "gitlens",
     help = "Analyze the Git history of a locally checked-out branch.\n\n" +
-        "Produces HTML, JSON, and CSV reports focused on collaboration, " +
-        "ownership, and change metrics."
+        "Without a subcommand it writes gitlens_summary.json and the class, package and change coupling tables " +
+        "(CSV and JSON) to the output directory.",
+    invokeWithoutSubcommand = true,
 ) {
+    private val input by option("-i", "--input", help = "Path to the Git repository.").path(mustExist = true, canBeFile = false)
+    private val output by option("-o", "--output", help = "Output directory (created if missing).").path(canBeFile = false)
+    private val config by option("-c", "--config", help = "Configuration file. Default: <input>/gitlens.yml if present.").path(mustExist = true, canBeDir = false)
+
+    private val since by option("-s", "--since", help = "Start of the read period: a duration before the analysed commit (90t, 20w, 6m, 2j) or a date (2025-01-01). Default: full history.")
+        .convert { spec(it) }
+    private val until by option("--until", help = "End of the read period: a duration before the analysed commit or a date. Default: the analysed commit.")
+        .convert { spec(it) }
+    private val branch by option("-b", "--branch", help = "Branch, tag or commit to analyse. Default: HEAD.")
+
+    private val formats by option("-f", "--formats", help = "Comma-separated output formats: csv, json, excel, html. Default: csv,json.")
+        .convert { text -> text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { name -> guard { OutputFormat.parse(name) } }.toSet() }
+        .default(setOf(OutputFormat.CSV, OutputFormat.JSON), defaultForHelp = "csv,json")
+
+    private val insights by option("--insights", help = "Comma-separated insights that replace the standard set, or 'none'.")
+        .convert { text ->
+            if (text.trim() == "none") emptyList() else text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.also { names ->
+                names.firstOrNull { it !in KNOWN_INSIGHTS }?.let { fail("Unknown insight '$it'. Known: ${KNOWN_INSIGHTS.joinToString(", ")}, or 'none'.") }
+            }
+        }
+    private val blame by option("--blame", help = "Add the insights that need blame (ownership_doa, history_risk_score).").flag()
+    private val anonymize by option("--anonymize", help = "Anonymization mode.").choice(*ANONYMIZE_MODES.toTypedArray())
+    private val anonSalt by option("--anon-salt", help = "File with the salt for pseudonyms.")
+    private val writeMapping by option("--write-mapping", help = "Write gitlens_anon_mapping.csv (pseudonym to name).").flag()
+    private val noCache by option("--no-cache", help = "Do not use the snapshot cache.").flag()
+    private val bugfixPatterns by option("--bugfix-pattern", help = "Regular expression for bug fix commits; replaces filters.bugfixPatterns. Repeatable.")
+        .convert { pattern(it) }.multiple()
+    private val issueKeyPatterns by option("--issue-key-pattern", help = "Regular expression for ticket keys; replaces insights.issueKeyPatterns. Repeatable.")
+        .convert { pattern(it) }.multiple()
+
     init {
-        versionOption(version = "0.1.0-SNAPSHOT", names = setOf("--version", "-V"))
+        versionOption(version = ToolVersion.current(), names = setOf("--version", "-V"))
         subcommands(
             ScanCommand(),
             AnalyzeCommand(),
@@ -29,5 +87,54 @@ class GitlensCommand : CliktCommand(
         )
     }
 
-    override fun run() = Unit
+    override fun run() {
+        if (currentContext.invokedSubcommand != null) return
+        val inputPath = input ?: throw UsageError("Missing option '-i' / '--input': the Git repository to analyse.")
+        val outputPath = output ?: throw UsageError("Missing option '-o' / '--output': the directory for the result files.")
+        // --write-mapping and --no-cache are accepted now and take effect with the reader and the anonymizer (Phase 10).
+        writeMapping.let { }
+        noCache.let { }
+        try {
+            val file = SettingsLoader.resolveUserFile(config, inputPath)
+            val base = SettingsLoader.load(file)
+            val settings = base.withOverrides(
+                CliOverrides(
+                    branch = branch, since = since, until = until, insights = insights, blame = blame,
+                    anonymize = anonymize, anonSalt = anonSalt, bugfixPatterns = bugfixPatterns, issueKeyPatterns = issueKeyPatterns,
+                )
+            )
+            SettingsLoader.validate(settings).takeIf { it.isNotEmpty() }?.let { throw ConfigException(it) }
+            val options = RunOptions(inputPath, outputPath, formats)
+            when (val result = AnalysisRunner.run(settings, options, clock)) {
+                is AnalysisResult.Failure -> {
+                    echo("Error: ${result.message}", err = true)
+                    throw ProgramResult(result.exitCode)
+                }
+                is AnalysisResult.Success -> {
+                    val files = AnalysisRunner.write(result, options)
+                    echo("Wrote ${files.size} files to $outputPath")
+                }
+            }
+        } catch (e: ConfigException) {
+            echo("Error: ${e.message}", err = true)
+            throw ProgramResult(1)
+        }
+    }
+
+    private fun spec(text: String): String = guard { DurationParser.parseSpec(text); text }
+
+    private fun pattern(text: String): String = guard {
+        try {
+            Regex(text)
+        } catch (e: java.util.regex.PatternSyntaxException) {
+            throw InvalidValueException("Invalid regular expression '${text.take(60)}': ${e.description}")
+        }
+        text
+    }
+
+    private inline fun <T> guard(block: () -> T): T = try {
+        block()
+    } catch (e: InvalidValueException) {
+        throw UsageError(e.message ?: "Invalid value.")
+    }
 }
