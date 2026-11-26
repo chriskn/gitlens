@@ -1,0 +1,570 @@
+# gitlens — Umsetzungsplan v2: PoC-Learnings im PRD-Rahmen
+
+Stand: 2026-11-26
+Basis: `Anforderungsdokument Gitlens.md` (PRD v1.1, 26.11.2026), `PLAN.md` (PoC v0.1), `STATE.md`, `research/LITERATURE.md`, `research/METRICS-VERIFICATION.md`, Architektur von `../jarlens`.
+
+**Rolle (Entscheidung 2026-11-26):** Jarlens ist das führende System. Der Kern (PRD-Dateien) liefert Zusatzinformationen zu **Klassen und Packages**, die Jarlens um die zeitliche und soziale Sicht ergänzen. Daneben liefern die Insights Analysen zur Arbeitsweise (Commits, Autoren, Issues), die keinen Dateibezug brauchen und nicht in Jarlens gejoint werden. Es gibt keine Methoden-Ebene (kein X-Ray, kein Kotlin-/Java-Parser). Jede Jarlens-Klasse und jedes Jarlens-Package soll nach Möglichkeit eine Gitlens-Zeile bekommen (Left Join von Jarlens aus).
+
+**Regel:** Das PRD ist der Vertrag nach außen (CLI, Dateinamen, Spalten, Join-Keys, Formate, Exit-Codes). Der PoC liefert Motor, Robustheit und Erfahrung. Wo beide kollidieren, gewinnt das PRD. `PLAN.md` bleibt als Historie, dieser Plan ersetzt ihn dort, wo sie sich widersprechen.
+
+---
+
+## 1. Zielbild
+
+```
+gitlens -i <repo> -o <out> [-c gitlens.yml] [-s <dauer|datum>] [--until <dauer|datum>] [-b HEAD] [-f csv,json,excel,html]
+        [--insights <liste|none>] [--blame] [--anonymize <modus>] …   # vollständig in §2.8
+```
+
+- Ein Aufruf erzeugt die PRD-Dateien. Kein Subcommand nötig.
+- Die PoC-Subcommands bleiben als Werkzeuge (`scan`, `check`, `diff`, `offboard`, `suggest-mailmap`). Sie lesen die JSON-Ausgabe statt `app-data.json`.
+- Die Zusatz-Analysen des PoC (Churn-Größe, Offboarding, Co-Authorship …) bleiben als **Insights**. Sie sind (bis auf die Blame-Insights) standardmäßig an und haben eigene Dateien mit denselben Join-Keys (§6).
+
+**Dateien (PRD §3, §4.2):**
+
+```
+out/
+├── gitlens_summary.json                    # PRD 4.2
+├── gitlens_classes.csv / .json             # PRD 3.1
+├── gitlens_packages.csv / .json            # PRD 3.3
+├── gitlens_change_coupling_classes.csv / .json    # PRD 3.4
+├── gitlens_change_coupling_packages.csv / .json   # PRD 3.4
+├── gitlens_report.xlsx                     # -f excel, alle Tabellen als Sheets
+├── gitlens_report.html                     # -f html
+└── gitlens_insight_<name>.csv / .json          # nur mit Insights (§6)
+```
+
+---
+
+## 2. Learnings aus dem PoC und ihre Wirkung
+
+### 2.1 Bleibt unverändert (bewährt)
+
+| Learning | Quelle | Wirkung im neuen Plan |
+|---|---|---|
+| Rename-Tracking ist Pflicht (`setDetectRenames`, Schwelle 60 %) | PLAN §12 | PRD verlangt Historie über Umbenennungen. Reader-Logik wird übernommen. |
+| Robustheit muss im Reader passieren: Nicht-UTF-8-Messages (REPLACE-Decoder), Binärdateien (`RawText.isBinary`), Shallow-Clone mit Warnung statt Abbruch | PLAN Phase 1 | Bleibt. Binärdateien zählen für Commits, nicht für Zeilen. |
+| `.mailmap` + `suggest-mailmap` | Phase 2 | PRD §5 fordert `.mailmap`. Bleibt. |
+| `RepositorySnapshotBuilder`-DSL für Analyzer-Tests ohne echtes Repo | Phase 0 | Bleibt. Jeder Analyzer hat mindestens 3 Szenarien: Happy, Edge, Pathologie. |
+| Snapshot-Cache, `--no-cache` | Phase 1 | Bleibt, mit vollständigem Schlüssel (§2.3, Punkt 7, D26). |
+| Jeder Analyzer ist stateless und konsumiert nur den Snapshot | PLAN §4 | Passt zur Pipeline von jarlens. |
+| Additiver JSON-Vertrag mit `schemaVersion` | PLAN §11 | Gilt für alle `gitlens_*.json` und die Summary. |
+| Determinismus: gleicher Input, gleiche Bytes, Floats gerundet | PLAN §11 | PRD §5 fordert dasselbe. Rundung auf 3 Nachkommastellen wie `MetricText` in jarlens. |
+| Big-Bang-Commits und Merges aus der Kopplung filtern, Output-Caps | Phase 3b | Entspricht PRD `maxFilesPerCommit` und `ignoreMergeCommits`. `maxFilesPerCommit` wirkt nur auf Change Coupling (D24). Siehe 2.2 zu den Caps. |
+| `since`/`until`-Bugfix im Reader, `--no-blame` für Geschwindigkeit | Phase 1/6 | Siehe 2.3. |
+
+### 2.2 Wird geändert, weil das PRD es anders will
+
+| Thema | PoC | PRD | Entscheidung |
+|---|---|---|---|
+| Begriffe | Truck Factor, Change Coupling | Bus Factor, Temporal Coupling | **Entscheidung 2026-11-26: es bleibt bei Truck Factor und Change Coupling** (Dateien, Spalten, Config, Doku). Das PRD wird entsprechend umbenannt (`gitlens_change_coupling_*`, Config-Block `changeCoupling`). Die Commit-Konzentration heißt `class_majority_authors` und `package_majority_authors`, nicht Truck Factor (siehe Zeile Truck Factor). Bus Factor und Temporal Coupling stehen nirgends, auch nicht als Alias. |
+| Spaltennamen | Code-Maat-Vokabular (`abs-churn`, `main-dev`) | `snake_case` | PRD gewinnt. Die Code-Maat-Namen gelten nicht mehr. |
+| Dateinamen | `files.csv`, `packages.csv`, `change-coupling.csv`, `app-data.json` | `gitlens_*.csv`, `gitlens_summary.json` | PRD gewinnt. `app-data.json` entfällt. |
+| Granularität | Datei = Zeile, Package = Verzeichnis | Klasse (`class_fqn`) und Package aus `package`-Deklaration | Neuer Source-Index (§4, Phase 11). Die Verzeichnis-Heuristik und `--source-root` entfallen. |
+| Package-Aggregation | Summe und Mittelwert über Dateien | *distinct* Commits, *distinct* Bugfix-Commits, *distinct* Autoren | **Fachlicher Fehler im PoC:** `totalCommits` als Summe zählt einen Commit über mehrere Dateien mehrfach. Package-Werte werden aus Commit-Mengen berechnet, nicht aus Datei-Zahlen. |
+| Truck Factor | Avelino-DoA, Anteil verwaister Dateien | Minimale Zahl Autoren, die zusammen über 50 % der Package-Commits haben | **Entscheidung 2026-11-26:** Die PRD-Kennzahl (im PRD „Bus Factor“) ist kein Truck Factor nach Avelino (dort: Anteil verwaister Dateien über DoA). Sie heißt `package_majority_authors` und, neu, `class_majority_authors`: kleinste Zahl Autoren mit über 50 % der Commits. Der Name „Truck Factor“ bleibt der Berechnung nach Avelino vorbehalten. Avelino-DoA ist der Forschungsstandard, braucht aber Datei-Autorschaft und gehört in die Insight `ownership_doa`. |
+| Ownership | Blame-Zeilen und DoA | Commit-Anteil (`ownership_ratio`, `main_author`) | **Blame entfällt im Standardpfad.** Das spart Zeit (Blame war der teuerste Schritt, Phase 8). Blame bleibt nur für Insights. |
+| Fragmentierung | Shannon-Entropie | `fractal_value = 1 − Σpᵢ²` | PRD-Formel, und zwar die etablierte (D'Ambros/Lanza „Fractal Figures“, in Code Maat und CodeScene als Fragmentation im Einsatz). Die Shannon-Variante entfällt ganz, sie war eine PoC-Eigenwahl. |
+| Kopplungsmaß | Support, Confidence (asymmetrisch), Lift | PRD: `coupling_degree = shared/min`, `jaccard_index` | **Änderung am PRD nötig:** Code Maat und Tornhill nutzen `shared / average(revisions_A, revisions_B)`. `min` habe ich in der Recherche nirgends gefunden und es überbewertet kleine Dateien. **Entschieden (D8):** `coupling_degree` nach Code Maat (Durchschnitt), `jaccard_index` bleibt. Confidence und Lift entfallen. |
+| Kopplungs-Cap | Max. 5000 bzw. 500 Paare | `minSharedCommits` und `minCouplingDegree` aus der Config | Schwellen statt fester Obergrenze. Ein harter Cap kommt nur als Config-Option `changeCoupling.maxPairs` (Default aus), damit das Ergebnis nicht stillschweigend abgeschnitten wird. |
+| Bugfix-Erkennung und Commit-Muster | Conventional-Commit-Typ `fix:` im Code, Issue-Key-Muster und Typenliste als Default im Code, bei Fehler in der Datei stiller Rückfall auf Defaults | Regex-Listen `bugfixPatterns`, `ignoreCommitMessages` in `gitlens.yml` | **Entscheidung 2026-11-26: alle Muster sind extern konfigurierbar** (`filters.bugfixPatterns`, `filters.ignoreCommitMessages`, `insights.issueKeyPatterns`, `insights.conventionalCommits.types`, `insights.featureTags`). `bugfixPatterns` ist die einzige Quelle für „Bugfix“ (Klassen- und Package-Tabelle, Repeat Offender, Bug-Fix-Storm). Regeln siehe §2.5. |
+| Konfig-Schema | flach, kebab-case (`co-change-min-support`) | verschachtelt (`analysis`, `filters`, `changeCoupling`; der PRD-Block `methods` entfällt) | PRD-Schema. PoC-Schwellen wandern in einen Block `insights:` (Zuordnung in §2.8). Einen Block `thresholds:` gibt es nicht mehr. |
+| Zeitfenster | `--since` / `--until` schneiden die Historie ab (ISO-Datum) | `--since` ist ein Fenster, Default `12m`, `*_total` über die ganze Historie | **Entscheidung 2026-11-26: die PoC-Semantik bleibt.** `since` schneidet beim Lesen ab, `*_total` ist relativ zum gelesenen Bereich, ohne `since` gibt es die volle Historie und keinen Default. Siehe 2.3. |
+| Exit-Codes | `check`: 1 = Verletzung, 2 = Fehler | 0 = ok, 1 = fachlich/Konfig, 2 = ungültige CLI-Argumente | PRD-Codes überall. `check`: Schwellwert-Verletzung = 1, Fehler beim Lesen = 1, falsche Argumente = 2. Clikt meldet Usage-Fehler standardmäßig mit 1 und muss auf 2 umgestellt werden. |
+| Standardformate | csv, json, html | `csv,json` | PRD-Default. Excel kommt neu dazu. |
+
+### 2.3 Zeitfenster und Reader (Entscheidung 2026-11-26)
+
+1. **`since` bleibt wie im PoC.** Der Reader läuft von HEAD rückwärts und bricht am Fensterrand ab (`GitHistoryReader.readCommits`). `until` bleibt ebenfalls (Filter, kein Abbruch). Die Angabe kommt wie im PoC aus CLI (`--since`, `--until`) oder Config (`analysis.since`, `analysis.until`), das CLI überschreibt die Config. Neu gegenüber dem PoC: der `DurationParser` versteht zusätzlich Dauern (`<n><t|w|m|j>`, zum Beispiel `90t`, `20w`, `6m`, `2j`) neben dem ISO-Datum (`2025-01-01`). Eine Dauer wird vom analysierten Commit aus zurückgerechnet, nicht von der Uhr (reproduzierbar). Dasselbe Format gilt für alle Dauer-Einstellungen (§2.6).
+2. **Kein Default.** Ohne `since` wird die volle Historie gelesen. Das PRD-Default `12m` entfällt. `window_start_date` in der Summary ist dann leer (`null`), `window_end_date` ist das Datum des analysierten Commits, mit `until` gegebenenfalls früher (Punkt 8). Es gibt kein Zusatzfeld wie `window_start_set` (Entscheidung 2026-11-26).
+3. **`*_total` ist relativ zum gelesenen Bereich.** `commit_count_total`, `distinct_authors_total`, `days_since_first_commit`, `main_author`, `ownership_ratio` und `days_since_last_change` zählen nur Commits im Bereich. Mit `since` sind sie daher „seit `since`“, ohne `since` „seit Erstellung“. Die Summary nennt den Bereich (`window_start_date`, `window_end_date`), damit niemand die Zahlen als Lebenszeit-Werte liest.
+4. **`*_window` und `*_total` sind bei diesem Modell gleich**, weil das Fenster der gelesene Bereich ist. Die Spalten bleiben wegen des PRD-Vertrags und der stabilen Join-Struktur erhalten. Entscheidung 2026-11-26: Es gibt keine Unterfenster, also keinen zweiten Zeitraum innerhalb des gelesenen Bereichs. Der PoC-Wert `thresholds.recentMonths` wird bei der Migration geprüft und entfällt, wenn nur dieses Fenster davon abhing.
+5. **Rename-Kette endet am Fensterrand.** Wurde eine Datei vor `since` umbenannt, gehört ihre frühere Historie dem alten Pfad und wird nicht zugeordnet. Das ist die bekannte Folge der PoC-Semantik und steht in der README.
+6. **Filter zählen mit.** Merges und `ignoreCommitMessages` werden nicht stumm verworfen: Die Summary nennt `total_commits_scanned`, `commits_filtered_out` und `commits_filtered_out_by_reason` (`merges`, `ignored_messages`), bezogen auf den gelesenen Bereich (PRD 4.2). **Massen-Commits über `maxFilesPerCommit` bleiben in allen Klassen- und Package-Werten** und fehlen nur in der Kopplung; ihre Zahl steht als `coupling_commits_excluded` in der Summary (D24).
+7. **Cache (D26).** Der Snapshot-Cache speichert das Ergebnis von `Read → Message-Merkmale → Mailmap → Anonymize` (§2.4), also den Stand vor den Filtern. Der Schlüssel enthält alles, was diesen Stand beeinflusst: Repository-Pfad, aufgelöste Commit-SHA (`-b`), aufgelöste `since`- und `until`-Daten, `includePaths` und `excludePaths`, Blame an oder aus, einen Hash der Muster (`bugfixPatterns`, `ignoreCommitMessages`, `issueKeyPatterns`, `conventionalCommits.types`, `featureTags`), den Mailmap-Hash, den Anonymisierungsmodus, die `salt_id` sowie Schema- und Tool-Version. Ein Snapshot wird nur bei exakt gleichem Schlüssel wiederverwendet. Ein `since`-Lauf wird nicht aus einem Voll-Snapshot abgeleitet, weil die Rename-Kette am Fensterrand endet (Punkt 5) und das Ergebnis sonst vom Cache-Zustand abhinge. Ablage im Benutzerverzeichnis, nicht im Output (§12.2, Punkt 10).
+
+8. **Zeitbasis (D25).** Alle Zeitwerte nutzen das **Committer-Datum** (`commitTime`), wie der PoC: `since`, `until`, `window_*`, `days_since_*`, `active_authors_ratio`, die Perioden aus §2.6, Storms und die Recency-Gewichtung. Der RevWalk wird ausdrücklich nach Committer-Datum absteigend sortiert, damit der Abbruch bei `since` stimmt. Kalenderdaten und Tage rechnen in UTC: `days_since_*` ist die Differenz der UTC-Kalenderdaten. Ein Datum in `since` gilt ab 00:00 UTC, in `until` bis einschließlich 23:59:59 UTC (der PoC schließt den `until`-Tag aus, das entfällt). `window_end_date` ist das UTC-Datum des analysierten Commits, mit `until` das `until`-Datum, falls es früher liegt. Nur Late-Night-Commits und Wochenende nutzen die lokale Zeit des Committers (§2.7, Punkt 4). Bekannte Grenzen: Rebase und Cherry-Pick setzen ein neues Committer-Datum, alte Arbeit erscheint dann jung; Uhrabweichungen (ein Commit ist älter als sein Eltern-Commit) können beim Abbruch einzelne Commits kosten.
+
+### 2.4 Übernommen aus jarlens
+
+| jarlens | gitlens |
+|---|---|
+| Pipeline aus typisierten Stages und Steps, ein Runner prüft die Reihenfolge | Leichte Variante, eine einzige Reihenfolge für Plan und Code (D28): `Read → Message-Merkmale → Mailmap → Anonymize → Filter → Index → Analyze → AnalysisResult → Writers`. Die ad-hoc-Bündel `AnalysisBundle3b` und `AnalysisBundle5` werden durch ein `AnalysisResult` ersetzt (sealed: `Success`, `Failure`). |
+| Row-Definitionen (`ClassRows`, `PackageRows` …) definieren jede Spalte einmal für CSV, Excel und JSON | Gleiches Muster. **Das ist die Voraussetzung für Excel**, ohne dass die Spalten dreimal gepflegt werden. |
+| `ReportWriter` pro Format, Auswahl per Format-Liste | Gleiches Muster. Gleiche Inhalte in jedem Format, HTML als Extra. |
+| ArchUnit-Regeln für die Schichten | Übernommen, Regeln wie in §3. Export liest nur das Modell und rechnet nichts. |
+| Fehler in der Pipeline werden zu einer klaren Meldung plus Exit-Code, bevor ein Report geschrieben wird | Übernommen. |
+| Konfigurationslader mit kaml | Wechsel von Jackson YAML auf kaml. Eine YAML-Bibliothek weniger, gleiche Linie wie jarlens. |
+| `MetricText`: eine Rundungsregel für alle Formate | Übernommen. |
+
+### 2.5 Externe Muster (Entscheidung 2026-11-26)
+
+1. **Kein Muster im Code.** Der Code enthält keine Schlüsselwörter für Bugfixes, Issue-Keys oder Commit-Typen. Die Defaults stehen in `default-gitlens.yml` (Ressource im Jar, wie `default-thresholds.yaml` bei jarlens) und sind zugleich die Vorlage für `gitlens.yml.example`.
+2. **Quellen und Vorrang:** Default-Datei, dann `gitlens.yml` (`-c` oder `<input>/gitlens.yml`). Eine Liste in `gitlens.yml` ersetzt die Default-Liste vollständig. Die CLI-Flags `--bugfix-pattern <regex>` und `--issue-key-pattern <regex>` (jeweils mehrfach erlaubt) ersetzen `bugfixPatterns` beziehungsweise `issueKeyPatterns` für einen Lauf. Weitere Muster-Flags gibt es nicht (Entscheidung 2026-11-26).
+3. **Semantik:** Reguläre Ausdrücke (Java-Syntax), `find` auf der vollständigen Message (Betreff und Body), Groß-/Kleinschreibung über `(?i)` im Muster. Ein Commit ist ein Bugfix, wenn mindestens ein Muster trifft. `ignoreCommitMessages` wirkt vor `bugfixPatterns`: verworfene Commits zählen weder als Bugfix noch als Commit.
+4. **Defaults neutral:** Die mitgelieferten Bugfix-Muster sind sprach- und projektneutral (`(?i)\bfix(es|ed)?\b`, `(?i)\bbug\b`, `(?i)\bhotfix\b`). Projektspezifische Schlüssel wie `JIRA-\d+` (Beispiel im PRD) gehören in die `gitlens.yml` des Projekts und nicht in die Defaults. Das Verfahren (Schlüsselwörter und Bug-IDs in der Message) ist die Heuristik nach Śliwerski, Zimmermann, Zeller (2005), siehe `research/METRICS-VERIFICATION.md`; es zählt keine verifizierten Fehler.
+5. **Fehler sind sichtbar.** Ungültiger regulärer Ausdruck, unbekannter Schlüssel (immer, nicht nur bei Tippfehler-Verdacht) oder falscher Typ: Exit-Code 1 mit Schlüssel, Listenposition und Muster. Der PoC fällt bei einem Parse-Fehler still auf die Defaults zurück (`ConfigLoader.load`); das entfällt.
+6. **Transparenz:** Die Summary nennt die Anzahl der Bugfix-Muster und `bugfix_commits_matched`; die Muster selbst stehen im Konfig-Hash und in der ausgegebenen, aufgelösten Konfiguration (`gitlens_summary.json`, Feld `config`).
+7. **Test:** Je Muster-Liste ein Test mit Treffer, Nicht-Treffer, leerer Liste und ungültigem Ausdruck; ein Test, dass die Default-Datei und `gitlens.yml.example` übereinstimmen.
+
+8. **Ticket-Keys und Features (Entscheidung 2026-11-26).** Ticket-Nummern werden per Muster aus den Commit-Messages gezogen, damit Features sichtbar werden.
+   - **Muster:** `insights.issueKeyPatterns` (Liste regulärer Ausdrücke, extern wie in Punkt 1 bis 5). Default neutral: `[A-Z][A-Z0-9]+-\d+` (Jira-Stil), `#\d+` (GitHub/GitLab-Nummer), `GH-\d+`. Projekte tragen ihr eigenes Schema in der `gitlens.yml` ein.
+   - **Schlüssel:** Enthält ein Muster eine Capture-Gruppe, ist Gruppe 1 der Key (zum Beispiel `\[(PROJ-\d+)\]` liefert `PROJ-123` ohne Klammern), sonst der ganze Treffer. Keys werden vereinheitlicht (Großbuchstaben), damit `proj-123` und `PROJ-123` ein Feature sind. Verschiedene Schreibweisen derselben Nummer (`#12`, `GH-12`) werden **nicht** zusammengelegt.
+   - **Mehrere Keys je Commit:** Der Commit zählt für jeden Key. **Kein Key:** Der Commit gehört zu keinem Feature; der Anteil dieser Commits steht in der Summary (`commits_with_issue_key_ratio`).
+   - **Falschtreffer:** Das Default-Muster `[A-Z][A-Z0-9]+-\d+` trifft auch `UTF-8` oder `SHA-256`. Eine Ausschlussliste gibt es nicht (Entscheidung 2026-11-26). Projekte schärfen das Muster mit ihrem Präfix, zum Beispiel `(?:PROJ|SHOP)-\d+`.
+   - **Quelle:** Nur Commit-Messages. Merge-Commits werden gefiltert (`ignoreMergeCommits`), Keys in ihren Messages (`Merge pull request #12 from org/feature/PROJ-123`) werden nicht gelesen. Eine Zuordnung zu den Commits des gemergten Zweigs ist nicht vorgesehen (Entscheidung 2026-11-26).
+   - **Filter:** `ignoreCommitMessages` wirkt vor der Extraktion. `maxFilesPerCommit` gilt nur für Change Coupling, nicht für Features (ein Ticket kann viele Dateien berühren). Der Zeitraum `since`/`until` begrenzt auch die Features: Ein Ticket, dessen Commits teilweise vor `since` liegen, erscheint mit weniger Commits.
+   - **Aussagekraft:** Ein Feature ist hier ein Ticket, kein fachliches Feature. Ein Ticket kann mehrere Features enthalten, ein Feature mehrere Tickets. `featureTags` (Schlagwörter statt Keys, Gruppe `kind = feature-tag`) bleibt als zweite, gröbere Zuordnung.
+   - **Test:** Treffer, Nicht-Treffer, Capture-Gruppe, Groß-/Kleinschreibung, mehrere Keys in einer Message, leere Liste (kein Feature).
+
+### 2.6 Dauerangaben (Entscheidung 2026-11-26)
+
+1. **Ein Format für alle Dauern:** `<n><Einheit>` mit `t` (Tage), `w` (Wochen zu 7 Tagen), `m` (Kalendermonate), `j` (Jahre). Beispiele `90t`, `20w`, `6m`, `2j`. Keine Kombinationen, keine Leerzeichen. Der Buchstabe `j` für Jahre ist meine Wahl zu `t` für Tage, englische Einheiten (`d`, `y`) gibt es nicht.
+2. **Schlüssel enden auf `Period`, nicht auf `Months` oder `Days`:** `analysis.activeAuthorPeriod` (Default `2m`), `insights.stableMeanPeriod` (Default `90t`, PoC: `mtbcStableDays`), `insights.mainAuthorInactivePeriod` (Default `12m`, PoC: `orphanInactiveMonths`). `since` und `until` verwenden dasselbe Format. Der PoC-Wert `thresholds.recentMonths` entfällt (§2.3, Punkt 4).
+3. **Rückrechnung:** bei `since` und `until` vom Datum der Branch-Spitze, bei `activeAuthorPeriod`, `stableMeanPeriod` und `mainAuthorInactivePeriod` vom `window_end_date`. Kalendermonate: fehlt der Tag im Zielmonat, gilt der letzte Tag (31. März minus `1m` ergibt den 28. beziehungsweise 29. Februar).
+4. **Fehler:** Ungültige Dauer in der Config: Exit-Code 1 mit Schlüssel und Wert. Ungültige Dauer auf der Kommandozeile: Exit-Code 2.
+5. **Test:** `DurationParserTest` mit allen vier Einheiten, Monatsende, Schaltjahr, `0t`, negativer Zahl, Kombination (`1m 2w`), Leerzeichen, Großbuchstaben und unbekannter Einheit.
+
+### 2.7 Namen und Definitionen der Insights (Entscheidung 2026-11-26, nach `research/METRICS-VERIFICATION.md`)
+
+1. **DoA und Truck Factor nach Avelino et al. (2016).** `DoA = 3,293 + 1,098·FA + 0,164·DL − 0,321·ln(1 + AC)` mit `FA` = 1, wenn der Autor die Datei angelegt hat, `DL` = **Zahl der Änderungen** des Autors an der Datei, `AC` = **Zahl der Änderungen aller anderen** Autoren. Autor einer Datei: normalisierter DoA (höchster Wert der Datei = 1) größer als 0,75 und DoA mindestens 3,293. Truck Factor: greedy, solange die Abdeckung (Anteil der Dateien mit mindestens einem verbleibenden Autor) mindestens 0,5 beträgt, wird der Autor mit den meisten Dateien entfernt und der Zähler erhöht. Die PoC-Abweichungen (`DL` als hinzugefügte Zeilen, `AC` als eigene Änderungen, `>` statt `≥` bei 3,293) entfallen. Test mit Handrechnung: Anleger mit einer eigenen Änderung und keiner fremden hat `DoA = 3,293 + 1,098 + 0,164 − 0 = 4,555`.
+2. **Namen in `ownership_doa`:** `main_author_inactive` (Hauptautor mit höchstem DoA ohne Commit innerhalb von `insights.mainAuthorInactivePeriod`, Default `12m`; früher `orphan`), `single_author_file` (genau ein Autor im gelesenen Zeitraum; früher `knowledge_island`), `minor_contributors_blame` (Zahl der Autoren mit weniger als `insights.ownership.majorCutoff`, Default 5 %, der Blame-Zeilen; Bird et al. zählen Commits, deshalb der Zusatz). Eine commit-basierte Zählung heißt `minor_contributors` und wird nur berechnet, wenn sie jemand braucht.
+3. **Graphen:** Kante `shared_files` (gemeinsam bearbeitete Dateien, entspricht Code Maat `communication`) und `co_commits` (Commits mit `Co-Authored-By`). `coordination_gap_ratio = shared_files / max(1, co_commits)`, ausgegeben ab `shared_files ≥ 3` und Ratio ≥ 2 (früher `social_gravity`). Das ist eine **Näherung** an die Socio-Technical Congruence (Cataldo et al.): Koordinationsbedarf gegen gemeinsame Arbeit, kein Messwert für Kommunikation. `cross_owner_changes` (früher `churn_matrix`): Zeilen `author`, `owner`, `commit_count` für Commits eines Autors auf Dateien, deren Hauptautor ein anderer ist. Hauptautor ist der commit-basierte `main_author` der Klassentabelle, nicht der DoA-Hauptautor, damit die Insight ohne Blame läuft (D27). Die Stärke nach Code Maat (`shared / average`) wird nicht berechnet.
+4. **Late-Night-Commits (Eyolfson et al. 2011):** `late_night_commits` zählt Commits, deren **lokale Zeit des Committers** (Commit-Zeit mit dem Zeitzonen-Offset aus Git, nicht UTC) in `insights.lateNightHours` liegt. Format `<von>-<bis>` in vollen Stunden, `bis` ausgeschlossen, Mitternachtsübergang erlaubt: Default `0-4` (00:00 bis 03:59), `22-6` wäre 22:00 bis 05:59. Ungültig (außerhalb 0 bis 24, kein Bindestrich): Exit-Code 1. Das Flag in `commit_risk` heißt `late_night`. Wochenende: Samstag und Sonntag in lokaler Zeit.
+5. **Entfallen:** SOC (Sum of Coupling). Der PoC-Wert (Summe von Confidence-Werten) ist nicht Code Maats SOC. Bei Bedarf käme `sum_of_coupling` mit der Code-Maat-Definition (Summe über Commits von „Dateien im Commit − 1“).
+6. **Eigene Parameter ohne Quelle sind konfigurierbar:** `insights.churnSize.halfLife` (Dauer, Default `180t`, Halbwertszeit der Recency-Gewichtung), die Storm- und Offender-Parameter (§6), `insights.commitRisk.weights`, `insights.historyRisk.weights`. Sie stehen in `default-gitlens.yml`, nicht im Code.
+7. **Tests:** Late-Night an der Zeitzonengrenze (Offset +09:00 und −08:00, Fenster mit Mitternachtsübergang), DoA-Handrechnung (Punkt 1), `single_author_file`, `main_author_inactive` an der Periodengrenze, `coordination_gap_ratio` mit `co_commits = 0`.
+8. **Zeilenzahl ohne Blame (D27).** Die Zeilenzahl einer Datei (`loc`) ist die Zahl der Zeilen ihres Blobs am analysierten Commit. Blame wird dafür nicht gebraucht, damit läuft `churn_size` im Standardpfad (der PoC nahm die Zeilen aus Blame und bekam ohne Blame immer den Score 0). Formel: `churn_size_score = commit_count_total × ln(1 + loc) × 2^(−d / halfLife)` mit `d` = Tage seit der letzten Änderung bis `window_end_date` und `halfLife` = `insights.churnSize.halfLife` (Default `180t`). „Churn“ meint hier wie bei Tornhill die Änderungshäufigkeit (Zahl der Commits), nicht `lines_churned`. Binärdateien bekommen keinen Score. Tests: Datei mit `d = halfLife` hat den halben Score, Datei mit 0 Zeilen hat Score 0, Lauf ohne Blame liefert Scores ungleich 0.
+
+### 2.8 CLI und Konfiguration (vollständig, D29)
+
+**Vorrang:** `default-gitlens.yml` (im Jar) < `gitlens.yml` (`-c` oder `<input>/gitlens.yml`) < CLI. Eine Liste ersetzt die Liste der niedrigeren Stufe vollständig. Unbekannte Schlüssel und falsche Typen sind immer Fehler (Exit-Code 1). Die Konfigurationstabelle ist der Inhalt von `default-gitlens.yml` und `gitlens.yml.example`; ein Test prüft, dass beide übereinstimmen (§2.5, Punkt 7).
+
+**CLI (Root-Command, Analyse ohne Subcommand):**
+
+| Option | Wirkung | Default |
+|---|---|---|
+| `-i`, `--input` | Repository | Pflicht |
+| `-o`, `--output` | Zielverzeichnis | Pflicht |
+| `-c`, `--config` | Konfigurationsdatei | `<input>/gitlens.yml`, falls vorhanden |
+| `-s`, `--since` | Beginn des gelesenen Zeitraums, Dauer oder Datum (§2.6) | – (volle Historie) |
+| `--until` | Ende des gelesenen Zeitraums, Dauer oder Datum | – (analysierter Commit) |
+| `-b`, `--branch` | Branch, Tag oder Commit | `HEAD` |
+| `-f`, `--formats` | `csv`, `json`, `excel`, `html` | `csv,json` |
+| `--insights <liste\|none>` | ersetzt die Standardmenge der Insights (§6); `none` schaltet alle ab | Standardmenge |
+| `--blame` | fügt `ownership_doa` und `history_risk_score` zur aktuellen Menge hinzu | aus |
+| `--anonymize <pseudonymize\|role-only\|off>` | §12 | `pseudonymize` |
+| `--anon-salt <datei>` | Salt-Datei | `~/.gitlens/salt` |
+| `--write-mapping` | schreibt `gitlens_anon_mapping.csv` | aus |
+| `--no-cache` | Snapshot-Cache umgehen | aus |
+| `--bugfix-pattern <regex>` (mehrfach) | ersetzt `filters.bugfixPatterns` | – |
+| `--issue-key-pattern <regex>` (mehrfach) | ersetzt `insights.issueKeyPatterns` | – |
+| `--version`, `--help` | | |
+
+Subcommands: `scan`, `check`, `diff`, `offboard`, `suggest-mailmap` (D4, D11).
+
+**Konfiguration (`default-gitlens.yml`):**
+
+| Schlüssel | Default | PoC-Name |
+|---|---|---|
+| `analysis.branch` | `HEAD` | – |
+| `analysis.since`, `analysis.until` | leer | nur CLI |
+| `analysis.includePaths` | `[]` (alle) | `includePaths` |
+| `analysis.excludePaths` | `["**/src/*[Tt]est*/**", "**/generated/**", "**/build/**", "**/target/**", "**/node_modules/**"]` | `excludePaths` |
+| `analysis.activeAuthorPeriod` | `2m` | – |
+| `analysis.readProcesses` | `min(Kerne, 8)`: Zahl paralleler `git log`-Prozesse (D3) | – |
+| `filters.ignoreMergeCommits` | `true` | im Reader fest |
+| `filters.maxFilesPerCommit` | `30`, nur Change Coupling (D24) | `coChangeMaxFilesPerCommit` (20) |
+| `filters.ignoreCommitMessages` | `["^\\[maven-release-plugin\\]", "^Merge pull request"]` (aus dem PRD-Beispiel) | – |
+| `filters.bugfixPatterns` | `["(?i)\\bfix(es\|ed)?\\b", "(?i)\\bbug\\b", "(?i)\\bhotfix\\b"]` | im Code |
+| `changeCoupling.minSharedCommits` | `3` | `coChangeMinSupport` (5) |
+| `changeCoupling.minCouplingDegree` | `0.3` | – |
+| `changeCoupling.maxPairs` | aus | fest 5000 |
+| `insights.enabled` | Standardmenge (§6), Liste ersetzt sie | – |
+| `insights.issueKeyPatterns` | `["[A-Z][A-Z0-9]+-\\d+", "#\\d+", "GH-\\d+"]` | `issueKeyPatterns` |
+| `insights.conventionalCommits.types` | `feat, fix, docs, style, refactor, test, chore, build, ci, perf, revert` | `conventionalCommits.types` |
+| `insights.featureTags` | `{}` | `featureTags` |
+| `insights.bigBang.maxFiles`, `insights.bigBang.maxLines` | `20`, `1000` (Big-Bang-Flag in `commit_messages` und `commit_risk`, unabhängig von `maxFilesPerCommit`) | `bigBangFiles`, `bigBangLines` |
+| `insights.commitMessages.shortMessageLength` | `10` | `shortMessage` |
+| `insights.ownership.majorCutoff` | `0.05` | `ownershipMajorCutoff` |
+| `insights.truckFactor.coverage` | `0.5` | `truckFactorCoverage` |
+| `insights.mainAuthorInactivePeriod` | `12m` | `orphanInactiveMonths` |
+| `insights.stableMeanPeriod` | `90t` | `mtbcStableDays` |
+| `insights.churnSize.halfLife` | `180t` | fest im Code |
+| `insights.lateNightHours` | `0-4` | fest 22 bis 6 Uhr UTC |
+| `insights.repeatOffenders.minCommits` | `3` | fest im Code |
+| `insights.bugfixStorm.minFixes`, `insights.bugfixStorm.window` | `3`, `30t` | fest im Code |
+| `insights.commitRisk.weights` | `bigBang: 3, lateNight: 2, churnSizeTouch: 2, noIssueKey: 1.5, newToModule: 1.5` | fest im Code |
+| `insights.historyRisk.weights` | `relChurn: 0.3, minorCount: 0.3, invTruckFactor: 0.2, fractalValue: 0.1, mainAuthorInactive: 0.1` | `codeHealth.weights` |
+| `insights.historyRisk.refactorBelow`, `insights.historyRisk.superviseBelow` | `3.0`, `6.0` | `healthRefactor`, `healthSupervise` |
+| `anonymize.mode` | `pseudonymize` | `anonymize.mode` (dort `off`) |
+| `anonymize.saltFile` | `~/.gitlens/salt` | `.gitlens-salt` |
+
+Entfallen: `thresholds.*` (als Block), `thresholds.recentMonths`, `methods.*`, `--source-root`.
+
+**Tests nicht im Default (D29):** Test-Quellen (`src/test`, `src/integrationTest`, `src/testFixtures`, `src/jvmTest` …) sind ausgeschlossen. jarlens sieht nur Produktivcode, und Test-Commits würden sonst die Package-Werte mitzählen, weil Tests meist im selben Package liegen. Wer Tests will, setzt `analysis.excludePaths` neu.
+
+### 2.9 Summary (`gitlens_summary.json`, vollständig, D29)
+
+| Feld | Inhalt |
+|---|---|
+| `schema_version` | Version des Ausgabevertrags (der PoC-Name `schemaVersion` entfällt, snake_case wie die Spalten) |
+| `tool_version` | gitlens-Version |
+| `git_commit_sha` | aufgelöster Commit (`-b`) |
+| `branch` | Angabe aus `-b` |
+| `analysis_timestamp` | Zeitpunkt des Laufs (injizierbare Uhr) |
+| `window_start_date` | UTC-Datum, `null` ohne `since` |
+| `window_end_date` | UTC-Datum des analysierten Commits, mit `until` gegebenenfalls früher (§2.3, Punkt 8) |
+| `total_commits_scanned` | gelesene Commits im Zeitraum |
+| `commits_filtered_out`, `commits_filtered_out_by_reason` | Summe und Aufteilung `merges`, `ignored_messages` |
+| `coupling_commits_excluded` | Commits über `maxFilesPerCommit`, nur aus der Kopplung ausgeschlossen |
+| `bugfix_pattern_count`, `bugfix_commits_matched` | §2.5, Punkt 6 |
+| `commits_with_issue_key_ratio` | §2.5, Punkt 8 |
+| `insights_run` | Liste der gelaufenen Insights |
+| `anonymization_mode`, `salt_id` | §12.2, Punkt 9 |
+| `config_hash`, `config` | aufgelöste Konfiguration (ohne Salt) und ihr Hash |
+
+---
+
+## 3. Schichten und Paketstruktur
+
+```
+Main     → cli
+cli      → config, reader, filter, index, analyzer, export
+reader   → anonymizer, model
+analyzer → index, model
+filter, index, export, anonymizer, config → model
+```
+
+Der ArchUnit-Test (Phase 9) prüft genau diese Richtungen, andere Abhängigkeiten sind verboten.
+
+```
+cli/        GitlensCommand (Root, -i -o -c -s -b -f), CheckCommand, DiffCommand, OffboardCommand, ScanCommand, SuggestMailmapCommand
+config/     GitlensConfig (PRD-Schema + insights-Block), ConfigLoader (kaml), DurationParser (90t / 20w / 6m / 2j, Datum 2025-01-01)
+reader/     GitLogReader (`git log`-Subprozess, parallel, D3), MessageFeatures, BlobReader (JGit: `loc`), BlameReader (JGit, nur Insights), SnapshotCache
+filter/     CommitFilter (Merges, ignoreCommitMessages, include/exclude) mit Zählern; maxFilesPerCommit prüft der ChangeCouplingAnalyzer (D24)
+index/      SourceIndex: package + Top-Level-Klasse je Datei
+anonymizer/ Pseudonymisierung direkt nach Mailmap (§12.2)
+analyzer/   ClassMetricsAnalyzer, PackageMetricsAnalyzer, ChangeCouplingAnalyzer
+analyzer/ext/  bisherige Zusatz-Analyzer
+export/     table/ (ClassRows, PackageRows, CouplingRows, SummaryReport), CsvWriter, JsonWriter, ExcelWriter, HtmlReportBuilder
+model/      Commit, FileChange, RepositorySnapshot, AnalysisResult, Row-Typen
+```
+
+---
+
+## 4. Neuer Kern: Source-Index und Join-Keys
+
+Das ist die größte Lücke zwischen PoC und PRD.
+
+- **`class_fqn`** = `package` aus der Quelldatei + Dateiname (Top-Level-Klasse, PRD 4.1). Inner Classes werden nicht ausgegeben.
+- **Package** kommt aus der `package`-Deklaration, nicht aus dem Verzeichnis. Dateien ohne Deklaration liegen in `(default)`.
+- Nicht-JVM-Dateien (SQL, YAML, XML …) bekommen keine `class_fqn`. Sie erscheinen nur in `gitlens_change_coupling_classes.csv`, mit `repo_path` als ID und dem Typ `CROSS_TECH`.
+- **Historie:** Metriken laufen über die Rename-Kette der Datei. Der FQN ist der des aktuellen Stands (analysierter Commit).
+- **Parser:** Ein leichter Header-Scanner für Package und Klassenname genügt (Java und Kotlin). Es gibt keinen AST-Parser, weil keine Methoden-Ebene gebraucht wird. Kommentare und Strings werden beim Scannen übersprungen.
+
+**Join-Test gegen jarlens** (Abnahmekriterium in Phase 11): Ein Skript joint `gitlens_classes.csv` mit der jarlens-Klassentabelle desselben Projekts und meldet die Trefferquote. Ziel: mehr als 95 % der JVM-Klassen mit Quelle. Nicht gefundene Schlüssel werden gelistet.
+
+---
+
+## 5. Phasen
+
+Neue Zählung ab 8. Die Phasen 0–7b des PoC sind abgeschlossen. Jede Phase endet mit: `./gradlew test` grün, `gitlens` läuft auf dem eigenen Repo und auf `C:\workspace\examples\checkstyle`.
+
+### Phase 8 — Baseline und Reader-Entscheidung (Messung und Entscheidung D3 abgeschlossen am 2026-11-26)
+
+**Ziel:** Messen, bevor umgebaut wird. Die Laufzeit ist ein grober Richtwert, kein Abnahmekriterium (D31).
+
+- [x] Laufzeit und Heap des PoC-Readers auf Checkstyle gemessen, mit und ohne Blame.
+- [x] Prototyp `git log --numstat -M --no-merges` als Subprozess (einzeln und parallel) gegen den JGit-Reader verglichen, dazu ein paralleler JGit-Reader.
+- [x] Benchmark-Repo bestimmt: apache/beam.
+- [x] **Entscheidung D3:** Hybrid, siehe unten.
+- [x] **Offene Arbeit geklärt** (Regel des Eigentümers: nur committen, was auf das Vorhaben einzahlt). Es werden committet: die **Dokumentation** und die **Umstellung auf JUnit 5** (`build.gradle.kts`, 12 Testdateien; JUnit 5 bleibt erhalten). Nicht committet werden die PoC-Änderungen von Phase 7a/7b (erweiterte Exporte für `app-data.json`, `PackageRollupAnalyzer`, `PackageChangeCouplingAnalyzer`, Reader-Anpassungen): Phasen 9 bis 14 ersetzen sie (Row-Definitionen statt Exporter, Package-Werte aus Commit-Mengen, kein `app-data.json`). Sie bleiben bis dahin im Arbeitsverzeichnis; die Robustheit des Readers (defekte Baumeinträge, fehlerhafte Commits überspringen) wird in Phase 10 neu umgesetzt und getestet. Sauberer Build: `gradlew clean test shadowJar`, 64 Tests grün.
+
+#### Messaufbau
+
+- **Rechner:** Intel Core Ultra 7 165U (Notebook, 15 W, 2 Performance-, 8 Effizienz- und 2 Low-Power-Kerne, 14 Threads), Windows 11, Java 21 (Temurin 21.0.3), git 2.45.1.windows.1.
+- **Repos:** Checkstyle @ `7092d5fe55` (18.037 Commits, 18.018 ohne Merges) und apache/beam @ `f168ee3f6de` (49.197 Commits, 36.826 ohne Merges, geklont ohne Checkout, `.git` 1,2 GB). Beam hat 12.371 Merge-Commits, Checkstyle 19.
+- **Ablauf:** Je Variante 2 bis 3 frische JVMs nacheinander, nie parallel zu anderen Läufen, Dateien im Cache des Betriebssystems (warm). Zeit = Wanduhr einschließlich JVM-Start. Heap = höchster Wert vor einer Speicherbereinigung im GC-Log (eine Näherung).
+- **Programme und Rohdaten:** `research/phase8/` (Messprogramm `Bench.java`, `run.py`, die Läufe `matrix_*.sh`, `results.csv`).
+
+#### Ergebnis
+
+| Variante | Checkstyle (18.018 Commits) | Beam (36.826 Commits) | Heap (höchstens) |
+|---|---|---|---|
+| **PoC-Reader** (JGit, ohne Blame) | 44,7 s | 94,7 s | 0,8 GB / 1,3 GB |
+| PoC-Reader **mit Blame** | 554 s (542 und 566, 2 Läufe) | nicht gemessen | 1,0 GB |
+| `git log --numstat`, ein Prozess | 18,4 s | 49,2 s | 55 MB / 91 MB |
+| dasselbe, Ausgabe nur verworfen (ohne Parsen) | 18,1 s | 48,2 s | – |
+| dasselbe ohne Rename-Erkennung | 17,4 s | 41,5 s | 56 MB / 91 MB |
+| **`git log` parallel, 4 Prozesse** | 7,9 s | 24,6 s | 54 MB / 88 MB |
+| **`git log` parallel, 8 Prozesse** | 5,4 s | **22,7 s** | 64 MB / 86 MB |
+| `git log` parallel, 14 Prozesse | 4,8 s | 23,2 s | 60 MB / 119 MB |
+| JGit parallel, 4 / 8 / 14 Threads | 19,6 / 15,3 / 14,0 s | – / 32,2 / 29,9 s | bis 2,0 GB / 2,2 GB |
+| Zeilenzahlen aller Dateien am HEAD aus den Blobs (JGit) | 1,0 s (9.864 Dateien) | 2,1 s (15.937 Dateien) | 0,1 GB / 0,6 GB |
+
+**Befunde**
+1. **Der PoC-Reader ist um ein Vielfaches zu langsam.** Hochgerechnet auf 50.000 Commits ohne Merges wären es etwa 130 s (Beam skaliert linear mit der Zahl der Commits ohne Merges).
+2. **Die Zeit steckt im Diff in Git, nicht im Parsen.** `git log` mit Parsen ist so schnell wie `git log` mit verworfener Ausgabe. Die Rename-Erkennung kostet 5 bis 15 %, bleibt aber Pflicht (Rename-Kette).
+3. **Parallelisieren hilft, bis auf ein Plateau.** Checkstyle skaliert bis 14 Prozesse (18,4 auf 4,8 s). Auf Beam bleibt es ab 4 Prozessen bei etwa 22 bis 25 s. Hochgerechnet ergeben sich für 50.000 Commits ohne Merges etwa 31 s. Das Plateau wurde auf Wunsch **nicht weiter untersucht**. Festgestellt ist nur: Riesen-Commits sind nicht die Ursache (Chunks zu 200 Commits ändern nichts), und ein Prozess arbeitet unter Parallellast pro Commit etwa zehnmal langsamer als allein. Ob die Notebook-CPU oder ein gemeinsamer Engpass bremst, ist offen; eine Messung auf anderer Hardware gibt es nicht.
+4. **JGit parallel ist keine Alternative:** langsamer als der Subprozess und bis 2,2 GB Heap.
+5. **Blame ist der teuerste Schritt:** etwa 9 Minuten auf Checkstyle, rund zwölfmal die Zeit ohne Blame. Auf Beam nicht gemessen. Die Zeilenzahl (`loc`) aus dem Blob kostet dagegen 1 bis 2 s und braucht kein Blame (bestätigt D27).
+6. **Gleichwertige Ergebnisse.** Die Commit-Zahlen sind identisch. Zeilensummen weichen um 0,1 bis 0,6 % ab (Checkstyle `+2.749.941 −1.258.124` mit Git, `+2.741.839 −1.259.752` mit JGit), Renames um 17 bis 49, und die Binärerkennung unterscheidet sich (Checkstyle 175 mit Git gegen 218 mit JGit).
+7. **Funde für den Produktcode:** Ein Gitlink (Submodul) im HEAD-Baum (Beam hat drei) lässt den Blob-Zugriff scheitern und muss übersprungen werden. Der PoC filtert Merges direkt im Walk, `isMerge` ist daher immer falsch; die Summary braucht die Zahl der Merges getrennt. Das PoC-Kommando `scan` läuft immer mit Blame.
+
+#### Entscheidung D3 (2026-11-26): Hybrid
+
+1. **Historie, Dateiänderungen und Zeilen** kommen aus einem **parallelen `git log`-Subprozess**. **JGit** bleibt nur für **Blobs** (`loc`, Gitlinks überspringen) und **Blame** (nur Insights). Der JGit-Historienleser des PoC entfällt als Produktcode; er bleibt bis Phase 10 als Referenz für den Äquivalenztest.
+2. **`git` ist Pflicht.** Es gibt keinen Rückfall-Reader (zwei Reader würden die Testmatrix verdoppeln und leicht verschiedene Zahlen liefern). Fehlt `git` oder ist es zu alt, endet der Lauf mit Exit-Code 1 und klarer Meldung. Gemessen wurde mit 2.45.1, die Mindestversion legt Phase 10 fest.
+3. **Aufruf:** `git rev-list` liefert die Commit-Liste (ohne Merges), sie wird in zusammenhängende Chunks geteilt; je Chunk ein Prozess `git log --stdin --no-walk=unsorted --numstat -M60% --histogram` mit festem Format (Trennzeichen als Steuerzeichen, `%B` für die ganze Message). Die Ergebnisse werden in der Reihenfolge der Commit-Liste zusammengeführt (deterministisch). Die Zahl der Prozesse ist `analysis.readProcesses` (Default `min(Kerne, 8)`, §2.8). `since` und `until` gibt der Reader an Git weiter (Committer-Datum, D25); Phase 10 testet die Regeln aus §2.3, Punkt 8.
+4. **Die Benutzerkonfiguration darf das Ergebnis nicht ändern:** Rename-Schwelle, Diff-Algorithmus, Farbe, Textconv und `core.quotepath` werden ausdrücklich gesetzt. Test mit einer abweichenden `~/.gitconfig` (zum Beispiel `diff.algorithm=patience`, `diff.noprefix`, `diff.renames=false`).
+5. **Zu parsen sind:** `numstat`-Zeilen (`-` für Binärdateien, Renames als `a => b` und `dir/{a => b}/f`), Messages als UTF-8 mit Ersetzung ungültiger Bytes, Shallow-Clone über `git rev-parse --is-shallow-repository` (Warnung statt Abbruch). Die Zahl der Merges kommt aus `git rev-list --merges --count`.
+6. **Äquivalenz-Abnahme (Phase 10):** Der neue Reader liefert genau die Werte des Prototyps. Checkstyle @ `7092d5fe55`: 18.018 Commits, 127.075 Änderungen, `+2.749.941 −1.258.124` Zeilen, 6.213 Renames, 175 Binärdateien, 19 Merges. Beam @ `f168ee3f6de`: 36.826 Commits, 236.288 Änderungen, `+7.743.570 −4.256.291`, 17.540 Renames, 1.066 Binärdateien, 12.371 Merges. Der Speicherbedarf liegt unter 150 MB.
+7. **Blame (nur Insights `ownership_doa` und `history_risk_score`, D5).** Der PoC blamt **alle Textdateien am HEAD** (Checkstyle 9.864 Dateien, davon nur 3.318 Produktivquellcode in `.java`/`.kt`; Beam 15.940, davon 4.720), jede vollständig über die **gesamte Historie**, mit Rename-Verfolgung, in 4 JGit-Threads. Maßnahmen, die in Phase 14b vor der Umsetzung der Insights gemessen werden (nach erwartetem Nutzen geordnet): (a) **Umfang** auf die Dateien beschränken, die eine `class_fqn`-Zeile bekommen (Produktiv-`.java`/`.kt` nach `analysis.excludePaths`), das ist etwa ein Drittel der Dateien; (b) **Verfahren, ohne neue Abhängigkeit (D32):** zuerst `git blame --line-porcelain` im Subprozess, parallel wie der Reader (`git` ist ohnehin Pflicht, kein eigener Algorithmus). Bleibt das nach (a), (c) und (d) zu langsam, wird der Ansatz von `git-files-blame` (SonarSource) nachgebaut: die Historie einmal rückwärts durchlaufen und die noch nicht zugeordneten Bereiche aller Dateien gemeinsam mitführen, Rename-Erkennung nur für die geblamten Dateien, Blob-Inhalte wiederverwenden. Die Bibliothek selbst wird **nicht** eingebunden: LGPL-3.0, gepatchtes JGit, kleiner Nutzerkreis (9 Sterne), vom Hersteller für den eigenen Bedarf gepflegt. Ihre Zahlen (Linux `net/ethtool` etwa 100 s auf 5 s) sind Herstellerangaben. Ein Nachbau ist aufwendig, weil Renames und Merges korrekt behandelt werden müssen; vor einem Nachbau wird der Aufwand geschätzt. Jedes Verfahren kann einzelne Zeilen anders zuordnen als JGit `BlameCommand`, die Abweichung wird wie in Phase 8 gemessen; (c) bei gesetztem `since` Blame auf den gelesenen Zeitraum begrenzen (`git blame --since`), das passt zu §2.3, Punkt 3; (d) **Cache je Datei** mit dem Schlüssel (Pfad, letzter Commit, der die Datei berührt): Das Ergebnis ändert sich nur, wenn ein Commit die Datei berührt, Folgeläufe blamen nur geänderte Dateien. Nicht von gitlens umgesetzt: Ein Commit-Graph mit `--changed-paths` beschleunigt `git blame` laut Git-Entwicklern deutlich (Linux-Kernel 0,83 s auf 0,24 s je Pfad), schreibt aber in das Repository; die README nennt `git commit-graph write --reachable --changed-paths` als Tipp. Bis zur Umsetzung nennen Hilfe und README die Dauer (etwa 9 Minuten bei 18.000 Commits).
+8. **Richtwert statt Ziel (D31):** Auf diesem Rechner braucht Beam (49.197 Commits, 36.826 ohne Merges) 22,7 s. Die frühere Vorgabe „unter 20 s für 50.000 Commits“ war nur eine grobe Richtlinie und gilt nicht mehr als Anforderung.
+
+### Phase 9 — Vertrag und Skelett
+
+**Ziel:** `gitlens -i <repo> -o out/ -f csv,json` erzeugt `gitlens_summary.json` und leere, korrekt benannte Tabellen mit PRD-Headern.
+
+- Root-Command mit allen Optionen aus §2.8. Subcommands bleiben dran. Der Aufruf ohne Subcommand führt die Analyse aus (Clikt `invokeWithoutSubcommand`).
+- Exit-Codes 0/1/2 (§2.2), Test dafür.
+- `GitlensConfig` im PRD-Schema, kaml-Loader, CLI überschreibt Config, leere Config = Defaults aus `default-gitlens.yml` (Inhalt: §2.8), unbekannte Schlüssel sind Fehler. Der Default-Pfad `<input>/gitlens.yml` gilt, wenn vorhanden. Muster-Regeln aus §2.5: keine Muster im Code, ungültige Ausdrücke beenden den Lauf mit Exit-Code 1.
+- `DurationParser`: Dauer `<n><t|w|m|j>` (`90t`, `20w`, `6m`, `2j`) oder Datum `2025-01-01` für `since` und `until`, dasselbe Format für alle Dauer-Einstellungen (§2.6); ohne `since` volle Historie (§2.3). Ergebnis in `window_start_date` (leer ohne `since`) und `window_end_date`.
+- Row-Definitionen mit allen PRD-Spalten (Namen, Typ, Reihenfolge), CSV- und JSON-Writer, deterministische Sortierung nach Join-Key, UTF-8, Punkt als Dezimaltrenner, 3 Nachkommastellen.
+- `gitlens_summary.json` mit allen Feldern aus §2.9. Die Uhr ist injizierbar, damit Golden-Tests stabil bleiben.
+- `AnalysisResult` (sealed) ersetzt die Bundles. ArchUnit-Test für die Schichten aus §3.
+
+### Phase 10 — Reader und Filter
+
+**Ziel:** Die Historie ist vollständig, die Filter zählen, der Branch ist wählbar, das Modell enthält im Standardmodus keine Klarnamen.
+
+- **Reader nach D3 (Phase 8):** `GitLogReader` mit parallelen `git log`-Prozessen, `BlobReader` und `BlameReader` mit JGit. Äquivalenz-Abnahme gegen die Werte aus Phase 8 (Checkstyle und Beam, genaue Zahlen dort). Der JGit-Historienleser des PoC wird nach bestandenem Test gelöscht.
+
+- `since`/`until` wie im PoC (§2.3): Abbruch am Fensterrand, ohne Angabe volle Historie. `-b` löst Branch, Tag oder Commit-Hash auf.
+- `CommitFilter`: `ignoreMergeCommits`, `ignoreCommitMessages` (Regex), `includePaths` und `excludePaths` (Glob, Defaults §2.8). Alle Filter liefern Zähler. `maxFilesPerCommit` ist kein allgemeiner Filter (D24).
+- **Zeitbasis (D25, §2.3, Punkt 8):** RevWalk ausdrücklich nach Committer-Datum absteigend sortiert, `until` schließt den ganzen Tag ein.
+- Bugfix-Markierung pro Commit aus `filters.bugfixPatterns` (§2.5), Zähler `bugfix_commits_matched` für die Summary.
+- Mailmap wie bisher. Autoren-ID = kanonischer Name nach Mailmap.
+- **Message-Merkmale und Anonymisierung (D28, §12.2):** Direkt nach dem Lesen werden je Commit Bugfix-Treffer, Ignore-Treffer, Issue-Keys, Conventional-Commit-Typ, `Co-Authored-By`-Identitäten, Hygiene-Flags und Länge abgeleitet; dann Mailmap, dann Pseudonymisierung. Im anonymisierten Modus enthält das Modell danach keinen Rohtext der Messages. Der Leak-Test aus §12.4 gehört zur Abnahme dieser Phase.
+- Cache mit dem vollständigen Schlüssel aus §2.3, Punkt 7 (D26).
+- Tests: Rename-Kette, Binärdatei, Merge-Only-Repo, nicht-UTF-8, Shallow-Clone, Gitlink (Submodul) im HEAD-Baum, `git` fehlt oder ist zu alt (Exit-Code 1), abweichende `~/.gitconfig`, Merge-Zählung, Chunk-Grenzen (Ergebnis unabhängig von `analysis.readProcesses`), `until`-Tag eingeschlossen, Cache-Schlüssel (jede Komponente ändert den Schlüssel), Uhrabweichung (Verhalten dokumentiert), Leak-Test.
+
+### Phase 11 — Klassen- und Package-Tabelle
+
+**Ziel:** `gitlens_classes.csv` und `gitlens_packages.csv` vollständig nach PRD.
+
+- `SourceIndex` (§4) für `.java` und `.kt`.
+- `ClassMetricsAnalyzer`, alle 19 Spalten aus PRD 3.1. Formeln:
+  - `lines_churned = lines_added + lines_deleted` aus `numstat`; eine geänderte Zeile zählt doppelt, das ist nicht Nagappans „Churned LOC“ (siehe `research/METRICS-VERIFICATION.md`).
+  - `main_author`: Autor mit den meisten Commits, bei Gleichstand alphabetisch nach Kennung (wie `class_majority_authors`).
+  - `ownership_ratio` = Commits des Hauptautors / `commit_count_total`.
+  - `fractal_value = 1 − Σpᵢ²`.
+  - `active_authors_ratio` (D6): Autoren der Klasse mit mindestens einem Commit im Repository innerhalb von `analysis.activeAuthorPeriod` (Dauer, Default `2m`) bis `window_end_date`, geteilt durch die Zahl der Autoren der Klasse. Commits nach `ignoreMergeCommits` und `ignoreCommitMessages`, ohne `maxFilesPerCommit`. Ungültige Dauer: Exit-Code 1. Tests: alle aktiv = 1,0, keiner aktiv = 0,0, Grenze exakt eine Dauer vor `window_end_date`, alle Einheiten (`t`, `w`, `m`, `j`), Klasse ohne Commits = leer.
+  - `class_majority_authors`: Autoren nach Commit-Zahl absteigend (Gleichstand: Name), kleinste Anzahl mit Summe über 50 % der Klassen-Commits. Test: ein Autor = 1, zwei Autoren je 50 % = 2, Gleichstand deterministisch, keine Commits = leer.
+  - `days_since_first_commit`, `days_since_last_change` ab `window_end_date` (dem analysierten Commit), nicht ab heute, damit der Lauf reproduzierbar ist.
+- `PackageMetricsAnalyzer`: Werte aus Commit-Mengen (§2.2). `package_majority_authors` greedy über Commit-Anteile (gleiche Regel wie auf Klassenebene, Commits distinct).
+- Join-Test gegen jarlens (§4). **Vorbedingung (D30):** jarlens mit der Spalte `Source File` (§11), die der jarlens-Eigentümer umsetzt. Fehlt sie, wird die Abnahme nur über `class_fqn` gemessen, und jeder Fehlschlag wird mit Ursache gelistet (`DateinameKt`, mehrere Klassen je Datei, generiert, ohne Quelle).
+- Tests: Golden-Files auf einem synthetischen Repo.
+
+### Phase 12 — Change Coupling
+
+**Ziel:** Beide Kopplungs-CSVs nach PRD 3.4.
+
+- Paare aus Co-Changes in gefilterten Commits (der PoC-Analyzer ist die Vorlage). Basis sind nur Commits mit höchstens `maxFilesPerCommit` Dateien (D24); `shared_commits`, `source_commits` und `target_commits` zählen in derselben Commit-Menge.
+- Nur Dateien, die am analysierten Commit existieren (nach Rename-Auflösung). Gelöschte Dateien erscheinen nicht.
+- `coupling_degree = shared / average(source_commits, target_commits)` (Code Maat, D8) und `jaccard_index` nach PRD. Der PRD-Text in 3.4 wird auf `average` geändert. Filter `minSharedCommits` und `minCouplingDegree`.
+- Paar-Reihenfolge: `source_id < target_id` (lexikographisch), jedes Paar einmal. Sortierung nach `source_id`, dann `target_id`.
+- `coupling_type`: `INTRA_PACKAGE`, `CROSS_PACKAGE`, `CROSS_TECH`.
+- `co_changed_packages_count` in der Package-Tabelle: Zahl der Package-Paare des Packages, die `minSharedCommits` und `minCouplingDegree` erfüllen (dieselben Schwellen wie auf Klassenebene).
+- Der PoC-`PackageChangeCouplingAnalyzer` entfällt. Package-Kopplung wird auf Commit-Ebene berechnet (distinct), nicht aus Datei-Paaren abgeleitet.
+
+### Phase 13 — entfällt
+
+Die Methoden-Ebene (PRD 3.2, X-Ray) ist nicht Teil des Vorhabens, weil Jarlens führt und Gitlens nur Klassen- und Package-Daten liefert. Die Nummerierung bleibt, damit Verweise stabil sind.
+
+### Phase 14 — Formate und Insights
+
+Vier Teilschritte, jeder mit eigener Abnahme: Tests aus §2.5 und §2.7 grün, Golden-Files, Leak-Test aus §12.4 auf den neuen Dateien. Aufruf der Insights wie in §2.8 (`--insights`, `--blame`, `insights.enabled`).
+
+- **14a Excel und HTML:** `ExcelWriter` (Apache POI) über dieselben Row-Definitionen, ein Sheet je Tabelle. HTML-Report auf `AnalysisResult`: Overview, Klassen-, Package-, Kopplungstabelle; Insight-Sektionen nur, wenn der Insight lief. Abnahme: gleiche Werte in CSV, JSON, Excel und HTML (Vergleichstest über die Row-Definitionen).
+- **14b Code Insights:** `churn_size`, `repeat_offenders`, `bugfix_storms`, `ownership_doa` (DoA neu nach Avelino, D22), `history_risk_score`. Abnahme: DoA-Handrechnung, Truck Factor auf einem synthetischen Repo mit bekanntem Ergebnis, `churn_size` ohne Blame mit Scores ungleich 0. Vorab wird Blame nach den Maßnahmen aus Phase 8, D3, Punkt 7 neu gemessen (Checkstyle und Beam).
+- **14c Work Insights:** `commit_risk`, `commit_messages`, `features`, `authors`, `author_graphs`. Abnahme: Late-Night an Zeitzonengrenzen, Feature-Join-Tabelle, `coordination_gap_ratio` mit `co_commits = 0`.
+- **14d Subcommands:** `check`, `diff` und `offboard` lesen die `gitlens_*.json` statt `app-data.json`; der JSON-Export enthält die nötigen Autorenlisten; `offboard` setzt einen Lauf mit `--blame` voraus. Abnahme: je Subcommand ein Test auf einem Golden-Output.
+
+### Phase 15 — Abnahme und Release
+
+- Performance: Messung wie in Phase 8 (Checkstyle und Beam, Standardpfad: Standard-Insights an, ohne Blame, ohne Cache) und Vergleich mit den Phase-8-Werten. Es gibt kein Zeitlimit; eine deutliche Verschlechterung gegenüber Phase 8 (mehr als ein Drittel) wird untersucht und dokumentiert.
+- Determinismus-Test: zwei Läufe, byte-gleiche Ausgabe (die Summary nimmt den Zeitstempel aus der injizierten Uhr).
+- Smoke-Test auf gitlens, jarlens und Checkstyle.
+- Leak-Test (§12.4) auf allen Formaten einschließlich Excel und HTML, Gegenprobe mit `--anonymize off`.
+- README (CLI, Config, Spaltenreferenz, Join-Anleitung für DuckDB, Begriffs-Mapping), `gitlens.yml.example`, Version 0.2.0.
+- Der Test `FileMetricsExportTest` und die Tests der entfallenen Analyzer werden migriert oder gelöscht (Liste im Phase-15-Commit).
+
+---
+
+## 6. Insights (PoC-Analysen im neuen Rahmen)
+
+**Begriff:** *Insights* (früher Arbeitsbegriff „Extensions“). Zwei Gruppen: **Code Insights** (Schlüssel `class_fqn` oder `package_name`) und **Work Insights** (Schlüssel `author`, `commit_sha`, `issue_key`).
+
+**Scope:** Die Insights bleiben vollständig erhalten und werden migriert, auch die ohne Dateibezug (Commit, Autor, Issue). Sie sind für die Analyse von Arbeitsweisen und möglichen Problemen gedacht und haben ihre eigenen Schlüssel. Sie sind nicht Teil des Jarlens-Joins.
+
+**Standard:** an sind `churn_size`, `repeat_offenders`, `bugfix_storms`, `commit_risk`, `commit_messages`, `features`, `authors`, `author_graphs`. Aus sind `ownership_doa` und `history_risk_score`, weil sie Blame brauchen (D5). `--insights a,b` ersetzt die Standardmenge, `--blame` fügt `ownership_doa` und `history_risk_score` zur aktuellen Menge hinzu, `--insights none` schaltet alle ab; in der Config ersetzt `insights.enabled` die Standardmenge (§2.8). Ihre Dateien heißen `gitlens_insight_<name>.csv/.json`, tragen `class_fqn`, `package_name` oder `author` als ersten Schlüssel und folgen denselben Regeln (snake_case, sortiert, UTF-8).
+
+| Insight | Bisheriger Analyzer | Schlüssel | Hinweis |
+|---|---|---|---|
+| `churn_size` | HotspotAnalyzer (umbenannt) | `class_fqn` | Spalten `loc`, `churn_size_score` (`commit_count_total × ln(1 + loc)`, recency-gewichtet, Formel in §2.7, Punkt 8; Zeilen aus dem Blob, kein Blame), `churn_size_rank` und `mean_days_between_changes` (Mittelwert der Tage zwischen aufeinanderfolgenden Commits der Klasse, leer unter 2 Commits). **Kein Hotspot im Sinne von Tornhill** (Änderungshäufigkeit × Komplexität), weil keine Komplexität enthalten ist. Den Hotspot gibt es erst im Join mit der jarlens-Komplexität, die README liefert die DuckDB-Abfrage. Der Schwellenwert `insights.stableMeanPeriod` (Dauer, Default `90t`, früher `mtbcStableDays`) markiert Klassen als stabil. |
+| `ownership_doa` | OwnershipAnalyzer, TruckFactorAnalyzer | `class_fqn`, `package_name` | DoA und Truck Factor **nach Avelino** (§2.7, Punkt 1), dazu `main_author_inactive`, `single_author_file` und `minor_contributors_blame` (§2.7, Punkt 2). Das ist der einzige Teil, der Blame braucht. |
+| `repeat_offenders`, `bugfix_storms` | gleichnamig | `class_fqn` | Beide nutzen ausschließlich `filters.bugfixPatterns` (der PoC hatte zwei verschiedene Definitionen). Parameter extern: `insights.repeatOffenders.minCommits` (Default 3), `insights.bugfixStorm.minFixes` (Default 3) und `insights.bugfixStorm.window` (Dauer, Default `30t`). Die Parameter sind eigene Festlegungen ohne Quelle. |
+| `commit_risk` | RiskPerCommitAnalyzer | `commit_sha` | Spalte `risk_score` (0 bis 10) und Flags `big_bang` (nach `insights.bigBang.*`, nicht nach `maxFilesPerCommit`), `late_night`, `churn_size_touch` (berührt eine der 50 Klassen mit dem höchsten `churn_size_rank`), `no_issue_key`, `new_to_module`. **Heuristik, nicht validiert:** Die Gewichte (Default 3, 2, 2, 1,5, 1,5) stehen in `insights.commitRisk.weights`, nicht im Code. Aggregate je Klasse (`avg_risk_score`, `max_risk_score`) kommen als Spalten in `gitlens_insight_churn_size`. |
+| `commit_messages` | CommitMessageAnalyzer | `commit_sha` | Conventional Commits, Hygiene, Big-Bang-Commits, Anteil der Commits mit Ticket-Key. Analyse der Arbeitsweise. |
+| `features` | FeatureFootprintAnalyzer | `issue_key` | Ein Feature ist die Menge der Commits mit demselben Ticket-Key (§2.5, Punkt 8). Zwei Dateien: `gitlens_insight_features` (eine Zeile je Ticket: `issue_key`, `commit_count`, `author_count`, `class_count`, `package_count`, `first_commit_date`, `last_commit_date`) und `gitlens_insight_feature_classes` (eine Zeile je Ticket und Klasse: `issue_key`, `class_fqn`, `package_name`, `commit_count`). Die zweite Tabelle ist die Join-Tabelle zu jarlens: Welche Klassen und Packages gehören zu welchem Feature. |
+| `authors` | BasicMetrics (Autor-Teil) | `author` | Lebenszyklus: erster und letzter Commit, Zahl der Commits und Klassen. Der Rhythmus steht in `author_graphs`. |
+| `author_graphs` | CoAuthorship-, SocialGravity-, ChurnMatrixAnalyzer, CommitRhythm (umbenannt, §2.7) | `author` | Graph-Daten als JSON: Kanten `shared_files` und `co_commits`, `coordination_gap_ratio`, `cross_owner_changes`, `late_night_commits`. |
+| `history_risk_score` | CodeHealthScorer (umbenannt) | `class_fqn`, `package_name` | Gewichteter Score aus Git-Historie (Churn, `minor_contributors_blame`, Truck Factor, `fractal_value`, `main_author_inactive`). Heißt nicht „Code Health“, weil CodeScene diesen Namen für ein Qualitätsmaß aus dem Quelltext verwendet. Bleibt **beta**. Die Kalibrierung (Checkstyle zeigt fast alles grün) ist offen und gehört nicht in die PRD-Ausgabe. Config-Block `insights.historyRisk.weights` (früher `codeHealth.weights`). |
+| `offboarding` | OffboardingSimulator | – | Weiter als Subcommand `gitlens offboard`. Liest die Autorenlisten aus `gitlens_insight_ownership_doa.json` und setzt daher einen Lauf mit `--blame` voraus. |
+
+**Wide-Table aus Phase 7a:** Die Idee „alles in einer Zeile“ wird durch Joins über die Schlüssel ersetzt. In der README steht eine DuckDB-Abfrage, die `gitlens_classes` mit den Insights und mit jarlens verbindet.
+
+---
+
+## 7. Tech-Stack
+
+| Bereich | Heute | Neu |
+|---|---|---|
+| Git | JGit 7.1 | Historie über parallelen `git log`-Subprozess (D3), JGit nur für Blobs und Blame. `git` ist Laufzeitabhängigkeit. |
+| CLI | Clikt 4.4 | Clikt (Exit-Code 2 für Usage-Fehler) |
+| YAML | Jackson | kaml |
+| JSON | kotlinx-serialization | unverändert |
+| CSV | selbst geschrieben | `kotlin-csv` wie jarlens, oder beim Eigenbau bleiben (kleine Entscheidung in Phase 9) |
+| Excel | – | Apache POI wie jarlens |
+| HTML | kotlinx.html | unverändert |
+| Tests | JUnit 5 + Kotest-Matcher | **Nur JUnit 5** (`Assertions`), kein Kotest, kein `kotlin-test`. Dazu ArchUnit und Golden-Files. Die 64 vorhandenen Tests sind bereits umgestellt und grün. |
+| JVM | Toolchain 21 | unverändert (PRD fordert 17+, 21 erfüllt das) |
+
+---
+
+## 8. Risiken
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| Laufzeit bei großen Repos (Phase 8: 22,7 s auf Beam mit 49.197 Commits, Notebook mit 15-W-CPU; Richtwert, D31) | Paralleler `git log` (D3), Snapshot-Cache für Folgeläufe, `-s` empfehlen. |
+| `git` fehlt, ist zu alt oder verhält sich je nach Version anders | Mindestversion prüfen (Phase 10), Optionen ausdrücklich setzen, Test mit fremder `~/.gitconfig`, Äquivalenztest auf zwei Repos. |
+| Blame dauert Minuten (542 bis 566 s auf Checkstyle) | Nur für die Insights `ownership_doa` und `history_risk_score`, Hinweis in README und Hilfe. |
+| Ohne `since` liest der Lauf die volle Historie und ist bei großen Repos langsamer | Snapshot-Cache, kein Blame im Standardpfad, `-s` empfehlen und in der README mit Laufzeit nennen. |
+| `*_total` mit `since` wird als Lebenszeit-Wert gelesen | Summary nennt den Bereich (`window_start_date`, `window_end_date`), README erklärt die relative Bedeutung (§2.3). |
+| Kotlin-Dateien ohne Klasse (nur Top-Level-Funktionen) heißen im Bytecode `DateinameKt` | Beim Join-Test in Phase 11 prüfen. Falls nötig, Alias-Spalte oder Join-Regel in der README. |
+| PRD-Schlüssel `class_fqn` bei mehreren Top-Level-Klassen in einer Datei | Erste Regel: Dateiname. Fälle im Join-Test sichtbar machen. |
+| Änderung an Spalten und Dateinamen bricht vorhandene Konsumenten (`check`, `diff`, gespeicherte Reports) | Neue `schemaVersion`. Alte `app-data.json` wird nicht mehr gelesen. Das steht in der README. |
+| Der History-Risk-Score wirkt wissenschaftlich, ist aber unkalibriert | Insight, Label „beta“, nicht Teil der PRD-Ausgabe. |
+| Rebase und Cherry-Pick ändern das Committer-Datum, Uhrabweichungen stören den Abbruch bei `since` | Bekannte Grenzen (§2.3, Punkt 8). README nennt sie, ein Test dokumentiert das Verhalten. |
+| jarlens-Spalte `Source File` fehlt zur Abnahme von Phase 11 | Vorbedingung D30. Ohne sie Abnahme über `class_fqn` mit Ursachenliste. |
+| Zeitstempel in der Summary verhindert byte-gleiche Läufe | Injizierbare Uhr, Golden-Tests setzen sie fest. |
+
+---
+
+## 9. Entscheidungen (D1 bis D32; keine offen)
+
+| # | Frage | Empfehlung |
+|---|---|---|
+| D1 | Insights als eigene Dateien oder zusätzliche Spalten in den PRD-Tabellen? | **Entschieden: eigene Dateien.** Die PRD-Tabellen bleiben exakt nach Spezifikation, die Insights joinen über dieselben Schlüssel. |
+| D2 | Kotlin-Parser für den X-Ray | **Entfällt.** Ohne Methoden-Ebene braucht Gitlens keinen AST-Parser. Die Bewertung in §10 bleibt als Nachschlagewerk, falls die Ebene später doch kommt. |
+| D3 | Reader: JGit, Subprozess oder Hybrid? | **Entschieden 2026-11-26: Hybrid.** Paralleler `git log`-Subprozess für Historie und Zeilen, JGit nur für Blobs und Blame, `git` Pflicht, kein Rückfall-Reader. Messung, Begründung und Regeln: §5, Phase 8. |
+| D4 | Was passiert mit den Subcommands `check`, `diff`, `offboard`? | **Entschieden:** alle behalten und auf die neuen JSON-Dateien umstellen (Phase 14d). |
+| D5 | Blame im Standardpfad? | **Entschieden: Nein**, nur in dem Insight `ownership_doa`. |
+| D6 | `active_authors_ratio` (PRD 3.1) ist nicht eindeutig. | **Entschieden und geändert 2026-11-26.** Die erste Definition („im Fenster aktiv“) war mit dem Fenster = gelesener Zeitraum immer 1,0. Neu: aktiv = mindestens ein Commit im Repository innerhalb von `analysis.activeAuthorPeriod` (Dauer, Default `2m`, konfigurierbar) vor `window_end_date`. In die README aufnehmen. |
+| D7 | Soll `--formats` auch als `--format` (jarlens) gelten? | **Entschieden: Nein**, PRD-Schreibweise. Ein versteckter Alias ist nicht Teil dieses Plans. |
+| D8 | `coupling_degree`: `shared/min` (PRD) oder `shared/average` (Code Maat)? | **Entschieden: `shared/average`** (Code Maat). PRD 3.4 wird angepasst. `jaccard_index` bleibt. |
+| D9 | Insights ohne Datei-Bezug (Commit, Autor, Issue) und `offboard` | **Entschieden: bleiben und werden migriert.** Sie dienen der Analyse von Arbeitsweisen und Problemen. |
+| D10 | Anonymisierung | **Entschieden: konsistent in allen Ausgaben, Standard an, abschaltbar.** Konzept in §12. |
+| D11 | Offboarding als eigener Subcommand oder als Insight? | **Entschieden: eigener Subcommand** `gitlens offboard`. Siehe §12.3. |
+| D12 | Begriffe | **Entschieden 2026-11-26:** Truck Factor und Change Coupling, kein Bus Factor, kein Temporal Coupling, auch nicht als Alias. §2.2. |
+| D13 | Zeitraum | **Entschieden:** `since` und `until` wie im PoC (Reader bricht am Fensterrand ab), `*_total` relativ zum gelesenen Zeitraum, ohne `since` volle Historie, kein Default `12m`, keine Unterfenster, `window_start_date` leer ohne `since`, kein Zusatzfeld. §2.3. |
+| D14 | Snapshot-Cache | **Ersetzt durch D26.** |
+| D15 | Muster aus Commit-Messages | **Entschieden:** alle extern in `gitlens.yml` (Bugfix, Ignore, Issue-Key, Conventional Commits, Feature-Tags), Defaults in `default-gitlens.yml`, ungültiger Ausdruck beendet den Lauf mit Exit-Code 1. CLI-Flags nur `--bugfix-pattern` und `--issue-key-pattern`. §2.5. |
+| D16 | Ticket-Keys und Features | **Entschieden:** Feature = Commits mit gleichem Ticket-Key, Join-Tabelle `gitlens_insight_feature_classes`. Keine Ausschlussliste (`issueKeyIgnore`), keine Zuordnung von Keys aus Merge-Messages. §2.5, Punkt 8. |
+| D17 | Methoden-Ebene | **Entschieden: keine.** PRD 3.2, `methods:`-Config und Methoden-Join sind entfernt, PRD 4.1 hat den Rückfall-Join über den Dateinamen. |
+| D18 | Kennzahl „Bus Factor“ des PRD | **Entschieden:** `class_majority_authors` und `package_majority_authors` (kleinste Zahl Autoren mit über 50 % der Commits), kein Truck Factor. Der Truck Factor gilt nur nach Avelino (Insight `ownership_doa`). §2.2, `research/METRICS-VERIFICATION.md`. |
+| D19 | Namen der Spalten und Insights | **Entschieden:** `lines_churned`, `days_since_first_commit`, `churn_size` (`churn_size_score`), `mean_days_between_changes`, `history_risk_score`. §2.7 für `main_author_inactive`, `single_author_file`, `minor_contributors_blame`, `coordination_gap_ratio`, `cross_owner_changes`, `late_night_commits`; SOC entfällt. |
+| D20 | Dauerangaben | **Entschieden:** ein Format `<n><t\|w\|m\|j>` für alle Dauern, Schlüssel enden auf `Period`. §2.6. |
+| D21 | Late-Night-Fenster | **Entschieden:** konfigurierbar über `insights.lateNightHours`, Default `0-4` in lokaler Committer-Zeit. §2.7, Punkt 4. |
+| D22 | DoA und Truck Factor in der Insight `ownership_doa` | **Entschieden:** exakt nach Avelino et al. (2016); die Abweichungen des PoC (`DL`, `AC`) entfallen. §2.7, Punkt 1. |
+| D23 | Umbenennung im PoC-Code | **Entschieden:** erst, wenn der Code ins Produkt übernommen wird (Phasen 9 bis 14). |
+| D24 | Wirkung von `maxFilesPerCommit` | **Entschieden:** nur Change Coupling. Klassen- und Package-Werte zählen große Commits mit; die Summary nennt `coupling_commits_excluded`. §2.3, Punkt 6. |
+| D25 | Zeitbasis | **Entschieden:** Committer-Datum überall, RevWalk danach sortiert, Kalenderdaten in UTC, `until` einschließlich; lokale Zeit nur für Late-Night und Wochenende. §2.3, Punkt 8. |
+| D26 | Snapshot-Cache | **Entschieden:** Wiederverwendung nur bei exakt gleichem Schlüssel (SHA, Zeitraum, Pfade, Blame, Muster, Mailmap, Anonymisierung, Versionen), keine Ableitung eines `since`-Laufs aus einem Voll-Snapshot. §2.3, Punkt 7. |
+| D27 | Zeilenzahl und `churn_size` ohne Blame | **Entschieden:** `loc` aus dem Blob am analysierten Commit; `churn_size_score = commit_count_total × ln(1 + loc)` mit Halbwertszeit; `cross_owner_changes` nutzt den commit-basierten `main_author`. §2.7, Punkte 3 und 8. |
+| D28 | Pipeline und Anonymisierung | **Entschieden:** `Read → Message-Merkmale → Mailmap → Anonymize → Filter → Index → Analyze → Writers`; Rohtext der Messages verlässt das Modell im anonymisierten Modus; Umsetzung in Phase 10, Leak-Test in Phase 10 und 15. §2.4, §12.2. |
+| D29 | CLI-, Config- und Summary-Schema | **Entschieden:** vollständig in §2.8 und §2.9; unbekannte Schlüssel sind Fehler; Test-Quellen sind im Default ausgeschlossen. |
+| D30 | jarlens-Spalte `Source File` | **Entschieden:** Vorbedingung für die Abnahme von Phase 11, umgesetzt vom jarlens-Eigentümer; ohne sie Abnahme über `class_fqn` mit Ursachenliste. §11. |
+| D31 | Laufzeitvorgabe „50.000 Commits unter 20 s“ (PRD 5) | **Entschieden 2026-11-26: entfällt als Anforderung.** Sie war nur eine grobe Richtlinie. Gemessen sind 22,7 s auf Beam (Phase 8); Phase 15 vergleicht mit diesen Werten, ohne Zeitlimit. |
+| D32 | Abhängigkeit von `git-files-blame` für Blame | **Entschieden 2026-11-26: keine Abhängigkeit.** Ansätze werden übernommen, ein Nachbau nur, wenn nativer paralleler `git blame` nach Umfangsbeschränkung, `since` und Cache zu langsam bleibt und der Aufwand vertretbar ist. §5, Phase 8, D3 Punkt 7. |
+
+---
+
+## 10. Kotlin-Parser: Bewertung (verworfen mit D2 und D17, nur Nachschlagewerk)
+
+**Nicht Teil des Vorhabens**, siehe Rolle oben. Die Recherche bleibt für den Fall, dass eine Methoden-Ebene später gebraucht wird.
+
+Anforderung: Kotlin muss unterstützt werden, leichtgewichtig, wartbar, erprobt. Größe ist nachrangig, wenn es keine gute Alternative gibt.
+
+| Option | Reife | Größe | Risiko |
+|---|---|---|---|
+| `kotlin-compiler-embeddable` (PSI) | Derselbe Parser wie der Kotlin-Compiler. Detekt und ktlint bauen darauf. Folgt neuen Sprachfeatures sofort. | Rund 55 MB (Version 2.1.20: 56,9 MB) | API des `KotlinCoreEnvironment` ist nicht stabil. Version pinnen, Aufruf in einer Klasse kapseln. |
+| ANTLR-Grammatik (`app.cash.kotlin-editor:grammar`, `kotlinx.ast`) | Cash App pflegt die Grammatik (aus der offiziellen Kotlin-Grammatik). `kotlinx.ast` hatte den letzten Push im August 2024. | wenige MB | Grammatik hinkt der Sprache hinterher, langsamer, große Parse-Bäume. Ob `kotlin-editor` aktuell gepflegt wird, habe ich nicht geprüft. |
+| Tree-sitter (`bonede/tree-sitter-ng`, `jtreesitter`) | Fehlertolerant, schnell. | klein, plus Native-Libs | `jtreesitter` braucht JDK 22. Ob `tree-sitter-ng` eine Kotlin-Grammatik mit Natives für Windows, Linux und macOS mitliefert, habe ich nicht verifiziert. Packaging-Risiko. |
+
+**Frühere Empfehlung, gilt nicht mehr:** `kotlin-compiler-embeddable` (PSI). Sie hing an der Methoden-Ebene, die entfallen ist (D17). Der Header-Scanner aus §4 braucht keinen Parser.
+
+---
+
+## 11. Jarlens-Seite: Schlüssel ergänzen
+
+Jarlens führt und lässt sich anpassen. Befund aus `jarlens/reports/jarlens-0.10.0/`, am 2026-11-26 im Quelltext von jarlens 0.11.0 nachgeprüft (kein `visitSource`, keine Spalte `Source File`):
+
+| Datei | Vorhandene Schlüssel | Bewertung |
+|---|---|---|
+| `classes.csv` | `Class`, `Package` | Passt zu `class_fqn` und `package_name`. Bei Kotlin-Dateien mit nur Top-Level-Funktionen heißt die Klasse `DateinameKt`, bei mehreren Klassen pro Datei gibt es keinen eindeutigen Dateibezug. |
+| `packages.csv` | `Package` | Passt zu `package_name`. |
+| `summary.csv` | `Provenance`-Zeilen (JAR, Version, Analysis Date, Merge Nested …) | Keine Git-SHA. Der Konsistenztest aus PRD 4.2 ist so nicht möglich. |
+
+Jarlens liest das `SourceFile`-Attribut der Klassen heute nicht (`visitSource` kommt im Quelltext nicht vor). Vorschlag, beide Änderungen sind additive Spalten bzw. Zeilen:
+
+1. **`classes.csv`: neue Spalte `Source File`** (aus dem `SourceFile`-Attribut, z. B. `Foo.kt`, am Ende der Tabelle). Gitlens kennt zu jeder Datei `package` und `repo_path`. Der Join über `Package + Dateiname` löst `DateinameKt`, mehrere Klassen pro Datei und Inner Classes in einem Schritt. `class_fqn` bleibt der Hauptschlüssel, `Source File` der Rückfall.
+2. **`summary.csv`: Provenance-Zeile `Git Commit SHA`** (per Parameter, z. B. `--git-sha`, oder aus dem JAR-Manifest). Gitlens schreibt die SHA in `gitlens_summary.json`, das Join-Skript warnt bei abweichenden Ständen.
+
+Die Methoden-Spalten aus dem ersten Entwurf (`Method Signature`, `Last Line`) entfallen.
+
+**Gitlens-Seite:** Der Klassen-Export enthält `repo_path`, daraus ergibt sich der Dateiname für den Rückfall-Join. PRD 4.1 wird um den Rückfall und die SHA ergänzt, PRD 3.2 und der Methoden-Join entfallen.
+
+**Abnahme (Phase 11, Vorbedingung D30):** Die Trefferquote wird von Jarlens aus gemessen: Anteil der Jarlens-Klassen, die eine Gitlens-Zeile bekommen. Ziel über 95 % für Klassen mit Quelle im Repository (generierte Klassen und Bibliotheken ausgenommen). Nicht gefundene Schlüssel werden aufgelistet.
+
+---
+
+## 12. Datenschutz: Anonymisierung
+
+### 12.1 Anforderung
+Die Anonymisierung (genauer: Pseudonymisierung) gilt **konsistent für alle Ausgaben** (CSV, JSON, Excel, HTML, Summary, Insights, Konsolenausgabe, Log). Sie ist **standardmäßig an** und lässt sich abschalten.
+
+```
+--anonymize pseudonymize | role-only | off      (Standard: pseudonymize)
+anonymize.mode: pseudonymize                    (Config, CLI überschreibt)
+```
+
+### 12.2 Konzept: Konsistenz durch Aufbau, nicht durch Disziplin
+1. **Eine einzige Stelle.** Die Pseudonymisierung läuft genau einmal, nach Reader, Message-Merkmalen und Mailmap, in der Reihenfolge aus §2.4: `Read → Message-Merkmale → Mailmap → Anonymize → Filter → Index → Analyze → Writers`. Vorher wird aus jeder Message abgeleitet, was die Analyzer brauchen (Bugfix-Treffer, Ignore-Treffer, Issue-Keys, Conventional-Commit-Typ, `Co-Authored-By`-Identitäten, Hygiene-Flags, Länge). Im anonymisierten Modus wird der Rohtext danach aus dem Modell entfernt; nur mit `--anonymize off` bleibt der Betreff erhalten. Analyzer und Writer sehen nur Pseudonyme und Merkmale. Ein Writer kann keine Klarnamen ausgeben, weil das Modell sie nicht enthält.
+2. **Reihenfolge:** `.mailmap` zuerst (Identitäten zusammenführen), dann pseudonymisieren. Sonst hätte dieselbe Person zwei Pseudonyme.
+3. **Pseudonym:** `author-<HMAC_SHA256(salt, kanonische Identität)[0..8]>`, deterministisch. Gleicher Salt ergibt gleiches Pseudonym über alle Läufe, Dateien und Insights hinweg.
+4. **Was wird ersetzt:** Autorname, Autor-E-Mail, Committer, `Co-Authored-By`- und `Signed-off-by`-Trailer (Name und E-Mail), `main_author`, `author_list`, Autorenpaare in Graphen, Offboarding-IDs.
+5. **Freitext:** Commit-Texte lassen sich nicht zuverlässig bereinigen (Namen im Text). Deshalb gibt es im anonymisierten Modus **keinen Rohtext der Commit-Messages** in den Ausgaben, nur abgeleitete Werte (Typ, Issue-Keys, Hygiene-Flags, Länge). Mit `--anonymize off` darf der Betreff in den Big-Bang- und Risiko-Listen stehen.
+6. **Salt:** `--anon-salt`, Datei oder Config. Ohne Angabe wird einmal ein zufälliger Salt erzeugt und im Benutzerverzeichnis (`~/.gitlens/salt`) abgelegt, **nicht** im Output und nicht im Repo. So bleiben Läufe auf derselben Maschine vergleichbar (`diff`) und deterministisch. Tests setzen einen festen Salt.
+7. **`role-only`:** Autoren heißen `author-1`, `author-2` … nach Reihenfolge des ersten Commits. Nicht über Läufe stabil, nur für einzelne Berichte.
+8. **Mapping:** `gitlens_anon_mapping.csv` (Pseudonym zu Klarname) wird **nur mit `--write-mapping`** geschrieben und nie in HTML oder Excel eingebettet.
+9. **Summary:** `gitlens_summary.json` nennt `anonymization_mode` und eine `salt_id` (die ersten 8 Hex-Zeichen von SHA-256 des Salts). So erkennt `diff`, ob zwei Berichte vergleichbar sind.
+10. **Cache:** Der Snapshot-Cache wird **nach** der Pseudonymisierung geschrieben und liegt im Benutzerverzeichnis, nicht im Output. Der Schlüssel ist der aus §2.3, Punkt 7 (er enthält Modus, `salt_id`, Mailmap-Hash und Muster-Hash). Im Standardmodus liegen damit keine Klarnamen auf der Platte.
+
+### 12.3 Offboarding (entschieden, D11)
+Das Offboarding-Insight braucht als Eingabe eine Person („wer geht?“). Das spricht für einen eigenen Subcommand `gitlens offboard`: Es ist eine Was-wäre-wenn-Rechnung auf einem vorhandenen Bericht und wird mehrfach mit verschiedenen Personen wiederholt, ohne den Reader neu zu starten. Er nimmt die Person als Pseudonym oder als Klarnamen. Bei einem Klarnamen berechnet er das Pseudonym mit demselben Salt, es gibt keine Mapping-Datei.
+
+### 12.4 Prüfung (Pflicht-Test)
+**Leak-Test:** Ein Fixture-Repo mit auffälligen Namen und E-Mails (`Zora Zebra <zora.zebra@example.test>`). Nach dem Lauf werden **alle** Dateien im Output (CSV, JSON, HTML, `.xlsx` entpackt, Summary, Log, Konsolenausgabe) nach Namen, E-Mail-Teilen und Commit-Betreffen durchsucht. Das Ergebnis muss leer sein. Zusätzlich: gleicher Salt zweimal laufen lassen, die Ausgabe muss byte-gleich sein. Mit `--anonymize off` muss der Test den Namen finden (Gegenprobe).

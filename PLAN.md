@@ -3,6 +3,8 @@
 Stand: 2026-10-19
 Begleitend zu `requirements.txt` und `research/LITERATURE.md`.
 
+> **Historie (Stand 2026-11-26):** Dieser Plan beschreibt den PoC. Maßgeblich sind `PLAN-PRD.md` und das PRD. Abweichungen gegenüber diesem Text: Testframework nur **JUnit 5** (kein Kotest), Begriffe und Spaltennamen nach PRD (`snake_case`), Historie über `git log`-Subprozess statt JGit (D3).
+
 ---
 
 ## 1. Zielsetzung
@@ -65,7 +67,7 @@ HTML-Report und UI-Texte sind auf **Englisch** (jarlens-Konsistenz). Terminologi
 
 ## 5. Terminologie (festgelegt)
 
-- **Truck Factor** (nicht "Bus Factor" — nur Doku-Alias).
+- **Truck Factor** (nicht "Bus Factor", auch nicht als Alias; bestätigt 2026-11-26).
 - **Change Coupling** (nicht "Co-Change" / "Logical Coupling" / "Temporal Coupling").
 - **MTBC** = *Mean Time Between Changes* pro Datei (Tage zwischen aufeinanderfolgenden Commits auf die Datei).
 - CSV-Spalten im Code-Maat-Vokabular: `abs-churn`, `rel-churn`, `author-churn`,

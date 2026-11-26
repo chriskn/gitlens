@@ -13,10 +13,10 @@ damit wir weder Rad neu erfinden noch Metriken naiv implementieren.
 
 - **Avelino, Passos, Hora, Valente (2016): "A Novel Approach for Estimating Truck Factors"** — ICPC 2016.
   Formalisiert Truck Factor (TF) über eine *Degree of Authorship* (DoA) Formel pro
-  (Autor, Datei): `DOA(e, f) = 3.293 + 1.098*FA + 0.164*DL - 0.321*log(1 + AC)`
+  (Autor, Datei): `DOA(e, f) = 3.293 + 1.098*FA + 0.164*DL - 0.321*ln(1 + AC)` (natürlicher Logarithmus, laut Volltext geprüft 2026-11-26)
   mit `FA` = First-Authorship (1 wenn Erstautor), `DL` = eigene Commits auf die Datei,
   `AC` = fremde Commits auf die Datei. Ein Autor ist "Autor" einer Datei, wenn
-  `DOA > 3.293 AND DOA > 0.75 * max_e DOA`. TF = minimale Zahl der Autoren,
+  `DOA_norm > 0.75` (DOA_norm = DOA / höchster DOA der Datei) **und** `DOA >= 3.293`. TF = minimale Zahl der Autoren,
   die entfernt werden müssen, bis >50 % aller Dateien "verwaist" sind.
   Studie über 133 GitHub-Projekte: 65 % haben TF ≤ 2.
   Validiert von 67 Projekten (84 % Zustimmung).
@@ -413,13 +413,12 @@ Permissive License (nicht GPL).
 ### Anders benennen
 
 - Unser internes "Bus Factor" sollte **"Truck Factor"** heißen (akademisch
-  korrekt + weniger makaber). Mit "Bus Factor" als Alias/Doku-Footnote.
+  korrekt + weniger makaber). Entscheidung 2026-11-26: nur "Truck Factor", kein Alias.
 - "Ownership" präzisieren: wir meinen entweder **Blame-based Ownership**
   (Zeilen) oder **DoA-based Ownership** (Commits + First-Authorship). Beide
   in der Doku unterscheiden.
 - "Co-Change" vs. "Logical Coupling" vs. "Temporal Coupling" — **einen**
-  Namen festlegen. Vorschlag: **"Change Coupling"** im CLI, "Logical Coupling"
-  als Synonym in der Doku (Gall).
+  Namen festlegen. Entscheidung 2026-11-26: **"Change Coupling"** überall, kein Synonym.
 
 ### Risiken (wo wir zu simpel sein könnten)
 

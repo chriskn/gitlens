@@ -1,15 +1,36 @@
 # gitlens — Session-Stand
 
-Stand: 2026-10-20 (aktualisiert nach Phase 6)
+Stand: 2026-11-26 (PoC-Stand von 2026-10-20 nach Phase 7a + 7b; Plan und PRD am 2026-11-26 abgestimmt, Phase 8 abgeschlossen)
 Zweck: Einstiegsdokument für Fortsetzung in einer späteren Sitzung.
 
 ---
 
 ## Aktueller Status
 
-**Implementierung:** Phasen 0–6 vollständig abgeschlossen (build-verifiziert, alle Tests grün).
+**Implementierung:** PoC-Phasen 0–7b abgeschlossen (sauberer Build mit `gradlew clean test shadowJar`, 64 Tests grün, **nur JUnit 5**, kein Kotest und kein `kotlin-test`). Produktplan: `PLAN-PRD.md`, Phasen 8 bis 15. **Phase 8 (Messung, Entscheidung D3) ist abgeschlossen**, Phase 9 (Vertrag und Skelett) ist die nächste Phase.
 
-**Nächste Session startet mit:** Phase 7 — Doku + Release
+**Git-Stand:** Die Dokumente, die JUnit-5-Umstellung (`build.gradle.kts`, 12 Testdateien) und die PoC-Änderungen von Phase 7a/7b sind noch nicht committet. Die Umstellung auf JUnit 5 bleibt erhalten. Die Test-Änderungen enthalten laut Durchsicht nur die Umstellung der Assertions und lassen sich getrennt vom übrigen PoC-Code committen.
+
+**Dokumente:** `Anforderungsdokument Gitlens.md` (PRD 1.1, Änderungen in 1.3), `PLAN-PRD.md` (Plan, Entscheidungen D1 bis D32 in §9, alle getroffen), `research/METRICS-VERIFICATION.md` (Namen und Definitionen gegen die Literatur), `research/phase8/` (Messprogramme und Rohdaten), `research/LITERATURE.md` (Hintergrund), `PLAN.md` (PoC-Plan, nur Historie).
+
+**Benchmark-Repos:** `C:\workspace\examples\checkstyle` und `C:\workspace\examples\beam` (Clone ohne Checkout, 1,2 GB). Die gemessenen Werte stehen in `PLAN-PRD.md`, Phase 8.
+
+**Nicht entschieden:** nichts im Plan. Offene Quellen zur Literaturprüfung stehen in `research/METRICS-VERIFICATION.md` unter „Noch nicht gelesen“.
+
+---
+
+## Entscheidungen 2026-11-26 (Details in `PLAN-PRD.md`)
+
+- Begriffe bleiben **Truck Factor** und **Change Coupling** (PRD umbenannt: `gitlens_change_coupling_*`, `class_majority_authors`/`package_majority_authors` statt Bus Factor, Config-Block `changeCoupling`).
+- `since`/`until` bleiben wie im PoC (Reader bricht am Fensterrand ab). `*_total` ist relativ zum gelesenen Zeitraum, ohne `since` volle Historie, kein Default `12m`.
+- Keine Methoden-Ebene (PRD 3.2 entfällt), keine Unterfenster, keine Ausschlussliste für Ticket-Keys, keine Zuordnung von Keys aus Merge-Messages. CLI-Flags für Muster: nur `--bugfix-pattern` und `--issue-key-pattern`.
+- Alle Muster (Bugfix, Ignore, Issue-Key, Conventional Commits, Feature-Tags) kommen aus `gitlens.yml`, ungültige Ausdrücke ergeben Exit-Code 1. Features = Commits mit gleichem Ticket-Key, Join-Tabelle `gitlens_insight_feature_classes`.
+- Umbenannt (PRD, Plan): `age_days` → `days_since_first_commit`, Insight `hotspots` → `churn_size` (Spalte `churn_size_score`), MTBC → `mean_days_between_changes`, `code_health` → `history_risk_score`. `active_authors_ratio` neu definiert über `analysis.activeAuthorPeriod` (Dauer, Default `2m`; ein Format für alle Dauern: `t`, `w`, `m`, `j`, gilt auch für `since`). PoC-Code wird nur umbenannt, wenn er ins Produkt übernommen wird (Regel 2026-11-26), das geschieht während der Migration in den Phasen 9 bis 14.
+- Zweite Umbenennung (PRD, Plan §2.7): `orphan` → `main_author_inactive`, `knowledge_island` → `single_author_file`, `social_gravity` → `coordination_gap_ratio`, `churn_matrix` → `cross_owner_changes`, Nachtcommits → `late_night_commits` (lokale Zeit, `insights.lateNightHours`, Default `0-4`), Blame-Minor-Contributors → `minor_contributors_blame`, `commit_risk` mit Spalte `risk_score`; SOC entfällt; DoA wird bei der Migration nach Avelino gerechnet (PoC rechnet `DL` und `AC` anders). PoC-Code unverändert.
+- Umsetzungsreife (Prüfung 2026-11-26, D24 bis D30): `maxFilesPerCommit` nur für Coupling, Committer-Datum in UTC als Zeitbasis, Cache nur bei exakt gleichem Schlüssel, `loc` aus dem Blob statt aus Blame, Pipeline `Read → Message-Merkmale → Mailmap → Anonymize → Filter → Index → Analyze → Writers` mit Anonymisierung in Phase 10, vollständiges CLI-/Config-/Summary-Schema in `PLAN-PRD.md` §2.8 und §2.9 (Tests im Default ausgeschlossen), jarlens-Spalte `Source File` als Vorbedingung für Phase 11. Alle Entscheidungen D1 bis D32 sind getroffen; das 20-s-Ziel entfällt als Anforderung (D31), der Reader ist entschieden (D3).
+- Metriknamen sind gegen die Literatur geprüft, Ergebnis und umgesetzte Namensvorschläge in `research/METRICS-VERIFICATION.md`.
+- `window_start_date` ist ohne `since` leer. Der Snapshot-Cache gilt nur bei exakt gleichem Schlüssel (D26, `PLAN-PRD.md` §2.3, Punkt 7).
+- Phase 8 (D3): Historie über parallelen `git log`-Subprozess, JGit nur für Blobs und Blame, `git` ist Pflicht (D3). Das 20-Sekunden-Ziel entfällt als Anforderung (D31). Blame wird nur für Insights gebraucht und vor der Umsetzung optimiert, ohne Abhängigkeit von `git-files-blame` (D32).
 
 ---
 
@@ -38,53 +59,61 @@ Zweck: Einstiegsdokument für Fortsetzung in einer späteren Sitzung.
 | `check` | checkstyle-out | 1 FAIL, 1 WARN (korrekte Ausgabe) |
 | `diff` | gitlens-out vs checkstyle-out | Strukturierter Delta-Report ✓ |
 
-**Unit-Tests** (alle grün, 44 Tests total):
-| Datei | Tests |
-|---|---|
-| `HotspotAnalyzerTest` | 4 |
-| `RepeatOffenderAnalyzerTest` | 4 |
-| `CommitRhythmAnalyzerTest` | 4 |
-| `BugFixStormAnalyzerTest` | 4 |
-| `RiskPerCommitAnalyzerTest` | 4 |
-| `ThresholdCheckerTest` | 6 |
-| `DeltaAnalyzerTest` | 5 |
-| (pre-existing) BasicMetricsAnalyzerTest, OwnershipAnalyzerTest, CodeHealthScorerTest, etc. | 13 |
+**Unit-Tests** (alle grün, 47 Tests nach Phase 7a):
+
+### Phase 7a — Erweiterte Datei-Metriken ✓
+
+**Neue Felder in `AppFile` / `files.csv` (kein neuer Analyzer, nur Exporter-Joins):**
+- `distinctAuthors`, `recentAuthors`, `authorList` (Top-10 nach Commit-Anteil)
+- `coCommitterCount` (Co-Authored-By Trailer auf Datei-Ebene)
+- `hotspotScore` + `hotspotRank` (1-indexed, aus HotspotAnalyzer)
+- `fixRatio` (RepeatOffenderAnalyzer), `bugFixStormCount`, `avgCommitRisk`, `maxCommitRisk`
+- `fileTruckFactor` (Anzahl DoA-Owner pro Datei)
+
+**Geänderte Dateien:**
+- `GitlensConfig.kt` — `ThresholdsConfig.recentMonths: Int = 12`, `sourceRoot: String? = null`
+- `RiskPerCommitAnalyzer.kt` — `RiskPerCommitResult.riskByCommitSha: Map<String, Double>` (alle Commits)
+- `JsonExporter.kt` — neue `AppFile`-Felder + `buildFileExtras`-Helper + `config`-Parameter
+- `CsvExporter.kt` — erweiterter CSV-Header + Spalten + `config`-Parameter
+- `AnalyzeCommand.kt` — `cfg` an Exporter übergeben
+
+**Unit-Tests:** `FileMetricsExportTest` (3 Szenarien) — alle grün.
+
+### Phase 7b — Package-Rollup ✓
+
+**Neue Analyzer:**
+- `PackageRollupAnalyzer` — aggregiert alle Datei-Metriken auf Verzeichnis-Ebene
+- `PackageChangeCouplingAnalyzer` — leitet Package-Coupling aus Datei-Coupling ab
+- `derivePackage()` — interne Utility (sourceRoot-Stripping, shared zwischen beiden Analyzern)
+
+**Neue Output-Dateien:**
+- `packages.csv` — 24 Spalten (Package, Tiefe, Dateien, Commits, Autoren, TF, Orphan-Ratio, ...)
+- `package-coupling.csv` — 5 Spalten (package-a, package-b, support, confidence, file-pair-count)
+
+**Erweiterungen:**
+- `app-data.json`: `packages[]` und `packageCoupling[]` in `AppData`
+- HTML-Report: neue Packages-Sektion mit sortierbarer Tabelle + Nav-Link
+- `AnalyzeCommand.kt`: `--source-root` Flag, neue Analyzer-Aufrufe
+
+**Unit-Tests:**
+- `PackageRollupAnalyzerTest` (5 Tests: empty, flat repo, multi-pkg, sourceRoot-Stripping, derivePackage-Unit)
+- `PackageChangeCouplingAnalyzerTest` (6 Tests: empty, intra-skip, cross-pkg, sort, sourceRoot, normalized key)
+
+**Gesamt:** 64 Tests, alle grün.
+
+## Ausstehend
+
+Die Phasen 9 bis 15 (Vertrag und Skelett, Reader und Filter, Klassen- und Package-Tabelle, Change Coupling, Formate und Insights, Abnahme) stehen mit Abnahmekriterien in `PLAN-PRD.md` §5. Die frühere Liste (Priorität 3 Code-Health-Kalibrierung, Priorität 4 Doku und Release) ist darin aufgegangen: Der Score heißt `history_risk_score` und bleibt beta, README und `gitlens.yml.example` gehören zu Phase 15.
 
 ---
 
-## Phase 7 — Ausstehend
-
-### Phase 7a — Erweiterte Datei-Metriken (Priorität 1)
-Neue Felder in `AppFile` / `files.csv` (kein neuer Analyzer, nur Exporter-Joins):
-- `distinctAuthors`, `recentAuthors`, `authorList` (Top-N)
-- `coCommitterCount` (Co-Authored-By auf Datei-Ebene)
-- `hotspotScore` + `hotspotRank` (bisher nur in `hotspots.csv`)
-- `fixRatio` (RepeatOffender), `bugFixStormCount`, `avgCommitRisk`, `maxCommitRisk`
-- `fileTruckFactor` (intern vorhanden, nicht exportiert)
-
-### Phase 7b — Package-Rollup (Priorität 2)
-- `PackageRollupAnalyzer`: aggregiert alle Datei-Metriken auf Verzeichnis-Ebene
-- `PackageChangeCouplingAnalyzer`: leitet Package-Coupling aus Datei-Coupling ab
-- Neue Output-Dateien: `packages.csv`, `package-coupling.csv`
-- Neue `app-data.json`-Sektion: `packages[]`
-- HTML-Report: neue Packages-Sektion mit sortierbarer Tabelle
-- Flag `--source-root`: strips Prefix für FQN-ähnliche Package-Namen
-
-### Priorität 3: Code-Health-Kalibrierung
-Checkstyle zeigt fast alles grün → Gewichte anpassen.
-
-### Priorität 4: Doku + Release
-README, `gitlens.yml.example`, `--version`, Help-Texte.
-
----
-
-## Dateistruktur (Stand Ende Phase 6)
+## Dateistruktur (PoC-Stand Ende Phase 7b; Zielstruktur in `PLAN-PRD.md` §3)
 
 ```
 src/main/kotlin/com/github/chriskn/gitlens/
 ├── cli/
-│   ├── AnalyzeCommand.kt
-│   ├── CheckCommand.kt        ← lenientJson-Warnung behoben
+│   ├── AnalyzeCommand.kt     ← --source-root, PackageRollupAnalyzer, PackageChangeCouplingAnalyzer
+│   ├── CheckCommand.kt
 │   ├── DiffCommand.kt
 │   ├── OffboardCommand.kt
 │   ├── ScanCommand.kt
@@ -95,7 +124,9 @@ src/main/kotlin/com/github/chriskn/gitlens/
 │   ├── CommitRhythmAnalyzer.kt, DeltaAnalyzer.kt, FeatureFootprintAnalyzer.kt
 │   ├── HotspotAnalyzer.kt, OwnershipAnalyzer.kt, RepeatOffenderAnalyzer.kt
 │   ├── RiskPerCommitAnalyzer.kt, SocialGravityAnalyzer.kt, ThresholdChecker.kt
-│   └── TruckFactorAnalyzer.kt
+│   ├── TruckFactorAnalyzer.kt
+│   ├── PackageRollupAnalyzer.kt     ← NEU Phase 7b
+│   └── PackageChangeCouplingAnalyzer.kt ← NEU Phase 7b
 ├── config/, export/, model/, reader/, anonymizer/
 
 src/test/kotlin/com/github/chriskn/gitlens/
@@ -105,14 +136,16 @@ src/test/kotlin/com/github/chriskn/gitlens/
 │   ├── DeltaAnalyzerTest.kt, HotspotAnalyzerTest.kt
 │   ├── OwnershipAnalyzerTest.kt, RepeatOffenderAnalyzerTest.kt
 │   ├── RiskPerCommitAnalyzerTest.kt, ThresholdCheckerTest.kt
+│   ├── PackageRollupAnalyzerTest.kt     ← NEU Phase 7b
+│   └── PackageChangeCouplingAnalyzerTest.kt ← NEU Phase 7b
 ├── config/ConfigLoaderTest.kt
+├── export/FileMetricsExportTest.kt
 └── fixtures/
 ```
 
+
 ---
 
-## Verbindliche Entscheidungen (unverändert seit Planung)
+## Verbindliche Entscheidungen
 
-Stack: Kotlin 2.x + JGit + shadowJar + Clikt + kotlinx-serialization.
-CSV-Spalten: Code-Maat-Vokabular.
-Sprache: Englisch im Report, Deutsch in Tickets/Kommentaren.
+Die Entscheidungen D1 bis D32 stehen in `PLAN-PRD.md` §9. Kurzfassung des Stacks: Kotlin 2.x, Clikt, kaml statt Jackson YAML, kotlinx-serialization, JGit nur für Blobs und Blame, Historie über `git log`-Subprozess (D3), shadowJar, **JUnit 5** (ArchUnit und Golden-Files dazu). Spaltennamen in `snake_case` nach PRD (das Code-Maat-Vokabular entfällt). Sprache: Englisch im Report, Deutsch in Tickets, Kommentaren und Plänen.
