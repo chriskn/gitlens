@@ -39,16 +39,31 @@ class TestRepo(val dir: Path) {
         return out
     }
 
-    /** Writes [files] (path to content), commits them with the given identity and ISO date (for example `2026-03-31T10:00:00Z`). */
-    fun commit(message: String, files: Map<String, String>, author: String = "Test Author", email: String = "test@example.test", date: String): String {
-        for ((path, content) in files) {
-            val file = dir.resolve(path)
-            Files.createDirectories(file.parent)
-            Files.writeString(file, content)
-        }
+    fun write(path: String, content: String) {
+        val file = dir.resolve(path)
+        Files.createDirectories(file.parent)
+        Files.writeString(file, content)
+    }
+
+    fun writeBytes(path: String, content: ByteArray) {
+        val file = dir.resolve(path)
+        Files.createDirectories(file.parent)
+        Files.write(file, content)
+    }
+
+    /** Commits what is staged (`git add -A` first) with the given identity and ISO date (for example `2026-03-31T10:00:00Z`). */
+    fun commitAll(message: String, author: String = "Test Author", email: String = "test@example.test", date: String, allowEmpty: Boolean = false): String {
         git("add", "-A", author = author, email = email, date = date)
-        git("commit", "-q", "-m", message, author = author, email = email, date = date)
-        return git("rev-parse", "HEAD").trim()
+        val args = mutableListOf("commit", "-q", "-m", message)
+        if (allowEmpty) args += "--allow-empty"
+        git(*args.toTypedArray(), author = author, email = email, date = date)
+        return head()
+    }
+
+    /** Writes [files] (path to content) and commits them. */
+    fun commit(message: String, files: Map<String, String>, author: String = "Test Author", email: String = "test@example.test", date: String): String {
+        files.forEach { (path, content) -> write(path, content) }
+        return commitAll(message, author, email, date)
     }
 
     fun head(): String = git("rev-parse", "HEAD").trim()

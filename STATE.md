@@ -7,11 +7,11 @@ Zweck: Einstiegsdokument für Fortsetzung in einer späteren Sitzung.
 
 ## Aktueller Status
 
-**Implementierung:** PoC-Phasen 0–7b abgeschlossen. Produktplan: `PLAN-PRD.md`, Phasen 8 bis 15. **Phase 8 (Messung, D3) und Phase 9 (Vertrag und Skelett) sind abgeschlossen:** `gitlens -i <repo> -o <out>` schreibt `gitlens_summary.json` und die leeren Tabellen im Vertragsformat. Sauberer Build mit `gradlew clean test`, 158 Tests grün (64 PoC, 94 neu), **nur JUnit 5**. Als Nächstes folgt **Phase 10 (Reader und Filter)**.
+**Implementierung:** PoC-Phasen 0–7b abgeschlossen. Produktplan: `PLAN-PRD.md`, Phasen 8 bis 15. **Phasen 8, 9 und 10 sind abgeschlossen:** `gitlens -i <repo> -o <out>` liest die Historie (paralleler `git log`), pseudonymisiert, filtert und schreibt `gitlens_summary.json` mit Zählern sowie die Tabellen im Vertragsformat (noch leer). 282 Tests grün (2 davon nur mit `-Dgitlens.equivalence=true`), **nur JUnit 5**. Als Nächstes folgt **Phase 11 (Klassen- und Package-Tabelle)**.
 
-**Git-Stand:** Dokumente (`96726b0`) und JUnit-5-Umstellung (`23c77a3`) sind committet. Phase 9 steht im Arbeitsverzeichnis und wird committet, sobald ein sauberer Checkout sie baut. Die PoC-Änderungen von Phase 7a/7b (`app-data.json`-Exporter, `PackageRollupAnalyzer`, `PackageChangeCouplingAnalyzer`, Reader-Anpassungen) bleiben uncommittet, weil Phasen 9 bis 14 sie ersetzen (`PLAN-PRD.md`, Phase 8).
+**Git-Stand:** Dokumente (`96726b0`), JUnit-5-Umstellung (`23c77a3`) und Phase 9 (`9db94e8`) sind committet. Phase 10 steht im Arbeitsverzeichnis und wird committet, sobald ein sauberer Checkout sie baut. Die PoC-Änderungen von Phase 7a/7b (`app-data.json`-Exporter, `PackageRollupAnalyzer`, `PackageChangeCouplingAnalyzer`, Reader-Anpassungen) bleiben uncommittet, weil Phasen 9 bis 14 sie ersetzen (`PLAN-PRD.md`, Phase 8).
 
-**Dokumente:** `Anforderungsdokument Gitlens.md` (PRD 1.1, Änderungen in 1.3), `PLAN-PRD.md` (Plan, Entscheidungen D1 bis D32 in §9, alle getroffen), `research/METRICS-VERIFICATION.md` (Namen und Definitionen gegen die Literatur), `research/phase8/` (Messprogramme und Rohdaten), `research/LITERATURE.md` (Hintergrund), `PLAN.md` (PoC-Plan, nur Historie).
+**Dokumente:** `Anforderungsdokument Gitlens.md` (PRD 1.1, Änderungen in 1.3), `PLAN-PRD.md` (Plan, Entscheidungen D1 bis D34 in §9, alle getroffen), `research/METRICS-VERIFICATION.md` (Namen und Definitionen gegen die Literatur), `research/phase8/` (Messprogramme und Rohdaten), `research/LITERATURE.md` (Hintergrund), `PLAN.md` (PoC-Plan, nur Historie).
 
 **Benchmark-Repos:** `C:\workspace\examples\checkstyle` und `C:\workspace\examples\beam` (Clone ohne Checkout, 1,2 GB). Die gemessenen Werte stehen in `PLAN-PRD.md`, Phase 8.
 
@@ -148,4 +148,4 @@ src/test/kotlin/com/github/chriskn/gitlens/
 
 ## Verbindliche Entscheidungen
 
-Die Entscheidungen D1 bis D32 stehen in `PLAN-PRD.md` §9. Kurzfassung des Stacks: Kotlin 2.x, Clikt, kaml statt Jackson YAML, kotlinx-serialization, JGit nur für Blobs und Blame, Historie über `git log`-Subprozess (D3), shadowJar, **JUnit 5** (ArchUnit und Golden-Files dazu). Spaltennamen in `snake_case` nach PRD (das Code-Maat-Vokabular entfällt). Sprache: Englisch im Report, Deutsch in Tickets, Kommentaren und Plänen.
+Die Entscheidungen D1 bis D34 stehen in `PLAN-PRD.md` §9. Kurzfassung des Stacks: Kotlin 2.x, Clikt, kaml statt Jackson YAML, kotlinx-serialization, JGit nur für Blobs und Blame, Historie über `git log`-Subprozess (D3), shadowJar, **JUnit 5** (ArchUnit und Golden-Files dazu). Spaltennamen in `snake_case` nach PRD (das Code-Maat-Vokabular entfällt). Sprache: Englisch im Report, Deutsch in Tickets, Kommentaren und Plänen.

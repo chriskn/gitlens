@@ -91,9 +91,6 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
         if (currentContext.invokedSubcommand != null) return
         val inputPath = input ?: throw UsageError("Missing option '-i' / '--input': the Git repository to analyse.")
         val outputPath = output ?: throw UsageError("Missing option '-o' / '--output': the directory for the result files.")
-        // --write-mapping and --no-cache are accepted now and take effect with the reader and the anonymizer (Phase 10).
-        writeMapping.let { }
-        noCache.let { }
         try {
             val file = SettingsLoader.resolveUserFile(config, inputPath)
             val base = SettingsLoader.load(file)
@@ -104,13 +101,14 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
                 )
             )
             SettingsLoader.validate(settings).takeIf { it.isNotEmpty() }?.let { throw ConfigException(it) }
-            val options = RunOptions(inputPath, outputPath, formats)
+            val options = RunOptions(inputPath, outputPath, formats, noCache = noCache, writeMapping = writeMapping)
             when (val result = AnalysisRunner.run(settings, options, clock)) {
                 is AnalysisResult.Failure -> {
                     echo("Error: ${result.message}", err = true)
                     throw ProgramResult(result.exitCode)
                 }
                 is AnalysisResult.Success -> {
+                    result.warnings.forEach { echo("Warning: $it", err = true) }
                     val files = AnalysisRunner.write(result, options)
                     echo("Wrote ${files.size} files to $outputPath")
                 }

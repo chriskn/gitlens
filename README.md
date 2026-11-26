@@ -5,7 +5,7 @@ Produces human-readable (HTML + CSV) and machine-readable (JSON) reports
 focused on collaboration, ownership and change metrics — a sister tool to
 [jarlens](https://github.com/) (static JVM bytecode analysis).
 
-**Status:** PoC (phases 0 to 7b) done. The production plan is `PLAN-PRD.md` (phases 8 to 15); phases 8 (measurement, reader decision) and 9 (contract and skeleton: command line, configuration, tables, summary) are done, phase 10 (reader and filters) is next. PRD version 1.1 and the plan are aligned (decisions D1 to D32 in the plan, section 9; none open; the 20-second runtime figure is a rough guideline, not a requirement). Phase 8 is measured and decided: history comes from parallel `git log` processes, JGit is used for blobs and blame only; data in `research/phase8/`.
+**Status:** PoC (phases 0 to 7b) done. The production plan is `PLAN-PRD.md` (phases 8 to 15); phases 8 (measurement, reader decision), 9 (contract and skeleton) and 10 (reader, filters, pseudonymization, cache) are done, phase 11 (class and package tables) is next. PRD version 1.1 and the plan are aligned (decisions D1 to D34 in the plan, section 9; none open; the 20-second runtime figure is a rough guideline, not a requirement). Phase 8 is measured and decided: history comes from parallel `git log` processes, JGit is used for blobs and blame only; data in `research/phase8/`.
 
 ## Documentation
 

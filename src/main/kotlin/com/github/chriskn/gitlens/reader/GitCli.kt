@@ -1,41 +1,91 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.model.Identity
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-/** `git` is missing, the path is not a repository, or a git call failed. Reported with exit code 1 (PLAN-PRD §5, D3). */
+/** `git` is missing or too old, the path is not a repository, or a git call failed. Reported with exit code 1 (PLAN-PRD §5, D3). */
 class GitException(message: String) : RuntimeException(message)
 
 /**
- * The calls to the `git` executable. Phase 9 only needs the tip of a branch; the parallel `git log` reader of Phase 10
- * builds on [run]. Options that could change with a user's `~/.gitconfig` are set explicitly by the callers.
+ * The calls to the `git` executable (D3). Options that a user's `~/.gitconfig` could change are set explicitly by the
+ * callers, so the same repository gives the same numbers on every machine.
  */
 object GitCli {
 
-    private const val TIMEOUT_SECONDS = 60L
+    private const val TIMEOUT_SECONDS = 120L
 
-    /** Output of `git -C <repo> <args>`; the standard error is part of the message when the call fails. */
-    fun run(repo: Path, vararg args: String): String {
-        val cmd = listOf("git", "-C", repo.toString(), "-c", "core.quotepath=false", *args)
-        val process = try {
-            ProcessBuilder(cmd).redirectErrorStream(false).start()
+    /** The program to run. Only tests change it, to check the message when git is missing. */
+    @Volatile
+    var executable: String = "git"
+
+    /** The oldest git this tool is tested with: `--diff-merges` and `--end-of-options` need it. */
+    val MIN_VERSION = GitVersion(2, 31)
+
+    data class GitVersion(val major: Int, val minor: Int) : Comparable<GitVersion> {
+        override fun compareTo(other: GitVersion): Int = compareValuesBy(this, other, { it.major }, { it.minor })
+        override fun toString(): String = "$major.$minor"
+    }
+
+    /** Parses the output of `git --version` (for example `git version 2.45.1.windows.1`). */
+    fun parseVersion(text: String): GitVersion? {
+        val m = Regex("""git version (\d+)\.(\d+)""").find(text) ?: return null
+        return GitVersion(m.groupValues[1].toInt(), m.groupValues[2].toInt())
+    }
+
+    /** Fails with a clear message when `git` is missing or older than [MIN_VERSION]. */
+    fun requireVersion() {
+        val text = try {
+            val p = ProcessBuilder(executable, "--version").redirectErrorStream(true).start()
+            val out = String(p.inputStream.readAllBytes(), StandardCharsets.UTF_8)
+            p.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            out
         } catch (e: IOException) {
             throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}")
         }
-        val errText = StringBuilder()
-        val errThread = Thread { errText.append(String(process.errorStream.readAllBytes(), StandardCharsets.UTF_8)) }.apply { isDaemon = true; start() }
-        val out = String(process.inputStream.readAllBytes(), StandardCharsets.UTF_8)
-        if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            throw GitException("git ${args.joinToString(" ")} did not finish within $TIMEOUT_SECONDS seconds.")
+        val version = parseVersion(text) ?: throw GitException("Cannot read the git version from '${text.trim().take(80)}'.")
+        if (version < MIN_VERSION) throw GitException("git $version is too old; gitlens needs git $MIN_VERSION or newer.")
+    }
+
+    /** The arguments every call starts with: repository, fixed configuration, no pager. */
+    private fun base(repo: Path, args: List<String>): List<String> =
+        listOf(executable, "-C", repo.toString(), "-c", "core.quotepath=false", "-c", "log.showSignature=false", "--no-pager") + args
+
+    /** A started process whose standard error is collected for the error message. */
+    class Running(val process: Process, private val description: String) {
+        private val err = StringBuilder()
+        private val errThread = Thread { err.append(String(process.errorStream.readAllBytes(), StandardCharsets.UTF_8)) }
+            .apply { isDaemon = true; start() }
+
+        fun finish() {
+            if (!process.waitFor(TIMEOUT_SECONDS * 30, TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                throw GitException("git $description did not finish in time.")
+            }
+            errThread.join(2000)
+            if (process.exitValue() != 0) {
+                throw GitException("git $description failed: ${err.toString().trim().ifEmpty { "exit code ${process.exitValue()}" }}")
+            }
         }
-        errThread.join(2000)
-        if (process.exitValue() != 0) {
-            throw GitException("git ${args.joinToString(" ")} failed in $repo: ${errText.toString().trim().ifEmpty { "exit code ${process.exitValue()}" }}")
+    }
+
+    fun start(repo: Path, args: List<String>): Running {
+        val process = try {
+            ProcessBuilder(base(repo, args)).redirectErrorStream(false).start()
+        } catch (e: IOException) {
+            throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}")
         }
+        return Running(process, args.take(3).joinToString(" "))
+    }
+
+    /** Output of `git -C <repo> <args>`; a failure carries git's own message. */
+    fun run(repo: Path, vararg args: String): String {
+        val running = start(repo, args.toList())
+        val out = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8)
+        running.finish()
         return out
     }
 
@@ -48,4 +98,27 @@ object GitCli {
     /** The committer date of [sha] (D25: all time values use the committer date). */
     fun committerDate(repo: Path, sha: String): Instant =
         Instant.ofEpochSecond(run(repo, "log", "-1", "--format=%ct", sha).trim().toLong())
+
+    fun isShallow(repo: Path): Boolean = run(repo, "rev-parse", "--is-shallow-repository").trim() == "true"
+
+    /** The identities as `.mailmap` maps them (`git check-mailmap`), in one call. Unknown identities map to themselves. */
+    fun checkMailmap(repo: Path, identities: Collection<Identity>): Map<Identity, Identity> {
+        val distinct = identities.filter { it.email != null }.toSet().toList()
+        if (distinct.isEmpty()) return emptyMap()
+        val running = start(repo, listOf("check-mailmap", "--stdin"))
+        val writer = Thread {
+            running.process.outputStream.use { o ->
+                o.write(distinct.joinToString("\n") { "${it.name} <${it.email}>" }.plus("\n").toByteArray(StandardCharsets.UTF_8))
+            }
+        }.apply { isDaemon = true; start() }
+        val lines = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8).lines().filter { it.isNotEmpty() }
+        writer.join(5000)
+        running.finish()
+        if (lines.size != distinct.size) return emptyMap()
+        val parsed = Regex("""^(.*?)\s*<([^>]*)>$""")
+        return distinct.indices.associate { i ->
+            val m = parsed.matchEntire(lines[i])
+            distinct[i] to (if (m == null) distinct[i] else Identity(m.groupValues[1], m.groupValues[2]))
+        }
+    }
 }

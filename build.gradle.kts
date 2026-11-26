@@ -71,3 +71,10 @@ tasks.named<Test>("test") {
 tasks.named("assemble") {
     dependsOn(tasks.named("shadowJar"))
 }
+
+tasks.test {
+    // Opt-in acceptance tests on real repositories: gradlew test -Dgitlens.equivalence=true
+    systemProperty("gitlens.equivalence", System.getProperty("gitlens.equivalence") ?: "false")
+    // Tests must never touch the real ~/.gitlens (salt and cache).
+    systemProperty("gitlens.home", layout.buildDirectory.dir("test-home").get().asFile.absolutePath)
+}

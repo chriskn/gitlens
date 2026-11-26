@@ -1,0 +1,38 @@
+package com.github.chriskn.gitlens.model
+
+import java.time.Instant
+
+/** A person as it appears in the history. [email] is null once the identity has been pseudonymized (PLAN-PRD §12). */
+data class Identity(val name: String, val email: String?)
+
+/** What the patterns of `gitlens.yml` say about one commit message (PLAN-PRD §2.5). Derived before the raw text can be dropped. */
+data class MessageFeatures(
+    /** Matches `filters.ignoreCommitMessages`: the commit is dropped by the filter and counts neither as commit nor as fix. */
+    val ignored: Boolean,
+    /** Matches `filters.bugfixPatterns`. Always false for an ignored commit. */
+    val bugfix: Boolean,
+    /** Ticket keys found by `insights.issueKeyPatterns`, upper case, in order of first appearance. */
+    val issueKeys: List<String>,
+    /** The Conventional Commit type (`fix`, `feat` …) if the subject has one that is configured, in lower case. */
+    val conventionalType: String?,
+    val coAuthors: List<Identity>,
+    val subjectLength: Int,
+    val hasBody: Boolean,
+)
+
+/** One commit as read from Git, with the identities after `.mailmap` and, in an anonymized run, after pseudonymization. */
+data class HistoryCommit(
+    val sha: String,
+    val author: Identity,
+    /** The committer date (D25) and the committer's UTC offset in seconds, for the local time of late-night commits. */
+    val committedAt: Instant,
+    val zoneOffsetSeconds: Int,
+    val isMerge: Boolean,
+    /** The full message; null in an anonymized run, because free text cannot be cleaned reliably (§12.2, point 5). */
+    val message: String?,
+    val features: MessageFeatures,
+    val changes: List<FileChange>,
+)
+
+/** One line of `gitlens_anon_mapping.csv`: the pseudonym and the person behind it. Written only with `--write-mapping`. */
+data class MappingRow(val pseudonym: String, val name: String, val email: String)

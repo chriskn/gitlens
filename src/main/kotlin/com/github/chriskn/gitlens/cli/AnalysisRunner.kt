@@ -1,5 +1,8 @@
 package com.github.chriskn.gitlens.cli
 
+import com.github.chriskn.gitlens.anonymizer.GitlensHome
+import com.github.chriskn.gitlens.anonymizer.Pseudonymizer
+import com.github.chriskn.gitlens.anonymizer.SaltStore
 import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.Settings
@@ -10,15 +13,23 @@ import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
+import com.github.chriskn.gitlens.filter.CommitFilter
 import com.github.chriskn.gitlens.model.AnalysisResult
 import com.github.chriskn.gitlens.model.FilteredByReason
+import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.Summary
+import com.github.chriskn.gitlens.reader.CacheKey
+import com.github.chriskn.gitlens.reader.CachedHistory
 import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitException
+import com.github.chriskn.gitlens.reader.GitLogReader
+import com.github.chriskn.gitlens.reader.HistoryBuilder
+import com.github.chriskn.gitlens.reader.ReadWindow
+import com.github.chriskn.gitlens.reader.SnapshotCache
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Clock
-import java.time.LocalDate
 import java.time.ZoneOffset
 
 enum class OutputFormat(val option: String) {
@@ -30,11 +41,19 @@ enum class OutputFormat(val option: String) {
     }
 }
 
-class RunOptions(val input: Path, val output: Path, val formats: Set<OutputFormat>)
+class RunOptions(
+    val input: Path,
+    val output: Path,
+    val formats: Set<OutputFormat>,
+    val noCache: Boolean = false,
+    val writeMapping: Boolean = false,
+    val cacheDir: Path = GitlensHome.dir().resolve("cache"),
+)
 
 /**
- * `Read → … → Writers` (PLAN-PRD §2.4). Phase 9 delivers the skeleton: it resolves the commit and the read period and
- * writes the summary and the correctly named, still empty tables. The reader, filters and analyzers arrive in Phases 10 to 12.
+ * `Read → Message features → Mailmap → Anonymize → Filter → …` (PLAN-PRD §2.4). Phase 10 delivers the reading side:
+ * the history is read (or taken from the cache), pseudonymized and filtered, and the summary carries the counters.
+ * The tables stay empty until Phases 11 and 12 compute them.
  */
 object AnalysisRunner {
 
@@ -43,42 +62,71 @@ object AnalysisRunner {
         if (unsupported.isNotEmpty()) {
             return AnalysisResult.Failure("The format ${unsupported.joinToString(", ") { it.option }} is not available yet (planned for Phase 14).", 1)
         }
-        val sha: String
-        val tip: LocalDate
+        val warnings = ArrayList<String>()
         try {
-            sha = GitCli.resolveCommit(options.input, settings.analysis.branch)
-            tip = GitCli.committerDate(options.input, sha).atOffset(ZoneOffset.UTC).toLocalDate()
+            val sha = GitCli.resolveCommit(options.input, settings.analysis.branch)
+            val tip = GitCli.committerDate(options.input, sha).atOffset(ZoneOffset.UTC).toLocalDate()
+            val start = settings.analysis.since?.let { DurationParser.parseSpec(it).resolve(tip) }
+            val untilDate = settings.analysis.until?.let { DurationParser.parseSpec(it).resolve(tip) }
+            val end = if (untilDate != null && untilDate.isBefore(tip)) untilDate else tip
+            if (start != null && start.isAfter(end)) {
+                return AnalysisResult.Failure("The read period is empty: since ($start) is after the end of the period ($end).", 1)
+            }
+            // D25: a since date counts from 00:00 UTC, an until date up to and including 23:59:59 UTC.
+            val window = ReadWindow(
+                since = start?.atStartOfDay(ZoneOffset.UTC)?.toInstant(),
+                until = if (settings.analysis.until != null) end.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().minusSeconds(1) else null,
+            )
+
+            val mode = settings.anonymize.mode
+            val salt = if (mode == "off") null else SaltStore.load(settings.anonymize.saltFile, options.input, options.output)
+            val saltId = salt?.let { SaltStore.id(it) }
+            if (options.writeMapping && mode == "off") warnings += "--write-mapping has no effect with --anonymize off."
+
+            val key = CacheKey.of(ToolVersion.current(), SCHEMA_VERSION, options.input, sha, window, settings, CacheKey.mailmapHash(options.input), saltId)
+            val cache = SnapshotCache(options.cacheDir) { warnings += it }
+            // The mapping holds real names, so a run that must write it reads fresh and never stores names in the cache.
+            val cached = if (options.noCache || (options.writeMapping && mode != "off")) null else cache.load(key)
+            var mapping: List<MappingRow> = emptyList()
+            val history = cached ?: run {
+                val processes = settings.analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), 8)
+                val raw = GitLogReader(options.input).read(sha, window, settings.filters.ignoreMergeCommits, processes)
+                val commits = HistoryBuilder(options.input, settings).build(raw.commits)
+                val anonymized = if (salt == null) null else Pseudonymizer(mode, salt).apply(commits)
+                mapping = anonymized?.mapping.orEmpty()
+                CachedHistory(anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow)
+                    .also { if (!options.noCache) cache.store(key, it) }
+            }
+            if (history.shallow) warnings += "The repository is a shallow clone: the history before the clone depth is missing."
+
+            val filtered = CommitFilter(settings).apply(history.commits)
+            val merges = if (settings.filters.ignoreMergeCommits) history.mergeCommits else 0
+            val withKey = filtered.commits.count { it.features.issueKeys.isNotEmpty() }
+            val summary = Summary(
+                schemaVersion = SCHEMA_VERSION,
+                toolVersion = ToolVersion.current(),
+                gitCommitSha = sha,
+                branch = settings.analysis.branch,
+                analysisTimestamp = SummaryWriter.timestamp(clock),
+                windowStartDate = start?.toString(),
+                windowEndDate = end.toString(),
+                totalCommitsScanned = history.totalCommits,
+                commitsFilteredOut = merges + filtered.ignoredMessages,
+                commitsFilteredOutByReason = FilteredByReason(merges = merges, ignoredMessages = filtered.ignoredMessages),
+                couplingCommitsExcluded = 0,
+                bugfixPatternCount = settings.filters.bugfixPatterns.size,
+                bugfixCommitsMatched = filtered.commits.count { it.features.bugfix },
+                commitsWithIssueKeyRatio = if (filtered.commits.isEmpty()) null else withKey.toDouble() / filtered.commits.size,
+                insightsRun = emptyList(),
+                anonymizationMode = mode,
+                saltId = saltId,
+                configHash = settings.hash(),
+                config = settings.toJson(),
+            )
+            return AnalysisResult.Success(summary, emptyList(), emptyList(), emptyList(), emptyList(), filtered.commits, mapping, warnings)
         } catch (e: GitException) {
             return AnalysisResult.Failure(e.message ?: "git failed.", 1)
         }
-        val start = settings.analysis.since?.let { DurationParser.parseSpec(it).resolve(tip) }
-        val untilDate = settings.analysis.until?.let { DurationParser.parseSpec(it).resolve(tip) }
-        val end = if (untilDate != null && untilDate.isBefore(tip)) untilDate else tip
-        if (start != null && start.isAfter(end)) {
-            return AnalysisResult.Failure("The read period is empty: since ($start) is after the end of the period ($end).", 1)
-        }
-        val summary = Summary(
-            schemaVersion = SCHEMA_VERSION,
-            toolVersion = ToolVersion.current(),
-            gitCommitSha = sha,
-            branch = settings.analysis.branch,
-            analysisTimestamp = SummaryWriter.timestamp(clock),
-            windowStartDate = start?.toString(),
-            windowEndDate = end.toString(),
-            totalCommitsScanned = 0,
-            commitsFilteredOut = 0,
-            commitsFilteredOutByReason = FilteredByReason(merges = 0, ignoredMessages = 0),
-            couplingCommitsExcluded = 0,
-            bugfixPatternCount = settings.filters.bugfixPatterns.size,
-            bugfixCommitsMatched = 0,
-            commitsWithIssueKeyRatio = null,
-            insightsRun = emptyList(),
-            anonymizationMode = settings.anonymize.mode,
-            saltId = null,
-            configHash = settings.hash(),
-            config = settings.toJson(),
-        )
-        return AnalysisResult.Success(summary, emptyList(), emptyList(), emptyList(), emptyList())
     }
 
     fun write(result: AnalysisResult.Success, options: RunOptions): List<Path> {
@@ -96,6 +144,15 @@ object AnalysisRunner {
             written.add(JsonTableWriter.write(options.output, Tables.changeCouplingClasses, result.changeCouplingClasses))
             written.add(JsonTableWriter.write(options.output, Tables.changeCouplingPackages, result.changeCouplingPackages))
         }
+        if (options.writeMapping && result.mapping.isNotEmpty()) written.add(writeMapping(options.output, result.mapping))
         return written
+    }
+
+    private fun writeMapping(dir: Path, rows: List<MappingRow>): Path {
+        val file = dir.resolve("gitlens_anon_mapping.csv")
+        fun q(s: String) = if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
+        val text = "pseudonym,name,email\n" + rows.joinToString("") { "${q(it.pseudonym)},${q(it.name)},${q(it.email)}\n" }
+        Files.writeString(file, text, StandardCharsets.UTF_8)
+        return file
     }
 }

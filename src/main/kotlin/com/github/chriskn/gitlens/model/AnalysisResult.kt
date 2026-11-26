@@ -9,6 +9,12 @@ sealed interface AnalysisResult {
         val packages: List<PackageRow>,
         val changeCouplingClasses: List<CouplingRow>,
         val changeCouplingPackages: List<CouplingRow>,
+        /** The commits the tables are computed from, after pseudonymization and filters. */
+        val commits: List<HistoryCommit> = emptyList(),
+        /** Who is behind which pseudonym; only filled when the run needs to write the mapping. */
+        val mapping: List<MappingRow> = emptyList(),
+        /** Things the user should know that did not stop the run (a shallow clone, an unreadable cache). */
+        val warnings: List<String> = emptyList(),
     ) : AnalysisResult
 
     data class Failure(val message: String, val exitCode: Int) : AnalysisResult

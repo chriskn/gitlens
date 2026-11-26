@@ -319,7 +319,7 @@ Neue Zählung ab 8. Die Phasen 0–7b des PoC sind abgeschlossen. Jede Phase end
 #### Entscheidung D3 (2026-11-26): Hybrid
 
 1. **Historie, Dateiänderungen und Zeilen** kommen aus einem **parallelen `git log`-Subprozess**. **JGit** bleibt nur für **Blobs** (`loc`, Gitlinks überspringen) und **Blame** (nur Insights). Der JGit-Historienleser des PoC entfällt als Produktcode; er bleibt bis Phase 10 als Referenz für den Äquivalenztest.
-2. **`git` ist Pflicht.** Es gibt keinen Rückfall-Reader (zwei Reader würden die Testmatrix verdoppeln und leicht verschiedene Zahlen liefern). Fehlt `git` oder ist es zu alt, endet der Lauf mit Exit-Code 1 und klarer Meldung. Gemessen wurde mit 2.45.1, die Mindestversion legt Phase 10 fest.
+2. **`git` ist Pflicht.** Es gibt keinen Rückfall-Reader (zwei Reader würden die Testmatrix verdoppeln und leicht verschiedene Zahlen liefern). Fehlt `git` oder ist es zu alt, endet der Lauf mit Exit-Code 1 und klarer Meldung. Gemessen wurde mit 2.45.1, die **Mindestversion ist 2.31** (`--diff-merges`, `--end-of-options`; in Phase 10 festgelegt, D34).
 3. **Aufruf:** `git rev-list` liefert die Commit-Liste (ohne Merges), sie wird in zusammenhängende Chunks geteilt; je Chunk ein Prozess `git log --stdin --no-walk=unsorted --numstat -M60% --histogram` mit festem Format (Trennzeichen als Steuerzeichen, `%B` für die ganze Message). Die Ergebnisse werden in der Reihenfolge der Commit-Liste zusammengeführt (deterministisch). Die Zahl der Prozesse ist `analysis.readProcesses` (Default `min(Kerne, 8)`, §2.8). `since` und `until` gibt der Reader an Git weiter (Committer-Datum, D25); Phase 10 testet die Regeln aus §2.3, Punkt 8.
 4. **Die Benutzerkonfiguration darf das Ergebnis nicht ändern:** Rename-Schwelle, Diff-Algorithmus, Farbe, Textconv und `core.quotepath` werden ausdrücklich gesetzt. Test mit einer abweichenden `~/.gitconfig` (zum Beispiel `diff.algorithm=patience`, `diff.noprefix`, `diff.renames=false`).
 5. **Zu parsen sind:** `numstat`-Zeilen (`-` für Binärdateien, Renames als `a => b` und `dir/{a => b}/f`), Messages als UTF-8 mit Ersetzung ungültiger Bytes, Shallow-Clone über `git rev-parse --is-shallow-repository` (Warnung statt Abbruch). Die Zahl der Merges kommt aus `git rev-list --merges --count`.
@@ -349,21 +349,29 @@ Neue Zählung ab 8. Die Phasen 0–7b des PoC sind abgeschlossen. Jede Phase end
 
 **Nicht in Phase 9, bewusst verschoben:** das Lesen der Historie und die Zähler der Summary, `salt_id` und die Pseudonymisierung, die Wirkung von `--no-cache` und `--write-mapping` (die Optionen werden angenommen), Excel und HTML (14a).
 
-### Phase 10 — Reader und Filter
+### Phase 10 — Reader und Filter (abgeschlossen am 2026-11-26)
 
-**Ziel:** Die Historie ist vollständig, die Filter zählen, der Branch ist wählbar, das Modell enthält im Standardmodus keine Klarnamen.
+**Ziel:** Die Historie ist vollständig, die Filter zählen, der Branch ist wählbar, das Modell enthält im Standardmodus keine Klarnamen. Erreicht. 282 Tests (2 davon nur auf Anforderung), 0 Fehler. Gesamtlauf mit dem gebauten JAR (Benutzerverzeichnis umgeleitet): Checkstyle 7,9 s kalt und 1,7 s mit Cache, Beam 28 s kalt und 3,7 s mit Cache.
 
-- **Reader nach D3 (Phase 8):** `GitLogReader` mit parallelen `git log`-Prozessen, `BlobReader` und `BlameReader` mit JGit. Äquivalenz-Abnahme gegen die Werte aus Phase 8 (Checkstyle und Beam, genaue Zahlen dort). Der JGit-Historienleser des PoC wird nach bestandenem Test gelöscht.
+- [x] **`GitLogReader`** nach D3: `git rev-list` liefert die Commit-Liste, sie wird in zusammenhängende Chunks geteilt, je Chunk ein Prozess `git log --stdin --no-walk=unsorted` mit `--numstat --summary -M60% --histogram`. Das Ergebnis ist unabhängig von der Zahl der Prozesse (Test). `GitCli` prüft die Version (**Mindestversion git 2.31**, Test mit fehlendem `git`), setzt alle Optionen ausdrücklich (Test mit abweichender `~/.gitconfig`) und meldet Fehler mit der Meldung von git.
+- [x] **Äquivalenz-Abnahme** (Phase 8, D3, Punkt 6): Der Reader liefert auf Checkstyle @ `7092d5fe55` und Beam @ `f168ee3f6de` genau die Zahlen des Prototyps (Commits, Änderungen, Zeilen, Renames, Binärdateien, Merges). Der Test `EquivalenceTest` läuft mit `gradlew test -Dgitlens.equivalence=true` (Checkstyle 5,2 s, Beam 22,2 s).
+- [x] **Zeitfenster nach D25:** `since` ab 00:00 UTC, `until` einschließlich 23:59:59 UTC, an Git als Epochensekunden übergeben. Merges werden getrennt gezählt (`rev-list --merges --count`), mit `ignoreMergeCommits: false` werden sie mit den Änderungen gegen den ersten Elternteil gelesen (`--diff-merges=first-parent`).
+- [x] **`PathFilter`** (Glob-Übersetzer, gitignore-Stil): `**/` trifft null oder mehr Verzeichnisse, ein Muster trifft auch alles unterhalb eines getroffenen Verzeichnisses, ein Muster ohne Wildcard ist ein Pfadpräfix. Die Default-Ausschlüsse treffen auch `src/test/...` im Wurzelverzeichnis (Fund aus Phase 9).
+- [x] **`MessageFeatureExtractor`:** Bugfix, ignoriert, Ticket-Keys (Capture-Gruppe, Großschreibung, keine Doppelten), Conventional-Commit-Typ, Co-Autoren, Betreff- und Body-Länge, alles aus der Konfiguration, kein Muster im Code. Ein ignorierter Commit ist nie ein Bugfix.
+- [x] **Mailmap über Git:** Autoren mit `%aN` und `%aE`, Co-Autoren der Trailer mit `git check-mailmap`. Es gibt keinen eigenen Mailmap-Parser mehr. Der Hash der `.mailmap` geht in den Cache-Schlüssel ein.
+- [x] **Pseudonymisierung nach §12.2** (`Pseudonymizer`): `author-` plus 8 Hex-Zeichen aus HMAC-SHA256, bei Kollision verlängert; `role-only` nummeriert nach erstem Auftreten in der Zeit; `off` ändert nichts. Co-Autoren und Autoren bekommen dasselbe Pseudonym, der Rohtext der Message und alle E-Mail-Adressen verlassen das Modell. Der **Salt** liegt in `~/.gitlens/salt` (oder in der Datei aus `--anon-salt`), wird beim ersten Lauf erzeugt und **nie im Repository oder im Output** abgelegt (eine solche Angabe ist ein Fehler). `salt_id` steht in der Summary, `--write-mapping` schreibt `gitlens_anon_mapping.csv`.
+- [x] **`CommitFilter`:** ignorierte Commits fallen weg und werden gezählt, `includePaths` und `excludePaths` wirken auf die Dateien eines Commits, der Commit selbst bleibt.
+- [x] **Snapshot-Cache nach D26** (`SnapshotCache`, `CacheKey`): gzip-Binärdatei in `~/.gitlens/cache`, Schlüssel aus allem, was den Stand beeinflusst (Test: jede Komponente ändert ihn). Gespeichert wird der Stand nach der Pseudonymisierung und vor den Filtern. Ein Lauf mit `--write-mapping` liest frisch und legt keine Namen im Cache ab. Beschädigte oder abgeschnittene Dateien werden verworfen und neu berechnet, ein nicht beschreibbares Verzeichnis ist nur eine Warnung.
+- [x] **Summary:** `total_commits_scanned`, `commits_filtered_out` mit Aufteilung, `bugfix_commits_matched`, `commits_with_issue_key_ratio` und `salt_id` sind befüllt. `coupling_commits_excluded` bleibt 0 bis Phase 12. Eine Shallow-Clone-Warnung erscheint auf der Konsole, der Lauf geht weiter.
+- [x] **Leak-Test** (§12.4): Auf einem Repository mit auffälligen Namen, E-Mail-Adressen und Betreffen findet die Suche nichts in Output, Konsole, Salt und Cache (Modi `pseudonymize` und `role-only`). **Gegenprobe:** Mit `--anonymize off` findet dieselbe Suche die Namen im Cache; sonst bewiese der Test nichts. Phase 14 und 15 wiederholen ihn für Excel und HTML.
 
-- `since`/`until` wie im PoC (§2.3): Abbruch am Fensterrand, ohne Angabe volle Historie. `-b` löst Branch, Tag oder Commit-Hash auf.
-- `CommitFilter`: `ignoreMergeCommits`, `ignoreCommitMessages` (Regex), `includePaths` und `excludePaths` (Glob, Defaults §2.8). Alle Filter liefern Zähler. `maxFilesPerCommit` ist kein allgemeiner Filter (D24).
-- **Zeitbasis (D25, §2.3, Punkt 8):** RevWalk ausdrücklich nach Committer-Datum absteigend sortiert, `until` schließt den ganzen Tag ein.
-- Bugfix-Markierung pro Commit aus `filters.bugfixPatterns` (§2.5), Zähler `bugfix_commits_matched` für die Summary.
-- Mailmap wie bisher. Autoren-ID = kanonischer Name nach Mailmap.
-- **Message-Merkmale und Anonymisierung (D28, §12.2):** Direkt nach dem Lesen werden je Commit Bugfix-Treffer, Ignore-Treffer, Issue-Keys, Conventional-Commit-Typ, `Co-Authored-By`-Identitäten, Hygiene-Flags und Länge abgeleitet; dann Mailmap, dann Pseudonymisierung. Im anonymisierten Modus enthält das Modell danach keinen Rohtext der Messages. Der Leak-Test aus §12.4 gehört zur Abnahme dieser Phase.
-- Cache mit dem vollständigen Schlüssel aus §2.3, Punkt 7 (D26).
-- **Glob-Übersetzer** für `includePaths` und `excludePaths` (Punkt 3 der Funde aus Phase 9): `**/` darf null Verzeichnisse treffen, Tests mit `src/test/A.java` im Wurzelverzeichnis und verschachtelt.
-- Tests: Rename-Kette, Binärdatei, Merge-Only-Repo, nicht-UTF-8, Shallow-Clone, Gitlink (Submodul) im HEAD-Baum, `git` fehlt oder ist zu alt (Exit-Code 1), abweichende `~/.gitconfig`, Merge-Zählung, Chunk-Grenzen (Ergebnis unabhängig von `analysis.readProcesses`), `until`-Tag eingeschlossen, Cache-Schlüssel (jede Komponente ändert den Schlüssel), Uhrabweichung (Verhalten dokumentiert), Leak-Test.
+**Funde**
+1. **Das PoC hatte drei Fehler bei der Anonymisierung**, die der Produktcode nicht übernimmt: Der Salt wurde in das analysierte Repository geschrieben, Co-Autoren wurden durch „anonymous“ ersetzt (nicht konsistent zum Autor), und der Committer bekam das Pseudonym des Autors.
+2. **Uhrabweichung bei `since`** (Test dokumentiert es): Ist der Spitzen-Commit wegen einer falschen Uhr älter als `since`, bricht Git dort ab und verliert den neueren Eltern-Commit. Das ist die Grenze aus §2.3, Punkt 8 und kein Fehler des Readers.
+3. Ein Submodul im Baum ist für den Reader eine gewöhnliche Änderung (Test). Gitlinks müssen erst beim Lesen von Blobs (Phase 11, `loc`) übersprungen werden.
+4. Bei einem Fehler im Leak-Test lag es zuerst am Suchbegriff: „Merge pull request“ steht als Muster in der Summary (Konfiguration). Der Test sucht jetzt den Text der Commits.
+
+**Verschoben:** Die Rename-**Kette** über mehrere Umbenennungen (aus den `oldPath`-Angaben) gehört zur Klassentabelle in Phase 11. Der Reader liefert dafür `path` und `oldPath` je Änderung.
 
 ### Phase 11 — Klassen- und Package-Tabelle
 
@@ -478,7 +486,7 @@ Vier Teilschritte, jeder mit eigener Abnahme: Tests aus §2.5 und §2.7 grün, G
 
 ---
 
-## 9. Entscheidungen (D1 bis D33; keine offen)
+## 9. Entscheidungen (D1 bis D34; keine offen)
 
 | # | Frage | Empfehlung |
 |---|---|---|
@@ -515,6 +523,7 @@ Vier Teilschritte, jeder mit eigener Abnahme: Tests aus §2.5 und §2.7 grün, G
 | D31 | Laufzeitvorgabe „50.000 Commits unter 20 s“ (PRD 5) | **Entschieden 2026-11-26: entfällt als Anforderung.** Sie war nur eine grobe Richtlinie. Gemessen sind 22,7 s auf Beam (Phase 8); Phase 15 vergleicht mit diesen Werten, ohne Zeitlimit. |
 | D32 | Abhängigkeit von `git-files-blame` für Blame | **Entschieden 2026-11-26: keine Abhängigkeit.** Ansätze werden übernommen, ein Nachbau nur, wenn nativer paralleler `git blame` nach Umfangsbeschränkung, `since` und Cache zu langsam bleibt und der Aufwand vertretbar ist. §5, Phase 8, D3 Punkt 7. |
 | D33 | Kotlin- und Bibliotheksversionen | **Entschieden 2026-11-26:** wie jarlens: Kotlin 2.3.0, kaml 0.83.0, kotlinx-serialization 1.8.1, ArchUnit 1.5.1. Clikt bleibt bei 4.4. Phase 9. |
+| D34 | Festlegungen des Readers (Phase 10) | **Entschieden 2026-11-26:** Mindestversion git 2.31; Mailmap über Git (`%aN`, `%aE`, `git check-mailmap`) statt eigenem Parser; `ignoreMergeCommits: false` liest Merges mit den Änderungen gegen den ersten Elternteil; der Salt liegt nie im Repository oder im Output; ein Lauf mit `--write-mapping` legt keine Namen im Cache ab; Pseudonyme werden bei Kollision verlängert. Phase 10. |
 
 ---
 
