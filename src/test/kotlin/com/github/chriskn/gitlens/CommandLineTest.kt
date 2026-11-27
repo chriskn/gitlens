@@ -193,7 +193,7 @@ class CommandLineTest {
         assertThat(s["anonymization_mode"]!!.jsonPrimitive.content).isEqualTo("pseudonymize")
         assertThat(s["config_hash"]!!.jsonPrimitive.content.length).isEqualTo(64)
         assertThat(s["bugfix_pattern_count"]!!.jsonPrimitive.content).isEqualTo("3")
-        assertThat(s["insights_run"]!!.jsonArray.map { it.jsonPrimitive.content }).containsExactly("churn_size", "repeat_offenders", "bugfix_storms")
+        assertThat(s["insights_run"]!!.jsonArray.map { it.jsonPrimitive.content }).containsExactly("churn_size", "repeat_offenders", "bugfix_storms", "commit_risk", "commit_messages", "features", "authors", "author_graphs")
         assertThat(s["config"]!!.jsonObject["analysis"]!!.jsonObject["activeAuthorPeriod"]!!.jsonPrimitive.content).isEqualTo("2m")
     }
 

@@ -55,9 +55,25 @@ class InsightsCliTest {
         assertThat(out.resolve("gitlens_insight_repeat_offenders.csv")).isRegularFile()
         assertThat(out.resolve("gitlens_insight_bugfix_storms.csv")).isRegularFile()
         val csv = text(out.resolve("gitlens_insight_churn_size.csv")).lines()
-        assertThat(csv[0]).isEqualTo("class_fqn,package_name,loc,commit_count_total,days_since_last_change,mean_days_between_changes,stable,churn_size_score,churn_size_rank")
+        assertThat(csv[0]).isEqualTo("class_fqn,package_name,loc,commit_count_total,days_since_last_change,mean_days_between_changes,stable,churn_size_score,churn_size_rank,avg_risk_score,max_risk_score")
         assertThat(csv[1]).startsWith("a.Invoice,a,").contains(",2,")
-        assertThat(text(out.resolve("gitlens_summary.json"))).containsPattern("\"insights_run\":\\s*\\[\\s*\"churn_size\",\\s*\"repeat_offenders\",\\s*\"bugfix_storms\"\\s*\\]")
+        assertThat(text(out.resolve("gitlens_summary.json"))).containsPattern("\"insights_run\":\\s*\\[\\s*\"churn_size\",\\s*\"repeat_offenders\",\\s*\"bugfix_storms\",\\s*\"commit_risk\"")
+    }
+
+    @Test
+    fun `the work insights are written by default and the join table has the contract header`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
+        val names = out.toFile().list()!!.filter { it.startsWith("gitlens_insight_") }.sorted()
+        assertThat(names).containsExactly(
+            "gitlens_insight_author_graph.csv", "gitlens_insight_authors.csv", "gitlens_insight_bugfix_storms.csv",
+            "gitlens_insight_churn_size.csv", "gitlens_insight_commit_messages.csv", "gitlens_insight_commit_risk.csv",
+            "gitlens_insight_cross_owner_changes.csv", "gitlens_insight_feature_classes.csv", "gitlens_insight_features.csv",
+            "gitlens_insight_late_night_commits.csv", "gitlens_insight_repeat_offenders.csv",
+        )
+        assertThat(text(out.resolve("gitlens_insight_feature_classes.csv")).lines()[0]).isEqualTo("issue_key,class_fqn,package_name,commit_count")
+        assertThat(text(out.resolve("gitlens_insight_commit_risk.csv")).lines().filter { it.isNotEmpty() }).hasSize(3)
+        assertThat(text(out.resolve("gitlens_insight_authors.csv")).lines().drop(1).filter { it.isNotEmpty() }.map { it.substringBefore(",") }).contains("Other Author")
     }
 
     @Test

@@ -22,7 +22,16 @@ import com.github.chriskn.gitlens.analyzer.BugfixStormsInsight
 import com.github.chriskn.gitlens.analyzer.ChurnSizeInsight
 import com.github.chriskn.gitlens.analyzer.CouplingAnalyzer
 import com.github.chriskn.gitlens.analyzer.RepeatOffendersInsight
+import com.github.chriskn.gitlens.analyzer.AuthorGraphsInsight
+import com.github.chriskn.gitlens.config.KNOWN_INSIGHTS
+import com.github.chriskn.gitlens.analyzer.AuthorsInsight
+import com.github.chriskn.gitlens.analyzer.CommitMessagesInsight
+import com.github.chriskn.gitlens.analyzer.CommitRiskInsight
+import com.github.chriskn.gitlens.analyzer.FeaturesInsight
 import com.github.chriskn.gitlens.analyzer.HistoryRiskInsight
+import com.github.chriskn.gitlens.analyzer.WorkContext
+import com.github.chriskn.gitlens.analyzer.withRiskAggregates
+import com.github.chriskn.gitlens.model.WorkInsightResults
 import com.github.chriskn.gitlens.analyzer.OwnershipElement
 import com.github.chriskn.gitlens.analyzer.OwnershipInsight
 import com.github.chriskn.gitlens.analyzer.blameByAuthor
@@ -158,15 +167,37 @@ object AnalysisRunner {
                 truckRows = ownership.truckFactors.takeIf { "ownership_doa" in enabled }
                 if ("history_risk_score" in enabled) historyRiskRows = HistoryRiskInsight(settings).analyze(files, fileHistory, ownership.rows.associateBy { it.classFqn })
             }
+            val ctx = WorkContext(settings, filtered.commits, files, fileHistory, end)
+            val churnAll = ChurnSizeInsight(settings, end).analyze(files, fileHistory)
+            val riskRows = if ("commit_risk" in enabled) CommitRiskInsight(ctx, churnAll).analyze() else null
+            val graphs = AuthorGraphsInsight(ctx, fileHistory.keys)
+            val featureRows = if ("features" in enabled) FeaturesInsight(ctx).analyze() else null
+            val work = WorkInsightResults(
+                commitMessages = if ("commit_messages" in enabled) CommitMessagesInsight(ctx).analyze() else null,
+                commitRisk = riskRows,
+                features = featureRows?.first, featureClasses = featureRows?.second,
+                authors = if ("authors" in enabled) AuthorsInsight(ctx).analyze() else null,
+                authorEdges = if ("author_graphs" in enabled) graphs.edges() else null,
+                crossOwnerChanges = if ("author_graphs" in enabled) graphs.crossOwner() else null,
+                lateNight = if ("author_graphs" in enabled) graphs.lateNight() else null,
+            )
             val insights = InsightResults(
+                work = work,
                 ownershipDoa = ownershipRows, truckFactor = truckRows, historyRisk = historyRiskRows,
-                churnSize = if ("churn_size" in enabled) ChurnSizeInsight(settings, end).analyze(files, fileHistory) else null,
+                churnSize = if ("churn_size" in enabled) (if (riskRows != null) withRiskAggregates(ctx, churnAll, riskRows) else churnAll) else null,
                 repeatOffenders = if ("repeat_offenders" in enabled) RepeatOffendersInsight(settings).analyze(files, fileHistory) else null,
                 bugfixStorms = if ("bugfix_storms" in enabled) BugfixStormsInsight(settings, end).analyze(files, fileHistory) else null,
             )
             val packageRows = PackageMetricsAnalyzer().analyze(files, fileHistory).map { it.copy(coChangedPackagesCount = coupling.coChangedPackages[it.packageName] ?: 0) }
             val merges = if (settings.filters.ignoreMergeCommits) history.mergeCommits else 0
             val withKey = filtered.commits.count { it.features.issueKeys.isNotEmpty() }
+            val ran = setOfNotNull(
+                "churn_size".takeIf { insights.churnSize != null }, "repeat_offenders".takeIf { insights.repeatOffenders != null },
+                "bugfix_storms".takeIf { insights.bugfixStorms != null }, "ownership_doa".takeIf { insights.ownershipDoa != null },
+                "history_risk_score".takeIf { insights.historyRisk != null }, "commit_risk".takeIf { work.commitRisk != null },
+                "commit_messages".takeIf { work.commitMessages != null }, "features".takeIf { work.features != null },
+                "authors".takeIf { work.authors != null }, "author_graphs".takeIf { work.authorEdges != null },
+            )
             val summary = Summary(
                 schemaVersion = SCHEMA_VERSION,
                 toolVersion = ToolVersion.current(),
@@ -182,11 +213,7 @@ object AnalysisRunner {
                 bugfixPatternCount = settings.filters.bugfixPatterns.size,
                 bugfixCommitsMatched = filtered.commits.count { it.features.bugfix },
                 commitsWithIssueKeyRatio = if (filtered.commits.isEmpty()) null else withKey.toDouble() / filtered.commits.size,
-                insightsRun = listOfNotNull(
-                    "churn_size".takeIf { insights.churnSize != null }, "repeat_offenders".takeIf { insights.repeatOffenders != null },
-                    "bugfix_storms".takeIf { insights.bugfixStorms != null }, "ownership_doa".takeIf { insights.ownershipDoa != null },
-                    "history_risk_score".takeIf { insights.historyRisk != null },
-                ),
+                insightsRun = KNOWN_INSIGHTS.filter { it in ran },
                 anonymizationMode = mode,
                 saltId = saltId,
                 configHash = settings.hash(),

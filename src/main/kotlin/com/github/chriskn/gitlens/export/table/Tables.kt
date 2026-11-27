@@ -3,7 +3,15 @@ package com.github.chriskn.gitlens.export.table
 import com.github.chriskn.gitlens.model.AnalysisResult
 import com.github.chriskn.gitlens.model.BugfixStormRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
+import com.github.chriskn.gitlens.model.AuthorEdgeRow
+import com.github.chriskn.gitlens.model.AuthorRow
 import com.github.chriskn.gitlens.model.ClassRow
+import com.github.chriskn.gitlens.model.CommitMessageRow
+import com.github.chriskn.gitlens.model.CommitRiskRow
+import com.github.chriskn.gitlens.model.CrossOwnerRow
+import com.github.chriskn.gitlens.model.FeatureClassRow
+import com.github.chriskn.gitlens.model.FeatureRow
+import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.OwnershipRow
 import com.github.chriskn.gitlens.model.TruckFactorRow
@@ -101,6 +109,8 @@ object Tables {
             bool("stable") { it.stable },
             dec("churn_size_score") { it.churnSizeScore },
             int("churn_size_rank") { it.churnSizeRank },
+            dec("avg_risk_score") { it.avgRiskScore },
+            dec("max_risk_score") { it.maxRiskScore },
         ),
         order = compareBy { it.classFqn },
     )
@@ -177,6 +187,116 @@ object Tables {
         order = compareBy { it.classFqn },
     )
 
+    // ---- Work insights: keys are commit_sha, issue_key or author
+
+    val commitMessages = TableDef<CommitMessageRow>(
+        fileBase = "gitlens_insight_commit_messages",
+        columns = listOf(
+            text("commit_sha") { it.commitSha },
+            text("author") { it.author },
+            text("commit_date") { it.commitDate },
+            int("files_changed") { it.filesChanged },
+            int("lines_changed") { it.linesChanged },
+            text("conventional_type") { it.conventionalType },
+            bool("bugfix") { it.bugfix },
+            bool("has_issue_key") { it.hasIssueKey },
+            text("issue_keys") { it.issueKeys },
+            int("subject_length") { it.subjectLength },
+            bool("short_message") { it.shortMessage },
+            bool("has_body") { it.hasBody },
+            int("co_author_count") { it.coAuthorCount },
+            bool("big_bang") { it.bigBang },
+        ),
+        order = compareBy { it.commitSha },
+    )
+
+    val commitRisk = TableDef<CommitRiskRow>(
+        fileBase = "gitlens_insight_commit_risk",
+        columns = listOf(
+            text("commit_sha") { it.commitSha },
+            text("author") { it.author },
+            text("commit_date") { it.commitDate },
+            dec("risk_score") { it.riskScore },
+            bool("big_bang") { it.bigBang },
+            bool("late_night") { it.lateNight },
+            bool("churn_size_touch") { it.churnSizeTouch },
+            bool("no_issue_key") { it.noIssueKey },
+            bool("new_to_module") { it.newToModule },
+        ),
+        order = compareBy { it.commitSha },
+    )
+
+    val features = TableDef<FeatureRow>(
+        fileBase = "gitlens_insight_features",
+        columns = listOf(
+            text("issue_key") { it.issueKey },
+            int("commit_count") { it.commitCount },
+            int("author_count") { it.authorCount },
+            int("class_count") { it.classCount },
+            int("package_count") { it.packageCount },
+            text("first_commit_date") { it.firstCommitDate },
+            text("last_commit_date") { it.lastCommitDate },
+        ),
+        order = compareBy { it.issueKey },
+    )
+
+    val featureClasses = TableDef<FeatureClassRow>(
+        fileBase = "gitlens_insight_feature_classes",
+        columns = listOf(
+            text("issue_key") { it.issueKey },
+            text("class_fqn") { it.classFqn },
+            text("package_name") { it.packageName },
+            int("commit_count") { it.commitCount },
+        ),
+        order = compareBy<FeatureClassRow> { it.issueKey }.thenBy { it.classFqn },
+    )
+
+    val authors = TableDef<AuthorRow>(
+        fileBase = "gitlens_insight_authors",
+        columns = listOf(
+            text("author") { it.author },
+            text("first_commit_date") { it.firstCommitDate },
+            text("last_commit_date") { it.lastCommitDate },
+            int("commit_count") { it.commitCount },
+            int("class_count") { it.classCount },
+        ),
+        order = compareBy { it.author },
+    )
+
+    val authorGraph = TableDef<AuthorEdgeRow>(
+        fileBase = "gitlens_insight_author_graph",
+        columns = listOf(
+            text("author_a") { it.authorA },
+            text("author_b") { it.authorB },
+            int("shared_files") { it.sharedFiles },
+            int("co_commits") { it.coCommits },
+            dec("coordination_gap_ratio") { it.coordinationGapRatio },
+        ),
+        order = compareBy<AuthorEdgeRow> { it.authorA }.thenBy { it.authorB },
+    )
+
+    val crossOwnerChanges = TableDef<CrossOwnerRow>(
+        fileBase = "gitlens_insight_cross_owner_changes",
+        columns = listOf(
+            text("author") { it.author },
+            text("owner") { it.owner },
+            int("commit_count") { it.commitCount },
+        ),
+        order = compareBy<CrossOwnerRow> { it.author }.thenBy { it.owner },
+    )
+
+    val lateNightCommits = TableDef<LateNightRow>(
+        fileBase = "gitlens_insight_late_night_commits",
+        columns = listOf(
+            text("author") { it.author },
+            int("commit_count") { it.commitCount },
+            int("late_night_commits") { it.lateNightCommits },
+            dec("late_night_ratio") { it.lateNightRatio },
+            int("weekend_commits") { it.weekendCommits },
+        ),
+        order = compareBy { it.author },
+    )
+
     /** Every table of a run in file order: the four of the contract, then the insights that ran. */
     fun of(result: AnalysisResult.Success): List<Pair<TableDef<*>, List<*>>> = buildList {
         add(classes to result.classes)
@@ -189,5 +309,14 @@ object Tables {
         result.insights.ownershipDoa?.let { add(ownershipDoa to it) }
         result.insights.truckFactor?.let { add(truckFactor to it) }
         result.insights.historyRisk?.let { add(historyRisk to it) }
+        val w = result.insights.work
+        w.commitMessages?.let { add(commitMessages to it) }
+        w.commitRisk?.let { add(commitRisk to it) }
+        w.features?.let { add(features to it) }
+        w.featureClasses?.let { add(featureClasses to it) }
+        w.authors?.let { add(authors to it) }
+        w.authorEdges?.let { add(authorGraph to it) }
+        w.crossOwnerChanges?.let { add(crossOwnerChanges to it) }
+        w.lateNight?.let { add(lateNightCommits to it) }
     }
 }

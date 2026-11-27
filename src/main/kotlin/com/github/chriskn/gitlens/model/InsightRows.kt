@@ -13,6 +13,9 @@ data class ChurnSizeRow(
     val stable: Boolean,
     val churnSizeScore: Double,
     val churnSizeRank: Int,
+    /** Mean and maximum `risk_score` of the commits that touched the class; null unless `commit_risk` ran. */
+    val avgRiskScore: Double? = null,
+    val maxRiskScore: Double? = null,
 )
 
 /** One row of `gitlens_insight_repeat_offenders`: a class with many commits of which some are bug fixes. */
@@ -43,6 +46,7 @@ data class InsightResults(
     val ownershipDoa: List<OwnershipRow>? = null,
     val truckFactor: List<TruckFactorRow>? = null,
     val historyRisk: List<HistoryRiskRow>? = null,
+    val work: WorkInsightResults = WorkInsightResults(),
 )
 
 /**
