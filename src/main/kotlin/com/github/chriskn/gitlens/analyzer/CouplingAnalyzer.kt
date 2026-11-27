@@ -1,0 +1,116 @@
+package com.github.chriskn.gitlens.analyzer
+
+import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.model.CouplingRow
+import com.github.chriskn.gitlens.model.CouplingType
+import com.github.chriskn.gitlens.model.HistoryCommit
+import com.github.chriskn.gitlens.model.SourceFile
+
+/** The Change Coupling tables of PRD 3.4 and the number of coupled packages per package (`co_changed_packages_count`). */
+class CouplingResult(
+    val classes: List<CouplingRow>,
+    val packages: List<CouplingRow>,
+    /** Commits with more than `filters.maxFilesPerCommit` files; they are left out here and only here (D24). */
+    val excludedCommits: Int,
+    val coChangedPackages: Map<String, Int>,
+)
+
+/**
+ * Change Coupling after Code Maat (Tornhill): two elements are coupled by the commits that change both. `shared_commits`,
+ * `source_commits` and `target_commits` are counted in the same set of commits, those with at most `maxFilesPerCommit`
+ * files (D24). `coupling_degree = shared / average(source_commits, target_commits)` (D8), `jaccard_index = shared /
+ * (source + target - shared)`. An element is a class (`class_fqn`) or, for a file without a JVM class, the `repo_path`;
+ * only files of the analysed commit take part, along their renames. A pair is listed once, `source_id < target_id`.
+ * A pair of packages is counted in commits, not derived from pairs of files.
+ *
+ * `coupling_type`: both elements are classes of one package: INTRA_PACKAGE; classes of two packages: CROSS_PACKAGE;
+ * anything else (a file without a JVM class on either side, for example SQL, YAML or XML): CROSS_TECH.
+ */
+class CouplingAnalyzer(private val settings: Settings) {
+
+    fun analyze(
+        commits: List<HistoryCommit>,
+        files: List<SourceFile>,
+        otherPaths: Collection<String>,
+        history: Map<String, List<Touch>>,
+    ): CouplingResult {
+        val limit = settings.filters.maxFilesPerCommit
+        val excluded = commits.count { it.changes.size > limit }
+
+        // element id -> the commits (sha) that touched it
+        val packageOf = HashMap<String, String?>()
+        val touchedBy = HashMap<String, MutableSet<String>>()
+        fun add(id: String, pkg: String?, path: String) {
+            packageOf.putIfAbsent(id, pkg)
+            val set = touchedBy.getOrPut(id) { HashSet() }
+            for (t in history[path].orEmpty()) if (t.commit.changes.size <= limit) set.add(t.commit.sha)
+        }
+        for (f in files) add(f.classFqn, f.packageName, f.path)
+        for (p in otherPaths) add(p, null, p)
+
+        val classPairs = pairs(touchedBy) { a, b ->
+            val pa = packageOf[a]
+            val pb = packageOf[b]
+            if (pa == null || pb == null) CouplingType.CROSS_TECH else if (pa == pb) CouplingType.INTRA_PACKAGE else CouplingType.CROSS_PACKAGE
+        }
+
+        val byPackage = HashMap<String, MutableSet<String>>()
+        for ((id, shas) in touchedBy) packageOf[id]?.let { byPackage.getOrPut(it) { HashSet() }.addAll(shas) }
+        val packagePairs = pairs(byPackage) { _, _ -> CouplingType.CROSS_PACKAGE }
+        val coChanged = HashMap<String, Int>()
+        for (row in packagePairs) {
+            coChanged.merge(row.sourceId, 1, Int::plus)
+            coChanged.merge(row.targetId, 1, Int::plus)
+        }
+        return CouplingResult(cap(classPairs), cap(packagePairs), excluded, coChanged)
+    }
+
+    /** All pairs that reach `minSharedCommits` and `minCouplingDegree`, in id order. */
+    private fun pairs(touchedBy: Map<String, Set<String>>, type: (String, String) -> CouplingType): List<CouplingRow> {
+        val ids = touchedBy.filterValues { it.isNotEmpty() }.keys.sorted()
+        val index = HashMap<String, Int>(ids.size * 2)
+        ids.forEachIndexed { i, id -> index[id] = i }
+        // commit -> the elements it touched, as indices in id order
+        val byCommit = HashMap<String, MutableList<Int>>()
+        for ((id, shas) in touchedBy) {
+            val i = index[id] ?: continue
+            for (sha in shas) byCommit.getOrPut(sha) { ArrayList() }.add(i)
+        }
+        var keys = LongArray(1024)
+        var n = 0
+        for (members in byCommit.values) {
+            if (members.size < 2) continue
+            members.sort()
+            for (a in 0 until members.size) for (b in a + 1 until members.size) {
+                if (n == keys.size) keys = keys.copyOf(n * 2)
+                keys[n++] = (members[a].toLong() shl 32) or members[b].toLong()
+            }
+        }
+        java.util.Arrays.sort(keys, 0, n)
+        val rows = ArrayList<CouplingRow>()
+        var i = 0
+        while (i < n) {
+            var j = i
+            while (j < n && keys[j] == keys[i]) j++
+            val shared = j - i
+            val a = ids[(keys[i] ushr 32).toInt()]
+            val b = ids[(keys[i] and 0xffffffffL).toInt()]
+            val sa = touchedBy.getValue(a).size
+            val sb = touchedBy.getValue(b).size
+            val degree = shared / ((sa + sb) / 2.0)
+            if (shared >= settings.changeCoupling.minSharedCommits && degree >= settings.changeCoupling.minCouplingDegree) {
+                rows.add(CouplingRow(a, b, shared, sa, sb, degree, shared.toDouble() / (sa + sb - shared), type(a, b)))
+            }
+            i = j
+        }
+        return rows
+    }
+
+    /** `changeCoupling.maxPairs`: keeps the pairs with the highest degree (then most shared commits), in id order again. */
+    private fun cap(rows: List<CouplingRow>): List<CouplingRow> {
+        val max = settings.changeCoupling.maxPairs ?: return rows
+        if (rows.size <= max) return rows
+        return rows.sortedWith(compareBy<CouplingRow>({ -it.couplingDegree }, { -it.sharedCommits }, { it.sourceId }, { it.targetId }))
+            .take(max).sortedWith(compareBy({ it.sourceId }, { it.targetId }))
+    }
+}

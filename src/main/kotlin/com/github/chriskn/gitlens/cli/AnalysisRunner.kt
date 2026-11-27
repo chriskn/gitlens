@@ -15,6 +15,7 @@ import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
 import com.github.chriskn.gitlens.analyzer.ClassMetricsAnalyzer
 import com.github.chriskn.gitlens.analyzer.FileHistory
+import com.github.chriskn.gitlens.analyzer.CouplingAnalyzer
 import com.github.chriskn.gitlens.analyzer.PackageMetricsAnalyzer
 import com.github.chriskn.gitlens.filter.CommitFilter
 import com.github.chriskn.gitlens.filter.PathFilter
@@ -113,9 +114,11 @@ object AnalysisRunner {
             val scan = if (analysed == null) null else BlobReader.readFiles(options.input, analysed, { SourceIndex.isSource(it) && paths.accepts(it) }, { path, text -> SourceIndex.entry(path, text) })
             val files = scan?.items.orEmpty().sortedBy { it.path }
             if (scan != null && scan.skipped.isNotEmpty()) warnings += "${scan.skipped.size} source files could not be read and are left out, for example ${scan.skipped.first()}."
-            val fileHistory = FileHistory.build(filtered.commits, files.map { it.path }.toSet())
+            val otherPaths = if (analysed == null) emptyList() else BlobReader.listPaths(options.input, analysed) { !SourceIndex.isSource(it) && paths.accepts(it) }
+            val fileHistory = FileHistory.build(filtered.commits, (files.map { it.path } + otherPaths).toSet())
             val classRows = ClassMetricsAnalyzer(settings, filtered.commits, end).analyze(files, fileHistory)
-            val packageRows = PackageMetricsAnalyzer().analyze(files, fileHistory)
+            val coupling = CouplingAnalyzer(settings).analyze(filtered.commits, files, otherPaths, fileHistory)
+            val packageRows = PackageMetricsAnalyzer().analyze(files, fileHistory).map { it.copy(coChangedPackagesCount = coupling.coChangedPackages[it.packageName] ?: 0) }
             val merges = if (settings.filters.ignoreMergeCommits) history.mergeCommits else 0
             val withKey = filtered.commits.count { it.features.issueKeys.isNotEmpty() }
             val summary = Summary(
@@ -129,7 +132,7 @@ object AnalysisRunner {
                 totalCommitsScanned = history.totalCommits,
                 commitsFilteredOut = merges + filtered.ignoredMessages,
                 commitsFilteredOutByReason = FilteredByReason(merges = merges, ignoredMessages = filtered.ignoredMessages),
-                couplingCommitsExcluded = 0,
+                couplingCommitsExcluded = coupling.excludedCommits,
                 bugfixPatternCount = settings.filters.bugfixPatterns.size,
                 bugfixCommitsMatched = filtered.commits.count { it.features.bugfix },
                 commitsWithIssueKeyRatio = if (filtered.commits.isEmpty()) null else withKey.toDouble() / filtered.commits.size,
@@ -139,7 +142,7 @@ object AnalysisRunner {
                 configHash = settings.hash(),
                 config = settings.toJson(),
             )
-            return AnalysisResult.Success(summary, classRows, packageRows, emptyList(), emptyList(), filtered.commits, mapping, warnings)
+            return AnalysisResult.Success(summary, classRows, packageRows, coupling.classes, coupling.packages, filtered.commits, mapping, warnings)
         } catch (e: GitException) {
             return AnalysisResult.Failure(e.message ?: "git failed.", 1)
         }

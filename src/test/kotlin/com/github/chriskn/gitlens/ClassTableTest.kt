@@ -117,6 +117,42 @@ class ClassTableTest {
         assertEquals(4, Regex("\"class_fqn\": \"").findAll(json).count())
     }
 
+    // ------------------------------------------------------------------ change coupling
+
+    private val couplingHeader = "source_id,target_id,shared_commits,source_commits,target_commits,coupling_degree,jaccard_index,coupling_type\n"
+
+    @Test
+    fun `the coupling tables of the shop match the values worked out by hand`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = shop(dir)
+        Files.writeString(repo.dir.resolve("gitlens.yml"), "changeCoupling:\n  minSharedCommits: 2\n  minCouplingDegree: 0.3\n")
+        assertEquals(0, run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv"))
+        // Cart (3 commits) and Price (2) change together in the first and the fourth commit.
+        assertEquals(couplingHeader + "shop.Cart,shop.pricing.Price,2,3,2,0.800,0.667,CROSS_PACKAGE\n", text(out.resolve("gitlens_change_coupling_classes.csv")))
+        assertEquals(couplingHeader + "shop,shop.pricing,2,3,2,0.800,0.667,CROSS_PACKAGE\n", text(out.resolve("gitlens_change_coupling_packages.csv")))
+        val packages = text(out.resolve("gitlens_packages.csv")).lines()
+        assertEquals("shop,1,3,7,1,2,1,1", packages.first { it.startsWith("shop,") })
+        assertEquals("shop.pricing,1,2,7,0,2,2,1", packages.first { it.startsWith("shop.pricing,") })
+        assertEquals("shop.model,1,2,12,0,1,1,0", packages.first { it.startsWith("shop.model,") })
+    }
+
+    @Test
+    fun `with the default thresholds the shop has no coupling and no commit is excluded`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = shop(dir)
+        assertEquals(0, run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv"))
+        assertEquals(couplingHeader, text(out.resolve("gitlens_change_coupling_classes.csv")))
+        assertTrue(Regex("\"coupling_commits_excluded\":\\s*0").containsMatchIn(text(out.resolve("gitlens_summary.json"))))
+    }
+
+    @Test
+    fun `a big commit is excluded from the coupling and counted in the summary`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = shop(dir)
+        Files.writeString(repo.dir.resolve("gitlens.yml"), "filters:\n  maxFilesPerCommit: 3\nchangeCoupling:\n  minSharedCommits: 1\n  minCouplingDegree: 0.1\n")
+        assertEquals(0, run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv"))
+        // The first commit has four files and is left out; Cart and Price still share the fourth commit.
+        assertEquals("shop.Cart,shop.pricing.Price,1,2,1,0.667,0.500,CROSS_PACKAGE", text(out.resolve("gitlens_change_coupling_classes.csv")).lines()[1])
+        assertTrue(Regex("\"coupling_commits_excluded\":\\s*1").containsMatchIn(text(out.resolve("gitlens_summary.json"))))
+    }
+
     // ------------------------------------------------------------------ pseudonyms
 
     @Test

@@ -401,17 +401,26 @@ Die 8 generierten Klassen sind die ANTLR-Klassen in `grammar.java` und `grammar.
 3. **Laufzeit** der vollständigen Läufe mit Tabellen, `--no-cache` gegen mit Cache: Checkstyle 11,7 s und 3,1 s, Beam 43 s und 6,7 s (vor den Tabellen 7,9 s und 28 s kalt; ein Teil dieses Unterschieds ist das Lesen der Quelldateien und das Abspielen der Rename-Kette, die Messung ist nicht wiederholt und daher grob).
 4. Bei Beam haben 35 der 4.719 Klassen keinen Commit im Zeitraum (zum Beispiel, weil ihr einziger Commit durch ein Ignore-Muster fiel). Sie behalten ihre Zeile.
 
-### Phase 12 — Change Coupling
+### Phase 12 — Change Coupling (abgeschlossen am 2026-11-27)
 
-**Ziel:** Beide Kopplungs-CSVs nach PRD 3.4.
+**Ziel:** Beide Kopplungs-CSVs nach PRD 3.4. Erreicht. 350 Tests grün (2 davon nur auf Anforderung).
 
-- Paare aus Co-Changes in gefilterten Commits (der PoC-Analyzer ist die Vorlage). Basis sind nur Commits mit höchstens `maxFilesPerCommit` Dateien (D24); `shared_commits`, `source_commits` und `target_commits` zählen in derselben Commit-Menge.
-- Nur Dateien, die am analysierten Commit existieren (nach Rename-Auflösung). Gelöschte Dateien erscheinen nicht.
-- `coupling_degree = shared / average(source_commits, target_commits)` (Code Maat, D8) und `jaccard_index` nach PRD. Der PRD-Text in 3.4 wird auf `average` geändert. Filter `minSharedCommits` und `minCouplingDegree`.
-- Paar-Reihenfolge: `source_id < target_id` (lexikographisch), jedes Paar einmal. Sortierung nach `source_id`, dann `target_id`.
-- `coupling_type`: `INTRA_PACKAGE`, `CROSS_PACKAGE`, `CROSS_TECH`.
-- `co_changed_packages_count` in der Package-Tabelle: Zahl der Package-Paare des Packages, die `minSharedCommits` und `minCouplingDegree` erfüllen (dieselben Schwellen wie auf Klassenebene).
-- Der PoC-`PackageChangeCouplingAnalyzer` entfällt. Package-Kopplung wird auf Commit-Ebene berechnet (distinct), nicht aus Datei-Paaren abgeleitet.
+- [x] **`CouplingAnalyzer`:** Paare über Commit-Mengen. Basis sind nur Commits mit höchstens `maxFilesPerCommit` Dateien (D24); `shared_commits`, `source_commits` und `target_commits` zählen in derselben Menge. Elemente sind Klassen (`class_fqn`) und Dateien ohne JVM-Klasse (`repo_path`), jeweils nur am analysierten Commit und entlang der Rename-Kette. Gelöschte Dateien erscheinen nicht.
+- [x] **Formeln:** `coupling_degree = shared / average(source, target)` (Code Maat, D8), `jaccard_index = shared / (source + target − shared)`. Filter `minSharedCommits` und `minCouplingDegree`, optional `maxPairs` (stärkste Paare nach Grad, dann gemeinsamen Commits; Ausgabe wieder in ID-Reihenfolge).
+- [x] **Paare:** `source_id < target_id`, jedes Paar einmal, sortiert nach `source_id`, dann `target_id`. Die Paare werden über sortierte Schlüssel gezählt (kein Objekt je Paar).
+- [x] **`coupling_type`:** `INTRA_PACKAGE` (zwei Klassen eines Packages), `CROSS_PACKAGE`, `CROSS_TECH` (mindestens eine Seite ohne JVM-Klasse, also auch zwei Dateien ohne Klasse).
+- [x] **Package-Paare auf Commit-Ebene** (distinct), nicht aus Datei-Paaren abgeleitet. `co_changed_packages_count` zählt die Package-Paare, die dieselben Schwellen erfüllen.
+- [x] **Summary:** `coupling_commits_excluded` = Commits mit mehr als `maxFilesPerCommit` Dateien.
+- [x] **Tests:** 10 Analyzer-Tests mit von Hand gezählten Paaren (Grad, Jaccard, Typen, Rename-Kette, gelöschte Datei, Schwellen, `maxPairs`, Sortierung) und 3 CLI-Tests auf dem Shop-Repository (Cart ↔ Price: 2 gemeinsame von 3 und 2 Commits, Grad 0,800, Jaccard 0,667).
+
+**Messung** (kalt, `--no-cache`, Standardschwellen 3 und 0,3)
+
+| Projekt | Laufzeit | Klassen-/Dateipaare | davon `CROSS_TECH` | Package-Paare | ausgeschlossene Commits |
+|---|---|---|---|---|---|
+| Checkstyle | 10,8 s | 3.875 | 2.439 | 43 | 304 |
+| Beam | 40,8 s | 5.770 | 3.197 | 160 | 620 |
+
+**Befund:** Die meisten `CROSS_TECH`-Paare verbinden zwei Dateien ohne JVM-Klasse (Checkstyle 1.944 von 2.439, `xml`/`properties`/`template`; Beam 3.069 von 3.197, `go`/`py`/`yml`). Gitlens ist ein eigenständiges Werkzeug für Dateien und ihre Änderungen (nicht nur Zuliefernder für jarlens), deshalb bleiben diese Paare in der Tabelle. Die Tabelle lässt sich über `includePaths`/`excludePaths` und die Schwellen eingrenzen. Offen für Phase 15: ob `CROSS_TECH` bei gleicher Technologie (`go`↔`go`) verfeinert wird.
 
 ### Phase 13 — entfällt
 

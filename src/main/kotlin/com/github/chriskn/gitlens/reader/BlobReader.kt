@@ -54,6 +54,26 @@ object BlobReader {
         return BlobScan(items, skipped)
     }
 
+    /** The paths of the tree of [sha] that [accept] takes, without reading any blob. Submodules and symbolic links are skipped. */
+    fun listPaths(repo: Path, sha: String, accept: (String) -> Boolean): List<String> {
+        val paths = ArrayList<String>()
+        open(repo).use { r ->
+            RevWalk(r).use { walk ->
+                val tree = walk.parseCommit(ObjectId.fromString(sha)).tree
+                TreeWalk(r).use { tw ->
+                    tw.addTree(tree)
+                    tw.isRecursive = true
+                    while (tw.next()) {
+                        val mode = tw.getFileMode(0)
+                        if (mode == FileMode.GITLINK || mode == FileMode.SYMLINK) continue
+                        if (accept(tw.pathString)) paths.add(tw.pathString)
+                    }
+                }
+            }
+        }
+        return paths
+    }
+
     private fun open(repo: Path): Repository =
         FileRepositoryBuilder().findGitDir(repo.toFile()).readEnvironment().build()
 
