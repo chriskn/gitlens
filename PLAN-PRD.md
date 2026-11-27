@@ -404,9 +404,22 @@ Neue Zählung ab 8. Die Phasen 0–7b des PoC sind abgeschlossen. Jede Phase end
 
 Die 8 generierten Klassen sind die ANTLR-Klassen in `grammar.java` und `grammar.javadoc`, die nicht im Repository liegen. Die 4 Fehltreffer im ersten Stand sind genau die Klassen, die zwischen den beiden Ständen hinzukamen (zum Beispiel `FinalPatternVariableCheck`): **Die Trefferquote misst auch, ob Quelle und JAR denselben Stand haben.** Zum Vorzeigen verknüpft `join_check.py --top` Änderungshäufigkeit und WMC; bei Checkstyle stehen `RequireThisCheck`, `JavadocMethodCheck`, `Checker` und `CheckUtil` vorn.
 
+**Join-Test auf einem Kotlin-Projekt** (2026-11-27: jarlens 0.14.0 auf `gitlens-0.2.0-all.jar`, gitlens auf dem Commit `3c70512`, `--own-prefix com.github.chriskn.gitlens.`)
+
+| | Klassen |
+|---|---|
+| Top-Level-Klassen des Projekts im JAR (innere Klassen zusammengefasst) | 159 |
+| gefunden über `class_fqn` (Datei heißt wie die Klasse) | 41 |
+| nur über Package und `Source File` gefunden, Kotlin-Dateiklassen (`CodeInsightsKt` …) | 14 |
+| nur über Package und `Source File` gefunden, weitere Klassen in einer Datei mit anderem Namen (`ChurnSizeInsight` in `CodeInsights.kt` …) | 104 |
+| nicht gefunden | 0 |
+| **Trefferquote** | **100 %** (Ziel 95 %) |
+
+**Einschränkung:** Eine Zeile von `gitlens_classes` gehört zu einer **Datei**. Enthält eine Kotlin-Datei mehrere Klassen (hier 36 Dateien), bekommen alle diese jarlens-Klassen dieselben gitlens-Werte, und `class_fqn` ist Package plus Dateiname (`analyzer.CodeInsights`), kein Klassenname des Bytecodes. Der Join ist dann korrekt, aber die Zahlen gelten für die Datei, nicht für die einzelne Klasse. Das README sagt es.
+
 **Funde**
 1. **jarlens 0.14.0 liefert `Source File`** (bei allen 6.611 Klassen gefüllt). Die **`Git Commit SHA`-Zeile fehlt noch** in `summary.csv`. Ohne sie bleibt die Stand-Prüfung (Gleichheit von Quelle und JAR) eine Sache der Disziplin.
-2. **Der Rückfall über `Source File` kam bei Checkstyle nie zum Zug**, weil jede Klasse schon über `class_fqn` passte. Er ist nur mit synthetischen Tabellen getestet (Kotlin-Dateiklasse `…Kt`, mehrere Klassen in einer Datei). Ein echtes Kotlin-Projekt mit jarlens-Bericht steht aus.
+2. **Der Rückfall über `Source File` kam bei Checkstyle nie zum Zug**, weil jede Klasse schon über `class_fqn` passte. Er ist am 2026-11-27 auf einem echten Kotlin-Projekt gemessen (siehe unten: gitlens 0.2.0, jarlens 0.14.0): 100 %.
 3. **Laufzeit** der vollständigen Läufe mit Tabellen, `--no-cache` gegen mit Cache: Checkstyle 11,7 s und 3,1 s, Beam 43 s und 6,7 s (vor den Tabellen 7,9 s und 28 s kalt; ein Teil dieses Unterschieds ist das Lesen der Quelldateien und das Abspielen der Rename-Kette, die Messung ist nicht wiederholt und daher grob).
 4. Bei Beam haben 35 der 4.719 Klassen keinen Commit im Zeitraum (zum Beispiel, weil ihr einziger Commit durch ein Ignore-Muster fiel). Sie behalten ihre Zeile.
 
@@ -484,7 +497,7 @@ Nativer `git blame --incremental` je Datei (`GitBlame`, D32), 8 Prozesse paralle
 - [x] **PoC-Code entfernt** (52 Dateien): Analyzer (`BasicMetrics`, `BugFixStorm`, `ChangeCoupling`, `ChurnMatrix`, `CoAuthorshipGraph`, `CodeHealthScorer`, `CommitMessage`, `CommitRhythm`, `Delta`, `FeatureFootprint`, `Hotspot`, `Offboarding`, `Ownership`, `PackageChangeCoupling`, `PackageRollup`, `RepeatOffender`, `RiskPerCommit`, `SocialGravity`, `ThresholdChecker`, `TruckFactor`, Schnittstelle `Analyzer`), Exporter (`CsvExporter`, `JsonExporter`, `HtmlReportBuilder`, `AnalysisBundle3b`, `AnalysisBundle5`, `Exporter`), `ConfigLoader`, `GitlensConfig`, `GitHistoryReader`, `RepositoryReader`, `AuthorAnonymizer`, `MailmapReader`, `Anonymizer`, das PoC-Modell `Models.kt` (nur `FileChange` und `ChangeType` bleiben in `model/FileChange.kt`), `AnalyzeCommand` sowie die Jackson-Abhängigkeiten. Gelöschte Tests: die 12 Analyzer-Tests dieser Klassen, `ConfigLoaderTest`, `FileMetricsExportTest`, `RepositorySnapshotBuilder` und sein Test. Ihre Fachlogik ist durch die neuen Tests mit Handrechnung ersetzt (Klassen, Package, Kopplung, Insights, Subcommands). Die Architekturregel gilt jetzt für alle Pakete (`export` ohne Ausnahme).
 - [x] **`scan` und `suggest-mailmap`** auf dem neuen Reader (`HistoryScan`); `suggest-mailmap` war ein Platzhalter und schlägt jetzt `.mailmap`-Zeilen vor (gleiche Adresse unter mehreren Namen, gleicher Name unter mehreren Adressen). Beide geben Klarnamen aus (Zweck des Werkzeugs), das README sagt es.
 
-**Offene Punkte nach dem Release** (keiner blockiert 0.2.0): Kalibrierung von `history_risk_score` (Checkstyle fast alles OK), Schwellen von `author_graph` (11.793 Kanten bei Checkstyle), `diff` nur für geänderte Klassen, Verfeinerung von `CROSS_TECH` bei gleicher Technologie, ein echtes Kotlin-Projekt für den jarlens-Join über `Source File`, die Zeile `Git Commit SHA` in der jarlens-Summary, ein gemeinsamer Rückwärtslauf für Blame nach `git-files-blame`, falls Läufe auf sehr großen Repositories zu lang bleiben.
+**Offene Punkte nach dem Release** (keiner blockiert 0.2.0): Kalibrierung von `history_risk_score` (Checkstyle fast alles OK), Schwellen von `author_graph` (11.793 Kanten bei Checkstyle), `diff` nur für geänderte Klassen, Verfeinerung von `CROSS_TECH` bei gleicher Technologie, die Zeile `Git Commit SHA` in der jarlens-Summary, ein gemeinsamer Rückwärtslauf für Blame nach `git-files-blame`, falls Läufe auf sehr großen Repositories zu lang bleiben.
 
 ---
 
