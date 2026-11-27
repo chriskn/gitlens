@@ -3,8 +3,7 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.epoch
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class HotspotAnalyzerTest {
@@ -18,7 +17,7 @@ class HotspotAnalyzerTest {
         val snap = repositorySnapshot { }
         val basic = basicAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, basic, cfg)
-        assertTrue(result.hotspots.isEmpty())
+        assertThat(result.hotspots).isEmpty()
     }
 
     @Test
@@ -41,9 +40,9 @@ class HotspotAnalyzerTest {
 
         val hotIdx = result.hotspots.indexOfFirst { it.path == "src/Hot.kt" }
         val coldIdx = result.hotspots.indexOfFirst { it.path == "src/Cold.kt" }
-        assertEquals(0, hotIdx)
-        assertTrue(hotIdx < coldIdx)
-        assertTrue(result.hotspots[hotIdx].score > result.hotspots[coldIdx].score)
+        assertThat(hotIdx).isEqualTo(0)
+        assertThat(hotIdx < coldIdx).isTrue()
+        assertThat(result.hotspots[hotIdx].score > result.hotspots[coldIdx].score).isTrue()
     }
 
     @Test
@@ -60,7 +59,7 @@ class HotspotAnalyzerTest {
         val basic = basicAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, basic, cfg)
 
-        assertTrue(result.hotspots.none { it.path == "assets/logo.png" })
+        assertThat(result.hotspots.none { it.path == "assets/logo.png" }).isTrue()
     }
 
     @Test
@@ -85,6 +84,6 @@ class HotspotAnalyzerTest {
 
         val recentScore = result.hotspots.first { it.path == "src/Recent.kt" }.score
         val staleScore = result.hotspots.first { it.path == "src/Stale.kt" }.score
-        assertTrue(recentScore > staleScore)
+        assertThat(recentScore > staleScore).isTrue()
     }
 }

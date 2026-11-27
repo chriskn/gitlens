@@ -3,10 +3,7 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.epoch
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class RiskPerCommitAnalyzerTest {
@@ -25,9 +22,9 @@ class RiskPerCommitAnalyzerTest {
         val hotspots = hotspotAnalyzer.analyze(snap, basic, cfg)
         val result = analyzer.analyze(snap, msgs, hotspots, cfg)
 
-        assertTrue(result.commitRisks.isEmpty())
-        assertEquals(0.0, result.avgRisk)
-        assertEquals(0, result.highRiskCount)
+        assertThat(result.commitRisks).isEmpty()
+        assertThat(result.avgRisk).isEqualTo(0.0)
+        assertThat(result.highRiskCount).isEqualTo(0)
     }
 
     @Test
@@ -57,11 +54,11 @@ class RiskPerCommitAnalyzerTest {
 
         val nightRisk = result.commitRisks.find { it.sha == "nightc" }
         val dayRisk = result.commitRisks.find { it.sha == "dayc" }
-        assertNotNull(nightRisk)
-        assertNotNull(dayRisk)
-        assertTrue(nightRisk!!.isNightCommit)
-        assertFalse(dayRisk!!.isNightCommit)
-        assertTrue(nightRisk.score > dayRisk.score)
+        assertThat(nightRisk).isNotNull()
+        assertThat(dayRisk).isNotNull()
+        assertThat(nightRisk!!.isNightCommit).isTrue()
+        assertThat(dayRisk!!.isNightCommit).isFalse()
+        assertThat(nightRisk.score > dayRisk.score).isTrue()
     }
 
     @Test
@@ -82,9 +79,9 @@ class RiskPerCommitAnalyzerTest {
         val result = analyzer.analyze(snap, msgs, hotspots, cfg)
 
         val bigRisk = result.commitRisks.find { it.sha == "big" }
-        assertNotNull(bigRisk)
-        assertTrue(bigRisk!!.isBigBang)
-        assertTrue(bigRisk.flags.contains("big-bang"))
+        assertThat(bigRisk).isNotNull()
+        assertThat(bigRisk!!.isBigBang).isTrue()
+        assertThat(bigRisk.flags).contains("big-bang")
     }
 
     @Test
@@ -107,7 +104,7 @@ class RiskPerCommitAnalyzerTest {
         val hotspots = hotspotAnalyzer.analyze(snap, basic, cfg)
         val result = analyzer.analyze(snap, msgs, hotspots, cfg)
 
-        assertEquals("risky", result.commitRisks.first().sha)
-        assertTrue(result.commitRisks.first().score > result.commitRisks.last().score)
+        assertThat(result.commitRisks.first().sha).isEqualTo("risky")
+        assertThat(result.commitRisks.first().score > result.commitRisks.last().score).isTrue()
     }
 }

@@ -8,11 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -83,30 +80,30 @@ class ReadingPipelineTest {
     @Test
     fun `the summary counts commits, merges, ignored commits, bug fixes and ticket keys`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
-        assertEquals(0, run("-i", repo.dir.toString(), "-o", out.toString()).exit)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString()).exit).isEqualTo(0)
         val s = summary(out)
-        assertEquals("5", num(s, "total_commits_scanned"))
-        assertEquals("2", num(s, "commits_filtered_out"))
-        assertEquals("1", num(s["commits_filtered_out_by_reason"]!!.jsonObject, "merges"))
-        assertEquals("1", num(s["commits_filtered_out_by_reason"]!!.jsonObject, "ignored_messages"))
-        assertEquals("1", num(s, "bugfix_commits_matched"))
-        assertEquals("0.667", num(s, "commits_with_issue_key_ratio"))
+        assertThat(num(s, "total_commits_scanned")).isEqualTo("5")
+        assertThat(num(s, "commits_filtered_out")).isEqualTo("2")
+        assertThat(num(s["commits_filtered_out_by_reason"]!!.jsonObject, "merges")).isEqualTo("1")
+        assertThat(num(s["commits_filtered_out_by_reason"]!!.jsonObject, "ignored_messages")).isEqualTo("1")
+        assertThat(num(s, "bugfix_commits_matched")).isEqualTo("1")
+        assertThat(num(s, "commits_with_issue_key_ratio")).isEqualTo("0.667")
     }
 
     @Test
     fun `a project bug fix pattern changes the count`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--bugfix-pattern", "feature")
-        assertEquals("1", num(summary(out), "bugfix_commits_matched"))
+        assertThat(num(summary(out), "bugfix_commits_matched")).isEqualTo("1")
         run("-i", repo.dir.toString(), "-o", out.toString(), "--bugfix-pattern", "nothing matches this")
-        assertEquals("0", num(summary(out), "bugfix_commits_matched"))
+        assertThat(num(summary(out), "bugfix_commits_matched")).isEqualTo("0")
     }
 
     @Test
     fun `a project ticket pattern changes the ratio`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--issue-key-pattern", "PROJ-2")
-        assertEquals("0.333", num(summary(out), "commits_with_issue_key_ratio"))
+        assertThat(num(summary(out), "commits_with_issue_key_ratio")).isEqualTo("0.333")
     }
 
     @Test
@@ -115,8 +112,8 @@ class ReadingPipelineTest {
         Files.writeString(repo.dir.resolve("gitlens.yml"), "filters:\n  ignoreMergeCommits: false\n")
         run("-i", repo.dir.toString(), "-o", out.toString())
         val s = summary(out)
-        assertEquals("1", num(s, "commits_filtered_out"))
-        assertEquals("0", num(s["commits_filtered_out_by_reason"]!!.jsonObject, "merges"))
+        assertThat(num(s, "commits_filtered_out")).isEqualTo("1")
+        assertThat(num(s["commits_filtered_out_by_reason"]!!.jsonObject, "merges")).isEqualTo("0")
     }
 
     @Test
@@ -125,8 +122,8 @@ class ReadingPipelineTest {
         run("-i", repo.dir.toString(), "-o", out.toString(), "--until", "2025-01-01", "-b", repo.git("rev-list", "--max-parents=0", "HEAD").trim())
         // The first commit is from 2026, so a period ending in 2025 is empty.
         val s = summary(out)
-        assertEquals("0", num(s, "total_commits_scanned"))
-        assertEquals(JsonNull, s["commits_with_issue_key_ratio"])
+        assertThat(num(s, "total_commits_scanned")).isEqualTo("0")
+        assertThat(s["commits_with_issue_key_ratio"]).isEqualTo(JsonNull)
     }
 
     // ------------------------------------------------------------------ pseudonyms
@@ -136,9 +133,9 @@ class ReadingPipelineTest {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString())
         val s = summary(out)
-        assertEquals("pseudonymize", num(s, "anonymization_mode"))
-        assertTrue(Regex("[0-9a-f]{8}").matches(num(s, "salt_id")))
-        assertTrue(Files.exists(home.resolve("salt")), "the salt is created in the user directory")
+        assertThat(num(s, "anonymization_mode")).isEqualTo("pseudonymize")
+        assertThat(Regex("[0-9a-f]{8}").matches(num(s, "salt_id"))).isTrue()
+        assertThat(Files.exists(home.resolve("salt"))).describedAs("the salt is created in the user directory").isTrue()
     }
 
     @Test
@@ -148,46 +145,46 @@ class ReadingPipelineTest {
         run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
         val other = Files.writeString(home.resolveSibling("other-salt"), "another salt")
         run("-i", repo.dir.toString(), "-o", out.resolve("c").toString(), "--anon-salt", other.toString())
-        assertEquals(num(summary(out.resolve("a")), "salt_id"), num(summary(out.resolve("b")), "salt_id"))
-        assertNotEquals(num(summary(out.resolve("a")), "salt_id"), num(summary(out.resolve("c")), "salt_id"))
+        assertThat(num(summary(out.resolve("b")), "salt_id")).isEqualTo(num(summary(out.resolve("a")), "salt_id"))
+        assertThat(num(summary(out.resolve("c")), "salt_id")).isNotEqualTo(num(summary(out.resolve("a")), "salt_id"))
     }
 
     @Test
     fun `no salt id without pseudonyms`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off")
-        assertEquals(JsonNull, summary(out)["salt_id"])
-        assertFalse(Files.exists(home.resolve("salt")))
+        assertThat(summary(out)["salt_id"]).isEqualTo(JsonNull)
+        assertThat(Files.exists(home.resolve("salt"))).isFalse()
     }
 
     @Test
     fun `a salt file inside the repository is refused with exit code 1`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "--anon-salt", repo.dir.resolve(".gitlens-salt").toString())
-        assertEquals(1, r.exit)
-        assertTrue(r.err.contains("salt"), r.err)
-        assertFalse(Files.exists(repo.dir.resolve(".gitlens-salt")))
+        assertThat(r.exit).isEqualTo(1)
+        assertThat(r.err.contains("salt")).describedAs("%s", r.err).isTrue()
+        assertThat(Files.exists(repo.dir.resolve(".gitlens-salt"))).isFalse()
     }
 
     @Test
     fun `the mapping is written only when asked for`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.resolve("without").toString())
-        assertFalse(Files.exists(out.resolve("without/gitlens_anon_mapping.csv")))
+        assertThat(Files.exists(out.resolve("without/gitlens_anon_mapping.csv"))).isFalse()
         val r = run("-i", repo.dir.toString(), "-o", out.resolve("with").toString(), "--write-mapping")
-        assertEquals(0, r.exit, r.err)
+        assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
         val csv = Files.readAllLines(out.resolve("with/gitlens_anon_mapping.csv"))
-        assertEquals("pseudonym,name,email", csv[0])
-        assertEquals(2, csv.size - 1)
-        assertTrue(csv.any { it.contains("Zora Zebra,zora.zebra@example.test") }, csv.toString())
-        assertTrue(csv.all { it.startsWith("author-") || it.startsWith("pseudonym") })
+        assertThat(csv[0]).isEqualTo("pseudonym,name,email")
+        assertThat(csv.size - 1).isEqualTo(2)
+        assertThat(csv.any { it.contains("Zora Zebra,zora.zebra@example.test") }).describedAs("%s", csv.toString()).isTrue()
+        assertThat(csv.all { it.startsWith("author-") || it.startsWith("pseudonym") }).isTrue()
     }
 
     @Test
     fun `a run that writes the mapping does not put names into the cache`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--write-mapping")
-        assertFalse(cacheText().contains("Zora"))
+        assertThat(cacheText()).doesNotContain("Zora")
     }
 
     // ------------------------------------------------------------------ cache
@@ -208,16 +205,16 @@ class ReadingPipelineTest {
         val real = cache.load(key)!!
         cache.store(key, CachedHistory(real.commits, totalCommits = 999, mergeCommits = real.mergeCommits, shallow = false))
         run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
-        assertEquals("999", num(summary(out.resolve("b")), "total_commits_scanned"))
+        assertThat(num(summary(out.resolve("b")), "total_commits_scanned")).isEqualTo("999")
         run("-i", repo.dir.toString(), "-o", out.resolve("c").toString(), "--no-cache")
-        assertEquals("5", num(summary(out.resolve("c")), "total_commits_scanned"))
+        assertThat(num(summary(out.resolve("c")), "total_commits_scanned")).isEqualTo("5")
     }
 
     @Test
     fun `no cache means no cache file`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--no-cache")
-        assertTrue(cacheFiles().isEmpty())
+        assertThat(cacheFiles()).isEmpty()
     }
 
     @Test
@@ -225,7 +222,7 @@ class ReadingPipelineTest {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString())
         run("-i", repo.dir.toString(), "-o", out.toString(), "--bugfix-pattern", "x")
-        assertEquals(2, cacheFiles().size)
+        assertThat(cacheFiles().size).isEqualTo(2)
     }
 
     @Test
@@ -234,9 +231,9 @@ class ReadingPipelineTest {
         run("-i", repo.dir.toString(), "-o", out.resolve("a").toString())
         Files.write(cacheFiles().single(), byteArrayOf(9, 9, 9))
         val r = run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
-        assertEquals(0, r.exit, r.err)
-        assertEquals("5", num(summary(out.resolve("b")), "total_commits_scanned"))
-        assertTrue(r.err.contains("Cache file"), r.err)
+        assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
+        assertThat(num(summary(out.resolve("b")), "total_commits_scanned")).isEqualTo("5")
+        assertThat(r.err.contains("Cache file")).describedAs("%s", r.err).isTrue()
     }
 
     // ------------------------------------------------------------------ shallow clone
@@ -247,11 +244,11 @@ class ReadingPipelineTest {
         val clone = other.resolve("clone")
         val p = ProcessBuilder("git", "clone", "-q", "--depth", "1", dir.toUri().toString(), clone.toString()).redirectErrorStream(true).start()
         p.inputStream.readAllBytes()
-        assertEquals(0, p.waitFor())
+        assertThat(p.waitFor()).isEqualTo(0)
         val r = run("-i", clone.toString(), "-o", out.toString())
-        assertEquals(0, r.exit, r.err)
-        assertTrue(r.err.contains("shallow"), r.err)
-        assertEquals(origin.head(), summary(out)["git_commit_sha"]!!.jsonPrimitive.content)
+        assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
+        assertThat(r.err.contains("shallow")).describedAs("%s", r.err).isTrue()
+        assertThat(summary(out)["git_commit_sha"]!!.jsonPrimitive.content).isEqualTo(origin.head())
     }
 
     // ------------------------------------------------------------------ the leak test of PLAN-PRD 12.4
@@ -266,25 +263,25 @@ class ReadingPipelineTest {
     fun `no name, e mail address or commit text reaches the output, the console or the cache`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json")
-        assertEquals(0, r.exit, r.err)
+        assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
         val everything = allBytes(out) + "\n" + r.out + "\n" + r.err + "\n" + allBytes(home) + "\n" + cacheText()
-        secrets.forEach { assertFalse(everything.contains(it), "found '$it' in the output, the console, the salt or the cache") }
+        secrets.forEach { assertThat(everything.contains(it)).describedAs("found '$it' in the output, the console, the salt or the cache").isFalse() }
     }
 
     @Test
     fun `counter probe - with anonymization off the same search finds the names in the cache`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
-        assertEquals(0, run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off").exit)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off").exit).isEqualTo(0)
         val text = cacheText()
-        assertTrue(text.contains("Zora Zebra"), "the probe must be able to find names, or the leak test proves nothing")
-        assertTrue(text.contains("crash in export"))
+        assertThat(text.contains("Zora Zebra")).describedAs("the probe must be able to find names, or the leak test proves nothing").isTrue()
+        assertThat(text).contains("crash in export")
     }
 
     @Test
     fun `role only leaves no names either`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
-        assertEquals(0, run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "role-only").exit)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "role-only").exit).isEqualTo(0)
         val everything = allBytes(out) + "\n" + cacheText()
-        secrets.forEach { assertFalse(everything.contains(it), "found '$it'") }
+        secrets.forEach { assertThat(everything.contains(it)).describedAs("found '$it'").isFalse() }
     }
 }

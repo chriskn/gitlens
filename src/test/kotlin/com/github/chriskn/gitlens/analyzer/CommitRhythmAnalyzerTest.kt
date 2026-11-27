@@ -2,8 +2,7 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -20,10 +19,10 @@ class CommitRhythmAnalyzerTest {
     fun `empty snapshot returns zero ratios`() {
         val snap = repositorySnapshot { }
         val result = analyzer.analyze(snap, cfg)
-        assertEquals(0.0, result.nightRatio)
-        assertEquals(0.0, result.weekendRatio)
-        assertTrue(result.repoHistogram.isEmpty())
-        assertTrue(result.authorRhythms.isEmpty())
+        assertThat(result.nightRatio).isEqualTo(0.0)
+        assertThat(result.weekendRatio).isEqualTo(0.0)
+        assertThat(result.repoHistogram).isEmpty()
+        assertThat(result.authorRhythms).isEmpty()
     }
 
     @Test
@@ -44,8 +43,8 @@ class CommitRhythmAnalyzerTest {
             }
         }
         val result = analyzer.analyze(snap, cfg)
-        assertTrue(result.nightRatio > 0.4)
-        assertTrue(result.nightRatio < 0.6)
+        assertThat(result.nightRatio > 0.4).isTrue()
+        assertThat(result.nightRatio < 0.6).isTrue()
     }
 
     @Test
@@ -67,7 +66,7 @@ class CommitRhythmAnalyzerTest {
             }
         }
         val result = analyzer.analyze(snap, cfg)
-        assertEquals(0.5, result.weekendRatio)
+        assertThat(result.weekendRatio).isEqualTo(0.5)
     }
 
     @Test
@@ -87,10 +86,10 @@ class CommitRhythmAnalyzerTest {
             }
         }
         val result = analyzer.analyze(snap, cfg)
-        assertEquals(2, result.authorRhythms.size)
+        assertThat(result.authorRhythms.size).isEqualTo(2)
 
         val bobRhythm = result.authorRhythms.first { it.authorId.canonical == "bob@example.com" }
-        assertEquals(5, bobRhythm.nightCommits)
-        assertEquals(22, bobRhythm.peakHour)
+        assertThat(bobRhythm.nightCommits).isEqualTo(5)
+        assertThat(bobRhythm.peakHour).isEqualTo(22)
     }
 }

@@ -11,8 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -37,26 +36,20 @@ class TablesTest {
 
     @Test
     fun `the class table has the 19 columns of PRD 3_1 in order`() {
-        assertEquals(
-            listOf(
+        assertThat(Tables.classes.header).isEqualTo(listOf(
                 "class_fqn", "package_name", "repo_path", "commit_count_total", "commit_count_window", "lines_added",
                 "lines_deleted", "lines_churned", "bugfix_commit_count", "bugfix_ratio", "days_since_first_commit",
                 "days_since_last_change", "distinct_authors_total", "distinct_authors_window", "main_author",
                 "ownership_ratio", "class_majority_authors", "active_authors_ratio", "fractal_value",
-            ),
-            Tables.classes.header,
-        )
+            ))
     }
 
     @Test
     fun `the package table has the columns of PRD 3_3 in order`() {
-        assertEquals(
-            listOf(
+        assertThat(Tables.packages.header).isEqualTo(listOf(
                 "package_name", "class_count", "package_commit_count", "package_churn_lines", "package_bugfix_commits",
                 "package_distinct_authors", "package_majority_authors", "co_changed_packages_count",
-            ),
-            Tables.packages.header,
-        )
+            ))
     }
 
     @Test
@@ -65,48 +58,48 @@ class TablesTest {
             "source_id", "target_id", "shared_commits", "source_commits", "target_commits",
             "coupling_degree", "jaccard_index", "coupling_type",
         )
-        assertEquals(expected, Tables.changeCouplingClasses.header)
-        assertEquals(expected, Tables.changeCouplingPackages.header)
+        assertThat(Tables.changeCouplingClasses.header).isEqualTo(expected)
+        assertThat(Tables.changeCouplingPackages.header).isEqualTo(expected)
     }
 
     @Test
     fun `file names follow the contract`() {
-        assertEquals("gitlens_classes", Tables.classes.fileBase)
-        assertEquals("gitlens_packages", Tables.packages.fileBase)
-        assertEquals("gitlens_change_coupling_classes", Tables.changeCouplingClasses.fileBase)
-        assertEquals("gitlens_change_coupling_packages", Tables.changeCouplingPackages.fileBase)
+        assertThat(Tables.classes.fileBase).isEqualTo("gitlens_classes")
+        assertThat(Tables.packages.fileBase).isEqualTo("gitlens_packages")
+        assertThat(Tables.changeCouplingClasses.fileBase).isEqualTo("gitlens_change_coupling_classes")
+        assertThat(Tables.changeCouplingPackages.fileBase).isEqualTo("gitlens_change_coupling_packages")
     }
 
     @Test
     fun `no column carries a name from the old vocabulary`() {
         val all = (Tables.classes.header + Tables.packages.header + Tables.changeCouplingClasses.header).joinToString(" ")
-        listOf("bus_factor", "temporal", "net_lines_changed", "age_days").forEach { assertTrue(!all.contains(it), it) }
+        listOf("bus_factor", "temporal", "net_lines_changed", "age_days").forEach { assertThat(!all.contains(it)).describedAs("%s", it).isTrue() }
     }
 
     // ------------------------------------------------------------------ CSV
 
     @Test
     fun `an empty table is just the header`() {
-        assertEquals(Tables.packages.header.joinToString(",") + "\n", CsvWriter.render(Tables.packages, emptyList()))
+        assertThat(CsvWriter.render(Tables.packages, emptyList())).isEqualTo(Tables.packages.header.joinToString(",") + "\n")
     }
 
     @Test
     fun `decimals have three places and a dot, integers have none`() {
         val csv = CsvWriter.render(Tables.classes, listOf(classRow())).lines()[1]
-        assertTrue(csv.contains(",0.250,"), csv)
-        assertTrue(csv.contains(",0.500,"), csv)
-        assertTrue(csv.endsWith(",1.000,0.625"), csv)
-        assertTrue(csv.contains(",400,150,550,"), csv)
+        assertThat(csv.contains(",0.250,")).describedAs("%s", csv).isTrue()
+        assertThat(csv.contains(",0.500,")).describedAs("%s", csv).isTrue()
+        assertThat(csv.endsWith(",1.000,0.625")).describedAs("%s", csv).isTrue()
+        assertThat(csv.contains(",400,150,550,")).describedAs("%s", csv).isTrue()
     }
 
     @Test
     fun `a missing value is an empty cell`() {
         val row = classRow(ratio = null).copy(mainAuthor = null, classMajorityAuthors = null, daysSinceFirstCommit = null)
         val cells = CsvWriter.render(Tables.classes, listOf(row)).lines()[1].split(",")
-        assertEquals("", cells[Tables.classes.header.indexOf("bugfix_ratio")])
-        assertEquals("", cells[Tables.classes.header.indexOf("main_author")])
-        assertEquals("", cells[Tables.classes.header.indexOf("class_majority_authors")])
-        assertEquals("", cells[Tables.classes.header.indexOf("days_since_first_commit")])
+        assertThat(cells[Tables.classes.header.indexOf("bugfix_ratio")]).isEqualTo("")
+        assertThat(cells[Tables.classes.header.indexOf("main_author")]).isEqualTo("")
+        assertThat(cells[Tables.classes.header.indexOf("class_majority_authors")]).isEqualTo("")
+        assertThat(cells[Tables.classes.header.indexOf("days_since_first_commit")]).isEqualTo("")
     }
 
     @Test
@@ -114,41 +107,41 @@ class TablesTest {
         val a = classRow(fqn = "a.A", repoPath = "a/A.java")
         val b = classRow(fqn = "b.B", repoPath = "b/B.java")
         val c = classRow(fqn = "c.C", repoPath = "c/C.java")
-        assertEquals(CsvWriter.render(Tables.classes, listOf(a, b, c)), CsvWriter.render(Tables.classes, listOf(c, a, b)))
-        assertTrue(CsvWriter.render(Tables.classes, listOf(c, a, b)).lines()[1].startsWith("a.A,"))
+        assertThat(CsvWriter.render(Tables.classes, listOf(c, a, b))).isEqualTo(CsvWriter.render(Tables.classes, listOf(a, b, c)))
+        assertThat(CsvWriter.render(Tables.classes, listOf(c, a, b)).lines()[1]).startsWith("a.A,")
     }
 
     @Test
     fun `fields with comma, quote or line break are quoted`() {
         val row = classRow(repoPath = "dir/with,comma \"quoted\".java")
         val line = CsvWriter.render(Tables.classes, listOf(row)).lines()[1]
-        assertTrue(line.contains("\"dir/with,comma \"\"quoted\"\".java\""), line)
+        assertThat(line.contains("\"dir/with,comma \"\"quoted\"\".java\"")).describedAs("%s", line).isTrue()
     }
 
     @Test
     fun `non ascii text is written as UTF-8 without a byte order mark`(@TempDir dir: Path) {
         val file = CsvWriter.write(dir, Tables.classes, listOf(classRow(fqn = "de.firma.Größe", repoPath = "src/Größe.java")))
         val bytes = Files.readAllBytes(file)
-        assertTrue(String(bytes, Charsets.UTF_8).contains("Größe"))
-        assertTrue(!(bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte()))
+        assertThat(String(bytes, Charsets.UTF_8)).contains("Größe")
+        assertThat(!(bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte())).isTrue()
     }
 
     @Test
     fun `lines end with a line feed only`() {
-        assertTrue(!CsvWriter.render(Tables.classes, listOf(classRow())).contains('\r'))
+        assertThat(!CsvWriter.render(Tables.classes, listOf(classRow())).contains('\r')).isTrue()
     }
 
     @Test
     fun `two renderings are byte equal`() {
         val rows = listOf(classRow(fqn = "x.X", repoPath = "x/X.java"), classRow(fqn = "a.A", repoPath = "a/A.java"))
-        assertEquals(CsvWriter.render(Tables.classes, rows), CsvWriter.render(Tables.classes, rows))
+        assertThat(CsvWriter.render(Tables.classes, rows)).isEqualTo(CsvWriter.render(Tables.classes, rows))
     }
 
     @Test
     fun `coupling rows write the enum name`() {
         val row = CouplingRow("a.A", "b.B", 5, 10, 8, 0.5555, 0.4, CouplingType.CROSS_PACKAGE)
         val line = CsvWriter.render(Tables.changeCouplingClasses, listOf(row)).lines()[1]
-        assertEquals("a.A,b.B,5,10,8,0.556,0.400,CROSS_PACKAGE", line)
+        assertThat(line).isEqualTo("a.A,b.B,5,10,8,0.556,0.400,CROSS_PACKAGE")
     }
 
     // ------------------------------------------------------------------ JSON
@@ -158,32 +151,32 @@ class TablesTest {
     @Test
     fun `json carries the schema version, the table name, the columns and the rows`() {
         val doc = parse(JsonTableWriter.render(Tables.packages, listOf(PackageRow("a.b", 3, 10, 500, 2, 4, 2, 1))))
-        assertEquals(SCHEMA_VERSION, doc["schema_version"]!!.jsonPrimitive.content.toInt())
-        assertEquals("packages", doc["table"]!!.jsonPrimitive.content)
-        assertEquals(Tables.packages.header, doc["columns"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content })
-        assertEquals(1, doc["rows"]!!.jsonArray.size)
+        assertThat(doc["schema_version"]!!.jsonPrimitive.content.toInt()).isEqualTo(SCHEMA_VERSION)
+        assertThat(doc["table"]!!.jsonPrimitive.content).isEqualTo("packages")
+        assertThat(doc["columns"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }).isEqualTo(Tables.packages.header)
+        assertThat(doc["rows"]!!.jsonArray.size).isEqualTo(1)
     }
 
     @Test
     fun `json rows keep the column order and use null for a missing value`() {
         val row = classRow().copy(mainAuthor = null, fractalValue = null)
         val first = parse(JsonTableWriter.render(Tables.classes, listOf(row)))["rows"]!!.jsonArray[0].jsonObject
-        assertEquals(Tables.classes.header, first.keys.toList())
-        assertEquals(JsonNull, first["main_author"])
-        assertEquals(JsonNull, first["fractal_value"])
+        assertThat(first.keys.toList()).isEqualTo(Tables.classes.header)
+        assertThat(first["main_author"]).isEqualTo(JsonNull)
+        assertThat(first["fractal_value"]).isEqualTo(JsonNull)
     }
 
     @Test
     fun `json numbers keep three decimals`() {
         val text = JsonTableWriter.render(Tables.classes, listOf(classRow()))
-        assertTrue(text.contains("\"bugfix_ratio\": 0.250"), text)
-        assertTrue(text.contains("\"lines_churned\": 550"), text)
+        assertThat(text.contains("\"bugfix_ratio\": 0.250")).describedAs("%s", text).isTrue()
+        assertThat(text.contains("\"lines_churned\": 550")).describedAs("%s", text).isTrue()
     }
 
     @Test
     fun `an empty json table has an empty rows array`() {
         val doc = parse(JsonTableWriter.render(Tables.changeCouplingPackages, emptyList()))
-        assertEquals(JsonArray(emptyList()), doc["rows"])
+        assertThat(doc["rows"]).isEqualTo(JsonArray(emptyList()))
     }
 
     @Test
@@ -191,22 +184,22 @@ class TablesTest {
         val row = classRow()
         val csv = CsvWriter.render(Tables.classes, listOf(row)).lines()[1].split(",")
         val json = parse(JsonTableWriter.render(Tables.classes, listOf(row)))["rows"]!!.jsonArray[0].jsonObject
-        Tables.classes.header.forEachIndexed { i, name -> assertEquals(csv[i], json[name]!!.jsonPrimitive.content, name) }
+        Tables.classes.header.forEachIndexed { i, name -> assertThat(json[name]!!.jsonPrimitive.content).describedAs("%s", name).isEqualTo(csv[i]) }
     }
 
     // ------------------------------------------------------------------ text rules
 
     @Test
     fun `rounding is half up on the decimal text`() {
-        assertEquals("0.001", MetricText.decimal(0.0005))
-        assertEquals("0.123", MetricText.decimal(0.1234))
-        assertEquals("1.000", MetricText.decimal(1.0))
+        assertThat(MetricText.decimal(0.0005)).isEqualTo("0.001")
+        assertThat(MetricText.decimal(0.1234)).isEqualTo("0.123")
+        assertThat(MetricText.decimal(1.0)).isEqualTo("1.000")
     }
 
     @Test
     fun `negative zero is written as zero`() {
-        assertEquals("0.000", MetricText.decimal(-0.0001))
-        assertEquals("0.000", MetricText.decimal(-0.0))
+        assertThat(MetricText.decimal(-0.0001)).isEqualTo("0.000")
+        assertThat(MetricText.decimal(-0.0)).isEqualTo("0.000")
     }
 
     @Test

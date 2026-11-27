@@ -1,8 +1,6 @@
 package com.github.chriskn.gitlens.fixtures
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class RepositorySnapshotBuilderTest {
@@ -10,8 +8,8 @@ class RepositorySnapshotBuilderTest {
     @Test
     fun `empty snapshot is valid`() {
         val snap = repositorySnapshot { }
-        assertEquals(0, snap.commits.size)
-        assertTrue(snap.authors.isEmpty())
+        assertThat(snap.commits.size).isEqualTo(0)
+        assertThat(snap.authors).isEmpty()
     }
 
     @Test
@@ -26,13 +24,13 @@ class RepositorySnapshotBuilderTest {
             }
         }
 
-        assertEquals(1, snap.commits.size)
-        assertEquals(1, snap.authors.size)
-        assertEquals(1, snap.blameEntries.size)
+        assertThat(snap.commits.size).isEqualTo(1)
+        assertThat(snap.authors.size).isEqualTo(1)
+        assertThat(snap.blameEntries.size).isEqualTo(1)
 
         val blame = snap.blameEntries["src/Main.kt"]!!
-        assertEquals(42, blame.totalLines)
-        assertEquals(42, blame.linesByAuthor.values.sum())
+        assertThat(blame.totalLines).isEqualTo(42)
+        assertThat(blame.linesByAuthor.values.sum()).isEqualTo(42)
     }
 
     @Test
@@ -49,8 +47,8 @@ class RepositorySnapshotBuilderTest {
         }
 
         val blame = snap.blameEntries["src/Foo.kt"]!!
-        assertEquals(95, blame.totalLines)
-        assertNotNull(blame.linesByAuthor.entries.first { it.value == 75 }, "Alice owns 75 lines")
+        assertThat(blame.totalLines).isEqualTo(95)
+        assertThat(blame.linesByAuthor.entries.first { it.value == 75 }).describedAs("Alice owns 75 lines").isNotNull()
     }
 
     @Test
@@ -61,7 +59,7 @@ class RepositorySnapshotBuilderTest {
             commit("c2", "carol@example.com") { renamed("src/Old.kt", "src/New.kt") }
         }
         val renamedChange = snap.commits.last().changes.first()
-        assertEquals("src/Old.kt", renamedChange.oldPath)
-        assertEquals("src/New.kt", renamedChange.path)
+        assertThat(renamedChange.oldPath).isEqualTo("src/Old.kt")
+        assertThat(renamedChange.path).isEqualTo("src/New.kt")
     }
 }

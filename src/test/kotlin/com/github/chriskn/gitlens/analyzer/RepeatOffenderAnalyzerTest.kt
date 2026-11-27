@@ -2,9 +2,7 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class RepeatOffenderAnalyzerTest {
@@ -17,7 +15,7 @@ class RepeatOffenderAnalyzerTest {
     fun `empty snapshot yields no offenders`() {
         val snap = repositorySnapshot { }
         val msgs = msgAnalyzer.analyze(snap, cfg)
-        assertTrue(analyzer.analyze(snap, msgs, cfg).offenders.isEmpty())
+        assertThat(analyzer.analyze(snap, msgs, cfg).offenders).isEmpty()
     }
 
     @Test
@@ -42,9 +40,9 @@ class RepeatOffenderAnalyzerTest {
         val result = analyzer.analyze(snap, msgs, cfg)
 
         val offender = result.offenders.find { it.path == "src/Buggy.kt" }
-        assertNotNull(offender)
-        assertEquals(3, offender!!.fixCommits)
-        assertTrue(offender.fixRatio > 0.5)
+        assertThat(offender).isNotNull()
+        assertThat(offender!!.fixCommits).isEqualTo(3)
+        assertThat(offender.fixRatio > 0.5).isTrue()
     }
 
     @Test
@@ -61,7 +59,7 @@ class RepeatOffenderAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        assertTrue(result.offenders.none { it.path == "src/Rare.kt" })
+        assertThat(result.offenders.none { it.path == "src/Rare.kt" }).isTrue()
     }
 
     @Test
@@ -84,7 +82,7 @@ class RepeatOffenderAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        assertTrue(result.offenders.none { it.path == "src/Clean.kt" })
+        assertThat(result.offenders.none { it.path == "src/Clean.kt" }).isTrue()
     }
 
     @Test
@@ -116,6 +114,6 @@ class RepeatOffenderAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        assertEquals("src/MostBuggy.kt", result.offenders.first().path)
+        assertThat(result.offenders.first().path).isEqualTo("src/MostBuggy.kt")
     }
 }

@@ -2,8 +2,7 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class CodeHealthScorerTest {
@@ -20,9 +19,9 @@ class CodeHealthScorerTest {
 
         val result = scorer.score(snapshot, basic, ownership, tf, config)
 
-        assertTrue(result.fileHealth.isEmpty())
-        assertEquals(HealthClass.OK, result.repoHealthClass)
-        assertTrue(result.beta)
+        assertThat(result.fileHealth).isEmpty()
+        assertThat(result.repoHealthClass).isEqualTo(HealthClass.OK)
+        assertThat(result.beta).isTrue()
     }
 
     @Test
@@ -42,10 +41,10 @@ class CodeHealthScorerTest {
 
         val result = scorer.score(snapshot, basic, ownership, tf, config)
 
-        assertEquals(1, result.fileHealth.size)
+        assertThat(result.fileHealth.size).isEqualTo(1)
         val h = result.fileHealth["src/Main.kt"]!!
-        assertTrue(h.score > 0.0)
-        assertTrue(h.score < 10.01)   // allow for rounding
+        assertThat(h.score > 0.0).isTrue()
+        assertThat(h.score < 10.01).isTrue()   // allow for rounding
     }
 
     @Test
@@ -82,7 +81,7 @@ class CodeHealthScorerTest {
 
         val stableScore = result.fileHealth["src/Stable.kt"]!!.score
         val hotScore = result.fileHealth["src/Hot.kt"]!!.score
-        assertTrue(stableScore > hotScore)
+        assertThat(stableScore > hotScore).isTrue()
     }
 
     @Test
@@ -114,7 +113,7 @@ class CodeHealthScorerTest {
 
         // Orphan should score lower than the actively maintained file
         if (orphanHealth != null && freshHealth != null) {
-            assertTrue(orphanHealth.score < freshHealth.score + 0.01) // allow equal in degenerate case
+            assertThat(orphanHealth.score < freshHealth.score + 0.01).isTrue() // allow equal in degenerate case
         }
     }
 }

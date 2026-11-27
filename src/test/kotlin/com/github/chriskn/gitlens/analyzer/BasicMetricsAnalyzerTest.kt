@@ -3,9 +3,7 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.epoch
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class BasicMetricsAnalyzerTest {
@@ -17,8 +15,8 @@ class BasicMetricsAnalyzerTest {
     fun `empty snapshot yields zero counts`() {
         val snap = repositorySnapshot { }
         val result = analyzer.analyze(snap, cfg)
-        assertEquals(0, result.totalCommits)
-        assertTrue(result.fileMetrics.isEmpty())
+        assertThat(result.totalCommits).isEqualTo(0)
+        assertThat(result.fileMetrics).isEmpty()
     }
 
     @Test
@@ -34,11 +32,11 @@ class BasicMetricsAnalyzerTest {
         }
         val result = analyzer.analyze(snap, cfg)
         val fm = result.fileMetrics["src/Foo.kt"]!!
-        assertEquals(2, fm.totalCommits)
-        assertEquals(120, fm.absChurnAdded)
-        assertEquals(5, fm.absChurnDeleted)
-        assertNotNull(fm.mtbcDays)
-        assertTrue(fm.mtbcDays!! > 100.0, "MTBC should be ~151 days")
+        assertThat(fm.totalCommits).isEqualTo(2)
+        assertThat(fm.absChurnAdded).isEqualTo(120)
+        assertThat(fm.absChurnDeleted).isEqualTo(5)
+        assertThat(fm.mtbcDays).isNotNull()
+        assertThat(fm.mtbcDays!! > 100.0).describedAs("MTBC should be ~151 days").isTrue()
     }
 
     @Test
@@ -54,8 +52,8 @@ class BasicMetricsAnalyzerTest {
         }
         val result = analyzer.analyze(snap, cfg)
         val am = result.authorMetrics.values.first()
-        assertEquals(2, am.totalCommits)
-        assertNotNull(am.activeSpanDays)
-        assertTrue(am.activeSpanDays!!.toDouble() > 800.0, "span should be over 800 days")
+        assertThat(am.totalCommits).isEqualTo(2)
+        assertThat(am.activeSpanDays).isNotNull()
+        assertThat(am.activeSpanDays!!.toDouble() > 800.0).describedAs("span should be over 800 days").isTrue()
     }
 }

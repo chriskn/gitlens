@@ -544,7 +544,7 @@ Vier Teilschritte, jeder mit eigener Abnahme: Tests aus §2.5 und §2.7 grün, G
 | D32 | Abhängigkeit von `git-files-blame` für Blame | **Entschieden 2026-11-26: keine Abhängigkeit.** Ansätze werden übernommen, ein Nachbau nur, wenn nativer paralleler `git blame` nach Umfangsbeschränkung, `since` und Cache zu langsam bleibt und der Aufwand vertretbar ist. §5, Phase 8, D3 Punkt 7. |
 | D33 | Kotlin- und Bibliotheksversionen | **Entschieden 2026-11-26:** wie jarlens: Kotlin 2.3.0, kaml 0.83.0, kotlinx-serialization 1.8.1, ArchUnit 1.5.1. Clikt bleibt bei 4.4. Phase 9. |
 | D34 | Festlegungen des Readers (Phase 10) | **Entschieden 2026-11-26:** Mindestversion git 2.31; Mailmap über Git (`%aN`, `%aE`, `git check-mailmap`) statt eigenem Parser; `ignoreMergeCommits: false` liest Merges mit den Änderungen gegen den ersten Elternteil; der Salt liegt nie im Repository oder im Output; ein Lauf mit `--write-mapping` legt keine Namen im Cache ab; Pseudonyme werden bei Kollision verlängert. Phase 10. |
-| D35 | Test-Assertions | **Entschieden (2026-11-27):** AssertJ (`assertThat`) für Assertions, JUnit 5 bleibt Test-Framework. Neue und geänderte Tests nutzen AssertJ; ältere Tests werden bei Gelegenheit umgestellt. |
+| D35 | Test-Assertions | **Entschieden (2026-11-27):** AssertJ (`assertThat`) für Assertions, JUnit 5 bleibt Test-Framework. Alle Tests sind umgestellt (2026-11-27, 355 Tests unverändert grün); neue Tests nutzen ausschließlich AssertJ. |
 
 ---
 

@@ -9,8 +9,8 @@ import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
 import com.github.chriskn.gitlens.model.SourceFile
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
 import java.time.Instant
 
@@ -49,14 +49,14 @@ class CouplingAnalyzerTest {
         )
         val r = run(commits, listOf(file("A.java", "p"), file("B.java", "p"), file("C.java", "q")), listOf("db/s.sql"))
         val row = r.classes.single()
-        assertEquals("p.A|p.B", row.key())
-        assertEquals(3, row.sharedCommits)
-        assertEquals(4, row.sourceCommits)
-        assertEquals(3, row.targetCommits)
-        assertEquals(3 / 3.5, row.couplingDegree, 1e-9)
-        assertEquals(3.0 / 4, row.jaccardIndex, 1e-9)
-        assertEquals(CouplingType.INTRA_PACKAGE, row.couplingType)
-        assertTrue(r.packages.isEmpty())
+        assertThat(row.key()).isEqualTo("p.A|p.B")
+        assertThat(row.sharedCommits).isEqualTo(3)
+        assertThat(row.sourceCommits).isEqualTo(4)
+        assertThat(row.targetCommits).isEqualTo(3)
+        assertThat(row.couplingDegree).isCloseTo(3 / 3.5, within(1e-9))
+        assertThat(row.jaccardIndex).isCloseTo(3.0 / 4, within(1e-9))
+        assertThat(row.couplingType).isEqualTo(CouplingType.INTRA_PACKAGE)
+        assertThat(r.packages).isEmpty()
     }
 
     @Test
@@ -69,17 +69,17 @@ class CouplingAnalyzerTest {
             commit("c1", mod("A.java"), mod("C.java")),
         )
         val r = run(commits, listOf(file("A.java", "p"), file("C.java", "q")), listOf("db/s.sql"))
-        assertEquals(listOf("db/s.sql|p.A", "p.A|q.C"), r.classes.map { it.key() })
+        assertThat(r.classes.map { it.key() }).isEqualTo(listOf("db/s.sql|p.A", "p.A|q.C"))
         val tech = r.classes[0]
-        assertEquals(CouplingType.CROSS_TECH, tech.couplingType)
-        assertEquals(2, tech.sharedCommits)
-        assertEquals(2.0 / ((2 + 5) / 2.0), tech.couplingDegree, 1e-9)
-        assertEquals(2.0 / 5, tech.jaccardIndex, 1e-9)
+        assertThat(tech.couplingType).isEqualTo(CouplingType.CROSS_TECH)
+        assertThat(tech.sharedCommits).isEqualTo(2)
+        assertThat(tech.couplingDegree).isCloseTo(2.0 / ((2 + 5) / 2.0), within(1e-9))
+        assertThat(tech.jaccardIndex).isCloseTo(2.0 / 5, within(1e-9))
         val cross = r.classes[1]
-        assertEquals(CouplingType.CROSS_PACKAGE, cross.couplingType)
-        assertEquals(3, cross.sharedCommits)
-        assertEquals(0.75, cross.couplingDegree, 1e-9)
-        assertEquals(0.6, cross.jaccardIndex, 1e-9)
+        assertThat(cross.couplingType).isEqualTo(CouplingType.CROSS_PACKAGE)
+        assertThat(cross.sharedCommits).isEqualTo(3)
+        assertThat(cross.couplingDegree).isCloseTo(0.75, within(1e-9))
+        assertThat(cross.jaccardIndex).isCloseTo(0.6, within(1e-9))
     }
 
     @Test
@@ -91,13 +91,13 @@ class CouplingAnalyzerTest {
         )
         val r = run(commits, listOf(file("A.java", "p"), file("B.java", "p"), file("C.java", "q")))
         val row = r.packages.single()
-        assertEquals("p|q", row.key())
-        assertEquals(2, row.sharedCommits)
-        assertEquals(2, row.sourceCommits)
-        assertEquals(2, row.targetCommits)
-        assertEquals(1.0, row.couplingDegree, 1e-9)
-        assertEquals(1.0, row.jaccardIndex, 1e-9)
-        assertEquals(mapOf("p" to 1, "q" to 1), r.coChangedPackages)
+        assertThat(row.key()).isEqualTo("p|q")
+        assertThat(row.sharedCommits).isEqualTo(2)
+        assertThat(row.sourceCommits).isEqualTo(2)
+        assertThat(row.targetCommits).isEqualTo(2)
+        assertThat(row.couplingDegree).isCloseTo(1.0, within(1e-9))
+        assertThat(row.jaccardIndex).isCloseTo(1.0, within(1e-9))
+        assertThat(r.coChangedPackages).isEqualTo(mapOf("p" to 1, "q" to 1))
     }
 
     @Test
@@ -111,10 +111,10 @@ class CouplingAnalyzerTest {
         val yaml = "filters:\n  maxFilesPerCommit: 3\nchangeCoupling:\n  minSharedCommits: 3\n  minCouplingDegree: 0.3\n"
         val r = run(commits, listOf(file("A.java", "p"), file("B.java", "p"), file("C.java", "q")), listOf("db/s.sql"), yaml)
         val row = r.classes.single()
-        assertEquals(3, row.sharedCommits)
-        assertEquals(3, row.sourceCommits)
-        assertEquals(3, row.targetCommits)
-        assertEquals(1, r.excludedCommits)
+        assertThat(row.sharedCommits).isEqualTo(3)
+        assertThat(row.sourceCommits).isEqualTo(3)
+        assertThat(row.targetCommits).isEqualTo(3)
+        assertThat(r.excludedCommits).isEqualTo(1)
     }
 
     @Test
@@ -127,10 +127,10 @@ class CouplingAnalyzerTest {
         )
         val r = run(commits, listOf(file("B.java", "p"), file("X.java", "p")))
         val row = r.classes.single()
-        assertEquals("p.B|p.X", row.key())
-        assertEquals(3, row.sharedCommits)
-        assertEquals(3, row.sourceCommits)
-        assertEquals(4, row.targetCommits)
+        assertThat(row.key()).isEqualTo("p.B|p.X")
+        assertThat(row.sharedCommits).isEqualTo(3)
+        assertThat(row.sourceCommits).isEqualTo(3)
+        assertThat(row.targetCommits).isEqualTo(4)
     }
 
     @Test
@@ -140,8 +140,8 @@ class CouplingAnalyzerTest {
             commit("c1", mod("db/s.sql"), mod("conf/a.yml")),
         )
         val r = run(commits, emptyList(), listOf("db/s.sql", "conf/a.yml"))
-        assertEquals(listOf("conf/a.yml|db/s.sql"), r.classes.map { it.key() })
-        assertEquals(CouplingType.CROSS_TECH, r.classes.single().couplingType)
+        assertThat(r.classes.map { it.key() }).isEqualTo(listOf("conf/a.yml|db/s.sql"))
+        assertThat(r.classes.single().couplingType).isEqualTo(CouplingType.CROSS_TECH)
     }
 
     @Test
@@ -157,13 +157,13 @@ class CouplingAnalyzerTest {
             commit("c00000", mod("A.java")),
         )
         // shared 2, A 8 commits, B 2: degree 2 / 5 = 0.4 passes 0.3 ...
-        assertEquals(1, run(commits, listOf(file("A.java", "p"), file("B.java", "p"))).classes.size)
+        assertThat(run(commits, listOf(file("A.java", "p"), file("B.java", "p"))).classes.size).isEqualTo(1)
         // ... but not 0.5
         val strict = "changeCoupling:\n  minSharedCommits: 2\n  minCouplingDegree: 0.5\n"
-        assertTrue(run(commits, listOf(file("A.java", "p"), file("B.java", "p")), yaml = strict).classes.isEmpty())
+        assertThat(run(commits, listOf(file("A.java", "p"), file("B.java", "p")), yaml = strict).classes).isEmpty()
         // and not three shared commits
         val three = "changeCoupling:\n  minSharedCommits: 3\n  minCouplingDegree: 0.3\n"
-        assertTrue(run(commits, listOf(file("A.java", "p"), file("B.java", "p")), yaml = three).classes.isEmpty())
+        assertThat(run(commits, listOf(file("A.java", "p"), file("B.java", "p")), yaml = three).classes).isEmpty()
     }
 
     @Test
@@ -176,7 +176,7 @@ class CouplingAnalyzerTest {
         val yaml = "changeCoupling:\n  minSharedCommits: 2\n  minCouplingDegree: 0.3\n  maxPairs: 1\n"
         val r = run(commits, listOf(file("A.java", "p"), file("B.java", "p"), file("C.java", "p")), yaml = yaml)
         // A-B has degree 1.0, A-C and B-C 2 / 2.5 = 0.8
-        assertEquals(listOf("p.A|p.B"), r.classes.map { it.key() })
+        assertThat(r.classes.map { it.key() }).isEqualTo(listOf("p.A|p.B"))
     }
 
     @Test
@@ -186,13 +186,13 @@ class CouplingAnalyzerTest {
             commit("c1", mod("M.java"), mod("Z.java"), mod("A.java")),
         )
         val r = run(commits, listOf(file("Z.java", "p"), file("A.java", "p"), file("M.java", "p")))
-        assertEquals(listOf("p.A|p.M", "p.A|p.Z", "p.M|p.Z"), r.classes.map { it.key() })
+        assertThat(r.classes.map { it.key() }).isEqualTo(listOf("p.A|p.M", "p.A|p.Z", "p.M|p.Z"))
     }
 
     @Test
     fun `without commits the tables are empty`() {
         val r = run(emptyList(), listOf(file("A.java", "p")))
-        assertTrue(r.classes.isEmpty() && r.packages.isEmpty())
-        assertEquals(0, r.excludedCommits)
+        assertThat(r.classes.isEmpty() && r.packages.isEmpty()).isTrue()
+        assertThat(r.excludedCommits).isEqualTo(0)
     }
 }

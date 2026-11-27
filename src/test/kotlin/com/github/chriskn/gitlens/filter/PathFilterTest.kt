@@ -2,8 +2,7 @@ package com.github.chriskn.gitlens.filter
 
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.SettingsLoader
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -13,75 +12,75 @@ class PathFilterTest {
 
     @Test
     fun `a double star slash prefix matches zero or more directories`() {
-        assertTrue(matches("**/src/test/**", "src/test/A.java"))
-        assertTrue(matches("**/src/test/**", "mod/src/test/A.java"))
-        assertTrue(matches("**/src/test/**", "a/b/src/test/x/A.java"))
-        assertFalse(matches("**/src/test/**", "src/main/A.java"))
+        assertThat(matches("**/src/test/**", "src/test/A.java")).isTrue()
+        assertThat(matches("**/src/test/**", "mod/src/test/A.java")).isTrue()
+        assertThat(matches("**/src/test/**", "a/b/src/test/x/A.java")).isTrue()
+        assertThat(matches("**/src/test/**", "src/main/A.java")).isFalse()
     }
 
     @Test
     fun `the java path matcher gap is closed for the root directory`() {
         // java.nio PathMatcher("glob:**/src/test/**") does not match "src/test/A.java"; this one must.
-        assertTrue(matches("**/generated/**", "generated/A.java"))
-        assertTrue(matches("**/build/**", "build/classes/A.class"))
+        assertThat(matches("**/generated/**", "generated/A.java")).isTrue()
+        assertThat(matches("**/build/**", "build/classes/A.class")).isTrue()
     }
 
     @Test
     fun `a single star does not cross a slash`() {
-        assertTrue(matches("src/*/A.java", "src/main/A.java"))
-        assertFalse(matches("src/*/A.java", "src/main/java/A.java"))
-        assertTrue(matches("*.md", "README.md"))
-        assertFalse(matches("*.md", "docs/README.md"))
+        assertThat(matches("src/*/A.java", "src/main/A.java")).isTrue()
+        assertThat(matches("src/*/A.java", "src/main/java/A.java")).isFalse()
+        assertThat(matches("*.md", "README.md")).isTrue()
+        assertThat(matches("*.md", "docs/README.md")).isFalse()
     }
 
     @Test
     fun `a question mark matches one character`() {
-        assertTrue(matches("src/?.java", "src/A.java"))
-        assertFalse(matches("src/?.java", "src/AB.java"))
-        assertFalse(matches("src/?.java", "src//.java"))
+        assertThat(matches("src/?.java", "src/A.java")).isTrue()
+        assertThat(matches("src/?.java", "src/AB.java")).isFalse()
+        assertThat(matches("src/?.java", "src//.java")).isFalse()
     }
 
     @Test
     fun `character classes and their negation`() {
-        assertTrue(matches("src/[Tt]est/A.java", "src/test/A.java"))
-        assertTrue(matches("src/[Tt]est/A.java", "src/Test/A.java"))
-        assertFalse(matches("src/[Tt]est/A.java", "src/best/A.java"))
-        assertTrue(matches("src/[!a]/X.java", "src/b/X.java"))
-        assertFalse(matches("src/[!a]/X.java", "src/a/X.java"))
-        assertTrue(matches("v[0-9]/X", "v7/X"))
+        assertThat(matches("src/[Tt]est/A.java", "src/test/A.java")).isTrue()
+        assertThat(matches("src/[Tt]est/A.java", "src/Test/A.java")).isTrue()
+        assertThat(matches("src/[Tt]est/A.java", "src/best/A.java")).isFalse()
+        assertThat(matches("src/[!a]/X.java", "src/b/X.java")).isTrue()
+        assertThat(matches("src/[!a]/X.java", "src/a/X.java")).isFalse()
+        assertThat(matches("v[0-9]/X", "v7/X")).isTrue()
     }
 
     @Test
     fun `a directory pattern covers everything below`() {
-        assertTrue(matches("**/build", "build/x/Y.java"))
-        assertTrue(matches("**/build", "mod/build/x/Y.java"))
-        assertTrue(matches("src/main", "src/main/java/A.java"))
-        assertFalse(matches("src/main", "src/mainframe/A.java"))
-        assertTrue(matches("src/main/", "src/main/java/A.java"))
+        assertThat(matches("**/build", "build/x/Y.java")).isTrue()
+        assertThat(matches("**/build", "mod/build/x/Y.java")).isTrue()
+        assertThat(matches("src/main", "src/main/java/A.java")).isTrue()
+        assertThat(matches("src/main", "src/mainframe/A.java")).isFalse()
+        assertThat(matches("src/main/", "src/main/java/A.java")).isTrue()
     }
 
     @Test
     fun `a pattern without wildcard also matches the exact file`() {
-        assertTrue(matches("pom.xml", "pom.xml"))
-        assertFalse(matches("pom.xml", "sub/pom.xml"))
+        assertThat(matches("pom.xml", "pom.xml")).isTrue()
+        assertThat(matches("pom.xml", "sub/pom.xml")).isFalse()
     }
 
     @Test
     fun `a lone double star matches everything`() {
-        assertTrue(matches("**", "a/b/c.txt"))
-        assertTrue(matches("**", "c.txt"))
+        assertThat(matches("**", "a/b/c.txt")).isTrue()
+        assertThat(matches("**", "c.txt")).isTrue()
     }
 
     @Test
     fun `matching is case sensitive`() {
-        assertFalse(matches("src/Main", "src/main/A.java"))
+        assertThat(matches("src/Main", "src/main/A.java")).isFalse()
     }
 
     @Test
     fun `regular expression characters in a pattern are literal`() {
-        assertTrue(matches("lib/a+b(1).txt", "lib/a+b(1).txt"))
-        assertFalse(matches("lib/a.txt", "lib/aXtxt"))
-        assertTrue(matches("a\\*b", "a*b"))
+        assertThat(matches("lib/a+b(1).txt", "lib/a+b(1).txt")).isTrue()
+        assertThat(matches("lib/a.txt", "lib/aXtxt")).isFalse()
+        assertThat(matches("a\\*b", "a*b")).isTrue()
     }
 
     @Test
@@ -95,35 +94,35 @@ class PathFilterTest {
     @Test
     fun `an empty include list accepts everything that is not excluded`() {
         val f = PathFilter(emptyList(), listOf("**/build/**"))
-        assertTrue(f.accepts("src/A.java"))
-        assertFalse(f.accepts("x/build/A.class"))
+        assertThat(f.accepts("src/A.java")).isTrue()
+        assertThat(f.accepts("x/build/A.class")).isFalse()
     }
 
     @Test
     fun `include narrows and exclude wins`() {
         val f = PathFilter(listOf("src/main"), listOf("**/generated/**"))
-        assertTrue(f.accepts("src/main/java/A.java"))
-        assertFalse(f.accepts("src/test/java/A.java"))
-        assertFalse(f.accepts("src/main/generated/G.java"))
+        assertThat(f.accepts("src/main/java/A.java")).isTrue()
+        assertThat(f.accepts("src/test/java/A.java")).isFalse()
+        assertThat(f.accepts("src/main/generated/G.java")).isFalse()
     }
 
     @Test
     fun `the default exclude paths leave out tests, generated code and build output`() {
         val f = PathFilter(emptyList(), SettingsLoader.defaults().analysis.excludePaths)
-        assertFalse(f.accepts("src/test/java/ATest.java"))
-        assertFalse(f.accepts("module/src/test/java/ATest.java"))
-        assertFalse(f.accepts("module/src/testFixtures/F.java"))
-        assertFalse(f.accepts("module/src/integrationTest/I.java"))
-        assertFalse(f.accepts("api/generated/G.java"))
-        assertFalse(f.accepts("build/classes/A.class"))
-        assertFalse(f.accepts("web/node_modules/x/index.js"))
-        assertTrue(f.accepts("src/main/java/A.java"))
-        assertTrue(f.accepts("module/src/main/kotlin/B.kt"))
-        assertTrue(f.accepts("docs/guide.md"))
+        assertThat(f.accepts("src/test/java/ATest.java")).isFalse()
+        assertThat(f.accepts("module/src/test/java/ATest.java")).isFalse()
+        assertThat(f.accepts("module/src/testFixtures/F.java")).isFalse()
+        assertThat(f.accepts("module/src/integrationTest/I.java")).isFalse()
+        assertThat(f.accepts("api/generated/G.java")).isFalse()
+        assertThat(f.accepts("build/classes/A.class")).isFalse()
+        assertThat(f.accepts("web/node_modules/x/index.js")).isFalse()
+        assertThat(f.accepts("src/main/java/A.java")).isTrue()
+        assertThat(f.accepts("module/src/main/kotlin/B.kt")).isTrue()
+        assertThat(f.accepts("docs/guide.md")).isTrue()
     }
 
     @Test
     fun `a backslash in a path is not a separator`() {
-        assertTrue(PathFilter(emptyList(), listOf("src/test/**")).accepts("src\\test\\A.java"))
+        assertThat(PathFilter(emptyList(), listOf("src/test/**")).accepts("src\\test\\A.java")).isTrue()
     }
 }

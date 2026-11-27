@@ -1,7 +1,7 @@
 package com.github.chriskn.gitlens.reader
 
 import com.github.chriskn.gitlens.model.ChangeType
-import org.junit.jupiter.api.Assertions.assertEquals
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -39,14 +39,14 @@ class EquivalenceTest {
         val repo = Path.of(path)
         assumeTrue(Files.isDirectory(repo.resolve(".git")), "repository not found: $path")
         val t = measure(repo, sha)
-        assertEquals(expected.commits, t.commits, "commits without merges")
-        assertEquals(expected.changes, t.changes, "file changes")
-        assertEquals(expected.added, t.added, "lines added")
-        assertEquals(expected.deleted, t.deleted, "lines deleted")
-        assertEquals(expected.renames, t.renames, "renames")
-        assertEquals(expected.binaries, t.binaries, "binary files")
-        assertEquals(expected.total, t.total, "all commits")
-        assertEquals(expected.merges, t.merges, "merge commits")
+        assertThat(t.commits).describedAs("commits without merges").isEqualTo(expected.commits)
+        assertThat(t.changes).describedAs("file changes").isEqualTo(expected.changes)
+        assertThat(t.added).describedAs("lines added").isEqualTo(expected.added)
+        assertThat(t.deleted).describedAs("lines deleted").isEqualTo(expected.deleted)
+        assertThat(t.renames).describedAs("renames").isEqualTo(expected.renames)
+        assertThat(t.binaries).describedAs("binary files").isEqualTo(expected.binaries)
+        assertThat(t.total).describedAs("all commits").isEqualTo(expected.total)
+        assertThat(t.merges).describedAs("merge commits").isEqualTo(expected.merges)
     }
 
     @Test

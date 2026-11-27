@@ -1,9 +1,6 @@
 package com.github.chriskn.gitlens.index
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class SourceIndexTest {
@@ -15,69 +12,69 @@ class SourceIndexTest {
 
     @Test
     fun `a java package declaration is found`() {
-        assertEquals("de.firma.billing", java("package de.firma.billing;\n\npublic class A {}\n"))
+        assertThat(java("package de.firma.billing;\n\npublic class A {}\n")).isEqualTo("de.firma.billing")
     }
 
     @Test
     fun `a kotlin package declaration without semicolon is found`() {
-        assertEquals("de.firma.billing", kotlin("package de.firma.billing\n\nclass A\n"))
+        assertThat(kotlin("package de.firma.billing\n\nclass A\n")).isEqualTo("de.firma.billing")
     }
 
     @Test
     fun `no package declaration means the default package`() {
-        assertNull(java("public class A {}\n"))
-        assertNull(kotlin("class A\n"))
-        assertNull(java(""))
-        assertNull(java("import java.util.List;\nclass A {}\n"))
+        assertThat(java("public class A {}\n")).isNull()
+        assertThat(kotlin("class A\n")).isNull()
+        assertThat(java("")).isNull()
+        assertThat(java("import java.util.List;\nclass A {}\n")).isNull()
     }
 
     @Test
     fun `license comments and blank lines before the package are skipped`() {
         val text = "/*\n * Copyright 2020 Someone\n * package fake.one;\n */\n\n// package fake.two;\npackage real.one;\n"
-        assertEquals("real.one", java(text))
+        assertThat(java(text)).isEqualTo("real.one")
     }
 
     @Test
     fun `a package inside a comment is not a package`() {
-        assertNull(java("// package fake.one;\nclass A {}\n"))
-        assertNull(java("/* package fake.one; */\nclass A {}\n"))
+        assertThat(java("// package fake.one;\nclass A {}\n")).isNull()
+        assertThat(java("/* package fake.one; */\nclass A {}\n")).isNull()
     }
 
     @Test
     fun `kotlin comments nest and java comments do not`() {
-        assertEquals("a.b", kotlin("/* outer /* inner */ still outer */\npackage a.b\n"))
+        assertThat(kotlin("/* outer /* inner */ still outer */\npackage a.b\n")).isEqualTo("a.b")
         // In Java the first closing marker ends the comment; the rest is code, so there is no package here.
-        assertNull(java("/* outer /* inner */ still outer */\npackage a.b;\n"))
+        assertThat(java("/* outer /* inner */ still outer */\npackage a.b;\n")).isNull()
     }
 
     @Test
     fun `file annotations before a kotlin package are skipped`() {
-        assertEquals("a.b", kotlin("@file:JvmName(\"Util\")\n@file:Suppress(\"unused\", \"x\")\npackage a.b\n"))
+        assertThat(kotlin("@file:JvmName(\"Util\")\n@file:Suppress(\"unused\", \"x\")\npackage a.b\n")).isEqualTo("a.b")
     }
 
     @Test
     fun `annotations before a java package as in package-info are skipped`() {
-        assertEquals("a.b", java("@Deprecated\n@SomeAnnotation(value = \"x)y\")\npackage a.b;\n"))
+        assertThat(java("@Deprecated\n@SomeAnnotation(value = \"x)y\")\npackage a.b;\n")).isEqualTo("a.b")
     }
 
     @Test
     fun `a byte order mark and windows line endings do not matter`() {
-        assertEquals("a.b", java("﻿package a.b;\r\nclass A {}\r\n"))
+        assertThat(java("﻿package a.b;\r\nclass A {}\r\n")).isEqualTo("a.b")
     }
 
     @Test
     fun `backticks in a kotlin package are dropped`() {
-        assertEquals("a.in.b", kotlin("package a.`in`.b\n"))
+        assertThat(kotlin("package a.`in`.b\n")).isEqualTo("a.in.b")
     }
 
     @Test
     fun `spaces and a trailing semicolon after the name are tolerated`() {
-        assertEquals("a.b", java("package   a.b ;\n"))
+        assertThat(java("package   a.b ;\n")).isEqualTo("a.b")
     }
 
     @Test
     fun `a class that mentions the word package later is not misread`() {
-        assertNull(java("class A { String s = \"package x.y;\"; }\n"))
+        assertThat(java("class A { String s = \"package x.y;\"; }\n")).isNull()
     }
 
     // ------------------------------------------------------------------ the entry
@@ -85,46 +82,46 @@ class SourceIndexTest {
     @Test
     fun `the class fqn is the package and the file name`() {
         val e = SourceIndex.entry("src/main/java/de/firma/Invoice.java", "package de.firma;\nclass Invoice {}\n")
-        assertEquals("de.firma", e.packageName)
-        assertEquals("de.firma.Invoice", e.classFqn)
-        assertEquals("src/main/java/de/firma/Invoice.java", e.path)
+        assertThat(e.packageName).isEqualTo("de.firma")
+        assertThat(e.classFqn).isEqualTo("de.firma.Invoice")
+        assertThat(e.path).isEqualTo("src/main/java/de/firma/Invoice.java")
     }
 
     @Test
     fun `the package comes from the declaration, not from the directory`() {
         val e = SourceIndex.entry("src/main/java/wrong/dir/A.java", "package right.pkg;\nclass A {}\n")
-        assertEquals("right.pkg.A", e.classFqn)
+        assertThat(e.classFqn).isEqualTo("right.pkg.A")
     }
 
     @Test
     fun `a file in the default package is shown as default`() {
         val e = SourceIndex.entry("A.java", "class A {}\n")
-        assertEquals("(default)", e.packageName)
-        assertEquals("A", e.classFqn)
+        assertThat(e.packageName).isEqualTo("(default)")
+        assertThat(e.classFqn).isEqualTo("A")
     }
 
     @Test
     fun `a kotlin file is named after the file`() {
         val e = SourceIndex.entry("src/main/kotlin/Utils.kt", "package a.b\nfun f() {}\n")
-        assertEquals("a.b.Utils", e.classFqn)
+        assertThat(e.classFqn).isEqualTo("a.b.Utils")
     }
 
     @Test
     fun `only java and kotlin files are sources`() {
-        assertTrue(SourceIndex.isSource("a/B.java"))
-        assertTrue(SourceIndex.isSource("a/B.kt"))
-        assertFalse(SourceIndex.isSource("a/B.kts"))
-        assertFalse(SourceIndex.isSource("a/B.xml"))
-        assertFalse(SourceIndex.isSource("a/B.javascript"))
+        assertThat(SourceIndex.isSource("a/B.java")).isTrue()
+        assertThat(SourceIndex.isSource("a/B.kt")).isTrue()
+        assertThat(SourceIndex.isSource("a/B.kts")).isFalse()
+        assertThat(SourceIndex.isSource("a/B.xml")).isFalse()
+        assertThat(SourceIndex.isSource("a/B.javascript")).isFalse()
     }
 
     @Test
     fun `lines are counted like an editor does`() {
-        assertEquals(0, SourceIndex.lines(""))
-        assertEquals(1, SourceIndex.lines("a"))
-        assertEquals(1, SourceIndex.lines("a\n"))
-        assertEquals(2, SourceIndex.lines("a\nb"))
-        assertEquals(2, SourceIndex.lines("a\nb\n"))
-        assertEquals(3, SourceIndex.lines("a\n\nb\n"))
+        assertThat(SourceIndex.lines("")).isEqualTo(0)
+        assertThat(SourceIndex.lines("a")).isEqualTo(1)
+        assertThat(SourceIndex.lines("a\n")).isEqualTo(1)
+        assertThat(SourceIndex.lines("a\nb")).isEqualTo(2)
+        assertThat(SourceIndex.lines("a\nb\n")).isEqualTo(2)
+        assertThat(SourceIndex.lines("a\n\nb\n")).isEqualTo(3)
     }
 }

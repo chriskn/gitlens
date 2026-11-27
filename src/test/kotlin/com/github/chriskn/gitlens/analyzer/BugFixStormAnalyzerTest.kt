@@ -3,9 +3,7 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.GitlensConfig
 import com.github.chriskn.gitlens.fixtures.epoch
 import com.github.chriskn.gitlens.fixtures.repositorySnapshot
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class BugFixStormAnalyzerTest {
@@ -18,7 +16,7 @@ class BugFixStormAnalyzerTest {
     fun `empty snapshot yields no storms`() {
         val snap = repositorySnapshot { }
         val msgs = msgAnalyzer.analyze(snap, cfg)
-        assertTrue(analyzer.analyze(snap, msgs, cfg).storms.isEmpty())
+        assertThat(analyzer.analyze(snap, msgs, cfg).storms).isEmpty()
     }
 
     @Test
@@ -42,9 +40,9 @@ class BugFixStormAnalyzerTest {
         val result = analyzer.analyze(snap, msgs, cfg)
 
         val storm = result.storms.find { it.path == "src/Unstable.kt" }
-        assertNotNull(storm)
-        assertEquals(1, storm!!.stormCount)
-        assertEquals(3, storm.totalFixCommits)
+        assertThat(storm).isNotNull()
+        assertThat(storm!!.stormCount).isEqualTo(1)
+        assertThat(storm.totalFixCommits).isEqualTo(3)
     }
 
     @Test
@@ -63,7 +61,7 @@ class BugFixStormAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        assertTrue(result.storms.none { it.path == "src/AlmostStorm.kt" })
+        assertThat(result.storms.none { it.path == "src/AlmostStorm.kt" }).isTrue()
     }
 
     @Test
@@ -86,7 +84,7 @@ class BugFixStormAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        assertTrue(result.storms.none { it.path == "src/Spread.kt" })
+        assertThat(result.storms.none { it.path == "src/Spread.kt" }).isTrue()
     }
 
     @Test
@@ -103,6 +101,6 @@ class BugFixStormAnalyzerTest {
         val msgs = msgAnalyzer.analyze(snap, cfg)
         val result = analyzer.analyze(snap, msgs, cfg)
 
-        assertTrue(result.storms.none { it.path == "src/Stable.kt" })
+        assertThat(result.storms.none { it.path == "src/Stable.kt" }).isTrue()
     }
 }

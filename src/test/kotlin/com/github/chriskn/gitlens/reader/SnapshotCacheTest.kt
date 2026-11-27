@@ -6,11 +6,7 @@ import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -35,8 +31,8 @@ class SnapshotCacheTest {
 
     @Test
     fun `the same inputs give the same key`() {
-        assertEquals(key(), key())
-        assertTrue(Regex("[0-9a-f]{64}").matches(key()))
+        assertThat(key()).isEqualTo(key())
+        assertThat(Regex("[0-9a-f]{64}").matches(key())).isTrue()
     }
 
     @Test
@@ -61,23 +57,23 @@ class SnapshotCacheTest {
             "anonymization mode" to key(yaml("anonymize:\n  mode: role-only\n")),
             "salt" to key(salt = "87654321"),
         )
-        changed.forEach { (what, k) -> assertNotEquals(base, k, "the key must change with $what") }
-        assertEquals(changed.size, changed.values.toSet().size, "each change gives its own key")
+        changed.forEach { (what, k) -> assertThat(k).describedAs("the key must change with $what").isNotEqualTo(base) }
+        assertThat(changed.values.toSet().size).describedAs("each change gives its own key").isEqualTo(changed.size)
     }
 
     @Test
     fun `settings that do not change the cached state do not change the key`() {
-        assertEquals(key(), key(yaml("analysis:\n  activeAuthorPeriod: 8w\n")))
-        assertEquals(key(), key(yaml("changeCoupling:\n  minSharedCommits: 9\n")))
+        assertThat(key(yaml("analysis:\n  activeAuthorPeriod: 8w\n"))).isEqualTo(key())
+        assertThat(key(yaml("changeCoupling:\n  minSharedCommits: 9\n"))).isEqualTo(key())
     }
 
     @Test
     fun `the mailmap hash follows the file`(@TempDir dir: Path) {
-        assertEquals("none", CacheKey.mailmapHash(dir))
+        assertThat(CacheKey.mailmapHash(dir)).isEqualTo("none")
         Files.writeString(dir.resolve(".mailmap"), "A <a@x.test> <b@x.test>\n")
         val one = CacheKey.mailmapHash(dir)
         Files.writeString(dir.resolve(".mailmap"), "A <a@x.test> <c@x.test>\n")
-        assertNotEquals(one, CacheKey.mailmapHash(dir))
+        assertThat(CacheKey.mailmapHash(dir)).isNotEqualTo(one)
     }
 
     // ------------------------------------------------------------------ the file
@@ -106,14 +102,14 @@ class SnapshotCacheTest {
     fun `a stored history is read back exactly`(@TempDir dir: Path) {
         val cache = SnapshotCache(dir)
         cache.store("k1", history())
-        assertEquals(history(), cache.load("k1"))
+        assertThat(cache.load("k1")).isEqualTo(history())
     }
 
     @Test
     fun `a missing key is a miss without a warning`(@TempDir dir: Path) {
         val warnings = mutableListOf<String>()
-        assertNull(SnapshotCache(dir) { warnings += it }.load("nope"))
-        assertTrue(warnings.isEmpty())
+        assertThat(SnapshotCache(dir) { warnings += it }.load("nope")).isNull()
+        assertThat(warnings).isEmpty()
     }
 
     @Test
@@ -122,9 +118,9 @@ class SnapshotCacheTest {
         val cache = SnapshotCache(dir) { warnings += it }
         cache.store("k1", history())
         Files.write(dir.resolve("k1.glc"), byteArrayOf(1, 2, 3, 4, 5))
-        assertNull(cache.load("k1"))
-        assertEquals(1, warnings.size)
-        assertFalse(Files.exists(dir.resolve("k1.glc")))
+        assertThat(cache.load("k1")).isNull()
+        assertThat(warnings.size).isEqualTo(1)
+        assertThat(Files.exists(dir.resolve("k1.glc"))).isFalse()
     }
 
     @Test
@@ -134,8 +130,8 @@ class SnapshotCacheTest {
         cache.store("k1", history())
         val bytes = Files.readAllBytes(dir.resolve("k1.glc"))
         Files.write(dir.resolve("k1.glc"), bytes.copyOf(bytes.size / 2))
-        assertNull(cache.load("k1"))
-        assertTrue(warnings.isNotEmpty())
+        assertThat(cache.load("k1")).isNull()
+        assertThat(warnings.isNotEmpty()).isTrue()
     }
 
     @Test
@@ -143,8 +139,8 @@ class SnapshotCacheTest {
         val cache = SnapshotCache(dir)
         cache.store("k1", history())
         cache.store("k1", history().copy(totalCommits = 1))
-        assertEquals(1, cache.load("k1")!!.totalCommits)
-        assertEquals(listOf("k1.glc"), Files.list(dir).use { s -> s.map { it.fileName.toString() }.toList() })
+        assertThat(cache.load("k1")!!.totalCommits).isEqualTo(1)
+        assertThat(Files.list(dir).use { s -> s.map { it.fileName.toString() }.toList() }).isEqualTo(listOf("k1.glc"))
     }
 
     @Test
@@ -152,6 +148,6 @@ class SnapshotCacheTest {
         val blocker = Files.writeString(dir.resolve("file"), "x")
         val warnings = mutableListOf<String>()
         SnapshotCache(blocker.resolve("cache")) { warnings += it }.store("k1", history())
-        assertEquals(1, warnings.size)
+        assertThat(warnings.size).isEqualTo(1)
     }
 }
