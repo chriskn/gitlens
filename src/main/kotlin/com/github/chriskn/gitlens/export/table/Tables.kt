@@ -1,10 +1,14 @@
 package com.github.chriskn.gitlens.export.table
 
+import com.github.chriskn.gitlens.model.AnalysisResult
+import com.github.chriskn.gitlens.model.BugfixStormRow
+import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.PackageRow
+import com.github.chriskn.gitlens.model.RepeatOffenderRow
 
-enum class ColumnType { TEXT, INTEGER, DECIMAL, ENUM }
+enum class ColumnType { TEXT, INTEGER, DECIMAL, ENUM, BOOLEAN }
 
 /** A column is defined once; CSV, JSON (and later Excel) all read it from here. [value] returns null for an empty cell. */
 class Column<R>(val name: String, val type: ColumnType, val value: (R) -> Any?)
@@ -18,6 +22,7 @@ private fun <R> text(name: String, f: (R) -> String?) = Column(name, ColumnType.
 private fun <R> int(name: String, f: (R) -> Number?) = Column(name, ColumnType.INTEGER, f)
 private fun <R> dec(name: String, f: (R) -> Double?) = Column(name, ColumnType.DECIMAL, f)
 private fun <R> enum(name: String, f: (R) -> Enum<*>?) = Column(name, ColumnType.ENUM, f)
+private fun <R> bool(name: String, f: (R) -> Boolean?) = Column(name, ColumnType.BOOLEAN, f)
 
 /** The tables of the output contract (PRD 3.1, 3.3, 3.4). Column names and order must not change without a new schema version. */
 object Tables {
@@ -78,4 +83,59 @@ object Tables {
 
     val changeCouplingClasses = TableDef("gitlens_change_coupling_classes", couplingColumns(), couplingOrder)
     val changeCouplingPackages = TableDef("gitlens_change_coupling_packages", couplingColumns(), couplingOrder)
+
+    // ---- Insights (PLAN-PRD section 6): files gitlens_insight_<name>, the first key is class_fqn
+
+    val churnSize = TableDef<ChurnSizeRow>(
+        fileBase = "gitlens_insight_churn_size",
+        columns = listOf(
+            text("class_fqn") { it.classFqn },
+            text("package_name") { it.packageName },
+            int("loc") { it.loc },
+            int("commit_count_total") { it.commitCountTotal },
+            int("days_since_last_change") { it.daysSinceLastChange },
+            dec("mean_days_between_changes") { it.meanDaysBetweenChanges },
+            bool("stable") { it.stable },
+            dec("churn_size_score") { it.churnSizeScore },
+            int("churn_size_rank") { it.churnSizeRank },
+        ),
+        order = compareBy { it.classFqn },
+    )
+
+    val repeatOffenders = TableDef<RepeatOffenderRow>(
+        fileBase = "gitlens_insight_repeat_offenders",
+        columns = listOf(
+            text("class_fqn") { it.classFqn },
+            text("package_name") { it.packageName },
+            int("commit_count_total") { it.commitCountTotal },
+            int("bugfix_commit_count") { it.bugfixCommitCount },
+            dec("bugfix_ratio") { it.bugfixRatio },
+            int("repeat_offender_rank") { it.repeatOffenderRank },
+        ),
+        order = compareBy { it.classFqn },
+    )
+
+    val bugfixStorms = TableDef<BugfixStormRow>(
+        fileBase = "gitlens_insight_bugfix_storms",
+        columns = listOf(
+            text("class_fqn") { it.classFqn },
+            text("package_name") { it.packageName },
+            int("storm_count") { it.stormCount },
+            int("bugfix_commit_count") { it.bugfixCommitCount },
+            text("first_storm_start") { it.firstStormStart },
+            text("last_storm_end") { it.lastStormEnd },
+        ),
+        order = compareBy { it.classFqn },
+    )
+
+    /** Every table of a run in file order: the four of the contract, then the insights that ran. */
+    fun of(result: AnalysisResult.Success): List<Pair<TableDef<*>, List<*>>> = buildList {
+        add(classes to result.classes)
+        add(packages to result.packages)
+        add(changeCouplingClasses to result.changeCouplingClasses)
+        add(changeCouplingPackages to result.changeCouplingPackages)
+        result.insights.churnSize?.let { add(churnSize to it) }
+        result.insights.repeatOffenders?.let { add(repeatOffenders to it) }
+        result.insights.bugfixStorms?.let { add(bugfixStorms to it) }
+    }
 }

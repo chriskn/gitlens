@@ -1,0 +1,78 @@
+package com.github.chriskn.gitlens.reader
+
+import java.nio.charset.StandardCharsets
+import java.nio.file.Path
+import java.time.Instant
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+
+/**
+ * The result of blaming a set of files: for every file the number of lines per commit that last changed them, and the
+ * files that could not be blamed (PLAN-PRD §5, Phase 8, D3 point 7).
+ */
+class BlameScan(val linesByCommit: Map<String, Map<String, Int>>, val failed: List<String>)
+
+/**
+ * Blame by the `git blame --incremental` subprocess, one process per file, [processes] of them at the same time (D32: no
+ * own algorithm and no extra dependency). `git blame` follows the renames of a file by itself. With [since] the blame is
+ * limited to that period: lines that are older belong to the boundary commit and are not counted, so every counted
+ * line is attributed to a commit inside the period. Without [since] the root commit is the only boundary and it counts.
+ */
+object GitBlame {
+
+    fun blameFiles(repo: Path, sha: String, paths: List<String>, since: Instant?, processes: Int): BlameScan {
+        val pool = Executors.newFixedThreadPool(processes.coerceAtLeast(1)) { r -> Thread(r).apply { isDaemon = true } }
+        try {
+            val tasks = paths.map { path -> Callable { path to runCatching { blameOne(repo, sha, path, since) } } }
+            val results = pool.invokeAll(tasks).map { it.get() }
+            val ok = LinkedHashMap<String, Map<String, Int>>()
+            val failed = ArrayList<String>()
+            for ((path, result) in results) result.onSuccess { ok[path] = it }.onFailure { failed.add(path) }
+            return BlameScan(ok, failed)
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    private fun blameOne(repo: Path, sha: String, path: String, since: Instant?): Map<String, Int> {
+        val args = ArrayList<String>()
+        args.add("blame")
+        args.add("--incremental")
+        if (since != null) args.add("--since=${since.epochSecond}")
+        args.add(sha)
+        args.add("--")
+        args.add(path)
+        val running = GitCli.start(repo, args)
+        val text = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8)
+        running.finish()
+        return parseIncremental(text, skipBoundary = since != null)
+    }
+
+    private val hunkHeader = Regex("^([0-9a-f]{40}) \\d+ \\d+ (\\d+)$")
+
+    /**
+     * The lines per commit from the output of `git blame --incremental`. A hunk starts with `<sha> <old line> <new line>
+     * <count>` and ends with `filename <path>`; the header lines (`author …`, `boundary`) appear only the first time a
+     * commit shows up. With [skipBoundary] the lines of a boundary commit are left out; git marks the root commit as boundary
+     * too, so without a period they must be counted.
+     */
+    fun parseIncremental(text: String, skipBoundary: Boolean = false): Map<String, Int> {
+        val lines = LinkedHashMap<String, Int>()
+        val boundary = HashSet<String>()
+        var current: String? = null
+        var count = 0
+        for (line in text.lineSequence()) {
+            val m = hunkHeader.matchEntire(line)
+            when {
+                m != null -> { current = m.groupValues[1]; count = m.groupValues[2].toInt() }
+                line == "boundary" -> current?.let { boundary.add(it) }
+                line.startsWith("filename ") -> {
+                    val sha = current
+                    if (sha != null && !(skipBoundary && sha in boundary)) lines.merge(sha, count, Int::plus)
+                    current = null
+                }
+            }
+        }
+        return lines
+    }
+}

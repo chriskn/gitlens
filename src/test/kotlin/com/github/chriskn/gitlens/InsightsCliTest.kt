@@ -1,0 +1,87 @@
+package com.github.chriskn.gitlens
+
+import com.github.chriskn.gitlens.fixtures.TestRepo
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+/** The insight files of a run: which ones are written, in which formats, and what the summary says about them. */
+class InsightsCliTest {
+
+    private val clock = Clock.fixed(Instant.parse("2026-11-26T12:00:00Z"), ZoneOffset.UTC)
+    private var oldHome: String? = null
+
+    @BeforeEach
+    fun isolateHome(@TempDir tmp: Path) {
+        oldHome = System.getProperty("gitlens.home")
+        System.setProperty("gitlens.home", tmp.resolve("home").toString())
+    }
+
+    @AfterEach
+    fun restoreHome() {
+        if (oldHome != null) System.setProperty("gitlens.home", oldHome!!) else System.clearProperty("gitlens.home")
+    }
+
+    private fun run(vararg args: String): Int {
+        val oldOut = System.out
+        val oldErr = System.err
+        System.setOut(PrintStream(ByteArrayOutputStream(), true, Charsets.UTF_8))
+        System.setErr(PrintStream(ByteArrayOutputStream(), true, Charsets.UTF_8))
+        try {
+            return runCli(GitlensCommand(clock), args.toList())
+        } finally {
+            System.setOut(oldOut)
+            System.setErr(oldErr)
+        }
+    }
+
+    private fun text(path: Path) = Files.readString(path).replace("\r\n", "\n")
+
+    @Test
+    fun `the standard insights are written next to the tables and named in the summary`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv,json")).isEqualTo(0)
+        assertThat(out.resolve("gitlens_insight_churn_size.csv")).isRegularFile()
+        assertThat(out.resolve("gitlens_insight_churn_size.json")).isRegularFile()
+        assertThat(out.resolve("gitlens_insight_repeat_offenders.csv")).isRegularFile()
+        assertThat(out.resolve("gitlens_insight_bugfix_storms.csv")).isRegularFile()
+        val csv = text(out.resolve("gitlens_insight_churn_size.csv")).lines()
+        assertThat(csv[0]).isEqualTo("class_fqn,package_name,loc,commit_count_total,days_since_last_change,mean_days_between_changes,stable,churn_size_score,churn_size_rank")
+        assertThat(csv[1]).startsWith("a.Invoice,a,").contains(",2,")
+        assertThat(text(out.resolve("gitlens_summary.json"))).containsPattern("\"insights_run\":\\s*\\[\\s*\"churn_size\",\\s*\"repeat_offenders\",\\s*\"bugfix_storms\"\\s*\\]")
+    }
+
+    @Test
+    fun `insights none writes no insight file and an empty insights_run`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none", "-f", "csv")).isEqualTo(0)
+        assertThat(out.toFile().list()!!.filter { it.startsWith("gitlens_insight_") }).isEmpty()
+        assertThat(text(out.resolve("gitlens_summary.json"))).containsPattern("\"insights_run\":\\s*\\[\\s*\\]")
+    }
+
+    @Test
+    fun `a chosen insight replaces the standard set`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "bugfix_storms", "-f", "csv")).isEqualTo(0)
+        assertThat(out.toFile().list()!!.filter { it.startsWith("gitlens_insight_") }).containsExactly("gitlens_insight_bugfix_storms.csv")
+    }
+
+    @Test
+    fun `insights appear in the workbook and the html report`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "excel,html")).isEqualTo(0)
+        assertThat(text(out.resolve("gitlens_report.html"))).contains("insight_churn_size", "insight_bugfix_storms")
+        org.apache.poi.xssf.usermodel.XSSFWorkbook(Files.newInputStream(out.resolve("gitlens_report.xlsx"))).use { wb ->
+            assertThat((0 until wb.numberOfSheets).map { wb.getSheetName(it) }).contains("insight_churn_size", "insight_repeat_offenders", "insight_bugfix_storms")
+        }
+    }
+}

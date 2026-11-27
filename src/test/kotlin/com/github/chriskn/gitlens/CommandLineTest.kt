@@ -144,9 +144,9 @@ class CommandLineTest {
     // ------------------------------------------------------------------ the files
 
     @Test
-    fun `a run writes the summary and the eight tables`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `a run without insights writes the summary and the eight tables`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        val r = run("-i", repo.dir.toString(), "-o", out.toString())
+        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none")
         assertThat(r.exit).describedAs("%s", r.all).isEqualTo(0)
         val names = Files.list(out).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
         assertThat(names).isEqualTo(listOf(
@@ -160,7 +160,7 @@ class CommandLineTest {
     @Test
     fun `only the requested format is written, the summary always`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv").exit).isEqualTo(0)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv", "--insights", "none").exit).isEqualTo(0)
         val names = Files.list(out).use { s -> s.map { it.fileName.toString() }.toList() }
         assertThat(names).contains("gitlens_summary.json")
         assertThat(names.none { it.endsWith(".json") && it != "gitlens_summary.json" }).isTrue()
@@ -193,7 +193,7 @@ class CommandLineTest {
         assertThat(s["anonymization_mode"]!!.jsonPrimitive.content).isEqualTo("pseudonymize")
         assertThat(s["config_hash"]!!.jsonPrimitive.content.length).isEqualTo(64)
         assertThat(s["bugfix_pattern_count"]!!.jsonPrimitive.content).isEqualTo("3")
-        assertThat(s["insights_run"]!!.jsonArray.size).isEqualTo(0)
+        assertThat(s["insights_run"]!!.jsonArray.map { it.jsonPrimitive.content }).containsExactly("churn_size", "repeat_offenders", "bugfix_storms")
         assertThat(s["config"]!!.jsonObject["analysis"]!!.jsonObject["activeAuthorPeriod"]!!.jsonPrimitive.content).isEqualTo("2m")
     }
 

@@ -79,6 +79,10 @@ tasks.named("assemble") {
 tasks.test {
     // Opt-in acceptance tests on real repositories: gradlew test -Dgitlens.equivalence=true
     systemProperty("gitlens.equivalence", System.getProperty("gitlens.equivalence") ?: "false")
+    // Opt-in blame measurement on a real repository: gradlew test -Dgitlens.blame.bench=<repo path> --tests "*BlameBenchTest*"
+    systemProperty("gitlens.blame.bench", System.getProperty("gitlens.blame.bench") ?: "")
+    systemProperty("gitlens.blame.scope", System.getProperty("gitlens.blame.scope") ?: "all")
+    testLogging { showStandardStreams = System.getProperty("gitlens.blame.bench") != null }
     // Tests must never touch the real ~/.gitlens (salt and cache).
     systemProperty("gitlens.home", layout.buildDirectory.dir("test-home").get().asFile.absolutePath)
 }

@@ -103,6 +103,20 @@ object GitCli {
     fun lastCommitUntil(repo: Path, tip: String, until: Instant): String? =
         run(repo, "rev-list", "-1", "--until=${until.epochSecond}", tip).trim().ifEmpty { null }
 
+    /**
+     * The paths of the text files of the tree of [sha]: `git grep -I` skips binary files, `-e ''` matches every non-empty
+     * file. An empty file has no lines and no blame, so it is not listed. Submodules are not searched.
+     */
+    fun textFiles(repo: Path, sha: String): List<String> {
+        val running = start(repo, listOf("grep", "-I", "-l", "-z", "--no-color", "-e", "", sha, "--"))
+        val bytes = running.process.inputStream.readAllBytes()
+        // exit code 1 means "no match", for example an empty tree
+        if (!running.process.waitFor(60, TimeUnit.SECONDS)) { running.process.destroyForcibly(); throw GitException("git grep did not finish in time.") }
+        if (running.process.exitValue() > 1) running.finish()
+        val prefix = "$sha:"
+        return String(bytes, StandardCharsets.UTF_8).split('\u0000').filter { it.isNotEmpty() }.map { it.removePrefix(prefix) }.sorted()
+    }
+
     fun isShallow(repo: Path): Boolean = run(repo, "rev-parse", "--is-shallow-repository").trim() == "true"
 
     /** The identities as `.mailmap` maps them (`git check-mailmap`), in one call. Unknown identities map to themselves. */

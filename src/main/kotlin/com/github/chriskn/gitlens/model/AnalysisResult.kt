@@ -9,6 +9,8 @@ sealed interface AnalysisResult {
         val packages: List<PackageRow>,
         val changeCouplingClasses: List<CouplingRow>,
         val changeCouplingPackages: List<CouplingRow>,
+        /** The insights that ran; the others are null (PLAN-PRD section 6). */
+        val insights: InsightResults = InsightResults(),
         /** The commits the tables are computed from, after pseudonymization and filters. */
         val commits: List<HistoryCommit> = emptyList(),
         /** Who is behind which pseudonym; only filled when the run needs to write the mapping. */

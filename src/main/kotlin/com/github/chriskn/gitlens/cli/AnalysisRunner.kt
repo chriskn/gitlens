@@ -18,7 +18,11 @@ import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
 import com.github.chriskn.gitlens.analyzer.ClassMetricsAnalyzer
 import com.github.chriskn.gitlens.analyzer.FileHistory
+import com.github.chriskn.gitlens.analyzer.BugfixStormsInsight
+import com.github.chriskn.gitlens.analyzer.ChurnSizeInsight
 import com.github.chriskn.gitlens.analyzer.CouplingAnalyzer
+import com.github.chriskn.gitlens.analyzer.RepeatOffendersInsight
+import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.analyzer.PackageMetricsAnalyzer
 import com.github.chriskn.gitlens.filter.CommitFilter
 import com.github.chriskn.gitlens.filter.PathFilter
@@ -117,6 +121,12 @@ object AnalysisRunner {
             val fileHistory = FileHistory.build(filtered.commits, (files.map { it.path } + otherPaths).toSet())
             val classRows = ClassMetricsAnalyzer(settings, filtered.commits, end).analyze(files, fileHistory)
             val coupling = CouplingAnalyzer(settings).analyze(filtered.commits, files, otherPaths, fileHistory)
+            val enabled = settings.insights.enabled.toSet()
+            val insights = InsightResults(
+                churnSize = if ("churn_size" in enabled) ChurnSizeInsight(settings, end).analyze(files, fileHistory) else null,
+                repeatOffenders = if ("repeat_offenders" in enabled) RepeatOffendersInsight(settings).analyze(files, fileHistory) else null,
+                bugfixStorms = if ("bugfix_storms" in enabled) BugfixStormsInsight(settings, end).analyze(files, fileHistory) else null,
+            )
             val packageRows = PackageMetricsAnalyzer().analyze(files, fileHistory).map { it.copy(coChangedPackagesCount = coupling.coChangedPackages[it.packageName] ?: 0) }
             val merges = if (settings.filters.ignoreMergeCommits) history.mergeCommits else 0
             val withKey = filtered.commits.count { it.features.issueKeys.isNotEmpty() }
@@ -135,13 +145,16 @@ object AnalysisRunner {
                 bugfixPatternCount = settings.filters.bugfixPatterns.size,
                 bugfixCommitsMatched = filtered.commits.count { it.features.bugfix },
                 commitsWithIssueKeyRatio = if (filtered.commits.isEmpty()) null else withKey.toDouble() / filtered.commits.size,
-                insightsRun = emptyList(),
+                insightsRun = listOfNotNull(
+                    "churn_size".takeIf { insights.churnSize != null }, "repeat_offenders".takeIf { insights.repeatOffenders != null },
+                    "bugfix_storms".takeIf { insights.bugfixStorms != null },
+                ),
                 anonymizationMode = mode,
                 saltId = saltId,
                 configHash = settings.hash(),
                 config = settings.toJson(),
             )
-            return AnalysisResult.Success(summary, classRows, packageRows, coupling.classes, coupling.packages, filtered.commits, mapping, warnings)
+            return AnalysisResult.Success(summary, classRows, packageRows, coupling.classes, coupling.packages, insights, filtered.commits, mapping, warnings)
         } catch (e: GitException) {
             return AnalysisResult.Failure(e.message ?: "git failed.", 1)
         }
@@ -150,28 +163,11 @@ object AnalysisRunner {
     fun write(result: AnalysisResult.Success, options: RunOptions): List<Path> {
         Files.createDirectories(options.output)
         val written = mutableListOf(SummaryWriter.write(options.output, result.summary))
-        if (OutputFormat.CSV in options.formats) {
-            written.add(CsvWriter.write(options.output, Tables.classes, result.classes))
-            written.add(CsvWriter.write(options.output, Tables.packages, result.packages))
-            written.add(CsvWriter.write(options.output, Tables.changeCouplingClasses, result.changeCouplingClasses))
-            written.add(CsvWriter.write(options.output, Tables.changeCouplingPackages, result.changeCouplingPackages))
-        }
-        if (OutputFormat.JSON in options.formats) {
-            written.add(JsonTableWriter.write(options.output, Tables.classes, result.classes))
-            written.add(JsonTableWriter.write(options.output, Tables.packages, result.packages))
-            written.add(JsonTableWriter.write(options.output, Tables.changeCouplingClasses, result.changeCouplingClasses))
-            written.add(JsonTableWriter.write(options.output, Tables.changeCouplingPackages, result.changeCouplingPackages))
-        }
-        if (OutputFormat.EXCEL in options.formats || OutputFormat.HTML in options.formats) {
-            val tables: List<Pair<TableDef<*>, List<*>>> = listOf(
-                Tables.classes to result.classes,
-                Tables.packages to result.packages,
-                Tables.changeCouplingClasses to result.changeCouplingClasses,
-                Tables.changeCouplingPackages to result.changeCouplingPackages,
-            )
-            if (OutputFormat.EXCEL in options.formats) written.add(ExcelWriter.write(options.output, result.summary, tables))
-            if (OutputFormat.HTML in options.formats) written.add(HtmlReportWriter.write(options.output, result.summary, tables))
-        }
+        val tables = Tables.of(result)
+        if (OutputFormat.CSV in options.formats) for ((table, rows) in tables) written.add(CsvWriter.writeAny(options.output, table, rows))
+        if (OutputFormat.JSON in options.formats) for ((table, rows) in tables) written.add(JsonTableWriter.writeAny(options.output, table, rows))
+        if (OutputFormat.EXCEL in options.formats) written.add(ExcelWriter.write(options.output, result.summary, tables))
+        if (OutputFormat.HTML in options.formats) written.add(HtmlReportWriter.write(options.output, result.summary, tables))
         if (options.writeMapping && result.mapping.isNotEmpty()) written.add(writeMapping(options.output, result.mapping))
         return written
     }

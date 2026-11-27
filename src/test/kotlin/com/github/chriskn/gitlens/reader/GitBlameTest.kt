@@ -1,0 +1,97 @@
+package com.github.chriskn.gitlens.reader
+
+import com.github.chriskn.gitlens.fixtures.TestRepo
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import java.time.Instant
+
+class GitBlameTest {
+
+    private val a = "a".repeat(40)
+    private val b = "b".repeat(40)
+
+    @Test
+    fun `the lines per commit are summed over the hunks of a file`() {
+        val out = """
+            $a 1 1 2
+            author Ann
+            summary first
+            filename F.java
+            $b 1 3 1
+            author Bob
+            summary second
+            filename F.java
+            $a 3 4 3
+            filename F.java
+        """.trimIndent()
+        assertThat(GitBlame.parseIncremental(out)).containsExactlyInAnyOrderEntriesOf(mapOf(a to 5, b to 1))
+    }
+
+    @Test
+    fun `with a period a boundary commit is not counted, also for its later hunks`() {
+        val out = """
+            $a 1 1 2
+            author Ann
+            boundary
+            filename F.java
+            $b 1 3 1
+            author Bob
+            filename F.java
+            $a 3 4 3
+            filename F.java
+        """.trimIndent()
+        assertThat(GitBlame.parseIncremental(out, skipBoundary = true)).containsExactlyInAnyOrderEntriesOf(mapOf(b to 1))
+        assertThat(GitBlame.parseIncremental(out)).containsExactlyInAnyOrderEntriesOf(mapOf(a to 5, b to 1))
+    }
+
+    @Test
+    fun `an empty output has no lines`() {
+        assertThat(GitBlame.parseIncremental("")).isEmpty()
+    }
+
+    @Test
+    fun `blame of a real file counts every line once, after a rename too`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("one", mapOf("A.java" to "l1\nl2\nl3\n"), author = "Ann", email = "ann@example.test", date = "2026-01-01T10:00:00Z")
+        val first = repo.head()
+        repo.commit("two", mapOf("A.java" to "l1\nl2 changed\nl3\nl4\n"), author = "Bob", email = "bob@example.test", date = "2026-02-01T10:00:00Z")
+        val second = repo.head()
+        repo.git("mv", "A.java", "B.java")
+        repo.commitAll("move", author = "Ann", email = "ann@example.test", date = "2026-03-01T10:00:00Z")
+        val scan = GitBlame.blameFiles(repo.dir, repo.head(), listOf("B.java"), null, 2)
+        assertThat(scan.failed).isEmpty()
+        assertThat(scan.linesByCommit.getValue("B.java")).containsExactlyInAnyOrderEntriesOf(mapOf(first to 2, second to 2))
+    }
+
+    @Test
+    fun `since leaves out the lines from before the period`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("one", mapOf("A.java" to "l1\nl2\nl3\n"), author = "Ann", email = "ann@example.test", date = "2026-01-01T10:00:00Z")
+        repo.commit("two", mapOf("A.java" to "l1\nl2 changed\nl3\nl4\n"), author = "Bob", email = "bob@example.test", date = "2026-02-01T10:00:00Z")
+        val second = repo.head()
+        val scan = GitBlame.blameFiles(repo.dir, repo.head(), listOf("A.java"), Instant.parse("2026-01-15T00:00:00Z"), 1)
+        assertThat(scan.linesByCommit.getValue("A.java")).containsExactlyInAnyOrderEntriesOf(mapOf(second to 2))
+    }
+
+    @Test
+    fun `text files are listed without binaries and empty files`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.write("src/A.java", "x\n")
+        repo.write("docs/readme.md", "hello\n")
+        repo.write("empty.txt", "")
+        repo.writeBytes("img/logo.png", byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0, 0, 1, 2, 0, 3))
+        repo.commitAll("all", date = "2026-01-01T10:00:00Z")
+        assertThat(GitCli.textFiles(repo.dir, repo.head())).containsExactly("docs/readme.md", "src/A.java")
+    }
+
+    @Test
+    fun `a file that does not exist is reported as failed`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("one", mapOf("A.java" to "x\n"), date = "2026-01-01T10:00:00Z")
+        val scan = GitBlame.blameFiles(repo.dir, repo.head(), listOf("A.java", "Missing.java"), null, 2)
+        assertThat(scan.failed).containsExactly("Missing.java")
+        assertThat(scan.linesByCommit).containsOnlyKeys("A.java")
+    }
+}
