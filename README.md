@@ -107,7 +107,10 @@ uses its `repo_path`. Nested classes are folded into their top-level class. The 
 
 ## Join with jarlens (DuckDB)
 
-jarlens writes `Class`, `Package` and, since 0.14.0, `Source File` to `classes.csv`. Join on the class name after cutting the nested-class suffix:
+jarlens writes `Class`, `Package` and, since 0.14.0, `Source File` to `classes.csv`. Run jarlens with `--merge-nested`: gitlens counts a top-level class together with everything nested
+in its file, so the jarlens values should cover the same code. Without the option the complexity of a class whose logic sits in nested classes (a sealed interface with data classes, a Kotlin `Companion`) is
+counted too low; on gitlens itself 40 of 159 classes get a different `WMC` (for example `AnalysisResult` 0 against 47, `GitCli` 43 against 67). The hit rate of the join is the same. Join on the class name; the cut of the nested-class
+suffix is only needed for a report without the option:
 
 ```sql
 SELECT j."Class", j."WMC", g.commit_count_total, g.lines_churned,

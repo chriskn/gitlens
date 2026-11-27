@@ -415,6 +415,8 @@ Die 8 generierten Klassen sind die ANTLR-Klassen in `grammar.java` und `grammar.
 | nicht gefunden | 0 |
 | **Trefferquote** | **100 %** (Ziel 95 %) |
 
+**Mit `--merge-nested` (jarlens 0.14.0, 2026-11-27):** Die Trefferquote ist gleich (159 Klassen, 41 über `class_fqn`, 118 über `Source File`, 0 fehlen), `Source File` ist bei allen Zeilen gefüllt. Die Zeilenzahl sinkt von 204 auf 159 (45 innere Klassen zusammengefasst), und bei 40 von 159 Klassen ändert sich der Wert, etwa `WMC` von `AnalysisResult` 0 auf 47 und von `GitCli` 43 auf 67. Das betrifft die Hotspot-Abfrage (Änderungen mal `WMC`): Ohne Merge fehlt `AnalysisResult` in der Liste, weil die Logik in verschachtelten Klassen liegt; mit Merge steht es dort. **Empfehlung: jarlens mit `--merge-nested` laufen lassen**, weil gitlens eine Datei samt allem Verschachtelten als eine Einheit zählt. Das README sagt es.
+
 **Einschränkung:** Eine Zeile von `gitlens_classes` gehört zu einer **Datei**. Enthält eine Kotlin-Datei mehrere Klassen (hier 36 Dateien), bekommen alle diese jarlens-Klassen dieselben gitlens-Werte, und `class_fqn` ist Package plus Dateiname (`analyzer.CodeInsights`), kein Klassenname des Bytecodes. Der Join ist dann korrekt, aber die Zahlen gelten für die Datei, nicht für die einzelne Klasse. Das README sagt es.
 
 **Funde**

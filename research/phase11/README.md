@@ -15,3 +15,5 @@ python research/phase11/test_join_check.py
 Gemessen am 2026-11-27 (jarlens 0.14.0, `checkstyle-14.4.0-all.jar`): Quelle am Tag 14.4.0: 502 von 510 über `class_fqn`, die 8 übrigen sind generierte ANTLR-Klassen (100 % ohne generierte). Quelle `7092d5fe55` (14.3.0 + 199 Commits): 498 von 510, vier Klassen sind erst in 14.4.0 entstanden (99,2 %).
 
 Kotlin-Projekt (2026-11-27, jarlens 0.14.0 auf `gitlens-0.2.0-all.jar`, gitlens auf `3c70512`, `--own-prefix com.github.chriskn.gitlens.`): 159 Top-Level-Klassen, 41 über `class_fqn`, 118 nur über Package und `Source File` (14 Dateiklassen `…Kt`, 104 weitere Klassen in Dateien mit anderem Namen), 0 nicht gefunden: 100 %. Alle Klassen einer Datei teilen sich die Werte der Datei.
+
+Mit `--merge-nested`: gleiche Trefferquote, 159 statt 204 Zeilen, bei 40 Klassen ein anderes `WMC` (`AnalysisResult` 0 auf 47). Das ist die empfohlene Einstellung für den Hotspot-Join.
