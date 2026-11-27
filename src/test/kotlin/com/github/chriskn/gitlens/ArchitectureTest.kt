@@ -6,9 +6,7 @@ import com.tngtech.archunit.library.Architectures.layeredArchitecture
 import org.junit.jupiter.api.Test
 
 /**
- * The layers of PLAN-PRD §3. The PoC exporters (package `export` without `export.table`) are outside the rule until
- * Phase 14 replaces them: they depend on the analyzers, which the new layering forbids. Everything else is checked,
- * so any new violation fails the test.
+ * The layers of PLAN-PRD §3. Every package of the product is checked, so any new violation fails the test.
  */
 class ArchitectureTest {
 
@@ -27,7 +25,7 @@ class ArchitectureTest {
             .optionalLayer("Filter").definedBy("..gitlens.filter..")
             .optionalLayer("Index").definedBy("..gitlens.index..")
             .layer("Analyzer").definedBy("..gitlens.analyzer..")
-            .layer("Export").definedBy("..gitlens.export.table..")
+            .layer("Export").definedBy("..gitlens.export..")
             .layer("Anonymizer").definedBy("..gitlens.anonymizer..")
             .layer("Model").definedBy("..gitlens.model..")
             .whereLayer("Root").mayOnlyAccessLayers("Cli", "Config", "Model")

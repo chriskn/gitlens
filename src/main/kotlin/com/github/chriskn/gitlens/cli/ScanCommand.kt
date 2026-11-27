@@ -1,71 +1,46 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.ProgramResult
+import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.parameters.options.default
-import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
-import com.github.chriskn.gitlens.config.AnonymizeMode
-import com.github.chriskn.gitlens.config.ConfigLoader
-import com.github.chriskn.gitlens.reader.GitHistoryReader
+import com.github.chriskn.gitlens.config.InvalidValueException
+import com.github.chriskn.gitlens.reader.GitException
 import java.nio.file.Path
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.time.ZoneOffset
 
+/** A short look at a repository without running any analyzer: commits, authors, files and the time range. */
 class ScanCommand : CliktCommand(
     name = "scan",
-    help = "Print a summary (commits, authors, files, time range) without running analyzers."
+    help = "Print a summary of the history (commits, authors, files, time range) without running analyzers. " +
+        "The authors are shown as they appear in the repository, not as pseudonyms.",
 ) {
-    val input: Path by option("-i", "--input", help = "Path to the Git repository.")
-        .path(mustExist = true, canBeFile = false)
-        .default(Path.of("."))
-
-    val config: Path? by option("--config", help = "Path to gitlens.yml (defaults to <repo>/gitlens.yml).")
-        .path(mustExist = false)
-
-    val since: String? by option("--since", help = "Include commits after this date (ISO-8601).")
-    val until: String? by option("--until", help = "Include commits up to and including this date.")
-
-    val anonymize: String? by option(
-        "--anonymize",
-        help = "Anonymization mode: off | pseudonymize | role-only (default: off)."
-    )
-
-    val noCache: Boolean by option("--no-cache").flag()
+    private val input: Path by option("-i", "--input", help = "The Git repository.").path(mustExist = true, canBeFile = false).default(Path.of("."))
+    private val branch: String by option("-b", "--branch", help = "Branch, tag or commit.").default("HEAD")
+    private val since: String? by option("-s", "--since", help = "Start of the read period: a duration such as 90t, 20w, 6m, 2j, or a date.")
+    private val until: String? by option("--until", help = "End of the read period.")
 
     override fun run() {
-        val cfg = ConfigLoader.load(config).copy(
-            since = since,
-            until = until,
-            noCache = noCache,
-            anonymize = cfg_anonymize(),
-        )
-        val snapshot = try {
-            GitHistoryReader().read(input, cfg)
-        } catch (e: Exception) {
-            echo("Error reading repository: ${e.message}", err = true)
-            return
+        val scan = try {
+            HistoryScan.read(input, branch, since, until)
+        } catch (e: InvalidValueException) {
+            throw UsageError(e.message ?: "Invalid value.")
+        } catch (e: GitException) {
+            echo("Error: ${e.message}", err = true)
+            throw ProgramResult(1)
         }
-
-        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneId.systemDefault())
-        val firstDate = snapshot.commits.minOfOrNull { it.timestamp }?.let { fmt.format(it) } ?: "—"
-        val lastDate = snapshot.commits.maxOfOrNull { it.timestamp }?.let { fmt.format(it) } ?: "—"
-        val fileCount = snapshot.commits.flatMap { it.changes }.map { it.path }.toSet().size
-
-        echo("Repository : ${snapshot.repoPath}")
-        echo("Branch     : ${snapshot.branch}")
-        echo("HEAD SHA   : ${snapshot.headSha.take(12)}")
-        echo("Commits    : ${snapshot.commits.size}")
-        echo("Authors    : ${snapshot.authors.size}")
-        echo("Files      : $fileCount")
-        echo("Time range : $firstDate — $lastDate")
+        val commits = scan.commits
+        val first = commits.minOfOrNull { it.committedAt }?.atOffset(ZoneOffset.UTC)?.toLocalDate()
+        val last = commits.maxOfOrNull { it.committedAt }?.atOffset(ZoneOffset.UTC)?.toLocalDate()
+        echo("Repository : $input")
+        echo("Branch     : $branch")
+        echo("Commit     : ${scan.sha.take(12)}")
+        echo("Commits    : ${commits.size} (${scan.mergeCommits} merge commits left out)")
+        echo("Authors    : ${commits.map { it.author }.toSet().size}")
+        echo("Files      : ${commits.flatMap { it.changes }.map { it.path }.toSet().size} touched")
+        echo("Time range : ${first ?: "-"} to ${last ?: "-"}")
+        if (scan.shallow) echo("Warning    : shallow clone, the history before the clone depth is missing.")
     }
-
-    private fun cfg_anonymize() = com.github.chriskn.gitlens.config.AnonymizeConfig(
-        mode = when (anonymize?.lowercase()) {
-            "pseudonymize" -> AnonymizeMode.PSEUDONYMIZE
-            "role-only" -> AnonymizeMode.ROLE_ONLY
-            else -> AnonymizeMode.OFF
-        }
-    )
 }

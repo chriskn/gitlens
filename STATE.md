@@ -1,15 +1,15 @@
 # gitlens — Session-Stand
 
-Stand: 2026-11-26 (PoC-Stand von 2026-10-20 nach Phase 7a + 7b; Plan und PRD am 2026-11-26 abgestimmt, Phase 8 abgeschlossen)
+Stand: 2026-11-27 (Produktplan `PLAN-PRD.md`, Phasen 8 bis 15 abgeschlossen, Version 0.2.0; PoC-Stand von 2026-10-20 nur noch Historie)
 Zweck: Einstiegsdokument für Fortsetzung in einer späteren Sitzung.
 
 ---
 
 ## Aktueller Status
 
-**Implementierung:** PoC-Phasen 0–7b abgeschlossen. Produktplan: `PLAN-PRD.md`, Phasen 8 bis 15. **Phasen 8 bis 12 sind abgeschlossen:** `gitlens -i <repo> -o <out>` liest die Historie (paralleler `git log`), pseudonymisiert, filtert und schreibt `gitlens_summary.json` sowie Klassen-, Package- und Change-Coupling-Tabellen. 350 Tests grün (2 davon nur mit `-Dgitlens.equivalence=true`), **nur JUnit 5**. Join gegen jarlens 0.14.0 auf Checkstyle: 100 % der Klassen mit Quelle. Phase 14a (Excel und HTML) ist umgesetzt, 14b ist abgeschlossen (Code Insights `churn_size`, `repeat_offenders`, `bugfix_storms`, `ownership_doa` mit Truck Factor, `history_risk_score`, Blame mit Cache); 14c (Work Insights) und 14d (Subcommands `check`, `diff`, `offboard` auf den JSON-Berichten) sind ebenfalls fertig; als Nächstes folgt **Phase 15 (Abnahme, README, Version 0.2.0)**. Alle Tests nutzen AssertJ (D35).
+**Implementierung:** Version 0.2.0. PoC-Phasen 0–7b und Produktphasen 8 bis 15 sind abgeschlossen (`PLAN-PRD.md`). `gitlens -i <repo> -o <out>` liest die Historie (paralleler `git log`), pseudonymisiert, filtert und schreibt `gitlens_summary.json`, Klassen-, Package- und Change-Coupling-Tabellen und die Insights (Code und Work, mit `--blame` auch Ownership und History Risk) als CSV, JSON, Excel und HTML. Die Subcommands `scan`, `suggest-mailmap`, `check`, `diff` und `offboard` laufen auf dem neuen Reader bzw. den JSON-Berichten. Join gegen jarlens 0.14.0 auf Checkstyle: 100 % der Klassen mit Quelle. **Alle Phasen des Plans sind fertig;** offene Punkte nach dem Release stehen am Ende von Phase 15 im Plan. Tests: JUnit 5 mit AssertJ (D35), einige nur auf Anforderung (`-Dgitlens.equivalence=true`, `-Dgitlens.blame.bench=<repo>`).
 
-**Git-Stand:** Dokumente (`96726b0`), JUnit-5-Umstellung (`23c77a3`) und Phase 9 (`9db94e8`) sind committet. Phase 10 ist committet (`8f839ff`), Phase 11 ist committet (`0b02791`), Phase 12 steht im Arbeitsverzeichnis und wird committet, sobald ein sauberer Checkout sie baut. Die PoC-Änderungen von Phase 7a/7b (`app-data.json`-Exporter, `PackageRollupAnalyzer`, `PackageChangeCouplingAnalyzer`, Reader-Anpassungen) bleiben uncommittet, weil Phasen 9 bis 14 sie ersetzen (`PLAN-PRD.md`, Phase 8).
+**Git-Stand:** Jede Phase ist committet und wurde in einem sauberen Checkout des Vorgänger-Commits mit den Phasendateien gebaut und getestet (`gradlew clean test`). Der PoC-Code wurde in Phase 15 entfernt (Liste im Plan, Phase 15).
 
 **Dokumente:** `Anforderungsdokument Gitlens.md` (PRD 1.1, Änderungen in 1.3), `PLAN-PRD.md` (Plan, Entscheidungen D1 bis D34 in §9, alle getroffen), `research/METRICS-VERIFICATION.md` (Namen und Definitionen gegen die Literatur), `research/phase8/` (Messprogramme und Rohdaten), `research/LITERATURE.md` (Hintergrund), `PLAN.md` (PoC-Plan, nur Historie).
 

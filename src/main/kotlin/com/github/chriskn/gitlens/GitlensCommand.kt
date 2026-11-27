@@ -13,7 +13,6 @@ import com.github.ajalt.clikt.parameters.options.versionOption
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.path
 import com.github.chriskn.gitlens.cli.AnalysisRunner
-import com.github.chriskn.gitlens.cli.AnalyzeCommand
 import com.github.chriskn.gitlens.cli.CheckCommand
 import com.github.chriskn.gitlens.cli.DiffCommand
 import com.github.chriskn.gitlens.cli.OffboardCommand
@@ -79,7 +78,6 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
         versionOption(version = ToolVersion.current(), names = setOf("--version", "-V"))
         subcommands(
             ScanCommand(),
-            AnalyzeCommand(),
             DiffCommand(),
             CheckCommand(),
             SuggestMailmapCommand(),

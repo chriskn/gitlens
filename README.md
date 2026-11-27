@@ -1,34 +1,175 @@
 # gitlens
 
-CLI for analyzing the Git history of a locally checked-out branch.
-Produces human-readable (HTML + CSV) and machine-readable (JSON) reports
-focused on collaboration, ownership and change metrics — a sister tool to
-[jarlens](https://github.com/) (static JVM bytecode analysis).
+gitlens reads the history of a local Git repository and reports, per file, class and package, how often and by whom it
+changed, which files change together, who owns them and how risky the history looks. It is a standalone tool. Its
+class and package keys are chosen so that the tables join with the output of
+[jarlens](https://github.com/) (static JVM bytecode analysis), but nothing in gitlens needs jarlens.
 
-**Status:** PoC (phases 0 to 7b) done. The production plan is `PLAN-PRD.md` (phases 8 to 15); phases 8 (measurement, reader decision), 9 (contract and skeleton), 10 (reader, filters, pseudonymization, cache) 11 (class and package tables, join test against jarlens) and 12 (change coupling) are done, phase 14 (exports and insights) is next. PRD version 1.1 and the plan are aligned (decisions D1 to D34 in the plan, section 9; none open; the 20-second runtime figure is a rough guideline, not a requirement). Phase 8 is measured and decided: history comes from parallel `git log` processes, JGit is used for blobs and blame only; data in `research/phase8/`.
+Status: version 0.2.0. The plan is [`PLAN-PRD.md`](PLAN-PRD.md), the requirements are
+[`Anforderungsdokument Gitlens.md`](Anforderungsdokument%20Gitlens.md).
 
-## Documentation
+## Requirements and build
 
-- [`PLAN-PRD.md`](PLAN-PRD.md) — current implementation plan (PoC learnings within the PRD frame); supersedes `PLAN.md` where they differ.
-- [`Anforderungsdokument Gitlens.md`](Anforderungsdokument%20Gitlens.md) — PRD (CLI, files, columns, join keys).
-- [`PLAN.md`](PLAN.md) — PoC plan (phases, feature inventory, config schema, risks); kept as history.
-- [`STATE.md`](STATE.md) — session-level state snapshot and current decisions.
-- [`research/LITERATURE.md`](research/LITERATURE.md) — academic and tooling background that informed the plan.
-- [`research/METRICS-VERIFICATION.md`](research/METRICS-VERIFICATION.md) — every metric name and definition checked against the literature (what was read in full, what only from search results), PoC deviations and the name decisions.
-- [`requirements.txt`](requirements.txt) — original user requirements (German).
+- JDK or JRE 21 and `git` 2.31 or newer on the `PATH` (the history comes from parallel `git log` processes, JGit reads blobs).
+- `./gradlew shadowJar` builds `build/libs/gitlens-0.2.0-all.jar`. `./gradlew test` runs the tests.
 
-## Core decisions (quick reference)
+## Quick start
 
-- Stack: Kotlin 2.x + JGit + shadowJar + Clikt, JDK/JRE 21.
-- Scope: one local repo, checked-out branch. Multi-repo / branch-diff are post-PoC.
-- Terminology: **Truck Factor** (not Bus), **Change Coupling** (not Co-Change / Logical Coupling).
-- Ownership = Blame-lines AND DoA (Avelino). Both reported.
-- Minor-contributor count as headline metric (Bird 2011); the blame-based variant is named `minor_contributors_blame` because Bird counts commits.
-- Insight names: `main_author_inactive` (was orphan), `single_author_file` (was knowledge island), `coordination_gap_ratio` (was social gravity), `cross_owner_changes` (was churn matrix), `late_night_commits` in committer-local time (was night, UTC); SOC is dropped.
-- Churn absolute AND relative (Nagappan 2005).
-- Change Coupling with default filters (merges out, big-bang commits out) + output cap.
-- Rename tracking + `.mailmap` are mandatory, not optional.
-- Time range: `--since` / `--until` cut the history while reading (as in the PoC). `*_total` values are relative to the range that was read; without `--since` the full history is read (no default). The summary reports the resolved range (`window_start_date` is empty without `--since`).
-- History risk score (formerly "Code Health", renamed because CodeScene uses that name for a source-code quality measure) as weighted z-score (calibrated in Phase 6).
-- Names follow the literature where one exists, see [`research/METRICS-VERIFICATION.md`](research/METRICS-VERIFICATION.md); `age_days` is `days_since_first_commit`, the hotspot insight is `churn_size` (a hotspot needs jarlens complexity), `active_authors_ratio` uses `analysis.activeAuthorPeriod` (a duration, default `2m`). Every duration setting, including `--since`, uses one format: a whole number plus `t` (days), `w` (weeks), `m` (calendar months) or `j` (years), for example `90t`, `20w`, `6m`, `2j`.
-- Report language: English.
+```
+java -jar gitlens-0.2.0-all.jar -i path/to/repo -o out
+```
+
+This writes `gitlens_summary.json`, the four tables and the standard insights as CSV and JSON into `out/`. The repository
+is only read. Names and e-mail addresses are replaced by pseudonyms unless you pass `--anonymize off` (see Privacy).
+
+```
+java -jar gitlens-0.2.0-all.jar -i repo -o out -s 12m -f csv,json,excel,html --blame     # last 12 months, all formats, with blame
+java -jar gitlens-0.2.0-all.jar check -i out                                              # limits on an earlier report
+java -jar gitlens-0.2.0-all.jar diff out-old out-new
+java -jar gitlens-0.2.0-all.jar offboard -i out --remove author-1a2b3c4d
+```
+
+## Command line
+
+| Option | Meaning | Default |
+|---|---|---|
+| `-i`, `--input` | the Git repository | required |
+| `-o`, `--output` | the directory for the result files | required |
+| `-c`, `--config` | configuration file | `<input>/gitlens.yml` if present |
+| `-s`, `--since` | start of the read period, a duration or a date | full history |
+| `--until` | end of the read period | the analysed commit |
+| `-b`, `--branch` | branch, tag or commit | `HEAD` |
+| `-f`, `--formats` | `csv`, `json`, `excel`, `html` | `csv,json` |
+| `--insights <list or none>` | replaces the standard set of insights | standard set |
+| `--blame` | adds `ownership_doa` and `history_risk_score` (they need `git blame`) | off |
+| `--anonymize <pseudonymize\|role-only\|off>` | see Privacy | `pseudonymize` |
+| `--anon-salt <file>` | the salt for pseudonyms | `~/.gitlens/salt` |
+| `--write-mapping` | writes `gitlens_anon_mapping.csv` (pseudonym to person) | off |
+| `--no-cache` | does not use or write the caches | off |
+| `--bugfix-pattern <regex>` | replaces `filters.bugfixPatterns`, repeatable | |
+| `--issue-key-pattern <regex>` | replaces `insights.issueKeyPatterns`, repeatable | |
+
+A duration is a whole number plus `t` (days), `w` (weeks), `m` (calendar months) or `j` (years): `90t`, `20w`, `6m`, `2j`.
+`--since` and `--until` also take an ISO date. Dates are UTC days; the committer date is used everywhere.
+
+Exit codes: 0 success, 1 technical or configuration error, 2 invalid command line.
+
+### Subcommands
+
+| Command | What it does |
+|---|---|
+| `scan -i repo` | prints commits, authors, files and the time range without running analyzers (real names, no pseudonyms) |
+| `suggest-mailmap -i repo` | prints `.mailmap` lines for people who appear under several names or addresses (real names) |
+| `check -i out` | applies limits to a report: Truck Factor, share of inactive main authors, single-author files, REFACTOR classes. Exit 0 no failure, 1 limit violated, 2 report unreadable. `--strict` fails on warnings. Rules that need `--blame` data are skipped and named |
+| `diff a b` | compares two report directories: new and resolved risk classes, Truck Factor, biggest churn gainers |
+| `offboard -i out --remove <person>` | files left without an author and the new Truck Factor if the person leaves. The person is a name or pseudonym from the report, or an e-mail address with `--anon-salt` |
+
+`check`, `diff` and `offboard` read the JSON files of an earlier run (`-f json`, which is in the default) and need no repository.
+`offboard` and the ownership rules of `check` need a report from a run with `--blame`.
+
+## Configuration
+
+`gitlens.yml` overrides the defaults; the command line overrides the file. [`gitlens.yml.example`](gitlens.yml.example) lists every
+key with its default (a test keeps it equal to the defaults inside the jar). A list in the file replaces the list of the
+defaults completely. Unknown keys and wrong types are errors. The groups:
+
+- `analysis`: `branch`, `since`, `until`, `includePaths`, `excludePaths` (tests, `generated`, `build`, `target`, `node_modules` are excluded by default), `activeAuthorPeriod`, `readProcesses`.
+- `filters`: `ignoreMergeCommits`, `maxFilesPerCommit` (only for Change Coupling), `ignoreCommitMessages`, `bugfixPatterns`.
+- `changeCoupling`: `minSharedCommits`, `minCouplingDegree`, `maxPairs`.
+- `insights`: which insights run, ticket key patterns, Conventional Commit types, feature tags, big-bang limits, ownership and Truck Factor settings, windows and weights of the heuristics.
+- `anonymize`: `mode`, `saltFile`.
+
+## Output files
+
+Every table is written as `gitlens_<name>.csv` (UTF-8 without BOM, comma, dot as decimal separator, three decimals, rows sorted by the
+key) and as `gitlens_<name>.json` (`schema_version`, `table`, `columns`, `rows`). `-f excel` writes `gitlens_report.xlsx` with a sheet per
+table, `-f html` writes the self-contained `gitlens_report.html`. All formats show the same values.
+
+| File | Key | Columns |
+|---|---|---|
+| `gitlens_summary.json` | | commit, branch, period, counters, `insights_run`, anonymization mode, `config_hash` and the resolved `config` |
+| `gitlens_classes` | `class_fqn` | `package_name`, `repo_path`, `commit_count_total`, `commit_count_window`, `lines_added`, `lines_deleted`, `lines_churned`, `bugfix_commit_count`, `bugfix_ratio`, `days_since_first_commit`, `days_since_last_change`, `distinct_authors_total`, `distinct_authors_window`, `main_author`, `ownership_ratio`, `class_majority_authors`, `active_authors_ratio`, `fractal_value` |
+| `gitlens_packages` | `package_name` | `class_count`, `package_commit_count`, `package_churn_lines`, `package_bugfix_commits`, `package_distinct_authors`, `package_majority_authors`, `co_changed_packages_count` |
+| `gitlens_change_coupling_classes`, `..._packages` | `source_id`, `target_id` | `shared_commits`, `source_commits`, `target_commits`, `coupling_degree` (`shared / average(source, target)`), `jaccard_index`, `coupling_type` (`INTRA_PACKAGE`, `CROSS_PACKAGE`, `CROSS_TECH`) |
+| `gitlens_insight_churn_size` | `class_fqn` | `loc`, `commit_count_total`, `days_since_last_change`, `mean_days_between_changes`, `stable`, `churn_size_score`, `churn_size_rank`, `avg_risk_score`, `max_risk_score` |
+| `gitlens_insight_repeat_offenders`, `..._bugfix_storms` | `class_fqn` | classes with many fixes, and with bursts of fixes |
+| `gitlens_insight_ownership_doa` (`--blame`) | `class_fqn` or `repo_path` | `doa_main_author`, `doa_main_value`, `doa_author_count`, `doa_authors`, `main_author_inactive`, `single_author_file`, `minor_contributors_blame`, `blame_lines` |
+| `gitlens_insight_truck_factor` (`--blame`) | `scope`, `name` | `file_count`, `truck_factor`, `author_count` for the project and every package |
+| `gitlens_insight_history_risk_score` (`--blame`, beta) | `class_fqn` | `rel_churn`, `minor_contributors_blame`, `doa_author_count`, `fractal_value`, `main_author_inactive`, `history_risk_score` (0 to 10, 10 is calm), `history_risk_class` |
+| `gitlens_insight_commit_messages`, `..._commit_risk` | `commit_sha` | hygiene flags per commit, and a heuristic `risk_score` from 0 to 10 (not validated) |
+| `gitlens_insight_features`, `..._feature_classes` | `issue_key` | commits, authors, classes and packages per ticket; the second file is the join table from ticket to class |
+| `gitlens_insight_authors` | `author` | first and last commit, commits, classes |
+| `gitlens_insight_author_graph`, `..._cross_owner_changes`, `..._late_night_commits` | `author` | shared files and `coordination_gap_ratio`, changes on files of other main authors, late-night and weekend commits in the committer's local time |
+
+The class key is the fully qualified class name from the `package` declaration and the file name; a file without a JVM class (SQL, YAML, scripts)
+uses its `repo_path`. Nested classes are folded into their top-level class. The definitions, formulas and sources are in
+[`PLAN-PRD.md`](PLAN-PRD.md) (sections 2.7 and 6) and [`research/METRICS-VERIFICATION.md`](research/METRICS-VERIFICATION.md).
+
+## Join with jarlens (DuckDB)
+
+jarlens writes `Class`, `Package` and, since 0.14.0, `Source File` to `classes.csv`. Join on the class name after cutting the nested-class suffix:
+
+```sql
+SELECT j."Class", j."WMC", g.commit_count_total, g.lines_churned,
+       g.commit_count_total * j."WMC" AS hotspot
+FROM read_csv_auto('jarlens/classes.csv') j
+JOIN read_csv_auto('gitlens/gitlens_classes.csv') g ON g.class_fqn = split_part(j."Class", '$', 1)
+WHERE j."Class" NOT LIKE '%$%'
+ORDER BY hotspot DESC LIMIT 20;
+```
+
+For Kotlin files whose class is named `FileNameKt`, or several classes in one file, join on package and file name instead:
+
+```sql
+JOIN read_csv_auto('gitlens/gitlens_classes.csv') g
+  ON g.package_name = j."Package" AND regexp_extract(g.repo_path, '[^/]+$') = j."Source File"
+```
+
+The two reports must come from the same state of the code: analyse the tag of the JAR (`-b <tag>`). `research/phase11/join_check.py` measures how many
+classes of a jarlens report find a row; on Checkstyle 14.4.0 it is 100 % of the classes with source (the generated ANTLR classes have none).
+
+## Privacy
+
+By default every name and e-mail address becomes a pseudonym `author-xxxxxxxx` (HMAC with a salt that is created once in `~/.gitlens/salt`, never in the
+repository or the output); commit messages are dropped after the patterns were applied. The same salt gives the same pseudonyms in every
+run, file and insight. `role-only` numbers the authors by first appearance, `off` keeps real names. The caches live in `~/.gitlens/cache` and hold no names
+in a pseudonymized run. A test searches every output format, the console, the salt and the cache for names and commit text. `scan` and `suggest-mailmap` print real names on purpose.
+
+## How long it takes
+
+On a laptop with a Core Ultra 7 165U, standard path (standard insights, no blame, no cache), cold:
+
+| Repository | Commits (without merges) | Time |
+|---|---|---|
+| Checkstyle | 18.018 | 11 s (with a warm cache about 4 s) |
+| Apache Beam | 36.826 | 37 s (with a warm cache about 8 s) |
+
+`--blame` adds `git blame` per text file: Checkstyle about 2 minutes, Beam about 12 minutes the first time; later runs blame only files that changed
+(a cache per file), Checkstyle then needs about 5 s. `-s` shortens blame as well. `git commit-graph write --reachable --changed-paths` speeds `git blame` up
+but writes into the repository, so gitlens does not do it for you.
+
+## Names
+
+The names follow the literature where one exists ([`research/METRICS-VERIFICATION.md`](research/METRICS-VERIFICATION.md)). They differ from the early prototype:
+
+| Prototype | Now |
+|---|---|
+| `age_days` | `days_since_first_commit` |
+| hotspot | `churn_size` (a hotspot needs jarlens complexity, see the join) |
+| orphan | `main_author_inactive` |
+| knowledge island | `single_author_file` |
+| social gravity | `coordination_gap_ratio` |
+| churn matrix | `cross_owner_changes` |
+| night commits (UTC) | `late_night_commits` (committer-local time) |
+| Code Health | `history_risk_score` (CodeScene uses "Code Health" for a source-code measure) |
+| bus factor | Truck Factor |
+| co-change, logical coupling | Change Coupling |
+
+SOC (Sum of Coupling) is not computed.
+
+## Development
+
+- Tests: JUnit 5 with AssertJ. Opt-in acceptance tests: `./gradlew test -Dgitlens.equivalence=true` (reader on Checkstyle and Beam, needs both repositories next to the project) and
+  `./gradlew test -Dgitlens.blame.bench=<repo> --tests "*BlameBenchTest*"` (blame measurement).
+- Layers (checked by `ArchitectureTest`): `reader`, `filter`, `index`, `analyzer`, `export`, `anonymizer`, `config`, `model`, `cli`; see PLAN-PRD section 3.
+- Other documents: [`STATE.md`](STATE.md) (current state), [`PLAN.md`](PLAN.md) (prototype plan, kept as history), [`research/`](research/) (literature, metric verification, measurements).

@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.github.chriskn"
-version = "0.1.0-SNAPSHOT"
+version = "0.2.0"
 
 java {
     toolchain {
@@ -30,10 +30,6 @@ dependencies {
 
     // YAML config (same library and version as jarlens)
     implementation("com.charleskorn.kaml:kaml:0.83.0")
-
-    // YAML config
-    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.2")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.18.2")
 
     // Excel export (same version as jarlens)
     implementation("org.apache.poi:poi-ooxml:5.2.5")

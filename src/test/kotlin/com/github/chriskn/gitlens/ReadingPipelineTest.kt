@@ -284,4 +284,57 @@ class ReadingPipelineTest {
         val everything = allBytes(out) + "\n" + cacheText()
         secrets.forEach { assertThat(everything.contains(it)).describedAs("found '$it'").isFalse() }
     }
+
+    // ------------------------------------------------------------------ all formats, all insights, blame (PLAN-PRD phase 15)
+
+    /** Every file of [dir] as text; a workbook is unzipped, because its text is compressed. */
+    private fun allText(dir: Path): String = Files.walk(dir).use { s ->
+        s.filter { Files.isRegularFile(it) }.map { f ->
+            if (f.fileName.toString().endsWith(".xlsx")) {
+                java.util.zip.ZipFile(f.toFile()).use { zip -> zip.entries().asSequence().joinToString("\n") { e -> String(zip.getInputStream(e).readBytes(), Charsets.UTF_8) } }
+            } else String(Files.readAllBytes(f), Charsets.UTF_8)
+        }.toList().joinToString("\n")
+    }
+
+    @Test
+    fun `no name or commit text reaches any format of a run with every insight and blame`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = repoWithEverything(dir)
+        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json,excel,html", "--blame")
+        assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
+        assertThat(out.resolve("gitlens_insight_ownership_doa.csv")).isRegularFile()
+        assertThat(out.resolve("gitlens_report.xlsx")).isRegularFile()
+        val everything = allText(out) + "\n" + r.out + "\n" + r.err + "\n" + allText(home) + "\n" + cacheText()
+        secrets.forEach { assertThat(everything.contains(it)).describedAs("found '$it' in a format, the console, the salt or the cache").isFalse() }
+    }
+
+    @Test
+    fun `counter probe - with anonymization off the names are in the html and the workbook`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = repoWithEverything(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "excel,html", "--blame").exit).isEqualTo(0)
+        val html = Files.readString(out.resolve("gitlens_report.html"))
+        assertThat(html).contains("Zora Zebra")
+        assertThat(allText(out)).contains("Bob Builder")
+    }
+
+    @Test
+    fun `two runs give the same files, byte for byte, apart from the creation time inside a workbook`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = repoWithEverything(dir)
+        val args = arrayOf("-i", repo.dir.toString(), "-f", "csv,json,html,excel", "--blame")
+        assertThat(run(*args, "-o", out.resolve("a").toString()).exit).isEqualTo(0)
+        assertThat(run(*args, "-o", out.resolve("b").toString()).exit).isEqualTo(0)
+        val names = Files.list(out.resolve("a")).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
+        assertThat(Files.list(out.resolve("b")).use { s -> s.map { it.fileName.toString() }.sorted().toList() }).isEqualTo(names)
+        assertThat(names).hasSizeGreaterThan(20)
+        for (n in names) {
+            val a = out.resolve("a").resolve(n)
+            val b = out.resolve("b").resolve(n)
+            if (n.endsWith(".xlsx")) {
+                // the workbook stores its creation time in docProps/core.xml; every other part must be equal
+                fun parts(f: Path) = java.util.zip.ZipFile(f.toFile()).use { zip -> zip.entries().asSequence().filter { it.name != "docProps/core.xml" }.associate { it.name to zip.getInputStream(it).readBytes().toList() } }
+                assertThat(parts(b)).describedAs(n).isEqualTo(parts(a))
+            } else {
+                assertThat(Files.readAllBytes(b).toList()).describedAs(n).isEqualTo(Files.readAllBytes(a).toList())
+            }
+        }
+    }
 }

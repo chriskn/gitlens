@@ -43,6 +43,13 @@ object ExcelWriter {
 
     const val FILE_NAME = "gitlens_report.xlsx"
 
+    init {
+        // POI brings only log4j-api. Without a factory it prints "could not find a logging implementation" on every run.
+        if (System.getProperty("log4j2.loggerContextFactory") == null) {
+            System.setProperty("log4j2.loggerContextFactory", "org.apache.logging.log4j.simple.SimpleLoggerContextFactory")
+        }
+    }
+
     fun write(dir: Path, summary: Summary, tables: List<Pair<TableDef<*>, List<*>>>): Path {
         val file = dir.resolve(FILE_NAME)
         XSSFWorkbook().use { wb ->

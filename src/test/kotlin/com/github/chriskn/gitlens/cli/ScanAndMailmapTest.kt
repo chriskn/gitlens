@@ -1,0 +1,105 @@
+package com.github.chriskn.gitlens.cli
+
+import com.github.chriskn.gitlens.GitlensCommand
+import com.github.chriskn.gitlens.fixtures.TestRepo
+import com.github.chriskn.gitlens.model.ChangeType
+import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.HistoryCommit
+import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.MessageFeatures
+import com.github.chriskn.gitlens.runCli
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Path
+import java.time.Instant
+
+/** `scan` and `suggest-mailmap` on the new reader. */
+class ScanAndMailmapTest {
+
+    private class Result(val exit: Int, val out: String, val err: String)
+
+    private fun run(vararg args: String): Result {
+        val oldOut = System.out
+        val oldErr = System.err
+        val out = ByteArrayOutputStream()
+        val err = ByteArrayOutputStream()
+        System.setOut(PrintStream(out, true, Charsets.UTF_8))
+        System.setErr(PrintStream(err, true, Charsets.UTF_8))
+        try {
+            val exit = runCli(GitlensCommand(), args.toList())
+            return Result(exit, out.toString(Charsets.UTF_8).replace("\r\n", "\n"), err.toString(Charsets.UTF_8).replace("\r\n", "\n"))
+        } finally {
+            System.setOut(oldOut)
+            System.setErr(oldErr)
+        }
+    }
+
+    private fun commit(name: String, email: String) = HistoryCommit(
+        "sha-$name-$email", Identity(name, email), Instant.parse("2026-01-01T10:00:00Z"), 0, false, null,
+        MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false),
+        listOf(FileChange("A.java", null, ChangeType.MODIFIED, 1, 0, false)),
+    )
+
+    // ------------------------------------------------------------------ scan
+
+    @Test
+    fun `scan prints the numbers of the history`(@TempDir dir: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        val r = run("scan", "-i", repo.dir.toString())
+        assertThat(r.exit).isEqualTo(0)
+        assertThat(r.out).contains("Commit     : ${repo.head().take(12)}", "Commits    : 2 (0 merge commits left out)", "Authors    : 2", "Files      : 1 touched", "Time range : 2025-03-31 to 2026-03-31")
+    }
+
+    @Test
+    fun `scan reads only the chosen period`(@TempDir dir: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        val r = run("scan", "-i", repo.dir.toString(), "-s", "2026-01-01")
+        assertThat(r.out).contains("Commits    : 1 ", "Time range : 2026-03-31 to 2026-03-31")
+    }
+
+    @Test
+    fun `scan with an unknown branch exits with 1 and a bad period with 2`(@TempDir dir: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("scan", "-i", repo.dir.toString(), "-b", "does-not-exist").exit).isEqualTo(1)
+        assertThat(run("scan", "-i", repo.dir.toString(), "-s", "banana").exit).isEqualTo(2)
+    }
+
+    // ------------------------------------------------------------------ suggest-mailmap
+
+    @Test
+    fun `the same address under two names gives one line with the more frequent name first`() {
+        val commits = listOf(commit("Ann Smith", "ann@x.test"), commit("Ann Smith", "ann@x.test"), commit("A. Smith", "ann@x.test"))
+        assertThat(MailmapSuggester.suggest(commits)).containsExactly("Ann Smith <ann@x.test> A. Smith <ann@x.test>")
+    }
+
+    @Test
+    fun `the same name under two addresses gives one line`() {
+        val commits = listOf(commit("Bob", "bob@home.test"), commit("Bob", "bob@work.test"), commit("Bob", "bob@work.test"))
+        assertThat(MailmapSuggester.suggest(commits)).containsExactly("Bob <bob@work.test> Bob <bob@home.test>")
+    }
+
+    @Test
+    fun `different people produce no suggestion`() {
+        assertThat(MailmapSuggester.suggest(listOf(commit("Ann", "ann@x.test"), commit("Bob", "bob@x.test")))).isEmpty()
+    }
+
+    @Test
+    fun `suggest-mailmap prints the lines for a repository`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("one", mapOf("A.java" to "x\n"), author = "Cy", email = "cy@home.test", date = "2026-01-01T10:00:00Z")
+        repo.commit("two", mapOf("A.java" to "y\n"), author = "Cy", email = "cy@work.test", date = "2026-01-02T10:00:00Z")
+        repo.commit("three", mapOf("A.java" to "z\n"), author = "Cy", email = "cy@work.test", date = "2026-01-03T10:00:00Z")
+        val r = run("suggest-mailmap", "-i", repo.dir.toString())
+        assertThat(r.exit).isEqualTo(0)
+        assertThat(r.out).contains("Cy <cy@work.test> Cy <cy@home.test>")
+    }
+
+    @Test
+    fun `suggest-mailmap says so when there is nothing to merge`(@TempDir dir: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("suggest-mailmap", "-i", repo.dir.toString()).out).contains("No author appears under more than one name or address.")
+    }
+}
