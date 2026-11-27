@@ -1,0 +1,113 @@
+package com.github.chriskn.gitlens.analyzer
+
+import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.model.HistoryCommit
+import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.OwnershipRow
+import com.github.chriskn.gitlens.model.TruckFactorRow
+import java.time.LocalDate
+import kotlin.math.ln
+
+/** A file of the ownership insight: [id] is the `class_fqn` or, without a JVM class, the `repo_path`. */
+class OwnershipElement(val id: String, val packageName: String, val path: String)
+
+class OwnershipInsightResult(
+    val rows: List<OwnershipRow>,
+    val truckFactors: List<TruckFactorRow>,
+    /** The authors by Avelino et al. of every element, by element id (the input of the history risk). */
+    val owners: Map<String, Set<Identity>>,
+)
+
+/** The blame lines per author of every blamed file, from the lines per commit. A commit that is not in [commits] is left out. */
+fun blameByAuthor(linesByCommit: Map<String, Map<String, Int>>, commits: List<HistoryCommit>): Map<String, Map<Identity, Int>> {
+    val author = commits.associate { it.sha to it.author }
+    return linesByCommit.mapValues { (_, bySha) ->
+        val byAuthor = HashMap<Identity, Int>()
+        for ((sha, n) in bySha) author[sha]?.let { byAuthor.merge(it, n, Int::plus) }
+        byAuthor
+    }
+}
+
+/**
+ * DoA and Truck Factor exactly after Avelino et al. (2016), `ownership_doa` (PLAN-PRD §2.7, points 1 and 2, D22):
+ * `DoA = 3.293 + 1.098·FA + 0.164·DL − 0.321·ln(1 + AC)` with `FA` = 1 for the author of the first change in the read
+ * period (the creator when the whole history is read), `DL` the number of changes by the author and `AC` the number of
+ * changes by all others. An author of a file has a DoA of at least 3.293 and more than 0.75 of the highest DoA of the
+ * file. The Truck Factor is found greedily: while at least `insights.truckFactor.coverage` of the files still have an
+ * author, the author with the most files is removed and counted.
+ *
+ * `main_author_inactive`: the author with the highest DoA made no commit anywhere in the repository within
+ * `insights.mainAuthorInactivePeriod` before the end of the period. `single_author_file`: one author changed the file in
+ * the read period. `minor_contributors_blame`: authors with less than `insights.ownership.majorCutoff` of the blame lines
+ * (Bird et al. count commits, hence the suffix); only given for a blamed file.
+ */
+class OwnershipInsight(private val settings: Settings, commits: List<HistoryCommit>, private val windowEnd: LocalDate) {
+
+    private val lastCommitOf: Map<Identity, LocalDate> = commits.groupBy { it.author }.mapValues { (_, c) -> c.maxOf { it.utcDate() } }
+    private val inactiveBefore: LocalDate = com.github.chriskn.gitlens.config.DurationParser.parseDuration(settings.insights.mainAuthorInactivePeriod).before(windowEnd)
+
+    private class Doa(val author: Identity, val value: Double)
+
+    fun analyze(elements: List<OwnershipElement>, history: Map<String, List<Touch>>, blame: Map<String, Map<Identity, Int>>?): OwnershipInsightResult {
+        val rows = ArrayList<OwnershipRow>()
+        val owners = HashMap<String, Set<Identity>>()
+        val withHistory = HashSet<String>()
+        for (e in elements) {
+            val commits = history[e.path].orEmpty().map { it.commit }.distinctBy { it.sha }.sortedWith(compareBy({ it.committedAt }, { it.sha }))
+            val doa = doas(commits)
+            val max = doa.maxOfOrNull { it.value }
+            val main = doa.minWithOrNull(compareBy({ -it.value }, { it.author.name }, { it.author.email.orEmpty() }))
+            val ownerSet = if (max == null) emptySet() else doa.filter { it.value / max > 0.75 && it.value >= BASE }.map { it.author }.toSet()
+            owners[e.id] = ownerSet
+            if (commits.isNotEmpty()) withHistory.add(e.id)
+            val lines = blame?.get(e.path)
+            val total = lines?.values?.sum()
+            rows.add(
+                OwnershipRow(
+                    classFqn = e.id, packageName = e.packageName, repoPath = e.path,
+                    doaMainAuthor = main?.author?.name, doaMainValue = main?.value,
+                    doaAuthorCount = ownerSet.size,
+                    doaAuthors = ownerSet.map { it.name }.sorted().joinToString(";"),
+                    mainAuthorInactive = main?.let { (lastCommitOf[it.author] ?: LocalDate.MIN).isBefore(inactiveBefore) } ?: false,
+                    singleAuthorFile = commits.map { it.author }.toSet().size == 1,
+                    minorContributorsBlame = if (lines == null || total == null || total == 0) null else lines.values.count { it < settings.insights.ownership.majorCutoff * total },
+                    blameLines = total,
+                ),
+            )
+        }
+        val byId = elements.associateBy { it.id }
+        val truck = ArrayList<TruckFactorRow>()
+        val all = withHistory.toList()
+        truck.add(truckFactor("PROJECT", "(project)", all, owners))
+        for ((pkg, ids) in all.groupBy { byId.getValue(it).packageName }.toSortedMap()) truck.add(truckFactor("PACKAGE", pkg, ids, owners))
+        return OwnershipInsightResult(rows, truck, owners)
+    }
+
+    private fun doas(commits: List<HistoryCommit>): List<Doa> {
+        if (commits.isEmpty()) return emptyList()
+        val creator = commits.first().author
+        val own = commits.groupingBy { it.author }.eachCount()
+        return own.map { (author, dl) ->
+            val ac = commits.size - dl
+            Doa(author, BASE + 1.098 * (if (author == creator) 1 else 0) + 0.164 * dl - 0.321 * ln(1.0 + ac))
+        }
+    }
+
+    private fun truckFactor(scope: String, name: String, ids: List<String>, owners: Map<String, Set<Identity>>): TruckFactorRow {
+        val authors = ids.flatMap { owners[it].orEmpty() }.toSet()
+        val removed = HashSet<Identity>()
+        var count = 0
+        fun coverage() = if (ids.isEmpty()) 0.0 else ids.count { id -> owners[id].orEmpty().any { it !in removed } }.toDouble() / ids.size
+        while (coverage() >= settings.insights.truckFactor.coverage) {
+            val next = authors.filter { it !in removed }
+                .minWithOrNull(compareBy({ a -> -ids.count { a in owners[it].orEmpty() } }, { it.name }, { it.email.orEmpty() })) ?: break
+            removed.add(next)
+            count++
+        }
+        return TruckFactorRow(scope, name, ids.size, count, authors.size)
+    }
+
+    private companion object {
+        const val BASE = 3.293
+    }
+}

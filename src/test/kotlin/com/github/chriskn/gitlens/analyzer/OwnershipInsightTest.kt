@@ -1,0 +1,229 @@
+package com.github.chriskn.gitlens.analyzer
+
+import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.model.ChangeType
+import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.HistoryCommit
+import com.github.chriskn.gitlens.model.HistoryRiskClass
+import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.MessageFeatures
+import com.github.chriskn.gitlens.model.SourceFile
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.within
+import org.junit.jupiter.api.Test
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.math.ln
+
+/** DoA, Truck Factor, the ownership flags and the history risk, worked out by hand after Avelino et al. (2016). */
+class OwnershipInsightTest {
+
+    private val ann = Identity("Ann", null)
+    private val bob = Identity("Bob", null)
+    private val cy = Identity("Cy", null)
+    private val end = LocalDate.parse("2026-03-31")
+    private val settings = SettingsLoader.defaults()
+
+    private var counter = 0
+    private fun commit(path: String, author: Identity, date: String, lines: Int = 1) = HistoryCommit(
+        "sha${counter++}", author, Instant.parse("${date}T10:00:00Z"), 0, false, null,
+        MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false),
+        listOf(FileChange(path, null, ChangeType.MODIFIED, lines, 0, false)),
+    )
+
+    private fun el(path: String, pkg: String = "p") = OwnershipElement("$pkg.${path.removeSuffix(".java")}", pkg, path)
+
+    private fun run(commits: List<HistoryCommit>, elements: List<OwnershipElement>, blame: Map<String, Map<Identity, Int>>? = null, yaml: String? = null): OwnershipInsightResult {
+        val s = if (yaml == null) settings else SettingsLoader.load(yaml, "gitlens.yml")
+        val history = FileHistory.build(commits.sortedByDescending { it.committedAt }, elements.map { it.path }.toSet())
+        return OwnershipInsight(s, commits, end).analyze(elements, history, blame)
+    }
+
+    // ------------------------------------------------------------------ DoA
+
+    @Test
+    fun `the creator with one change and no other author has a DoA of 4,555`() {
+        val r = run(listOf(commit("A.java", ann, "2026-01-01")), listOf(el("A.java")))
+        val row = r.rows.single()
+        assertThat(row.doaMainAuthor).isEqualTo("Ann")
+        assertThat(row.doaMainValue).isCloseTo(3.293 + 1.098 + 0.164, within(1e-9))
+        assertThat(row.doaAuthorCount).isEqualTo(1)
+        assertThat(row.singleAuthorFile).isTrue()
+    }
+
+    @Test
+    fun `an author with less than three quarters of the highest DoA is no author of the file`() {
+        val commits = listOf(commit("A.java", ann, "2026-01-01"), commit("A.java", ann, "2026-01-02"), commit("A.java", bob, "2026-01-03"))
+        val row = run(commits, listOf(el("A.java"))).rows.single()
+        // Ann: 3.293 + 1.098 + 2 * 0.164 - 0.321 * ln(2); Bob: 3.293 + 0.164 - 0.321 * ln(3) is below 0.75 * Ann
+        assertThat(row.doaMainValue).isCloseTo(3.293 + 1.098 + 0.328 - 0.321 * ln(2.0), within(1e-9))
+        assertThat(row.doaAuthors).isEqualTo("Ann")
+        assertThat(row.singleAuthorFile).isFalse()
+    }
+
+    @Test
+    fun `two authors with similar DoA are both authors of the file`() {
+        val commits = listOf(commit("A.java", ann, "2026-01-01")) + (2..5).map { commit("A.java", bob, "2026-01-0$it") }
+        val row = run(commits, listOf(el("A.java"))).rows.single()
+        // Ann 3.293 + 1.098 + 0.164 - 0.321 * ln(5) = 4.0384; Bob 3.293 + 4 * 0.164 - 0.321 * ln(2) = 3.7265, which is 0.92 of Ann
+        assertThat(row.doaAuthorCount).isEqualTo(2)
+        assertThat(row.doaAuthors).isEqualTo("Ann;Bob")
+        assertThat(row.doaMainAuthor).isEqualTo("Ann")
+    }
+
+    @Test
+    fun `an author whose DoA is below 3,293 is no author even when alone with the highest value`() {
+        // Bob changes a file Ann created and Ann changed ten times: Bob has DoA 3.293 + 0.164 - 0.321 * ln(11) < 3.293
+        val commits = (1..10).map { commit("A.java", ann, "2026-01-%02d".format(it)) } + commit("A.java", bob, "2026-02-01")
+        val row = run(commits, listOf(el("A.java"))).rows.single()
+        assertThat(row.doaAuthors).isEqualTo("Ann")
+    }
+
+    @Test
+    fun `the first change of the read period gives the creator bonus`() {
+        val commits = listOf(commit("A.java", bob, "2026-01-01"), commit("A.java", ann, "2026-01-02"))
+        val row = run(commits, listOf(el("A.java"))).rows.single()
+        assertThat(row.doaMainAuthor).isEqualTo("Bob")
+    }
+
+    @Test
+    fun `a file without commits has an empty row`() {
+        val row = run(emptyList(), listOf(el("A.java"))).rows.single()
+        assertThat(row.doaMainAuthor).isNull()
+        assertThat(row.doaAuthorCount).isEqualTo(0)
+        assertThat(row.singleAuthorFile).isFalse()
+        assertThat(row.mainAuthorInactive).isFalse()
+    }
+
+    // ------------------------------------------------------------------ Truck Factor
+
+    @Test
+    fun `two authors with two files each have a Truck Factor of 2`() {
+        val commits = listOf(
+            commit("F1.java", ann, "2026-01-01"), commit("F2.java", ann, "2026-01-02"),
+            commit("F3.java", bob, "2026-01-03"), commit("F4.java", bob, "2026-01-04"),
+        )
+        val r = run(commits, listOf("F1", "F2", "F3", "F4").map { el("$it.java") })
+        val project = r.truckFactors.single { it.scope == "PROJECT" }
+        // removing Ann leaves 2 of 4 files covered, which is exactly the coverage of 0.5, so Bob goes too
+        assertThat(project.truckFactor).isEqualTo(2)
+        assertThat(project.fileCount).isEqualTo(4)
+        assertThat(project.authorCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `one author with most of the files gives a Truck Factor of 1`() {
+        val commits = listOf(
+            commit("F1.java", ann, "2026-01-01"), commit("F2.java", ann, "2026-01-02"), commit("F3.java", ann, "2026-01-03"),
+            commit("F4.java", bob, "2026-01-04"),
+        )
+        val r = run(commits, listOf("F1", "F2", "F3", "F4").map { el("$it.java") })
+        assertThat(r.truckFactors.single { it.scope == "PROJECT" }.truckFactor).isEqualTo(1)
+    }
+
+    @Test
+    fun `the Truck Factor is also given per package`() {
+        val commits = listOf(commit("a/X.java", ann, "2026-01-01"), commit("b/Y.java", bob, "2026-01-02"))
+        val r = run(commits, listOf(el("a/X.java", "a"), el("b/Y.java", "b")))
+        assertThat(r.truckFactors.map { it.scope to it.name }).containsExactly("PROJECT" to "(project)", "PACKAGE" to "a", "PACKAGE" to "b")
+        assertThat(r.truckFactors.single { it.name == "a" }.truckFactor).isEqualTo(1)
+    }
+
+    @Test
+    fun `without files the Truck Factor is 0`() {
+        assertThat(run(emptyList(), emptyList()).truckFactors.single().truckFactor).isEqualTo(0)
+    }
+
+    // ------------------------------------------------------------------ inactive main author
+
+    @Test
+    fun `a main author without a commit in the period is inactive, on the border day not yet`() {
+        val cutoff = LocalDate.parse("2026-03-31").minusMonths(12)
+        val onBorder = run(listOf(commit("A.java", ann, cutoff.toString())), listOf(el("A.java"))).rows.single()
+        assertThat(onBorder.mainAuthorInactive).isFalse()
+        val before = run(listOf(commit("A.java", ann, cutoff.minusDays(1).toString())), listOf(el("A.java"))).rows.single()
+        assertThat(before.mainAuthorInactive).isTrue()
+    }
+
+    @Test
+    fun `a commit of the author anywhere in the repository keeps them active`() {
+        val old = commit("A.java", ann, "2024-01-01")
+        val elsewhere = commit("B.java", ann, "2026-03-01")
+        val row = run(listOf(old, elsewhere), listOf(el("A.java"))).rows.single()
+        assertThat(row.mainAuthorInactive).isFalse()
+    }
+
+    @Test
+    fun `the period is read from the configuration`() {
+        val c = commit("A.java", ann, "2026-02-01")
+        val row = run(listOf(c), listOf(el("A.java")), yaml = "insights:\n  mainAuthorInactivePeriod: 30t\n").rows.single()
+        assertThat(row.mainAuthorInactive).isTrue()
+    }
+
+    // ------------------------------------------------------------------ blame
+
+    @Test
+    fun `authors with less than 5 percent of the blame lines are minor contributors`() {
+        val commits = listOf(commit("A.java", ann, "2026-01-01"))
+        val blame = mapOf("A.java" to mapOf(ann to 96, bob to 3, cy to 1))
+        val row = run(commits, listOf(el("A.java")), blame).rows.single()
+        assertThat(row.minorContributorsBlame).isEqualTo(2)
+        assertThat(row.blameLines).isEqualTo(100)
+    }
+
+    @Test
+    fun `exactly 5 percent is not minor`() {
+        val commits = listOf(commit("A.java", ann, "2026-01-01"))
+        val blame = mapOf("A.java" to mapOf(ann to 95, bob to 5))
+        assertThat(run(commits, listOf(el("A.java")), blame).rows.single().minorContributorsBlame).isEqualTo(0)
+    }
+
+    @Test
+    fun `without blame the blame columns are empty`() {
+        val row = run(listOf(commit("A.java", ann, "2026-01-01")), listOf(el("A.java"))).rows.single()
+        assertThat(row.minorContributorsBlame).isNull()
+        assertThat(row.blameLines).isNull()
+    }
+
+    @Test
+    fun `blame lines go to the author of the commit and unknown commits are left out`() {
+        val c1 = commit("A.java", ann, "2026-01-01")
+        val c2 = commit("A.java", bob, "2026-01-02")
+        val result = blameByAuthor(mapOf("A.java" to mapOf(c1.sha to 7, c2.sha to 3, "unknown" to 50)), listOf(c1, c2))
+        assertThat(result.getValue("A.java")).containsExactlyInAnyOrderEntriesOf(mapOf(ann to 7, bob to 3))
+    }
+
+    // ------------------------------------------------------------------ history risk
+
+    private fun file(name: String, loc: Int) = SourceFile("$name.java", "p", "p.$name", loc)
+
+    @Test
+    fun `the class with all risk components high gets the lowest score and the calm one the highest`() {
+        val risky = file("Risky", 10)
+        val calm = file("Calm", 1000)
+        val commits = (1..6).map { commit("Risky.java", if (it % 2 == 0) ann else bob, "2026-01-0$it", lines = 20) } + commit("Calm.java", ann, "2026-02-01")
+        val files = listOf(risky, calm)
+        val history = FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet())
+        val ownership = OwnershipInsight(settings, commits, end).analyze(files.map { OwnershipElement(it.classFqn, "p", it.path) }, history, mapOf("Risky.java" to mapOf(ann to 5, bob to 5, cy to 1)))
+        val rows = HistoryRiskInsight(settings).analyze(files, history, ownership.rows.associateBy { it.classFqn }).associateBy { it.classFqn }
+        assertThat(rows.getValue("p.Risky").historyRiskScore).isCloseTo(0.0, within(1e-9))
+        assertThat(rows.getValue("p.Risky").historyRiskClass).isEqualTo(HistoryRiskClass.REFACTOR)
+        assertThat(rows.getValue("p.Calm").historyRiskScore).isCloseTo(10.0, within(1e-9))
+        assertThat(rows.getValue("p.Calm").historyRiskClass).isEqualTo(HistoryRiskClass.OK)
+        assertThat(rows.getValue("p.Risky").relChurn).isCloseTo(120.0 / 10, within(1e-9))
+    }
+
+    @Test
+    fun `a single class has the best score`() {
+        val a = file("A", 10)
+        val c = listOf(commit("A.java", ann, "2026-01-01"))
+        val history = FileHistory.build(c, setOf("A.java"))
+        val row = HistoryRiskInsight(settings).analyze(listOf(a), history, emptyMap()).single()
+        assertThat(row.historyRiskScore).isCloseTo(10.0, within(1e-9))
+    }
+
+    @Test
+    fun `no classes give no rows`() {
+        assertThat(HistoryRiskInsight(settings).analyze(emptyList(), emptyMap(), emptyMap())).isEmpty()
+    }
+}

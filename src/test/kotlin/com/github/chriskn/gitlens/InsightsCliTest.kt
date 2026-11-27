@@ -69,6 +69,36 @@ class InsightsCliTest {
     }
 
     @Test
+    fun `blame adds ownership, truck factor and history risk and fills the blame columns`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--blame", "--anonymize", "off", "-f", "csv")).isEqualTo(0)
+        val owner = text(out.resolve("gitlens_insight_ownership_doa.csv")).lines()
+        assertThat(owner[0]).isEqualTo("class_fqn,package_name,repo_path,doa_main_author,doa_main_value,doa_author_count,doa_authors,main_author_inactive,single_author_file,minor_contributors_blame,blame_lines")
+        val invoice = owner.first { it.startsWith("a.Invoice,") }.split(",")
+        assertThat(invoice[10].toInt()).isGreaterThan(0)
+        assertThat(text(out.resolve("gitlens_insight_truck_factor.csv"))).contains("PROJECT,(project),")
+        assertThat(text(out.resolve("gitlens_insight_history_risk_score.csv")).lines()[1]).startsWith("a.Invoice,a,")
+        assertThat(text(out.resolve("gitlens_summary.json"))).contains("\"ownership_doa\"", "\"history_risk_score\"")
+        assertThat(Files.list(Path.of(System.getProperty("gitlens.home"), "cache")).use { s -> s.map { it.fileName.toString() }.toList() }).anyMatch { it.startsWith("blame-") }
+    }
+
+    @Test
+    fun `with no cache no blame cache file is written`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--blame", "--no-cache", "-f", "csv")).isEqualTo(0)
+        val cache = Path.of(System.getProperty("gitlens.home"), "cache")
+        assertThat(if (Files.isDirectory(cache)) Files.list(cache).use { s -> s.map { it.fileName.toString() }.toList() } else emptyList()).noneMatch { it.startsWith("blame-") }
+    }
+
+    @Test
+    fun `a pseudonymized blame run has no names in the ownership file`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--blame", "-f", "csv,json,excel,html")).isEqualTo(0)
+        val owner = text(out.resolve("gitlens_insight_ownership_doa.csv"))
+        assertThat(owner).contains("author-").doesNotContain("example.test")
+    }
+
+    @Test
     fun `a chosen insight replaces the standard set`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "bugfix_storms", "-f", "csv")).isEqualTo(0)

@@ -22,7 +22,17 @@ import com.github.chriskn.gitlens.analyzer.BugfixStormsInsight
 import com.github.chriskn.gitlens.analyzer.ChurnSizeInsight
 import com.github.chriskn.gitlens.analyzer.CouplingAnalyzer
 import com.github.chriskn.gitlens.analyzer.RepeatOffendersInsight
+import com.github.chriskn.gitlens.analyzer.HistoryRiskInsight
+import com.github.chriskn.gitlens.analyzer.OwnershipElement
+import com.github.chriskn.gitlens.analyzer.OwnershipInsight
+import com.github.chriskn.gitlens.analyzer.blameByAuthor
+import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.InsightResults
+import com.github.chriskn.gitlens.model.OwnershipRow
+import com.github.chriskn.gitlens.model.TruckFactorRow
+import com.github.chriskn.gitlens.reader.BlameCache
+import com.github.chriskn.gitlens.reader.GitBlame
+import com.github.chriskn.gitlens.reader.blameCached
 import com.github.chriskn.gitlens.analyzer.PackageMetricsAnalyzer
 import com.github.chriskn.gitlens.filter.CommitFilter
 import com.github.chriskn.gitlens.filter.PathFilter
@@ -122,7 +132,34 @@ object AnalysisRunner {
             val classRows = ClassMetricsAnalyzer(settings, filtered.commits, end).analyze(files, fileHistory)
             val coupling = CouplingAnalyzer(settings).analyze(filtered.commits, files, otherPaths, fileHistory)
             val enabled = settings.insights.enabled.toSet()
+            var ownershipRows: List<OwnershipRow>? = null
+            var truckRows: List<TruckFactorRow>? = null
+            var historyRiskRows: List<HistoryRiskRow>? = null
+            if ("ownership_doa" in enabled || "history_risk_score" in enabled) {
+                val blameProcesses = settings.analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), 8)
+                val textFiles = if (analysed == null) emptyList() else GitCli.textFiles(options.input, analysed).filter { paths.accepts(it) }
+                // The key of a file is the last commit that touches it, counted over all commits, also the filtered ones.
+                val allTouches = FileHistory.build(history.commits, textFiles.toSet())
+                val keys = LinkedHashMap<String, String?>()
+                for (path in textFiles) {
+                    val key = allTouches[path]?.lastOrNull()?.commit?.sha
+                    if (key != null || window.since == null) keys[path] = key
+                }
+                val blame = if (analysed == null) null else GitBlame.blameCached(
+                    options.input, analysed, keys, window.since, blameProcesses, if (options.noCache) null else BlameCache(options.cacheDir) { warnings += it },
+                )
+                if (blame != null && blame.failed.isNotEmpty()) warnings += "${blame.failed.size} files could not be blamed and have no blame values, for example ${blame.failed.first()}."
+                val byAuthor = blame?.let { blameByAuthor(it.linesByCommit, filtered.commits) }
+                val sourcePaths = files.map { it.path }.toSet()
+                val elements = files.map { OwnershipElement(it.classFqn, it.packageName, it.path) } +
+                    textFiles.filter { it !in sourcePaths }.map { OwnershipElement(it, "", it) }
+                val ownership = OwnershipInsight(settings, filtered.commits, end).analyze(elements, fileHistory, byAuthor)
+                ownershipRows = ownership.rows.takeIf { "ownership_doa" in enabled }
+                truckRows = ownership.truckFactors.takeIf { "ownership_doa" in enabled }
+                if ("history_risk_score" in enabled) historyRiskRows = HistoryRiskInsight(settings).analyze(files, fileHistory, ownership.rows.associateBy { it.classFqn })
+            }
             val insights = InsightResults(
+                ownershipDoa = ownershipRows, truckFactor = truckRows, historyRisk = historyRiskRows,
                 churnSize = if ("churn_size" in enabled) ChurnSizeInsight(settings, end).analyze(files, fileHistory) else null,
                 repeatOffenders = if ("repeat_offenders" in enabled) RepeatOffendersInsight(settings).analyze(files, fileHistory) else null,
                 bugfixStorms = if ("bugfix_storms" in enabled) BugfixStormsInsight(settings, end).analyze(files, fileHistory) else null,
@@ -147,7 +184,8 @@ object AnalysisRunner {
                 commitsWithIssueKeyRatio = if (filtered.commits.isEmpty()) null else withKey.toDouble() / filtered.commits.size,
                 insightsRun = listOfNotNull(
                     "churn_size".takeIf { insights.churnSize != null }, "repeat_offenders".takeIf { insights.repeatOffenders != null },
-                    "bugfix_storms".takeIf { insights.bugfixStorms != null },
+                    "bugfix_storms".takeIf { insights.bugfixStorms != null }, "ownership_doa".takeIf { insights.ownershipDoa != null },
+                    "history_risk_score".takeIf { insights.historyRisk != null },
                 ),
                 anonymizationMode = mode,
                 saltId = saltId,

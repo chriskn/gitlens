@@ -1,0 +1,60 @@
+package com.github.chriskn.gitlens.analyzer
+
+import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.model.HistoryRiskClass
+import com.github.chriskn.gitlens.model.HistoryRiskRow
+import com.github.chriskn.gitlens.model.OwnershipRow
+import com.github.chriskn.gitlens.model.SourceFile
+import kotlin.math.max
+import kotlin.math.sqrt
+
+/**
+ * `history_risk_score` (beta): a weighted score from the history of a class, 10 is calm and 0 is critical. It is called
+ * history risk because it says nothing about the quality of the code (CodeScene uses "Code Health" for that). Components:
+ * relative churn after Nagappan and Ball (`lines_churned / loc`), `minor_contributors_blame`, the inverse of the number of
+ * authors by Avelino et al., the Fractal Value and `main_author_inactive`. Each component is turned into a Z-score over all
+ * classes, summed with `insights.historyRisk.weights` and scaled to 0 to 10 between the worst and the best class. A score
+ * below `refactorBelow` is REFACTOR, below `superviseBelow` SUPERVISE, else OK. The weights are own choices without a
+ * source and the calibration is open (PLAN-PRD §6).
+ */
+class HistoryRiskInsight(private val settings: Settings) {
+
+    private class Raw(val file: SourceFile, val relChurn: Double, val minor: Int, val authors: Int, val fractal: Double, val inactive: Boolean)
+
+    fun analyze(files: List<SourceFile>, history: Map<String, List<Touch>>, ownership: Map<String, OwnershipRow>): List<HistoryRiskRow> {
+        val raws = files.map { f ->
+            val touches = history[f.path].orEmpty()
+            val churned = touches.sumOf { it.change.linesAdded.toLong() + it.change.linesDeleted }
+            val own = ownership[f.classFqn]
+            Raw(
+                f, churned.toDouble() / max(1, f.loc), own?.minorContributorsBlame ?: 0, own?.doaAuthorCount ?: 0,
+                AuthorStats.of(touches.map { it.commit }.distinctBy { it.sha }).fractalValue ?: 0.0, own?.mainAuthorInactive ?: false,
+            )
+        }
+        if (raws.isEmpty()) return emptyList()
+        val w = settings.insights.historyRisk.weights
+        val zRel = z(raws.map { it.relChurn })
+        val zMinor = z(raws.map { it.minor.toDouble() })
+        val zInv = z(raws.map { 1.0 / max(1, it.authors) })
+        val zFractal = z(raws.map { it.fractal })
+        val zInactive = z(raws.map { if (it.inactive) 1.0 else 0.0 })
+        val bad = raws.indices.map { i -> w.relChurn * zRel[i] + w.minorCount * zMinor[i] + w.invTruckFactor * zInv[i] + w.fractalValue * zFractal[i] + w.mainAuthorInactive * zInactive[i] }
+        val lo = bad.min()
+        val range = (bad.max() - lo).coerceAtLeast(1e-9)
+        return raws.mapIndexed { i, r ->
+            val score = 10.0 * (1.0 - (bad[i] - lo) / range)
+            val cls = when {
+                score >= settings.insights.historyRisk.superviseBelow -> HistoryRiskClass.OK
+                score >= settings.insights.historyRisk.refactorBelow -> HistoryRiskClass.SUPERVISE
+                else -> HistoryRiskClass.REFACTOR
+            }
+            HistoryRiskRow(r.file.classFqn, r.file.packageName, r.relChurn, r.minor, r.authors, r.fractal, r.inactive, score, cls)
+        }
+    }
+
+    private fun z(values: List<Double>): List<Double> {
+        val mean = values.average()
+        val std = sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size)
+        return values.map { if (std == 0.0) 0.0 else (it - mean) / std }
+    }
+}

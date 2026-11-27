@@ -4,6 +4,9 @@ import com.github.chriskn.gitlens.model.AnalysisResult
 import com.github.chriskn.gitlens.model.BugfixStormRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
+import com.github.chriskn.gitlens.model.HistoryRiskRow
+import com.github.chriskn.gitlens.model.OwnershipRow
+import com.github.chriskn.gitlens.model.TruckFactorRow
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.PackageRow
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
@@ -128,6 +131,52 @@ object Tables {
         order = compareBy { it.classFqn },
     )
 
+    val ownershipDoa = TableDef<OwnershipRow>(
+        fileBase = "gitlens_insight_ownership_doa",
+        columns = listOf(
+            text("class_fqn") { it.classFqn },
+            text("package_name") { it.packageName },
+            text("repo_path") { it.repoPath },
+            text("doa_main_author") { it.doaMainAuthor },
+            dec("doa_main_value") { it.doaMainValue },
+            int("doa_author_count") { it.doaAuthorCount },
+            text("doa_authors") { it.doaAuthors },
+            bool("main_author_inactive") { it.mainAuthorInactive },
+            bool("single_author_file") { it.singleAuthorFile },
+            int("minor_contributors_blame") { it.minorContributorsBlame },
+            int("blame_lines") { it.blameLines },
+        ),
+        order = compareBy<OwnershipRow> { it.classFqn }.thenBy { it.repoPath },
+    )
+
+    val truckFactor = TableDef<TruckFactorRow>(
+        fileBase = "gitlens_insight_truck_factor",
+        columns = listOf(
+            text("scope") { it.scope },
+            text("name") { it.name },
+            int("file_count") { it.fileCount },
+            int("truck_factor") { it.truckFactor },
+            int("author_count") { it.authorCount },
+        ),
+        order = compareBy<TruckFactorRow> { it.scope }.thenBy { it.name },
+    )
+
+    val historyRisk = TableDef<HistoryRiskRow>(
+        fileBase = "gitlens_insight_history_risk_score",
+        columns = listOf(
+            text("class_fqn") { it.classFqn },
+            text("package_name") { it.packageName },
+            dec("rel_churn") { it.relChurn },
+            int("minor_contributors_blame") { it.minorContributorsBlame },
+            int("doa_author_count") { it.doaAuthorCount },
+            dec("fractal_value") { it.fractalValue },
+            bool("main_author_inactive") { it.mainAuthorInactive },
+            dec("history_risk_score") { it.historyRiskScore },
+            enum("history_risk_class") { it.historyRiskClass },
+        ),
+        order = compareBy { it.classFqn },
+    )
+
     /** Every table of a run in file order: the four of the contract, then the insights that ran. */
     fun of(result: AnalysisResult.Success): List<Pair<TableDef<*>, List<*>>> = buildList {
         add(classes to result.classes)
@@ -137,5 +186,8 @@ object Tables {
         result.insights.churnSize?.let { add(churnSize to it) }
         result.insights.repeatOffenders?.let { add(repeatOffenders to it) }
         result.insights.bugfixStorms?.let { add(bugfixStorms to it) }
+        result.insights.ownershipDoa?.let { add(ownershipDoa to it) }
+        result.insights.truckFactor?.let { add(truckFactor to it) }
+        result.insights.historyRisk?.let { add(historyRisk to it) }
     }
 }
