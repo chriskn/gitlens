@@ -563,7 +563,7 @@ Nativer `git blame --incremental` je Datei (`GitBlame`, D32), 8 Prozesse paralle
 
 ---
 
-## 9. Entscheidungen (D1 bis D34; keine offen)
+## 9. Entscheidungen (D1 bis D36; keine offen)
 
 | # | Frage | Empfehlung |
 |---|---|---|

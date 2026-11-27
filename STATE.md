@@ -11,7 +11,7 @@ Zweck: Einstiegsdokument für Fortsetzung in einer späteren Sitzung.
 
 **Git-Stand:** Jede Phase ist committet und wurde in einem sauberen Checkout des Vorgänger-Commits mit den Phasendateien gebaut und getestet (`gradlew clean test`). Der PoC-Code wurde in Phase 15 entfernt (Liste im Plan, Phase 15).
 
-**Dokumente:** `Anforderungsdokument Gitlens.md` (PRD 1.1, Änderungen in 1.3), `PLAN-PRD.md` (Plan, Entscheidungen D1 bis D34 in §9, alle getroffen), `research/METRICS-VERIFICATION.md` (Namen und Definitionen gegen die Literatur), `research/phase8/` (Messprogramme und Rohdaten), `research/LITERATURE.md` (Hintergrund), `PLAN.md` (PoC-Plan, nur Historie).
+**Dokumente:** `Anforderungsdokument Gitlens.md` (PRD 1.1, Änderungen in 1.3), `PLAN-PRD.md` (Plan, Entscheidungen D1 bis D36 in §9, alle getroffen), `research/METRICS-VERIFICATION.md` (Namen und Definitionen gegen die Literatur), `research/phase8/` (Messprogramme und Rohdaten), `research/LITERATURE.md` (Hintergrund), `PLAN.md` (PoC-Plan, nur Historie).
 
 **Benchmark-Repos:** `C:\workspace\examples\checkstyle` und `C:\workspace\examples\beam` (Clone ohne Checkout, 1,2 GB). Die gemessenen Werte stehen in `PLAN-PRD.md`, Phase 8.
 
@@ -148,4 +148,4 @@ src/test/kotlin/com/github/chriskn/gitlens/
 
 ## Verbindliche Entscheidungen
 
-Die Entscheidungen D1 bis D34 stehen in `PLAN-PRD.md` §9. Kurzfassung des Stacks: Kotlin 2.x, Clikt, kaml statt Jackson YAML, kotlinx-serialization, JGit nur für Blobs und Blame, Historie über `git log`-Subprozess (D3), shadowJar, **JUnit 5** (ArchUnit und Golden-Files dazu). Spaltennamen in `snake_case` nach PRD (das Code-Maat-Vokabular entfällt). Sprache: Englisch im Report, Deutsch in Tickets, Kommentaren und Plänen.
+Die Entscheidungen D1 bis D36 stehen in `PLAN-PRD.md` §9. Kurzfassung des Stacks: Kotlin 2.x, Clikt, kaml statt Jackson YAML, kotlinx-serialization, JGit nur für Blobs und Blame, Historie über `git log`-Subprozess (D3), shadowJar, **JUnit 5** (ArchUnit und Golden-Files dazu). Spaltennamen in `snake_case` nach PRD (das Code-Maat-Vokabular entfällt). Sprache: Englisch im Report, Deutsch in Tickets, Kommentaren und Plänen.
