@@ -373,22 +373,33 @@ Neue Zählung ab 8. Die Phasen 0–7b des PoC sind abgeschlossen. Jede Phase end
 
 **Verschoben:** Die Rename-**Kette** über mehrere Umbenennungen (aus den `oldPath`-Angaben) gehört zur Klassentabelle in Phase 11. Der Reader liefert dafür `path` und `oldPath` je Änderung.
 
-### Phase 11 — Klassen- und Package-Tabelle
+### Phase 11 — Klassen- und Package-Tabelle (abgeschlossen am 2026-11-27)
 
-**Ziel:** `gitlens_classes.csv` und `gitlens_packages.csv` vollständig nach PRD.
+**Ziel:** `gitlens_classes.csv` und `gitlens_packages.csv` vollständig nach PRD. Erreicht. 337 Tests grün (2 davon nur auf Anforderung), Join-Test gegen jarlens bestanden.
 
-- `SourceIndex` (§4) für `.java` und `.kt`.
-- `ClassMetricsAnalyzer`, alle 19 Spalten aus PRD 3.1. Formeln:
-  - `lines_churned = lines_added + lines_deleted` aus `numstat`; eine geänderte Zeile zählt doppelt, das ist nicht Nagappans „Churned LOC“ (siehe `research/METRICS-VERIFICATION.md`).
-  - `main_author`: Autor mit den meisten Commits, bei Gleichstand alphabetisch nach Kennung (wie `class_majority_authors`).
-  - `ownership_ratio` = Commits des Hauptautors / `commit_count_total`.
-  - `fractal_value = 1 − Σpᵢ²`.
-  - `active_authors_ratio` (D6): Autoren der Klasse mit mindestens einem Commit im Repository innerhalb von `analysis.activeAuthorPeriod` (Dauer, Default `2m`) bis `window_end_date`, geteilt durch die Zahl der Autoren der Klasse. Commits nach `ignoreMergeCommits` und `ignoreCommitMessages`, ohne `maxFilesPerCommit`. Ungültige Dauer: Exit-Code 1. Tests: alle aktiv = 1,0, keiner aktiv = 0,0, Grenze exakt eine Dauer vor `window_end_date`, alle Einheiten (`t`, `w`, `m`, `j`), Klasse ohne Commits = leer.
-  - `class_majority_authors`: Autoren nach Commit-Zahl absteigend (Gleichstand: Name), kleinste Anzahl mit Summe über 50 % der Klassen-Commits. Test: ein Autor = 1, zwei Autoren je 50 % = 2, Gleichstand deterministisch, keine Commits = leer.
-  - `days_since_first_commit`, `days_since_last_change` ab `window_end_date` (dem analysierten Commit), nicht ab heute, damit der Lauf reproduzierbar ist.
-- `PackageMetricsAnalyzer`: Werte aus Commit-Mengen (§2.2). `package_majority_authors` greedy über Commit-Anteile (gleiche Regel wie auf Klassenebene, Commits distinct).
-- Join-Test gegen jarlens (§4). **Vorbedingung (D30):** jarlens mit der Spalte `Source File` (§11), die der jarlens-Eigentümer umsetzt. Fehlt sie, wird die Abnahme nur über `class_fqn` gemessen, und jeder Fehlschlag wird mit Ursache gelistet (`DateinameKt`, mehrere Klassen je Datei, generiert, ohne Quelle).
-- Tests: Golden-Files auf einem synthetischen Repo.
+- [x] **`SourceIndex` und `HeaderScanner`** (§4): Package aus der Deklaration (Kommentare, `@file:`-Annotationen und BOM werden übersprungen, Kotlin-Kommentare verschachteln, Java-Kommentare nicht), `class_fqn` aus Package und Dateiname, `(default)` ohne Deklaration, Zeilenzahl der Datei.
+- [x] **`BlobReader`** (JGit, D3): liest die Quelldateien aus den Git-Objekten des analysierten Commits, ohne Checkout. Submodule und Symlinks werden übersprungen, ungültiges UTF-8 wird mit Ersatzzeichen gelesen.
+- [x] **`FileHistory`:** Die Rename-Kette. Die Commits werden von alt nach neu abgespielt, eine Umbenennung nimmt die Identität der Datei mit, eine Löschung beendet sie, ein neu angelegter Pfad ist eine neue Datei. Die Kette endet am Beginn des Zeitraums (§2.3, Punkt 5). Voraussetzung ist die Reihenfolge Eltern vor Kindern: Der Reader nutzt dafür `git rev-list --date-order` (kostet nichts, 1,14 s auf Beam).
+- [x] **`ClassMetricsAnalyzer`**, alle 19 Spalten nach den Formeln aus §2.7 und Phase 11: Zeilen und Churn, Bugfix-Anteil, Tage ab `window_end_date` (UTC), Hauptautor (Gleichstand nach Name), `ownership_ratio`, `class_majority_authors`, `active_authors_ratio` (D6, Commits im ganzen Repository), `fractal_value`. Eine Datei ohne Commit im Zeitraum behält ihre Zeile mit Nullen und leeren Werten.
+- [x] **`PackageMetricsAnalyzer`** aus Commit-Mengen (ein Commit über fünf Klassen ist ein Commit des Packages), `package_majority_authors` über Commits. `co_changed_packages_count` ist 0 bis Phase 12.
+- [x] **`until`:** Die Dateien stammen vom **letzten Commit des Zeitraums** (`git rev-list -1 --until`), nicht von der Branch-Spitze, sonst fehlten später gelöschte Dateien und es kämen später angelegte hinzu.
+- [x] **Golden-Test** auf einem Shop-Repository mit Umbenennung samt Package-Wechsel, Kotlin-Datei, Default-Package und ausgeschlossener Testdatei; die erwarteten Werte wurden vorher von Hand berechnet. Dazu Tests für Zeitraum (`since`, `until`), `includePaths`, leere `excludePaths`, Pseudonyme und ein Repository ohne Quelldateien.
+- [x] **Join-Test gegen jarlens** (`research/phase11/join_check.py`, Standardbibliothek, mit eigenen Tests): Anteil der jarlens-Klassen des Projekts mit einer Gitlens-Zeile, zuerst über `class_fqn` (nach Abschneiden von `$`), dann über Package und `Source File`. Der Zielwert ist 95 %.
+
+**Ergebnis des Join-Tests** (jarlens 0.14.0 auf `checkstyle-14.4.0-all.jar`, 510 Klassen des Projekts nach Zusammenfassen innerer Klassen)
+
+| Quellstand | über `class_fqn` | nicht gefunden | Trefferquote ohne generierte Klassen |
+|---|---|---|---|
+| `examples/checkstyle` @ `7092d5fe55` (14.3.0 + 199 Commits) | 498 | 4 neue Klassen in 14.4.0, 8 generiert | 99,2 % |
+| Quelle am Tag `checkstyle-14.4.0` (exakt zum JAR) | 502 | 8 generiert | **100 %** |
+
+Die 8 generierten Klassen sind die ANTLR-Klassen in `grammar.java` und `grammar.javadoc`, die nicht im Repository liegen. Die 4 Fehltreffer im ersten Stand sind genau die Klassen, die zwischen den beiden Ständen hinzukamen (zum Beispiel `FinalPatternVariableCheck`): **Die Trefferquote misst auch, ob Quelle und JAR denselben Stand haben.** Zum Vorzeigen verknüpft `join_check.py --top` Änderungshäufigkeit und WMC; bei Checkstyle stehen `RequireThisCheck`, `JavadocMethodCheck`, `Checker` und `CheckUtil` vorn.
+
+**Funde**
+1. **jarlens 0.14.0 liefert `Source File`** (bei allen 6.611 Klassen gefüllt). Die **`Git Commit SHA`-Zeile fehlt noch** in `summary.csv`. Ohne sie bleibt die Stand-Prüfung (Gleichheit von Quelle und JAR) eine Sache der Disziplin.
+2. **Der Rückfall über `Source File` kam bei Checkstyle nie zum Zug**, weil jede Klasse schon über `class_fqn` passte. Er ist nur mit synthetischen Tabellen getestet (Kotlin-Dateiklasse `…Kt`, mehrere Klassen in einer Datei). Ein echtes Kotlin-Projekt mit jarlens-Bericht steht aus.
+3. **Laufzeit** der vollständigen Läufe mit Tabellen, `--no-cache` gegen mit Cache: Checkstyle 11,7 s und 3,1 s, Beam 43 s und 6,7 s (vor den Tabellen 7,9 s und 28 s kalt; ein Teil dieses Unterschieds ist das Lesen der Quelldateien und das Abspielen der Rename-Kette, die Messung ist nicht wiederholt und daher grob).
+4. Bei Beam haben 35 der 4.719 Klassen keinen Commit im Zeitraum (zum Beispiel, weil ihr einziger Commit durch ein Ignore-Muster fiel). Sie behalten ihre Zeile.
 
 ### Phase 12 — Change Coupling
 
@@ -519,7 +530,7 @@ Vier Teilschritte, jeder mit eigener Abnahme: Tests aus §2.5 und §2.7 grün, G
 | D27 | Zeilenzahl und `churn_size` ohne Blame | **Entschieden:** `loc` aus dem Blob am analysierten Commit; `churn_size_score = commit_count_total × ln(1 + loc)` mit Halbwertszeit; `cross_owner_changes` nutzt den commit-basierten `main_author`. §2.7, Punkte 3 und 8. |
 | D28 | Pipeline und Anonymisierung | **Entschieden:** `Read → Message-Merkmale → Mailmap → Anonymize → Filter → Index → Analyze → Writers`; Rohtext der Messages verlässt das Modell im anonymisierten Modus; Umsetzung in Phase 10, Leak-Test in Phase 10 und 15. §2.4, §12.2. |
 | D29 | CLI-, Config- und Summary-Schema | **Entschieden:** vollständig in §2.8 und §2.9; unbekannte Schlüssel sind Fehler; Test-Quellen sind im Default ausgeschlossen. |
-| D30 | jarlens-Spalte `Source File` | **Entschieden:** Vorbedingung für die Abnahme von Phase 11, umgesetzt vom jarlens-Eigentümer; ohne sie Abnahme über `class_fqn` mit Ursachenliste. §11. |
+| D30 | jarlens-Spalte `Source File` | **Entschieden:** Vorbedingung für die Abnahme von Phase 11, umgesetzt vom jarlens-Eigentümer. **Erfüllt mit jarlens 0.14.0** (bei allen Klassen gefüllt); die Zeile `Git Commit SHA` in `summary.csv` fehlt noch. §11. |
 | D31 | Laufzeitvorgabe „50.000 Commits unter 20 s“ (PRD 5) | **Entschieden 2026-11-26: entfällt als Anforderung.** Sie war nur eine grobe Richtlinie. Gemessen sind 22,7 s auf Beam (Phase 8); Phase 15 vergleicht mit diesen Werten, ohne Zeitlimit. |
 | D32 | Abhängigkeit von `git-files-blame` für Blame | **Entschieden 2026-11-26: keine Abhängigkeit.** Ansätze werden übernommen, ein Nachbau nur, wenn nativer paralleler `git blame` nach Umfangsbeschränkung, `since` und Cache zu langsam bleibt und der Aufwand vertretbar ist. §5, Phase 8, D3 Punkt 7. |
 | D33 | Kotlin- und Bibliotheksversionen | **Entschieden 2026-11-26:** wie jarlens: Kotlin 2.3.0, kaml 0.83.0, kotlinx-serialization 1.8.1, ArchUnit 1.5.1. Clikt bleibt bei 4.4. Phase 9. |
@@ -561,6 +572,8 @@ Jarlens liest das `SourceFile`-Attribut der Klassen heute nicht (`visitSource` k
 Die Methoden-Spalten aus dem ersten Entwurf (`Method Signature`, `Last Line`) entfallen.
 
 **Gitlens-Seite:** Der Klassen-Export enthält `repo_path`, daraus ergibt sich der Dateiname für den Rückfall-Join. PRD 4.1 wird um den Rückfall und die SHA ergänzt, PRD 3.2 und der Methoden-Join entfallen.
+
+**Stand 2026-11-27 (jarlens 0.14.0):** Anforderung 1 (`Source File`) ist erfüllt, Anforderung 2 (`Git Commit SHA` in `summary.csv`) ist **offen**. Zur Abnahme von Phase 11 siehe dort und `research/phase11/`.
 
 **Abnahme (Phase 11, Vorbedingung D30):** Die Trefferquote wird von Jarlens aus gemessen: Anteil der Jarlens-Klassen, die eine Gitlens-Zeile bekommen. Ziel über 95 % für Klassen mit Quelle im Repository (generierte Klassen und Bibliotheken ausgenommen). Nicht gefundene Schlüssel werden aufgelistet.
 

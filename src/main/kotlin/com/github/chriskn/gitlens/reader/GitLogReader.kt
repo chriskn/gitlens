@@ -47,6 +47,8 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         val merges = GitCli.run(repo, "rev-list", "--merges", "--count", *windowArgs.toTypedArray(), tip).trim().toInt()
         val listArgs = buildList {
             add("rev-list")
+            // Children before parents, otherwise newest committer date first: the rename chain of Phase 11 needs a parent before its child.
+            add("--date-order")
             if (ignoreMerges) add("--no-merges")
             addAll(windowArgs)
             add(tip)

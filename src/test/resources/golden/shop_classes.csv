@@ -1,0 +1,5 @@
+class_fqn,package_name,repo_path,commit_count_total,commit_count_window,lines_added,lines_deleted,lines_churned,bugfix_commit_count,bugfix_ratio,days_since_first_commit,days_since_last_change,distinct_authors_total,distinct_authors_window,main_author,ownership_ratio,class_majority_authors,active_authors_ratio,fractal_value
+Main,(default),src/main/java/Main.java,1,1,1,0,1,0,0.000,64,64,1,1,Ann,1.000,1,1.000,0.000
+shop.Cart,shop,src/main/java/shop/Cart.java,3,3,7,0,7,1,0.333,64,5,2,2,Bob,0.667,1,1.000,0.444
+shop.model.Item,shop.model,src/main/java/shop/model/Item.java,2,2,11,1,12,0,0.000,64,28,1,1,Ann,1.000,1,1.000,0.000
+shop.pricing.Price,shop.pricing,src/main/kotlin/shop/Price.kt,2,2,6,1,7,0,0.000,64,5,2,2,Ann,0.500,2,1.000,0.500

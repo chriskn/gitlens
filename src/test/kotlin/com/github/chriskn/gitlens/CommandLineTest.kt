@@ -170,13 +170,15 @@ class CommandLineTest {
     }
 
     @Test
-    fun `the tables are empty but carry the contract header`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `the tables carry the contract header and the one class of the fixture`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         run("-i", repo.dir.toString(), "-o", out.toString())
         val csv = Files.readString(out.resolve("gitlens_classes.csv"))
-        assertEquals(1, csv.lines().filter { it.isNotEmpty() }.size)
         assertTrue(csv.startsWith("class_fqn,package_name,repo_path,commit_count_total,"))
-        assertEquals(0, Json.parseToJsonElement(Files.readString(out.resolve("gitlens_packages.json"))).jsonObject["rows"]!!.jsonArray.size)
+        assertEquals(2, csv.lines().filter { it.isNotEmpty() }.size)
+        assertTrue(csv.lines()[1].startsWith("a.Invoice,a,src/main/java/a/Invoice.java,2,2,"), csv)
+        // The change coupling tables stay empty until Phase 12.
+        assertEquals(0, Json.parseToJsonElement(Files.readString(out.resolve("gitlens_change_coupling_packages.json"))).jsonObject["rows"]!!.jsonArray.size)
     }
 
     @Test

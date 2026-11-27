@@ -99,6 +99,10 @@ object GitCli {
     fun committerDate(repo: Path, sha: String): Instant =
         Instant.ofEpochSecond(run(repo, "log", "-1", "--format=%ct", sha).trim().toLong())
 
+    /** The newest commit reachable from [tip] with a committer date of at most [until], or null if there is none. */
+    fun lastCommitUntil(repo: Path, tip: String, until: Instant): String? =
+        run(repo, "rev-list", "-1", "--until=${until.epochSecond}", tip).trim().ifEmpty { null }
+
     fun isShallow(repo: Path): Boolean = run(repo, "rev-parse", "--is-shallow-repository").trim() == "true"
 
     /** The identities as `.mailmap` maps them (`git check-mailmap`), in one call. Unknown identities map to themselves. */
