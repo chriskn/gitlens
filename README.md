@@ -5,13 +5,13 @@ changed, which files change together, who owns them and how risky the history lo
 class and package keys are chosen so that the tables join with the output of
 [jarlens](https://github.com/) (static JVM bytecode analysis), but nothing in gitlens needs jarlens.
 
-Status: version 0.2.0. The plan is [`PLAN-PRD.md`](PLAN-PRD.md), the requirements are
+Status: version 0.2.0 (tag `v0.2.0`, see [`CHANGELOG.md`](CHANGELOG.md)). The plan is [`PLAN-PRD.md`](PLAN-PRD.md), the requirements are
 [`Anforderungsdokument Gitlens.md`](Anforderungsdokument%20Gitlens.md).
 
 ## Requirements and build
 
 - JDK or JRE 21 and `git` 2.31 or newer on the `PATH` (the history comes from parallel `git log` processes, JGit reads blobs).
-- `./gradlew shadowJar` builds `build/libs/gitlens-0.2.0-all.jar`. `./gradlew test` runs the tests.
+- `./gradlew shadowJar` builds `build/libs/gitlens-0.2.0-all.jar`. `./gradlew test` runs the tests. To build a release, check out its tag (`git checkout v0.2.0`).
 
 ## Quick start
 
@@ -175,4 +175,7 @@ SOC (Sum of Coupling) is not computed.
 - Tests: JUnit 5 with AssertJ. Opt-in acceptance tests: `./gradlew test -Dgitlens.equivalence=true` (reader on Checkstyle and Beam, needs both repositories next to the project) and
   `./gradlew test -Dgitlens.blame.bench=<repo> --tests "*BlameBenchTest*"` (blame measurement).
 - Layers (checked by `ArchitectureTest`): `reader`, `filter`, `index`, `analyzer`, `export`, `anonymizer`, `config`, `model`, `cli`; see PLAN-PRD section 3.
-- Other documents: [`STATE.md`](STATE.md) (current state), [`PLAN.md`](PLAN.md) (prototype plan, kept as history), [`research/`](research/) (literature, metric verification, measurements).
+- Releases: the version is `version` in `build.gradle.kts` and is shown by `--version`. A release is a commit that sets the version, moves the entries of
+  `[Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) under the new version and passes `./gradlew clean test` in a fresh checkout, tagged with an annotated tag (`git tag -a v0.3.0 -m "..."`).
+  Changes of a column name or order raise `schema_version` and are listed as such.
+- Other documents: [`CHANGELOG.md`](CHANGELOG.md) (what changed in which version), [`STATE.md`](STATE.md) (current state), [`PLAN.md`](PLAN.md) (prototype plan, kept as history), [`research/`](research/) (literature, metric verification, measurements).
