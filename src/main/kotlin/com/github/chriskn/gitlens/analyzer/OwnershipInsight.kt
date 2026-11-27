@@ -95,15 +95,7 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
 
     private fun truckFactor(scope: String, name: String, ids: List<String>, owners: Map<String, Set<Identity>>): TruckFactorRow {
         val authors = ids.flatMap { owners[it].orEmpty() }.toSet()
-        val removed = HashSet<Identity>()
-        var count = 0
-        fun coverage() = if (ids.isEmpty()) 0.0 else ids.count { id -> owners[id].orEmpty().any { it !in removed } }.toDouble() / ids.size
-        while (coverage() >= settings.insights.truckFactor.coverage) {
-            val next = authors.filter { it !in removed }
-                .minWithOrNull(compareBy({ a -> -ids.count { a in owners[it].orEmpty() } }, { it.name }, { it.email.orEmpty() })) ?: break
-            removed.add(next)
-            count++
-        }
+        val count = TruckFactorCalculator.count(ids, owners, settings.insights.truckFactor.coverage, compareBy<Identity>({ it.name }, { it.email.orEmpty() }))
         return TruckFactorRow(scope, name, ids.size, count, authors.size)
     }
 

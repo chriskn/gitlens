@@ -1,59 +1,52 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.options.default
+import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.types.double
+import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
-import com.github.chriskn.gitlens.analyzer.ThresholdChecker
-import com.github.chriskn.gitlens.analyzer.ThresholdSeverity
-import com.github.chriskn.gitlens.config.ConfigLoader
-import com.github.chriskn.gitlens.export.AppData
-import kotlinx.serialization.json.Json
+import com.github.chriskn.gitlens.export.table.Report
+import com.github.chriskn.gitlens.export.table.ReportException
 import java.nio.file.Path
-import kotlin.io.path.readText
-import kotlin.system.exitProcess
 
+/**
+ * Applies limits to the numbers of a report directory written by an earlier run (PLAN-PRD, D4). Exit code 0: no failure,
+ * 1: a limit is violated, 2: the report cannot be read. A warning alone is exit code 0 unless `--strict` is set.
+ */
 class CheckCommand : CliktCommand(
     name = "check",
-    help = "Evaluate thresholds from an existing app-data.json. " +
-        "Exit code 0 = all OK, 1 = threshold violation, 2 = error."
+    help = "Check the numbers of a gitlens report directory against limits. Exit code 0 = no failure, 1 = limit violated, 2 = report unreadable. " +
+        "Rules that need a run with --blame are skipped and named when the report has no ownership data.",
 ) {
-    val input: Path by option("-i", "--input", help = "Path to app-data.json.")
-        .path(mustExist = true)
-        .default(Path.of("out/app-data.json"))
-
-    val config: Path? by option("--config", help = "Path to gitlens.yml with threshold overrides.")
-        .path(mustExist = false)
-
-    private val lenientJson = Json { ignoreUnknownKeys = true }
+    private val input: Path by option("-i", "--input", help = "The report directory (the -o of an earlier run).").path().default(Path.of("out"))
+    private val strict by option("--strict", help = "Treat warnings like failures.").flag()
+    private val minTruckFactor by option("--min-truck-factor", help = "Fail below this Truck Factor.").int().default(CheckThresholds().minTruckFactor)
+    private val failInactive by option("--fail-inactive-ratio", help = "Fail above this share of files whose main author is inactive.").double().default(CheckThresholds().failInactiveRatio)
+    private val warnInactive by option("--warn-inactive-ratio", help = "Warn above this share.").double().default(CheckThresholds().warnInactiveRatio)
+    private val failRefactor by option("--fail-refactor-ratio", help = "Fail above this share of REFACTOR classes.").double().default(CheckThresholds().failRefactorRatio)
+    private val warnRefactor by option("--warn-refactor-ratio", help = "Warn above this share.").double().default(CheckThresholds().warnRefactorRatio)
+    private val warnSingleAuthor by option("--warn-single-author-ratio", help = "Warn above this share of single-author files.").double().default(CheckThresholds().warnSingleAuthorRatio)
 
     override fun run() {
-        val cfg = ConfigLoader.load(config)
-
-        val appData = try {
-            lenientJson.decodeFromString<AppData>(input.readText())
-        } catch (e: Exception) {
-            echo("Error reading ${input}: ${e.message}", err = true)
-            exitProcess(2)
+        val report = try {
+            Report.load(input)
+        } catch (e: ReportException) {
+            echo("Error: ${e.message}", err = true)
+            throw ProgramResult(2)
         }
+        val limits = CheckThresholds(minTruckFactor, failInactive, warnInactive, failRefactor, warnRefactor, warnSingleAuthor)
+        val result = ReportChecker(report, limits).check()
 
-        val result = ThresholdChecker().check(appData, cfg)
+        result.skipped.forEach { echo("SKIP  $it") }
+        if (result.violations.isEmpty()) echo("OK    All checked limits passed.")
+        for (v in result.violations) echo("${v.severity.name.padEnd(4)}  [${v.rule}]  ${v.message}  (actual=${v.actual}, limit=${v.threshold})")
 
-        if (result.violations.isEmpty()) {
-            echo("✓ All thresholds passed.")
-            return
-        }
-
-        for (v in result.violations) {
-            val icon = if (v.severity == ThresholdSeverity.FAIL) "✗ FAIL" else "⚠ WARN"
-            echo("$icon  [${v.rule}]  ${v.message}  (actual=${v.actual}, threshold=${v.threshold})")
-        }
-
-        val failCount = result.violations.count { it.severity == ThresholdSeverity.FAIL }
-        val warnCount = result.violations.count { it.severity == ThresholdSeverity.WARN }
-        echo("")
-        echo("${failCount} failure(s), ${warnCount} warning(s).")
-
-        exitProcess(result.exitCode)
+        val fails = result.violations.count { it.severity == CheckSeverity.FAIL }
+        val warns = result.violations.count { it.severity == CheckSeverity.WARN }
+        if (result.violations.isNotEmpty()) echo("$fails failure(s), $warns warning(s).")
+        if (fails > 0 || (strict && warns > 0)) throw ProgramResult(1)
     }
 }

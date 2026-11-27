@@ -1,94 +1,107 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
-import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.path
-import com.github.chriskn.gitlens.export.AppData
-import kotlinx.serialization.json.Json
+import com.github.chriskn.gitlens.anonymizer.Pseudonymizer
+import com.github.chriskn.gitlens.anonymizer.SaltStore
+import com.github.chriskn.gitlens.config.ConfigException
+import com.github.chriskn.gitlens.export.table.Column
+import com.github.chriskn.gitlens.export.table.ColumnType
+import com.github.chriskn.gitlens.export.table.CsvWriter
+import com.github.chriskn.gitlens.export.table.Report
+import com.github.chriskn.gitlens.export.table.ReportException
+import com.github.chriskn.gitlens.export.table.TableDef
+import com.github.chriskn.gitlens.model.Identity
+import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
+/**
+ * What if these authors left (PLAN-PRD, 12.3, D11)? Reads the report of a run with `--blame` and needs no repository. A person
+ * is given as a name or pseudonym from the report, or as an e-mail address together with the salt file of the run, from which
+ * the pseudonym is computed; there is no mapping file.
+ */
 class OffboardCommand : CliktCommand(
     name = "offboard",
-    help = "Simulate removal of one or more authors from an existing report " +
-        "and show the new Truck Factor, newly orphaned files, and successor suggestions.\n\n" +
-        "NOTE: This command re-runs the TruckFactor computation on the cached snapshot. " +
-        "Run `gitlens analyze` first to produce app-data.json."
+    help = "Simulate that authors leave: files left without an author and the new Truck Factor. " +
+        "Needs a report from a run with --blame (gitlens_insight_ownership_doa.json).",
 ) {
-    val input: Path by option("-i", "--input", help = "Path to app-data.json.")
-        .path(mustExist = true)
-        .default(Path.of("out/app-data.json"))
-
-    val remove: List<String> by option(
-        "--remove",
-        help = "Author ID to simulate removal for (repeat for multiple)."
-    ).multiple(required = true)
-
-    val output: Path? by option("-o", "--output", help = "Output directory for offboarding report.")
-        .path()
+    private val input: Path by option("-i", "--input", help = "The report directory (the -o of an earlier run).").path().default(Path.of("out"))
+    private val remove: List<String> by option("--remove", help = "Name or pseudonym of an author, or an e-mail address with --anon-salt. Repeat or separate with commas.").multiple(required = true)
+    private val anonSalt: Path? by option("--anon-salt", help = "The salt file of the run, to turn an e-mail address into its pseudonym.").path()
+    private val output: Path? by option("-o", "--output", help = "Directory for gitlens_offboarding.csv with the affected files.").path()
 
     override fun run() {
-        // Parse the remove list (support comma-separated in addition to repeated flags)
-        val removeIds = remove.flatMap { it.split(",") }.map { it.trim() }.filter { it.isNotEmpty() }
-        if (removeIds.isEmpty()) {
-            echo("Error: --remove requires at least one author ID", err = true)
-            return
-        }
+        try {
+            val report = Report.load(input)
+            val tokens = remove.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
+            if (tokens.isEmpty()) throw OffboardException("--remove needs at least one author.")
+            val known = Offboarding.knownAuthors(report)
+            if (known.isEmpty()) throw OffboardException("The report has no authors per file; run gitlens with --blame first.")
+            val removed = tokens.map { resolve(report, it, known) }.toSet()
+            val result = Offboarding.simulate(report, removed)
 
-        // Load existing app-data.json to retrieve repo metadata
-        val appDataJson = try {
-            input.readText()
-        } catch (e: Exception) {
-            echo("Error reading ${input}: ${e.message}", err = true)
-            return
-        }
-
-        // We need the RepositorySnapshot to run the simulator.
-        // Since we don't persist the full snapshot, we reconstruct it from app-data.json.
-        // This is a simplified PoC path — full simulation would require the .gitlens-cache.
-        echo("Note: offboard simulation uses metadata from app-data.json. For full accuracy, re-run analyze.")
-        echo("Simulating removal of: ${removeIds.joinToString(", ")}")
-
-        // Minimal output: list impact from app-data.json fields directly
-        val json = Json { ignoreUnknownKeys = true }
-        val appData = try {
-            json.decodeFromString(AppData.serializer(), appDataJson)
-        } catch (e: Exception) {
-            echo("Error parsing app-data.json: ${e.message}", err = true)
-            return
-        }
-
-        val removeSet = removeIds.toSet()
-        val ownedFiles = appData.files.filter { it.mainAuthorId in removeSet }
-
-        echo("")
-        echo("Impact summary:")
-        echo("  Files with main author in removal set : ${ownedFiles.size}")
-        echo("  Current Truck Factor                  : ${appData.summary.projectTruckFactor ?: "unknown"}")
-        echo("")
-        if (ownedFiles.isNotEmpty()) {
-            echo("Affected files (top 20):")
-            ownedFiles.take(20).forEach { f ->
-                echo("  ${f.path} (main-dev: ${f.mainAuthorId}, DoA: ${"%.2f".format(f.mainAuthorDoa)})")
+            echo("gitlens offboard")
+            echo("  Removed: ${removed.sorted().joinToString(", ")}")
+            echo("  Files with an author in the removed set: ${result.rows.size} of ${result.files}")
+            val orphaned = result.rows.filter { it.orphaned }
+            echo("  Files left without an author:            ${orphaned.size}")
+            echo("  Truck Factor: ${result.truckFactorBefore} -> ${result.truckFactorAfter}")
+            if (orphaned.isNotEmpty()) {
+                echo("")
+                echo("Files left without an author (first 20)")
+                orphaned.take(20).forEach { echo("  ${it.classFqn}  (${it.repoPath})") }
             }
-        }
-
-        val outputDir = output
-        if (outputDir != null) {
-            outputDir.createDirectories()
-            val report = buildString {
-                appendLine("# Offboarding Impact Report")
-                appendLine("## Removed authors: ${removeIds.joinToString(", ")}")
-                appendLine("## Affected files: ${ownedFiles.size}")
-                ownedFiles.forEach { f -> appendLine("- ${f.path} (main: ${f.mainAuthorId})") }
+            output?.let { dir ->
+                Files.createDirectories(dir)
+                CsvWriter.write(dir, TABLE, result.rows)
+                echo("")
+                echo("Wrote ${dir.resolve(TABLE.fileBase + ".csv")}")
             }
-            outputDir.resolve("offboarding-${removeIds.take(3).joinToString("-")}.md").writeText(report)
-            echo("\nOffboarding report written to $outputDir")
+        } catch (e: ReportException) {
+            echo("Error: ${e.message}", err = true)
+            throw ProgramResult(2)
+        } catch (e: OffboardException) {
+            echo("Error: ${e.message}", err = true)
+            throw ProgramResult(1)
+        } catch (e: ConfigException) {
+            echo("Error: ${e.message}", err = true)
+            throw ProgramResult(1)
         }
     }
+
+    private fun resolve(report: Report, token: String, known: Set<String>): String {
+        if (token in known) return token
+        if (!token.contains('@')) {
+            throw OffboardException("Unknown author '$token'. Use a name or pseudonym from the report, or an e-mail address together with --anon-salt.")
+        }
+        val saltFile = anonSalt ?: throw OffboardException("'$token' is an e-mail address; give the salt file of the run with --anon-salt to find its pseudonym.")
+        if (report.summaryValue("anonymization_mode") != "pseudonymize") throw OffboardException("The report was not written with pseudonyms; use the name of the author.")
+        val salt = SaltStore.load(saltFile.toString(), input, input).also {
+            if (SaltStore.id(it) != report.summaryValue("salt_id")) throw OffboardException("The salt file does not belong to this report (salt_id differs).")
+        }
+        val pseudonym = Pseudonymizer("pseudonymize", salt).pseudonymFor(Identity("", token))
+        if (pseudonym !in known) throw OffboardException("The e-mail address '$token' gives the pseudonym $pseudonym, which has no file in this report.")
+        return pseudonym
+    }
+
+    private companion object {
+        val TABLE = TableDef<OffboardRow>(
+            fileBase = "gitlens_offboarding",
+            columns = listOf(
+                Column("class_fqn", ColumnType.TEXT) { it.classFqn },
+                Column("repo_path", ColumnType.TEXT) { it.repoPath },
+                Column("authors_before", ColumnType.TEXT) { it.ownersBefore.joinToString(";") },
+                Column("authors_after", ColumnType.TEXT) { it.ownersAfter.joinToString(";") },
+                Column("left_without_author", ColumnType.BOOLEAN) { it.orphaned },
+            ),
+            order = compareBy { it.classFqn },
+        )
+    }
 }
+
+/** A person for `offboard` cannot be found, or the report cannot be used for it. */
+class OffboardException(message: String) : RuntimeException(message)

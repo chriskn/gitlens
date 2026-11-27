@@ -1,0 +1,178 @@
+package com.github.chriskn.gitlens.cli
+
+import com.github.chriskn.gitlens.analyzer.TruckFactorCalculator
+import com.github.chriskn.gitlens.export.table.Report
+import com.github.chriskn.gitlens.export.table.flag
+import com.github.chriskn.gitlens.export.table.int
+import com.github.chriskn.gitlens.export.table.number
+import com.github.chriskn.gitlens.export.table.text
+import kotlinx.serialization.json.JsonObject
+import java.util.Locale
+
+private fun percent(value: Double) = String.format(Locale.ROOT, "%.0f%%", value * 100)
+
+/** The limits `gitlens check` applies. The defaults are the ones of the PoC; they are own choices without a source. */
+data class CheckThresholds(
+    val minTruckFactor: Int = 2,
+    val failInactiveRatio: Double = 0.30,
+    val warnInactiveRatio: Double = 0.15,
+    val failRefactorRatio: Double = 0.40,
+    val warnRefactorRatio: Double = 0.20,
+    val warnSingleAuthorRatio: Double = 0.20,
+)
+
+enum class CheckSeverity { WARN, FAIL }
+
+data class CheckViolation(val rule: String, val severity: CheckSeverity, val message: String, val actual: String, val threshold: String)
+
+/** [skipped] names the rules that could not be checked because the report lacks the insight they need. */
+class CheckResult(val violations: List<CheckViolation>, val skipped: List<String>)
+
+/**
+ * `gitlens check`: limits on the numbers of a report. `truck-factor-min` and the inactive and single-author ratios need
+ * `ownership_doa` (a run with `--blame`), `history-risk-refactor-ratio` needs `history_risk_score`. A rule whose insight is not
+ * in the report is skipped and named, it is not passed silently.
+ */
+class ReportChecker(private val report: Report, private val limits: CheckThresholds) {
+
+    fun check(): CheckResult {
+        val violations = ArrayList<CheckViolation>()
+        val skipped = ArrayList<String>()
+
+        val truck = report.table("insight_truck_factor")?.firstOrNull { it.text("scope") == "PROJECT" }
+        if (truck == null) skipped.add("truck-factor-min (needs a run with --blame)")
+        else {
+            val tf = truck.int("truck_factor") ?: 0
+            if (tf < limits.minTruckFactor) {
+                violations.add(CheckViolation("truck-factor-min", CheckSeverity.FAIL, "Truck Factor is too low", tf.toString(), ">= ${limits.minTruckFactor}"))
+            }
+        }
+
+        val owners = report.table("insight_ownership_doa")?.filter { it.text("doa_main_author") != null }
+        if (owners == null) {
+            skipped.add("inactive-main-author-ratio (needs a run with --blame)")
+            skipped.add("single-author-file-ratio (needs a run with --blame)")
+        } else if (owners.isNotEmpty()) {
+            ratioRule("inactive-main-author-ratio", "of the files have a main author without recent commits", owners.count { it.flag("main_author_inactive") }.toDouble() / owners.size,
+                limits.warnInactiveRatio, limits.failInactiveRatio, violations)
+            ratioRule("single-author-file-ratio", "of the files were changed by one author only", owners.count { it.flag("single_author_file") }.toDouble() / owners.size,
+                limits.warnSingleAuthorRatio, null, violations)
+        }
+
+        val risk = report.table("insight_history_risk_score")
+        if (risk == null) skipped.add("history-risk-refactor-ratio (needs a run with --blame)")
+        else if (risk.isNotEmpty()) {
+            ratioRule("history-risk-refactor-ratio", "of the classes have a history risk class REFACTOR", risk.count { it.text("history_risk_class") == "REFACTOR" }.toDouble() / risk.size,
+                limits.warnRefactorRatio, limits.failRefactorRatio, violations)
+        }
+        return CheckResult(violations, skipped)
+    }
+
+    private fun ratioRule(rule: String, what: String, ratio: Double, warn: Double, fail: Double?, out: MutableList<CheckViolation>) {
+        when {
+            fail != null && ratio > fail -> out.add(CheckViolation(rule, CheckSeverity.FAIL, "More than ${percent(fail)} $what", percent(ratio), "<= ${percent(fail)}"))
+            ratio > warn -> out.add(CheckViolation(rule, CheckSeverity.WARN, "More than ${percent(warn)} $what", percent(ratio), "<= ${percent(warn)}"))
+        }
+    }
+}
+
+/** What changed between two reports of the same repository (`gitlens diff`). */
+class ReportDelta(
+    val labelA: String,
+    val labelB: String,
+    val notes: List<String>,
+    val classesBefore: Int,
+    val classesAfter: Int,
+    val truckFactorBefore: Int?,
+    val truckFactorAfter: Int?,
+    val refactorBefore: Int?,
+    val refactorAfter: Int?,
+    val newRisk: List<String>,
+    val resolvedRisk: List<String>,
+    val churnGainers: List<Triple<String, Long, Long>>,
+)
+
+/**
+ * `gitlens diff`: compares two report directories. A class is a new risk when it is REFACTOR in B but was not in A (or did not
+ * exist) or when its main author is inactive in B but was not in A; resolved is the opposite. The biggest churn gainers are the
+ * classes with the largest rise of `lines_churned`. Reports of different periods are compared as they are and the note says so.
+ */
+class ReportDiff(private val a: Report, private val b: Report) {
+
+    private fun label(r: Report) = "${r.summaryValue("git_commit_sha")?.take(8)} (${r.summaryValue("window_end_date")})"
+
+    fun diff(): ReportDelta {
+        val notes = ArrayList<String>()
+        if (a.summaryValue("window_start_date") != b.summaryValue("window_start_date")) notes.add("The periods start on different days; churn values are not directly comparable.")
+        val classesA = a.table("classes").orEmpty().associateBy { it.text("class_fqn")!! }
+        val classesB = b.table("classes").orEmpty().associateBy { it.text("class_fqn")!! }
+
+        fun truckFactor(r: Report) = r.table("insight_truck_factor")?.firstOrNull { it.text("scope") == "PROJECT" }?.int("truck_factor")
+        fun risk(r: Report) = r.table("insight_history_risk_score")?.associate { it.text("class_fqn")!! to it.text("history_risk_class") }
+        fun inactive(r: Report) = r.table("insight_ownership_doa")?.filter { it.flag("main_author_inactive") }?.map { it.text("class_fqn")!! }?.toSet()
+        val riskA = risk(a)
+        val riskB = risk(b)
+        val inactiveA = inactive(a)
+        val inactiveB = inactive(b)
+        if (riskA == null || riskB == null) notes.add("History risk is not in both reports; REFACTOR counts and risk changes are left out.")
+        if (inactiveA == null || inactiveB == null) notes.add("Ownership is not in both reports; inactive main authors are left out.")
+
+        val newRisk = sortedSetOf<String>()
+        val resolved = sortedSetOf<String>()
+        if (riskA != null && riskB != null) {
+            for ((cls, c) in riskB) if (c == "REFACTOR" && riskA[cls] != "REFACTOR") newRisk.add(cls)
+            for ((cls, c) in riskA) if (c == "REFACTOR" && riskB[cls] != null && riskB[cls] != "REFACTOR") resolved.add(cls)
+        }
+        if (inactiveA != null && inactiveB != null) {
+            for (cls in inactiveB) if (cls !in inactiveA) newRisk.add(cls)
+            for (cls in inactiveA) if (cls !in inactiveB && cls in classesB) resolved.add(cls)
+        }
+
+        val gainers = classesB.mapNotNull { (cls, row) ->
+            val after = row.number("lines_churned")?.toLong() ?: return@mapNotNull null
+            val before = classesA[cls]?.number("lines_churned")?.toLong() ?: 0L
+            if (after > before) Triple(cls, before, after) else null
+        }.sortedWith(compareBy({ -(it.third - it.second) }, { it.first })).take(10)
+
+        return ReportDelta(
+            label(a), label(b), notes, classesA.size, classesB.size, truckFactor(a), truckFactor(b),
+            riskA?.values?.count { it == "REFACTOR" }, riskB?.values?.count { it == "REFACTOR" },
+            newRisk.toList(), resolved.toList(), gainers,
+        )
+    }
+}
+
+/** One file of the offboarding simulation. */
+class OffboardRow(val classFqn: String, val repoPath: String, val ownersBefore: List<String>, val ownersAfter: List<String>) {
+    val orphaned: Boolean get() = ownersBefore.isNotEmpty() && ownersAfter.isEmpty()
+}
+
+class OffboardResult(val removed: Set<String>, val rows: List<OffboardRow>, val truckFactorBefore: Int, val truckFactorAfter: Int, val files: Int)
+
+/**
+ * `gitlens offboard`: what if these authors left? Works on the authors by Avelino et al. of every file (`doa_authors` of
+ * `gitlens_insight_ownership_doa`). A file is orphaned when all its authors are in the removed set. The Truck Factor is computed
+ * again with the same greedy procedure as the insight and the coverage from the summary of the report.
+ */
+object Offboarding {
+
+    fun simulate(report: Report, removed: Set<String>): OffboardResult {
+        val table = report.table("insight_ownership_doa") ?: throw OffboardException("The report has no gitlens_insight_ownership_doa.json; run gitlens with --blame first.")
+        val withHistory = table.filter { it.text("doa_main_author") != null }
+        val owners: Map<String, Set<String>> = withHistory.associate { it.text("class_fqn")!! to authorsOf(it).toSet() }
+        val ids = owners.keys.sorted()
+        val coverage = report.summaryValue("config.insights.truckFactor.coverage")?.toDoubleOrNull() ?: 0.5
+        val before = TruckFactorCalculator.count(ids, owners, coverage, naturalOrder())
+        val after = TruckFactorCalculator.count(ids, owners.mapValues { (_, o) -> o - removed }, coverage, naturalOrder())
+        val rows = withHistory.filter { authorsOf(it).any { a -> a in removed } }
+            .map { OffboardRow(it.text("class_fqn")!!, it.text("repo_path").orEmpty(), authorsOf(it), authorsOf(it).filter { a -> a !in removed }) }
+            .sortedBy { it.classFqn }
+        return OffboardResult(removed, rows, before, after, withHistory.size)
+    }
+
+    /** The names of the authors of every file, or an empty set for a report without them. */
+    fun knownAuthors(report: Report): Set<String> = report.table("insight_ownership_doa").orEmpty().flatMap { authorsOf(it) }.toSet()
+
+    private fun authorsOf(row: JsonObject): List<String> = row.text("doa_authors")?.split(';')?.filter { it.isNotEmpty() }.orEmpty()
+}
+

@@ -109,6 +109,9 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
         return Anonymized(commits.map { byCommit.getValue(it.sha) }, mapping.values.sortedBy { it.pseudonym })
     }
 
+    /** The pseudonym `pseudonymize` gives an identity (8 hex characters; a collision lengthening is not reproduced), for `gitlens offboard`. */
+    fun pseudonymFor(id: Identity): String = "author-" + hmac(canonical(id)).take(8)
+
     private fun canonical(id: Identity): String = (id.email?.takeIf { it.isNotBlank() } ?: id.name).trim().lowercase()
 
     private fun hmac(input: String): String {
