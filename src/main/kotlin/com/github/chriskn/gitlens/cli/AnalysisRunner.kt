@@ -8,6 +8,9 @@ import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.config.hash
 import com.github.chriskn.gitlens.config.toJson
+import com.github.chriskn.gitlens.export.table.ExcelWriter
+import com.github.chriskn.gitlens.export.table.HtmlReportWriter
+import com.github.chriskn.gitlens.export.table.TableDef
 import com.github.chriskn.gitlens.export.table.CsvWriter
 import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
@@ -65,10 +68,6 @@ class RunOptions(
 object AnalysisRunner {
 
     fun run(settings: Settings, options: RunOptions, clock: Clock): AnalysisResult {
-        val unsupported = options.formats.filter { it == OutputFormat.EXCEL || it == OutputFormat.HTML }
-        if (unsupported.isNotEmpty()) {
-            return AnalysisResult.Failure("The format ${unsupported.joinToString(", ") { it.option }} is not available yet (planned for Phase 14).", 1)
-        }
         val warnings = ArrayList<String>()
         try {
             val sha = GitCli.resolveCommit(options.input, settings.analysis.branch)
@@ -162,6 +161,16 @@ object AnalysisRunner {
             written.add(JsonTableWriter.write(options.output, Tables.packages, result.packages))
             written.add(JsonTableWriter.write(options.output, Tables.changeCouplingClasses, result.changeCouplingClasses))
             written.add(JsonTableWriter.write(options.output, Tables.changeCouplingPackages, result.changeCouplingPackages))
+        }
+        if (OutputFormat.EXCEL in options.formats || OutputFormat.HTML in options.formats) {
+            val tables: List<Pair<TableDef<*>, List<*>>> = listOf(
+                Tables.classes to result.classes,
+                Tables.packages to result.packages,
+                Tables.changeCouplingClasses to result.changeCouplingClasses,
+                Tables.changeCouplingPackages to result.changeCouplingPackages,
+            )
+            if (OutputFormat.EXCEL in options.formats) written.add(ExcelWriter.write(options.output, result.summary, tables))
+            if (OutputFormat.HTML in options.formats) written.add(HtmlReportWriter.write(options.output, result.summary, tables))
         }
         if (options.writeMapping && result.mapping.isNotEmpty()) written.add(writeMapping(options.output, result.mapping))
         return written

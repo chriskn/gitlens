@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
@@ -120,11 +121,13 @@ class CommandLineTest {
     }
 
     @Test
-    fun `excel and html are reported as not available yet with exit code 1`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `excel and html are written next to the other formats`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,excel")
-        assertEquals(1, r.exit)
-        assertTrue(r.err.contains("excel"), r.err)
+        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,excel,html")
+        assertThat(r.exit).isEqualTo(0)
+        assertThat(out.resolve("gitlens_report.xlsx")).isRegularFile()
+        assertThat(out.resolve("gitlens_report.html")).isRegularFile()
+        assertThat(out.resolve("gitlens_classes.json")).doesNotExist()
     }
 
     @Test

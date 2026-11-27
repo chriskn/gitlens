@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens
 
 import com.github.chriskn.gitlens.fixtures.TestRepo
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -164,6 +165,24 @@ class ClassTableTest {
         val cart = csv.lines().first { it.startsWith("shop.Cart,") }.split(",")
         assertTrue(Regex("author-[0-9a-f]{8}").matches(cart[14]), cart[14])
         assertEquals("0.667", cart[15])
+    }
+
+    @Test
+    fun `no format of a pseudonymized run contains a name, with off the names are there`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = shop(dir)
+        fun everything(dirOut: Path): String = Files.list(dirOut).use { files ->
+            files.map { f ->
+                if (f.fileName.toString().endsWith(".xlsx")) {
+                    java.util.zip.ZipFile(f.toFile()).use { zip -> zip.entries().asSequence().joinToString("\n") { e -> zip.getInputStream(e).readBytes().toString(Charsets.UTF_8) } }
+                } else Files.readString(f)
+            }.toList().joinToString("\n")
+        }
+        assertThat(run("-i", repo.dir.toString(), "-o", out.resolve("p").toString(), "-f", "csv,json,excel,html")).isEqualTo(0)
+        assertThat(out.resolve("p/gitlens_report.xlsx")).isRegularFile()
+        assertThat(out.resolve("p/gitlens_report.html")).isRegularFile()
+        assertThat(everything(out.resolve("p"))).doesNotContain("Ann", "Bob", "example.test").contains("author-")
+        assertThat(run("-i", repo.dir.toString(), "-o", out.resolve("o").toString(), "--anonymize", "off", "-f", "excel,html")).isEqualTo(0)
+        assertThat(everything(out.resolve("o"))).contains("Bob")
     }
 
     @Test

@@ -35,6 +35,9 @@ dependencies {
     implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.2")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.18.2")
 
+    // Excel export (same version as jarlens)
+    implementation("org.apache.poi:poi-ooxml:5.2.5")
+
     // HTML report
     implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:0.11.0")
 
@@ -45,6 +48,7 @@ dependencies {
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
     testImplementation("com.tngtech.archunit:archunit:1.5.1")
+    testImplementation("org.assertj:assertj-core:3.27.6")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
