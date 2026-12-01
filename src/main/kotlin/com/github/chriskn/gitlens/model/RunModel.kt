@@ -26,6 +26,15 @@ data class LoadedHistory(val history: CachedHistory, val mapping: List<MappingRo
  */
 data class SourceSet(val analysed: String?, val files: List<SourceFile>, val otherPaths: List<String>)
 
+/** What `GitBlame.blameCached` did: the lines per commit of every file, how many came from the cache, and the failures. */
+class CachedBlameScan(val linesByCommit: Map<String, Map<String, Int>>, val fromCache: Int, val blamed: Int, val failed: List<String>)
+
+/** The blame of a run; [scan] is null when the period has no analysed commit. */
+class BlameScanResult(val scan: CachedBlameScan?)
+
+/** The blame lines per author of every blamed file; [lines] is null when nothing was blamed. */
+class BlameByAuthor(val lines: Map<String, Map<Identity, Int>>?)
+
 /** What the command line gave to one run, besides the settings. */
 class RunParameters(
     val input: Path,

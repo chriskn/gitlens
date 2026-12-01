@@ -13,6 +13,8 @@ import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
+import com.github.chriskn.gitlens.analyzer.BlameByAuthorStep
+import com.github.chriskn.gitlens.analyzer.BlameKeysStep
 import com.github.chriskn.gitlens.analyzer.ClassRowsStep
 import com.github.chriskn.gitlens.analyzer.CouplingStep
 import com.github.chriskn.gitlens.analyzer.FileHistoryStep
@@ -43,6 +45,9 @@ import com.github.chriskn.gitlens.reader.BlameCache
 import com.github.chriskn.gitlens.reader.GitBlame
 import com.github.chriskn.gitlens.reader.blameCached
 import com.github.chriskn.gitlens.index.IndexSourcesStep
+import com.github.chriskn.gitlens.index.TextFilesStep
+import com.github.chriskn.gitlens.pipeline.BlameStage
+import com.github.chriskn.gitlens.reader.BlameStep
 import com.github.chriskn.gitlens.filter.FilterCommitsStep
 import com.github.chriskn.gitlens.model.RunParameters
 import com.github.chriskn.gitlens.model.Warnings
@@ -105,12 +110,15 @@ object AnalysisRunner {
                 .with(RunInput.PARAMETERS, RunParameters(options.input, options.output, options.noCache, options.writeMapping, options.cacheDir, clock))
                 .with(RunInput.WARNINGS, warnings)
                 .build()
-            val stages = listOf(
+            val enabled = settings.insights.enabled.toSet()
+            val needsBlame = "ownership_doa" in enabled || "history_risk_score" in enabled
+            val stages = listOfNotNull(
                 Stage("Window", listOf(ResolveWindowStep())),
                 Stage("History", listOf(LoadHistoryStep(ToolVersion.current(), SCHEMA_VERSION))),
                 Stage("Filter", listOf(FilterCommitsStep())),
                 Stage("Index", listOf(IndexSourcesStep())),
                 Stage("Metrics", listOf(FileHistoryStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
+                Stage("Blame", listOf(TextFilesStep(), BlameKeysStep(), BlameStep(), BlameByAuthorStep())).takeIf { needsBlame },
             )
             val completed = when (val run = PipelineRunner().run(Pipeline(stages, input))) {
                 is PipelineRun.Failed -> return AnalysisResult.Failure(run.message, 1)
@@ -135,25 +143,12 @@ object AnalysisRunner {
             val fileHistory = completed[MetricsStage.FILE_HISTORY]
             val classRows = completed[MetricsStage.CLASS_ROWS]
             val coupling = completed[MetricsStage.COUPLING]
-            val enabled = settings.insights.enabled.toSet()
             var ownershipRows: List<OwnershipRow>? = null
             var truckRows: List<TruckFactorRow>? = null
             var historyRiskRows: List<HistoryRiskRow>? = null
             if ("ownership_doa" in enabled || "history_risk_score" in enabled) {
-                val blameProcesses = settings.analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), 8)
-                val textFiles = if (analysed == null) emptyList() else GitCli.textFiles(options.input, analysed).filter { paths.accepts(it) }
-                // The key of a file is the last commit that touches it, counted over all commits, also the filtered ones.
-                val allTouches = FileHistory.build(history.commits, textFiles.toSet())
-                val keys = LinkedHashMap<String, String?>()
-                for (path in textFiles) {
-                    val key = allTouches[path]?.lastOrNull()?.commit?.sha
-                    if (key != null || readWindow.since == null) keys[path] = key
-                }
-                val blame = if (analysed == null) null else GitBlame.blameCached(
-                    options.input, analysed, keys, readWindow.since, blameProcesses, if (options.noCache) null else BlameCache(options.cacheDir) { warnings += it },
-                )
-                if (blame != null && blame.failed.isNotEmpty()) warnings += "${blame.failed.size} files could not be blamed and have no blame values, for example ${blame.failed.first()}."
-                val byAuthor = blame?.let { blameByAuthor(it.linesByCommit, filtered.commits) }
+                val textFiles = completed[BlameStage.TEXT_FILES]
+                val byAuthor = completed[BlameStage.BLAME_BY_AUTHOR].lines
                 val sourcePaths = files.map { it.path }.toSet()
                 val elements = files.map { OwnershipElement(it.classFqn, it.packageName, it.path) } +
                     textFiles.filter { it !in sourcePaths }.map { OwnershipElement(it, "", it) }

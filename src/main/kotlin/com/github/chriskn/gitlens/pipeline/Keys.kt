@@ -2,6 +2,8 @@ package com.github.chriskn.gitlens.pipeline
 
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.AnalysisWindow
+import com.github.chriskn.gitlens.model.BlameByAuthor
+import com.github.chriskn.gitlens.model.BlameScanResult
 import com.github.chriskn.gitlens.model.FilterResult
 import com.github.chriskn.gitlens.model.LoadedHistory
 import com.github.chriskn.gitlens.model.RunParameters
@@ -32,4 +34,12 @@ object FilterStage {
 
 object IndexStage {
     val SOURCES = ResultKey<SourceSet>("sourceSet")
+}
+
+/** The blame chain: text files, the cache key of each file, the blame itself and its lines per author. */
+object BlameStage {
+    val TEXT_FILES = ResultKey<List<String>>("textFiles")
+    val BLAME_KEYS = ResultKey<Map<String, String?>>("blameKeys")
+    val BLAME_SCAN = ResultKey<BlameScanResult>("blameScan")
+    val BLAME_BY_AUTHOR = ResultKey<BlameByAuthor>("blameByAuthor")
 }

@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.model.CachedBlameScan
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -70,9 +71,6 @@ class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {})
         const val FORMAT_VERSION = 1
     }
 }
-
-/** What [GitBlame.blameCached] did: the lines per commit of every file, how many came from the cache, and the failures. */
-class CachedBlameScan(val linesByCommit: Map<String, Map<String, Int>>, val fromCache: Int, val blamed: Int, val failed: List<String>)
 
 /**
  * Blames the files whose key is new or changed and takes the others from [cache]. [keys] maps a path to the last commit that
