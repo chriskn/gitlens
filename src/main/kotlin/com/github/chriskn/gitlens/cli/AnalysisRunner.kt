@@ -13,11 +13,14 @@ import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
-import com.github.chriskn.gitlens.analyzer.ClassMetricsAnalyzer
+import com.github.chriskn.gitlens.analyzer.ClassRowsStep
+import com.github.chriskn.gitlens.analyzer.CouplingStep
+import com.github.chriskn.gitlens.analyzer.FileHistoryStep
+import com.github.chriskn.gitlens.analyzer.MetricsStage
+import com.github.chriskn.gitlens.analyzer.PackageRowsStep
 import com.github.chriskn.gitlens.analyzer.FileHistory
 import com.github.chriskn.gitlens.analyzer.BugfixStormsInsight
 import com.github.chriskn.gitlens.analyzer.ChurnSizeInsight
-import com.github.chriskn.gitlens.analyzer.CouplingAnalyzer
 import com.github.chriskn.gitlens.analyzer.RepeatOffendersInsight
 import com.github.chriskn.gitlens.analyzer.AuthorGraphsInsight
 import com.github.chriskn.gitlens.config.KNOWN_INSIGHTS
@@ -39,7 +42,6 @@ import com.github.chriskn.gitlens.model.TruckFactorRow
 import com.github.chriskn.gitlens.reader.BlameCache
 import com.github.chriskn.gitlens.reader.GitBlame
 import com.github.chriskn.gitlens.reader.blameCached
-import com.github.chriskn.gitlens.analyzer.PackageMetricsAnalyzer
 import com.github.chriskn.gitlens.index.IndexSourcesStep
 import com.github.chriskn.gitlens.filter.FilterCommitsStep
 import com.github.chriskn.gitlens.model.RunParameters
@@ -108,6 +110,7 @@ object AnalysisRunner {
                 Stage("History", listOf(LoadHistoryStep(ToolVersion.current(), SCHEMA_VERSION))),
                 Stage("Filter", listOf(FilterCommitsStep())),
                 Stage("Index", listOf(IndexSourcesStep())),
+                Stage("Metrics", listOf(FileHistoryStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
             )
             val completed = when (val run = PipelineRunner().run(Pipeline(stages, input))) {
                 is PipelineRun.Failed -> return AnalysisResult.Failure(run.message, 1)
@@ -129,9 +132,9 @@ object AnalysisRunner {
             val files = sources.files
             val otherPaths = sources.otherPaths
             val paths = PathFilter(settings.analysis.includePaths, settings.analysis.excludePaths)
-            val fileHistory = FileHistory.build(filtered.commits, (files.map { it.path } + otherPaths).toSet())
-            val classRows = ClassMetricsAnalyzer(settings, filtered.commits, end).analyze(files, fileHistory)
-            val coupling = CouplingAnalyzer(settings).analyze(filtered.commits, files, otherPaths, fileHistory)
+            val fileHistory = completed[MetricsStage.FILE_HISTORY]
+            val classRows = completed[MetricsStage.CLASS_ROWS]
+            val coupling = completed[MetricsStage.COUPLING]
             val enabled = settings.insights.enabled.toSet()
             var ownershipRows: List<OwnershipRow>? = null
             var truckRows: List<TruckFactorRow>? = null
@@ -180,7 +183,7 @@ object AnalysisRunner {
                 repeatOffenders = if ("repeat_offenders" in enabled) RepeatOffendersInsight(settings).analyze(files, fileHistory) else null,
                 bugfixStorms = if ("bugfix_storms" in enabled) BugfixStormsInsight(settings, end).analyze(files, fileHistory) else null,
             )
-            val packageRows = PackageMetricsAnalyzer().analyze(files, fileHistory).map { it.copy(coChangedPackagesCount = coupling.coChangedPackages[it.packageName] ?: 0) }
+            val packageRows = completed[MetricsStage.PACKAGE_ROWS]
             val merges = if (settings.filters.ignoreMergeCommits) history.mergeCommits else 0
             val withKey = filtered.commits.count { it.features.issueKeys.isNotEmpty() }
             val ran = setOfNotNull(
