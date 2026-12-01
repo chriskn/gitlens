@@ -18,7 +18,7 @@ Vertrag und Skelett, Reader und Filter, Klassen- und Package-Tabelle, Change Cou
 Pläne:
 - [x] 16-01: Vergleichswerkzeug und typisierte Pipeline (0.2.1; umgesetzt 2026-12-01, Release steht aus)
 - [x] 16-02: `FileFacts` als Step (0.2.2; umgesetzt 2026-12-01, Release steht aus)
-- [ ] 16-03: Registry und Descriptions, Legende (0.3.0)
+- [x] 16-03: Registry und Descriptions, Legende (0.3.0; umgesetzt 2026-12-01, Release steht aus)
 - [ ] 16-04: Einheitliche Formatierung, `check`/`diff` (0.3.0)
 - [ ] 16-05: Erzwingen: ArchUnit, Konsistenztests, Doku-Pflege
 
