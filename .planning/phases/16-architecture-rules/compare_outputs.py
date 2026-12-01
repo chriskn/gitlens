@@ -4,7 +4,7 @@ Usage (run with python -I):
     compare_outputs.py BASELINE_JAR CANDIDATE_JAR WORKDIR REPO [REPO ...] [--java-opts "-Xmx1200m"]
     compare_outputs.py --selftest BASELINE_JAR WORKDIR REPO
 
-Every repository is analysed with both jars, with and without --blame, with --formats csv,json,excel,html and --no-cache.
+Every repository is analysed with both jars, with and without --blame and with insight subsets, with --formats csv,json,excel,html and --no-cache.
 Compared: the set of files, every file byte for byte (xlsx per XML part), stdout, stderr and the exit code.
 Also compared: --help, --version, a missing repository, an empty read period (--since in the future), no arguments.
 Masked: analysis_timestamp (summary.json, HTML, Excel), tool_version, the Generated line of the HTML report,
@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 
 FORMATS = "csv,json,excel,html"
-VARIANTS = [[], ["--blame"]]
+VARIANTS = [[], ["--blame"], ["--insights", "history_risk_score", "--blame"], ["--insights", "churn_size,commit_risk"], ["--insights", "author_graphs,features"], ["--insights", "none"]]
 TIMESTAMP = re.compile(rb"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 TOOL_VERSION = re.compile(rb"(tool_version(?:\"\: \"|</th><td>|,))\d+\.\d+\.\d+")
 GENERATED = re.compile(rb"Generated[^<\n]*")
