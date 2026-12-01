@@ -16,7 +16,7 @@ Vertrag und Skelett, Reader und Filter, Klassen- und Package-Tabelle, Change Cou
 **Ziel:** R1 (jede Metrik einmal berechnen) und R2 (Descriptions am Model, ein Format) gelten und sind durch Tests gesichert. **Kontext:** `.planning/phases/16-architecture-rules/16-CONTEXT.md`. Plan fertig, bereit zum Start. Entscheidungen D37 (typisierte Pipeline), D38 (eine Registry), D39 (README per Test), D40 (Legende immer), D41 (Werkzeuge als Phase 17), D42 (keine Mutationstests) gelten; offene Fragen werden bei der Umsetzung geprüft (Liste in `16-CONTEXT.md`).
 
 Pläne:
-- [ ] 16-01: Vergleichswerkzeug und typisierte Pipeline (0.2.1)
+- [x] 16-01: Vergleichswerkzeug und typisierte Pipeline (0.2.1; umgesetzt 2026-12-01, Release steht aus)
 - [ ] 16-02: `FileFacts` als Step (0.2.2)
 - [ ] 16-03: Registry und Descriptions, Legende (0.3.0)
 - [ ] 16-04: Einheitliche Formatierung, `check`/`diff` (0.3.0)

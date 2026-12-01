@@ -3,12 +3,12 @@
 **Stand:** 2026-12-01. Version 0.2.0 (Tag und Push nach Zuruf des PO prüfen: `git log origin/main..HEAD`). Der alte Session-Stand des PoC liegt in `STATE-ARCHIVE.md`.
 
 ## Aktuell
-- Phase 16 (Architektur-Regeln) ist **geplant, nichts umgesetzt**. Kontext und fünf Pläne: `.planning/phases/16-architecture-rules/`. Phase 17 (Werkzeuge) folgt danach.
+- Phase 16 (Architektur-Regeln): **Plan 16-01 ist umgesetzt** (9 Commits, `16-01-SUMMARY.md`; Ausgabe gleich dem 0.2.0-Jar, Release 0.2.1 steht aus), 16-02 bis 16-05 sind geplant. Kontext und fünf Pläne: `.planning/phases/16-architecture-rules/`. Phase 17 (Werkzeuge) folgt danach.
 - gitlens 0.2.0 ist fertig nach `PLAN-PRD.md` (Phasen 8 bis 15, D1 bis D36). `gitlens -i <repo> -o <out>` schreibt `gitlens_summary.json`, Klassen-, Package- und Change-Coupling-Tabellen und Insights als CSV, JSON, Excel und HTML. Join mit jarlens 0.14.0 auf Checkstyle: 100 % der Klassen mit Quelle. jarlens ist aktuell 0.16.1 (`C:\workspace\jarlens`); der Join mit 0.16.x ist nicht neu geprüft.
 - Planungsform wie jarlens: `.planning/` mit `codebase/` (lebende Regeln, Architektur, Struktur, Tests), `phases/<n>-<name>/` (CONTEXT, PLAN, SUMMARY), ROADMAP, STATE. Die Regeldatei `codebase/CONVENTIONS.md` wandert mit jeder Regeländerung.
 
 ## Nächster Schritt
-Plan 16-01 starten. Er beginnt mit dem Vergleichswerkzeug (Schritt 0) und dem Baseline-Jar von 0.2.0 (`gradlew clean shadowJar`, außerhalb des Repos ablegen).
+PO entscheidet über Release 0.2.1 (Version, CHANGELOG, Tag; siehe `16-01-SUMMARY.md`, „Offen für den PO“). Danach Plan 16-02 (`FileFacts`); der Vergleich läuft weiter gegen das Baseline-Jar `C:\workspace\gitlens-baseline\gitlens-0.2.0.jar`.
 
 ## Offen für den PO
 - Die Phase-16-Pläne sind fertig; die offenen Fragen (Liste in `.planning/phases/16-architecture-rules/16-CONTEXT.md`) werden bei der Umsetzung geprüft und bei Planänderung gemeldet.
