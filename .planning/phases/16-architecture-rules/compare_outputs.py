@@ -6,7 +6,7 @@ Usage (run with python -I):
 
 Every repository is analysed with both jars, with and without --blame, with --formats csv,json,excel,html and --no-cache.
 Compared: the set of files, every file byte for byte (xlsx per XML part), stdout, stderr and the exit code.
-Also compared: --help, --version, a missing repository, an empty read period, no arguments.
+Also compared: --help, --version, a missing repository, an empty read period (--since in the future), no arguments.
 Masked: analysis_timestamp (summary.json, HTML, Excel), tool_version, the Generated line of the HTML report,
 docProps/core.xml dates and the output path in stdout/stderr.
 Exit code 0 = zero differences. A run in which both jars fail counts as void, not as equal.
@@ -33,12 +33,14 @@ def run(jar, repo, out_dir, variant, java_opts):
     out_dir.mkdir(parents=True)
     cmd = ["java", *java_opts, "-jar", str(jar), "-i", str(repo), "-o", str(out_dir), "-f", FORMATS, "--no-cache", *variant]
     proc = subprocess.run(cmd, capture_output=True)
-    return proc.returncode, mask_output(proc.stdout, out_dir), mask_output(proc.stderr, out_dir)
+    return proc.returncode, mask_output(proc.stdout, out_dir, jar), mask_output(proc.stderr, out_dir, jar)
 
 
-def mask_output(data, out_dir):
+def mask_output(data, out_dir, jar):
     for form in (str(out_dir), out_dir.as_posix(), str(out_dir.resolve())):
         data = data.replace(form.encode(), b"<OUT>")
+    for form in (str(jar), Path(jar).as_posix()):
+        data = data.replace(form.encode(), b"<JAR>")
     return data
 
 
@@ -114,7 +116,7 @@ def error_cases(baseline, candidate, work, repo):
     total = 0
     cases = [
         ["--help"], ["--version"], [], ["-i", str(work / "does-not-exist"), "-o", str(work / "err-out")],
-        ["-i", str(repo), "-o", str(work / "err-out"), "--until", "1999-01-01", "--no-cache"],
+        ["-i", str(repo), "-o", str(work / "err-out"), "--since", "2099-01-01", "--no-cache"],
     ]
     for args in cases:
         out = []
