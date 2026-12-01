@@ -151,7 +151,7 @@ Sie blockieren den Start nicht. Jede wird am genannten Punkt gegen den Code bean
 | Wie groß sind Laufzeit und Heap der Pipeline gegen 0.2.0? | 16-01 vor dem Release |
 | Stimmt die Aussage in `CONVENTIONS.md` zum Logging (slf4j eingebunden, keine Logger-Aufrufe)? | 16-05, Schritt 5 |
 | Gilt der Join mit jarlens 0.16.x unverändert (letzte Prüfung gegen 0.14.0)? | vor dem Release 0.3.0, `research/phase11/join_check.py` |
-| `PLAN-ARCH.md` im Root löschen oder als Historie behalten? | PO, jederzeit |
+| `PLAN-ARCH.md` im Root löschen oder als Historie behalten? | PO 2026-12-01: gelöscht (Git-History) |
 
 ## Schnitt in Pläne
 

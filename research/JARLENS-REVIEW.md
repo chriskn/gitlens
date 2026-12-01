@@ -1,7 +1,7 @@
 # jarlens: Review gegen die eigenen Architektur- und Code-Vorgaben
 
 Stand: 2026-12-01 (jarlens 0.16.0, `C:\workspace\jarlens`)
-Zweck: Vorlage für gitlens. Was ist an jarlens übernehmbar, was nicht. Begleitend zu `.planning/phases/16-architecture-rules/` (früher `PLAN-ARCH.md`).
+Zweck: Vorlage für gitlens. Was ist an jarlens übernehmbar, was nicht. Begleitend zu `.planning/phases/16-architecture-rules/` (früher der Entwurf `PLAN-ARCH.md`, am 2026-12-01 gelöscht, nur noch in der Git-History).
 
 > **Historie:** gitlens hat die Lehren in Phase 16 umgesetzt (`.planning/phases/16-architecture-rules/`); das Dokument wird nicht mehr gepflegt.
 

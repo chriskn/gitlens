@@ -19,7 +19,7 @@ Die Legende (zwei Dateien, ein Excel-Sheet, ein HTML-Abschnitt). Schema-Version 
 2. **Stichproben der Descriptions** (`16-03-SUMMARY.md`): sie sind von mir aus PRD, KDoc und Code geschrieben.
 3. **Lücke:** Eine Zeilen-Property ohne Spalte fällt nicht auf (`16-05-SUMMARY.md`, Abweichung 3).
 4. **Blame:** Der gemeinsame Rückwärtslauf nach `git-files-blame` bleibt auf der Rückstellliste (D32); ob er als offener Punkt in `STATE.md` oder als Phase kommt, ist offen.
-5. `PLAN-ARCH.md` und `research/JARLENS-REVIEW.md` sind als Historie markiert, nicht gelöscht.
+5. `PLAN-ARCH.md` ist auf Entscheidung des PO gelöscht (2026-12-01); `research/JARLENS-REVIEW.md` bleibt als Historie, weil die Phase-16-Dokumente es zitieren.
 6. Eine theoretische Abweichung in 16-02: `commitClasses` des Work-Kontexts listet eine Klasse je Commit einmal (vorher doppelt, wenn ein Commit dieselbe Datei zweimal berührte); kein Lauf zeigt einen Unterschied.
 
 ## Phase 17

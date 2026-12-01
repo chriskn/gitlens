@@ -25,4 +25,4 @@
 
 ## Offen für den PO
 - Die Lücke aus Abweichung 3 (eine Property ohne Spalte): hinnehmen oder per Reflexionstest schließen?
-- `PLAN-ARCH.md` und `JARLENS-REVIEW.md` sind als Historie markiert, nicht gelöscht; das Löschen bleibt deine Entscheidung.
+- `PLAN-ARCH.md` ist auf Entscheidung des PO gelöscht (2026-12-01); `JARLENS-REVIEW.md` bleibt als Historie, weil die Phase-16-Dokumente es zitieren.

@@ -11,7 +11,7 @@
 Der PO entscheidet über Release 0.3.0 (`16-SUMMARY.md`, „Offen für den PO“: vorher `checkstyle` und `beam` vergleichen, Laufzeit und Heap messen, Equivalence-Test, Join mit jarlens 0.16.x). Danach Phase 17 (detekt, JaCoCo, Hook). Baseline-Jars für Vergleiche: `C:\workspace\gitlens-baseline\gitlens-0.2.0.jar` und `gitlens-0399bd8.jar` (Stand mit Legende).
 
 ## Offen für den PO
-Gesammelt in `.planning/phases/16-architecture-rules/16-SUMMARY.md`: Release 0.3.0, Stichproben der Descriptions, die Lücke „Zeilen-Property ohne Spalte“, der gemeinsame Rückwärtslauf für Blame (D32), `PLAN-ARCH.md` löschen oder behalten.
+Gesammelt in `.planning/phases/16-architecture-rules/16-SUMMARY.md`: Release 0.3.0, Stichproben der Descriptions, die Lücke „Zeilen-Property ohne Spalte“, der gemeinsame Rückwärtslauf für Blame (D32), 
 
 ## Entscheidungen
 - [16] PO 2026-12-01: `check` bleibt bei ganzen Prozent (`MetricText.percent`), keine Ausgabeänderung; Vergleich je Commit nur auf `gitlens` mit `--blame`; Blame wird als vier Steps an den Schichtgrenzen geführt (nicht ein Step, nicht in `cli`); kein Release 0.2.1 jetzt.
