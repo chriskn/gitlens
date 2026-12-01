@@ -337,4 +337,30 @@ class ReadingPipelineTest {
             }
         }
     }
+
+    private fun cacheState(): Map<String, List<Byte>> = Files.list(home.resolve("cache")).use { s ->
+        s.toList().associate { it.fileName.toString() to Files.readAllBytes(it).toList() }
+    }
+
+    private fun files(dir: Path): Map<String, List<Byte>> = Files.list(dir).use { s ->
+        s.toList().associate { it.fileName.toString() to Files.readAllBytes(it).toList() }
+    }
+
+    @Test
+    fun `a cache miss, a cache hit and a run without cache give the same output and the same cache key`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = repoWithEverything(dir)
+        val args = arrayOf("-i", repo.dir.toString(), "-f", "csv,json", "--blame")
+        assertThat(run(*args, "-o", out.resolve("miss").toString()).exit).isEqualTo(0)
+        val afterMiss = cacheState()
+        assertThat(afterMiss.keys).anyMatch { it.endsWith(".glc") }.anyMatch { it.startsWith("blame-") }
+
+        assertThat(run(*args, "-o", out.resolve("hit").toString()).exit).isEqualTo(0)
+        // the same key: no new file, and the snapshot is not written again
+        assertThat(cacheState().keys).isEqualTo(afterMiss.keys)
+        assertThat(cacheState().filterKeys { it.endsWith(".glc") }).isEqualTo(afterMiss.filterKeys { it.endsWith(".glc") })
+
+        assertThat(run(*args, "--no-cache", "-o", out.resolve("none").toString()).exit).isEqualTo(0)
+        assertThat(files(out.resolve("hit"))).describedAs("hit against miss").isEqualTo(files(out.resolve("miss")))
+        assertThat(files(out.resolve("none"))).describedAs("no cache against miss").isEqualTo(files(out.resolve("miss")))
+    }
 }
