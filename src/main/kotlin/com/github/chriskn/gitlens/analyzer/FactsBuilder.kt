@@ -39,6 +39,15 @@ object FactsBuilder {
         return Facts(byPath, packages, commitFacts)
     }
 
+    /**
+     * The last commit that touches each of [paths], counted over [commitsNewestFirst], which are all commits and not
+     * only the filtered ones. A path no commit touches has no entry in the result of [FileHistory], hence null.
+     */
+    fun lastTouchingCommits(commitsNewestFirst: List<HistoryCommit>, paths: Collection<String>): Map<String, String?> {
+        val touches = FileHistory.build(commitsNewestFirst, paths.toSet())
+        return paths.associateWith { touches[it]?.lastOrNull()?.commit?.sha }
+    }
+
     private fun fileFacts(path: String, touches: List<Touch>, couplingLimit: Int): FileFacts {
         val commits = touches.map { it.commit }.distinctBy { it.sha }
         val dates = commits.map { it.utcDate() }.sorted()
@@ -62,15 +71,16 @@ object FactsBuilder {
     }
 }
 
-/** The facts of the files of the analysed commit, from the file history. */
+/** The facts of the files of the analysed commit, from the history of the filtered commits along the renames. */
 class FactsStep : Step<Facts> {
     override val name = "Facts"
     override val produces: ResultKey<Facts> = MetricsStage.FACTS
-    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FILE_HISTORY)
+    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES)
 
-    override fun run(results: Results): Facts =
-        FactsBuilder.build(
-            results[IndexStage.SOURCES].files, results[MetricsStage.FILE_HISTORY], results[RunInput.SETTINGS].filters.maxFilesPerCommit,
-            results[FilterStage.FILTERED].commits,
-        )
+    override fun run(results: Results): Facts {
+        val sources = results[IndexStage.SOURCES]
+        val commits = results[FilterStage.FILTERED].commits
+        val history = FileHistory.build(commits, (sources.files.map { it.path } + sources.otherPaths).toSet())
+        return FactsBuilder.build(sources.files, history, results[RunInput.SETTINGS].filters.maxFilesPerCommit, commits)
+    }
 }

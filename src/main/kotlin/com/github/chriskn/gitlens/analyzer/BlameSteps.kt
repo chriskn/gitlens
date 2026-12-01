@@ -20,11 +20,11 @@ class BlameKeysStep : Step<Map<String, String?>> {
 
     override fun run(results: Results): Map<String, String?> {
         val textFiles = results[BlameStage.TEXT_FILES]
-        val allTouches = FileHistory.build(results[HistoryStage.LOADED].history.commits, textFiles.toSet())
+        val lastTouch = FactsBuilder.lastTouchingCommits(results[HistoryStage.LOADED].history.commits, textFiles)
         val since = results[WindowStage.WINDOW].readWindow.since
         val keys = LinkedHashMap<String, String?>()
         for (path in textFiles) {
-            val key = allTouches[path]?.lastOrNull()?.commit?.sha
+            val key = lastTouch[path]
             if (key != null || since == null) keys[path] = key
         }
         return keys

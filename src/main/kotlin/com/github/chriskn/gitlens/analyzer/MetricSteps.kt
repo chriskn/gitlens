@@ -10,18 +10,6 @@ import com.github.chriskn.gitlens.pipeline.RunInput
 import com.github.chriskn.gitlens.pipeline.Step
 import com.github.chriskn.gitlens.pipeline.WindowStage
 
-/** The touches of every file of the analysed commit along its renames, from the filtered commits. */
-class FileHistoryStep : Step<Map<String, List<Touch>>> {
-    override val name = "FileHistory"
-    override val produces: ResultKey<Map<String, List<Touch>>> = MetricsStage.FILE_HISTORY
-    override val needs: Set<ResultKey<*>> = setOf(FilterStage.FILTERED, IndexStage.SOURCES)
-
-    override fun run(results: Results): Map<String, List<Touch>> {
-        val sources = results[IndexStage.SOURCES]
-        return FileHistory.build(results[FilterStage.FILTERED].commits, (sources.files.map { it.path } + sources.otherPaths).toSet())
-    }
-}
-
 /** The class table (PRD 3.1). */
 class ClassRowsStep : Step<List<ClassRow>> {
     override val name = "ClassRows"

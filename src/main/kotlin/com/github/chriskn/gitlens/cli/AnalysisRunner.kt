@@ -19,7 +19,6 @@ import com.github.chriskn.gitlens.analyzer.SummaryStep
 import com.github.chriskn.gitlens.analyzer.InsightSteps
 import com.github.chriskn.gitlens.analyzer.CouplingStep
 import com.github.chriskn.gitlens.analyzer.FactsStep
-import com.github.chriskn.gitlens.analyzer.FileHistoryStep
 import com.github.chriskn.gitlens.analyzer.MetricsStage
 import com.github.chriskn.gitlens.analyzer.PackageRowsStep
 import com.github.chriskn.gitlens.index.IndexSourcesStep
@@ -87,7 +86,7 @@ object AnalysisRunner {
                 Stage("History", listOf(LoadHistoryStep(ToolVersion.current(), SCHEMA_VERSION))),
                 Stage("Filter", listOf(FilterCommitsStep())),
                 Stage("Index", listOf(IndexSourcesStep())),
-                Stage("Metrics", listOf(FileHistoryStep(), FactsStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
+                Stage("Metrics", listOf(FactsStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
                 Stage("Blame", listOf(TextFilesStep(), BlameKeysStep(), BlameStep(), BlameByAuthorStep())).takeIf { needsBlame },
                 Stage("Insights", InsightSteps.of(enabled)),
                 Stage("Summary", listOf(SummaryStep(ToolVersion.current(), SCHEMA_VERSION, SummaryWriter::timestamp))),
