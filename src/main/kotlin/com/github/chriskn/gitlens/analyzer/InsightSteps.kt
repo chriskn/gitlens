@@ -52,22 +52,22 @@ object InsightSteps {
 
     private fun ownership() = InsightStep(
         "Ownership", InsightStage.OWNERSHIP,
-        setOf(RunInput.SETTINGS, FilterStage.FILTERED, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FILE_HISTORY, BlameStage.TEXT_FILES, BlameStage.BLAME_BY_AUTHOR),
+        setOf(RunInput.SETTINGS, FilterStage.FILTERED, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS, BlameStage.TEXT_FILES, BlameStage.BLAME_BY_AUTHOR),
     ) { r ->
         val files = r[IndexStage.SOURCES].files
         val sourcePaths = files.map { it.path }.toSet()
         val elements = files.map { OwnershipElement(it.classFqn, it.packageName, it.path) } +
             r[BlameStage.TEXT_FILES].filter { it !in sourcePaths }.map { OwnershipElement(it, "", it) }
         OwnershipInsight(r[RunInput.SETTINGS], r[FilterStage.FILTERED].commits, r[WindowStage.WINDOW].end)
-            .analyze(elements, r[MetricsStage.FILE_HISTORY], r[BlameStage.BLAME_BY_AUTHOR].lines)
+            .analyze(elements, r[MetricsStage.FACTS], r[BlameStage.BLAME_BY_AUTHOR].lines)
     }
 
     private fun historyRisk() = InsightStep(
         "HistoryRisk", InsightStage.HISTORY_RISK,
-        setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FILE_HISTORY, InsightStage.OWNERSHIP),
+        setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FACTS, InsightStage.OWNERSHIP),
     ) { r ->
         HistoryRiskInsight(r[RunInput.SETTINGS])
-            .analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FILE_HISTORY], r[InsightStage.OWNERSHIP].rows.associateBy { it.classFqn })
+            .analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS], r[InsightStage.OWNERSHIP].rows.associateBy { it.classFqn })
     }
 
     private fun workContext() = InsightStep(

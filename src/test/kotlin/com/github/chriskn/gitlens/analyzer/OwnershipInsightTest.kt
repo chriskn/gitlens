@@ -35,7 +35,7 @@ class OwnershipInsightTest {
 
     private fun run(commits: List<HistoryCommit>, elements: List<OwnershipElement>, blame: Map<String, Map<Identity, Int>>? = null, yaml: String? = null): OwnershipInsightResult {
         val s = if (yaml == null) settings else SettingsLoader.load(yaml, "gitlens.yml")
-        val history = FileHistory.build(commits.sortedByDescending { it.committedAt }, elements.map { it.path }.toSet())
+        val history = FactsBuilder.build(emptyList(), FileHistory.build(commits.sortedByDescending { it.committedAt }, elements.map { it.path }.toSet()), 50)
         return OwnershipInsight(s, commits, end).analyze(elements, history, blame)
     }
 
@@ -203,7 +203,7 @@ class OwnershipInsightTest {
         val calm = file("Calm", 1000)
         val commits = (1..6).map { commit("Risky.java", if (it % 2 == 0) ann else bob, "2026-01-0$it", lines = 20) } + commit("Calm.java", ann, "2026-02-01")
         val files = listOf(risky, calm)
-        val history = FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet())
+        val history = FactsBuilder.build(files, FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet()), 50)
         val ownership = OwnershipInsight(settings, commits, end).analyze(files.map { OwnershipElement(it.classFqn, "p", it.path) }, history, mapOf("Risky.java" to mapOf(ann to 5, bob to 5, cy to 1)))
         val rows = HistoryRiskInsight(settings).analyze(files, history, ownership.rows.associateBy { it.classFqn }).associateBy { it.classFqn }
         assertThat(rows.getValue("p.Risky").historyRiskScore).isCloseTo(0.0, within(1e-9))
@@ -217,13 +217,13 @@ class OwnershipInsightTest {
     fun `a single class has the best score`() {
         val a = file("A", 10)
         val c = listOf(commit("A.java", ann, "2026-01-01"))
-        val history = FileHistory.build(c, setOf("A.java"))
+        val history = FactsBuilder.build(listOf(a), FileHistory.build(c, setOf("A.java")), 50)
         val row = HistoryRiskInsight(settings).analyze(listOf(a), history, emptyMap()).single()
         assertThat(row.historyRiskScore).isCloseTo(10.0, within(1e-9))
     }
 
     @Test
     fun `no classes give no rows`() {
-        assertThat(HistoryRiskInsight(settings).analyze(emptyList(), emptyMap(), emptyMap())).isEmpty()
+        assertThat(HistoryRiskInsight(settings).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), 50), emptyMap())).isEmpty()
     }
 }

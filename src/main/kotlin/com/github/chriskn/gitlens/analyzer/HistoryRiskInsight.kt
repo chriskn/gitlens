@@ -1,7 +1,7 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.HistoryRiskClass
 import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.OwnershipRow
@@ -22,14 +22,13 @@ class HistoryRiskInsight(private val settings: Settings) {
 
     private class Raw(val file: SourceFile, val relChurn: Double, val minor: Int, val authors: Int, val fractal: Double, val inactive: Boolean)
 
-    fun analyze(files: List<SourceFile>, history: Map<String, List<Touch>>, ownership: Map<String, OwnershipRow>): List<HistoryRiskRow> {
+    fun analyze(files: List<SourceFile>, facts: Facts, ownership: Map<String, OwnershipRow>): List<HistoryRiskRow> {
         val raws = files.map { f ->
-            val touches = history[f.path].orEmpty()
-            val churned = touches.sumOf { it.change.linesAdded.toLong() + it.change.linesDeleted }
+            val fileFacts = facts[f.path]
             val own = ownership[f.classFqn]
             Raw(
-                f, churned.toDouble() / max(1, f.loc), own?.minorContributorsBlame ?: 0, own?.doaAuthorCount ?: 0,
-                AuthorStats.of(touches.map { it.commit }.distinctBy { it.sha }).fractalValue ?: 0.0, own?.mainAuthorInactive ?: false,
+                f, fileFacts.linesChurned.toDouble() / max(1, f.loc), own?.minorContributorsBlame ?: 0, own?.doaAuthorCount ?: 0,
+                fileFacts.authors.fractalValue ?: 0.0, own?.mainAuthorInactive ?: false,
             )
         }
         if (raws.isEmpty()) return emptyList()

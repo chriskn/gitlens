@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.OwnershipRow
@@ -48,12 +49,13 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
 
     private class Doa(val author: Identity, val value: Double)
 
-    fun analyze(elements: List<OwnershipElement>, history: Map<String, List<Touch>>, blame: Map<String, Map<Identity, Int>>?): OwnershipInsightResult {
+    fun analyze(elements: List<OwnershipElement>, facts: Facts, blame: Map<String, Map<Identity, Int>>?): OwnershipInsightResult {
         val rows = ArrayList<OwnershipRow>()
         val owners = HashMap<String, Set<Identity>>()
         val withHistory = HashSet<String>()
         for (e in elements) {
-            val commits = history[e.path].orEmpty().map { it.commit }.distinctBy { it.sha }.sortedWith(compareBy({ it.committedAt }, { it.sha }))
+            val f = facts[e.path]
+            val commits = f.commitsChronological
             val doa = doas(commits)
             val max = doa.maxOfOrNull { it.value }
             val main = doa.minWithOrNull(compareBy({ -it.value }, { it.author.name }, { it.author.email.orEmpty() }))
@@ -69,7 +71,7 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
                     doaAuthorCount = ownerSet.size,
                     doaAuthors = ownerSet.map { it.name }.sorted().joinToString(";"),
                     mainAuthorInactive = main?.let { (lastCommitOf[it.author] ?: LocalDate.MIN).isBefore(inactiveBefore) } ?: false,
-                    singleAuthorFile = commits.map { it.author }.toSet().size == 1,
+                    singleAuthorFile = f.authors.distinctAuthors == 1,
                     minorContributorsBlame = if (lines == null || total == null || total == 0) null else lines.values.count { it < settings.insights.ownership.majorCutoff * total },
                     blameLines = total,
                 ),
