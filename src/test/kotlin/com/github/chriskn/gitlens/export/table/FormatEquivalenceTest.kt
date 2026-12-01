@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.export.table
 
 import com.github.chriskn.gitlens.model.ColumnType
+import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CouplingType
@@ -36,8 +37,15 @@ class FormatEquivalenceTest {
         listOf("churn_size"), "pseudonymize", "salt1", "hash", JsonObject(emptyMap()),
     )
 
+    /** An insight table: a decimal that needs rounding, a boolean, a rank and empty cells. */
+    private val churn = listOf(
+        ChurnSizeRow("a.B", "a", 120, 3, 5, 2.0 / 3.0, true, 12.34567, 1, 0.1234, 0.5),
+        ChurnSizeRow("a.C", "a", 10, 0, null, null, false, 0.0, 2),
+    )
+
     private val tables: List<Pair<TableDef<*>, List<*>>> = listOf(
         Tables.classes to classes, Tables.packages to packages, Tables.changeCouplingClasses to coupling, Tables.changeCouplingPackages to emptyList<CouplingRow>(),
+        Tables.churnSize to churn,
     )
 
     /** RFC 4180 reader for the test. */
