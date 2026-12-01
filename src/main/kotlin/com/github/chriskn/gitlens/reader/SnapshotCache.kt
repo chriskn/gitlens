@@ -1,11 +1,13 @@
 package com.github.chriskn.gitlens.reader
 
 import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
+import com.github.chriskn.gitlens.model.ReadWindow
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
@@ -19,9 +21,6 @@ import java.time.Instant
 import java.util.HexFormat
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
-
-/** What the cache keeps: the history after `Read → Message features → Mailmap → Anonymize`, before the filters (D26). */
-data class CachedHistory(val commits: List<HistoryCommit>, val totalCommits: Int, val mergeCommits: Int, val shallow: Boolean)
 
 /**
  * The key is a SHA-256 over everything that influences the cached state: repository, commit, period, merge handling,

@@ -1,9 +1,6 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.chriskn.gitlens.anonymizer.GitlensHome
-import com.github.chriskn.gitlens.anonymizer.Pseudonymizer
-import com.github.chriskn.gitlens.anonymizer.SaltStore
-import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.config.hash
@@ -43,7 +40,22 @@ import com.github.chriskn.gitlens.reader.BlameCache
 import com.github.chriskn.gitlens.reader.GitBlame
 import com.github.chriskn.gitlens.reader.blameCached
 import com.github.chriskn.gitlens.analyzer.PackageMetricsAnalyzer
-import com.github.chriskn.gitlens.filter.CommitFilter
+import com.github.chriskn.gitlens.index.IndexSourcesStep
+import com.github.chriskn.gitlens.filter.FilterCommitsStep
+import com.github.chriskn.gitlens.model.RunParameters
+import com.github.chriskn.gitlens.model.Warnings
+import com.github.chriskn.gitlens.pipeline.FilterStage
+import com.github.chriskn.gitlens.pipeline.HistoryStage
+import com.github.chriskn.gitlens.pipeline.IndexStage
+import com.github.chriskn.gitlens.pipeline.Pipeline
+import com.github.chriskn.gitlens.pipeline.PipelineInput
+import com.github.chriskn.gitlens.pipeline.PipelineRun
+import com.github.chriskn.gitlens.pipeline.PipelineRunner
+import com.github.chriskn.gitlens.pipeline.RunInput
+import com.github.chriskn.gitlens.pipeline.Stage
+import com.github.chriskn.gitlens.pipeline.WindowStage
+import com.github.chriskn.gitlens.reader.LoadHistoryStep
+import com.github.chriskn.gitlens.reader.ResolveWindowStep
 import com.github.chriskn.gitlens.filter.PathFilter
 import com.github.chriskn.gitlens.index.SourceIndex
 import com.github.chriskn.gitlens.reader.BlobReader
@@ -51,19 +63,12 @@ import com.github.chriskn.gitlens.model.AnalysisResult
 import com.github.chriskn.gitlens.model.FilteredByReason
 import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.Summary
-import com.github.chriskn.gitlens.reader.CacheKey
-import com.github.chriskn.gitlens.reader.CachedHistory
 import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitException
-import com.github.chriskn.gitlens.reader.GitLogReader
-import com.github.chriskn.gitlens.reader.HistoryBuilder
-import com.github.chriskn.gitlens.reader.ReadWindow
-import com.github.chriskn.gitlens.reader.SnapshotCache
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Clock
-import java.time.ZoneOffset
 
 enum class OutputFormat(val option: String) {
     CSV("csv"), JSON("json"), EXCEL("excel"), HTML("html");
@@ -91,52 +96,39 @@ class RunOptions(
 object AnalysisRunner {
 
     fun run(settings: Settings, options: RunOptions, clock: Clock): AnalysisResult {
-        val warnings = ArrayList<String>()
+        val warnings = Warnings()
         try {
-            val sha = GitCli.resolveCommit(options.input, settings.analysis.branch)
-            val tip = GitCli.committerDate(options.input, sha).atOffset(ZoneOffset.UTC).toLocalDate()
-            val start = settings.analysis.since?.let { DurationParser.parseSpec(it).resolve(tip) }
-            val untilDate = settings.analysis.until?.let { DurationParser.parseSpec(it).resolve(tip) }
-            val end = if (untilDate != null && untilDate.isBefore(tip)) untilDate else tip
-            if (start != null && start.isAfter(end)) {
-                return AnalysisResult.Failure("The read period is empty: since ($start) is after the end of the period ($end).", 1)
-            }
-            // D25: a since date counts from 00:00 UTC, an until date up to and including 23:59:59 UTC.
-            val window = ReadWindow(
-                since = start?.atStartOfDay(ZoneOffset.UTC)?.toInstant(),
-                until = if (settings.analysis.until != null) end.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().minusSeconds(1) else null,
+            val input = PipelineInput.Builder()
+                .with(RunInput.SETTINGS, settings)
+                .with(RunInput.PARAMETERS, RunParameters(options.input, options.output, options.noCache, options.writeMapping, options.cacheDir, clock))
+                .with(RunInput.WARNINGS, warnings)
+                .build()
+            val stages = listOf(
+                Stage("Window", listOf(ResolveWindowStep())),
+                Stage("History", listOf(LoadHistoryStep(ToolVersion.current(), SCHEMA_VERSION))),
+                Stage("Filter", listOf(FilterCommitsStep())),
+                Stage("Index", listOf(IndexSourcesStep())),
             )
-
-            val mode = settings.anonymize.mode
-            val salt = if (mode == "off") null else SaltStore.load(settings.anonymize.saltFile, options.input, options.output)
-            val saltId = salt?.let { SaltStore.id(it) }
-            if (options.writeMapping && mode == "off") warnings += "--write-mapping has no effect with --anonymize off."
-
-            val key = CacheKey.of(ToolVersion.current(), SCHEMA_VERSION, options.input, sha, window, settings, CacheKey.mailmapHash(options.input), saltId)
-            val cache = SnapshotCache(options.cacheDir) { warnings += it }
-            // The mapping holds real names, so a run that must write it reads fresh and never stores names in the cache.
-            val cached = if (options.noCache || (options.writeMapping && mode != "off")) null else cache.load(key)
-            var mapping: List<MappingRow> = emptyList()
-            val history = cached ?: run {
-                val processes = settings.analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), 8)
-                val raw = GitLogReader(options.input).read(sha, window, settings.filters.ignoreMergeCommits, processes)
-                val commits = HistoryBuilder(options.input, settings).build(raw.commits)
-                val anonymized = if (salt == null) null else Pseudonymizer(mode, salt).apply(commits)
-                mapping = anonymized?.mapping.orEmpty()
-                CachedHistory(anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow)
-                    .also { if (!options.noCache) cache.store(key, it) }
+            val completed = when (val run = PipelineRunner().run(Pipeline(stages, input))) {
+                is PipelineRun.Failed -> return AnalysisResult.Failure(run.message, 1)
+                is PipelineRun.Completed -> run.results
             }
-            if (history.shallow) warnings += "The repository is a shallow clone: the history before the clone depth is missing."
-
-            val filtered = CommitFilter(settings).apply(history.commits)
-
-            // The files are those of the last commit of the period (the tip, unless `until` ends the period earlier).
-            val analysed = if (window.until == null) sha else GitCli.lastCommitUntil(options.input, sha, window.until)
+            val window = completed[WindowStage.WINDOW]
+            val sha = window.sha
+            val start = window.start
+            val end = window.end
+            val readWindow = window.readWindow
+            val loaded = completed[HistoryStage.LOADED]
+            val history = loaded.history
+            val mapping = loaded.mapping
+            val saltId = loaded.saltId
+            val mode = settings.anonymize.mode
+            val filtered = completed[FilterStage.FILTERED]
+            val sources = completed[IndexStage.SOURCES]
+            val analysed = sources.analysed
+            val files = sources.files
+            val otherPaths = sources.otherPaths
             val paths = PathFilter(settings.analysis.includePaths, settings.analysis.excludePaths)
-            val scan = if (analysed == null) null else BlobReader.readFiles(options.input, analysed, { SourceIndex.isSource(it) && paths.accepts(it) }, { path, text -> SourceIndex.entry(path, text) })
-            val files = scan?.items.orEmpty().sortedBy { it.path }
-            if (scan != null && scan.skipped.isNotEmpty()) warnings += "${scan.skipped.size} source files could not be read and are left out, for example ${scan.skipped.first()}."
-            val otherPaths = if (analysed == null) emptyList() else BlobReader.listPaths(options.input, analysed) { !SourceIndex.isSource(it) && paths.accepts(it) }
             val fileHistory = FileHistory.build(filtered.commits, (files.map { it.path } + otherPaths).toSet())
             val classRows = ClassMetricsAnalyzer(settings, filtered.commits, end).analyze(files, fileHistory)
             val coupling = CouplingAnalyzer(settings).analyze(filtered.commits, files, otherPaths, fileHistory)
@@ -152,10 +144,10 @@ object AnalysisRunner {
                 val keys = LinkedHashMap<String, String?>()
                 for (path in textFiles) {
                     val key = allTouches[path]?.lastOrNull()?.commit?.sha
-                    if (key != null || window.since == null) keys[path] = key
+                    if (key != null || readWindow.since == null) keys[path] = key
                 }
                 val blame = if (analysed == null) null else GitBlame.blameCached(
-                    options.input, analysed, keys, window.since, blameProcesses, if (options.noCache) null else BlameCache(options.cacheDir) { warnings += it },
+                    options.input, analysed, keys, readWindow.since, blameProcesses, if (options.noCache) null else BlameCache(options.cacheDir) { warnings += it },
                 )
                 if (blame != null && blame.failed.isNotEmpty()) warnings += "${blame.failed.size} files could not be blamed and have no blame values, for example ${blame.failed.first()}."
                 val byAuthor = blame?.let { blameByAuthor(it.linesByCommit, filtered.commits) }
@@ -219,7 +211,7 @@ object AnalysisRunner {
                 configHash = settings.hash(),
                 config = settings.toJson(),
             )
-            return AnalysisResult.Success(summary, classRows, packageRows, coupling.classes, coupling.packages, insights, filtered.commits, mapping, warnings)
+            return AnalysisResult.Success(summary, classRows, packageRows, coupling.classes, coupling.packages, insights, filtered.commits, mapping, warnings.all)
         } catch (e: GitException) {
             return AnalysisResult.Failure(e.message ?: "git failed.", 1)
         }

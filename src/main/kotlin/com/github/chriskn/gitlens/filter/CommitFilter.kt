@@ -1,10 +1,8 @@
 package com.github.chriskn.gitlens.filter
 
 import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.model.FilterResult
 import com.github.chriskn.gitlens.model.HistoryCommit
-
-/** What the filter did, so the summary can say it (PLAN-PRD §2.3, point 6). */
-data class FilterResult(val commits: List<HistoryCommit>, val ignoredMessages: Int)
 
 /**
  * `ignoreCommitMessages` and the path filter of `analysis.includePaths` and `analysis.excludePaths` (PLAN-PRD Phase 10).

@@ -1,5 +1,7 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.model.ReadWindow
+import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange

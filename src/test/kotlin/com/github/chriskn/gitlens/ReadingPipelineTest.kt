@@ -1,7 +1,7 @@
 package com.github.chriskn.gitlens
 
 import com.github.chriskn.gitlens.fixtures.TestRepo
-import com.github.chriskn.gitlens.reader.CachedHistory
+import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.reader.SnapshotCache
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject

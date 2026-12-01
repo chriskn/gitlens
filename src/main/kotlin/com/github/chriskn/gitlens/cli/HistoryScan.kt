@@ -7,7 +7,7 @@ import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitLogReader
 import com.github.chriskn.gitlens.reader.HistoryBuilder
-import com.github.chriskn.gitlens.reader.ReadWindow
+import com.github.chriskn.gitlens.model.ReadWindow
 import java.nio.file.Path
 import java.time.ZoneOffset
 

@@ -2,6 +2,7 @@ package com.github.chriskn.gitlens.reader
 
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.ReadWindow
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
@@ -11,9 +12,6 @@ import java.time.OffsetDateTime
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
-
-/** The part of the history to read: committer dates from [since] to [until], both inclusive and both optional (D25). */
-data class ReadWindow(val since: Instant?, val until: Instant?)
 
 /** A commit as `git log` reports it; identities are already mapped by `.mailmap`. */
 data class RawCommit(

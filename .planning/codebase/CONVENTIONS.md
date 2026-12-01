@@ -8,11 +8,11 @@
 
 | # | Regel | Quelle | Gehalten von |
 |---|---|---|---|
-| 1 | Schichten: Root, Cli / Reader, Filter, Index, Analyzer, Anonymizer, Export / Config, Model; jede Schicht nutzt nur die erlaubten darunter | PLAN-PRD §3; `ArchitectureTest` | T |
+| 1 | Schichten: Root, Cli / Index / Reader, Filter, Analyzer, Anonymizer, Export / Pipeline / Config, Model; jede Schicht nutzt nur die erlaubten darunter. Seit 16-01: Pipeline nutzt Config und Model; Reader, Filter, Index und Analyzer nutzen Pipeline; Index nutzt zusätzlich Reader und Filter (sein Step liest Blobs und wendet den Pfadfilter an) | PLAN-PRD §3; `ArchitectureTest` | T |
 | 2 | Export nutzt nur Model | PLAN-PRD §3 | T (Teil der Regel 1) |
 | 3 | Keine Zyklen zwischen Packages, auf jeder Ebene | 16-CONTEXT | geplant (16-05) |
 | 4 | Library-Grenzen: JGit nur in `reader`, kaml nur in `config`, POI nur im Excel-Writer, kotlinx.html nur im HTML-Writer, Clikt nur in `cli` und Root | 16-CONTEXT | geplant (16-05); heute ungeprüft |
-| 5 | Steps leben in `reader`, `filter`, `index`, `analyzer` und nutzen keinen anderen Step | 16-CONTEXT (D37) | geplant (16-01, 16-05) |
+| 5 | Steps leben in `reader`, `filter`, `index`, `analyzer` und nutzen keinen anderen Step; Schlüssel von Model-Typen liegen in `pipeline/Keys.kt` (Stage-Objekte), Schlüssel von Analyzer-Typen im Analyzer, nie in einer Step-Klasse. Ergebnistypen, die Steps verschiedener Schichten teilen (`ReadWindow`, `CachedHistory`, `FilterResult`, `SourceSet`), liegen in `model/RunModel.kt` | 16-CONTEXT (D37) | Pa: Schichten (Regel 1); die Regel „kein Step kennt einen anderen Step“ als ArchUnit-Test folgt in 16-05 |
 | 6 | Die Pipeline hat typisierte Ergebnisse; Steps nennen ihre Eingänge; der `Pipeline`-Konstruktor prüft die Reihenfolge vor dem Lauf, der Runner lässt einen Step nur lesen, was er in `needs` nennt | D37 | T: `PipelineTest`; Schicht `Pipeline` (nutzt keine andere) im `ArchitectureTest`; die Steps selbst folgen in 16-01, Schritte 2 bis 5 |
 | 7 | **Compute once (R1):** jede Metrik wird je Lauf einmal berechnet (`FileFacts`); alle anderen lesen sie; nur der `FactsBuilder` liest die Roh-History | 16-CONTEXT | P heute; geplant (16-02, 16-05) |
 | 8 | Writer lesen nur: kein Rechnen, Aggregieren, Urteilen | 16-CONTEXT | Pa: Regel 2 sperrt Importe; geplant: Wertvergleich und Scan (16-05) |

@@ -1,0 +1,47 @@
+package com.github.chriskn.gitlens.model
+
+import java.nio.file.Path
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+
+/** The part of the history to read: committer dates from [since] to [until], both inclusive and both optional (D25). */
+data class ReadWindow(val since: Instant?, val until: Instant?)
+
+/** What the cache keeps: the history after `Read → Message features → Mailmap → Anonymize`, before the filters (D26). */
+data class CachedHistory(val commits: List<HistoryCommit>, val totalCommits: Int, val mergeCommits: Int, val shallow: Boolean)
+
+/** What the filter did, so the summary can say it (PLAN-PRD §2.3, point 6). */
+data class FilterResult(val commits: List<HistoryCommit>, val ignoredMessages: Int)
+
+/** The analysed commit and the read period of one run: [start] and [end] are the dates the summary names (D25). */
+data class AnalysisWindow(val sha: String, val start: LocalDate?, val end: LocalDate, val readWindow: ReadWindow)
+
+/** The history of a run: as read or cached, the pseudonym mapping (only filled in a fresh read) and the salt id. */
+data class LoadedHistory(val history: CachedHistory, val mapping: List<MappingRow>, val saltId: String?)
+
+/**
+ * The source files of the analysed commit and the paths of its other files. [analysed] is the last commit of the
+ * period, null when the period has none; [files] are sorted by path.
+ */
+data class SourceSet(val analysed: String?, val files: List<SourceFile>, val otherPaths: List<String>)
+
+/** What the command line gave to one run, besides the settings. */
+class RunParameters(
+    val input: Path,
+    val output: Path,
+    val noCache: Boolean,
+    val writeMapping: Boolean,
+    val cacheDir: Path,
+    val clock: Clock,
+)
+
+/** The warnings of one run, in the order the steps report them. */
+class Warnings {
+    private val messages = ArrayList<String>()
+    val all: List<String> get() = messages
+
+    operator fun plusAssign(message: String) {
+        messages += message
+    }
+}

@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.model.ReadWindow
 import com.github.chriskn.gitlens.model.ChangeType
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
