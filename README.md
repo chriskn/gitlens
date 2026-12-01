@@ -178,4 +178,4 @@ SOC (Sum of Coupling) is not computed.
 - Releases: the version is `version` in `build.gradle.kts` and is shown by `--version`. A release is a commit that sets the version, moves the entries of
   `[Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) under the new version and passes `./gradlew clean test` in a fresh checkout, tagged with an annotated tag (`git tag -a v0.3.0 -m "..."`).
   Changes of a column name or order raise `schema_version` and are listed as such.
-- Other documents: [`CHANGELOG.md`](CHANGELOG.md) (what changed in which version), [`STATE.md`](STATE.md) (current state), [`PLAN.md`](PLAN.md) (prototype plan, kept as history), [`research/`](research/) (literature, metric verification, measurements).
+- Other documents: [`CHANGELOG.md`](CHANGELOG.md) (what changed in which version), [`.planning/STATE.md`](.planning/STATE.md) (current state), [`.planning/codebase/CONVENTIONS.md`](.planning/codebase/CONVENTIONS.md) (rules and what holds them), [`PLAN.md`](PLAN.md) (prototype plan, kept as history), [`research/`](research/) (literature, metric verification, measurements).

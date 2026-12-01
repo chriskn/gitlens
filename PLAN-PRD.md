@@ -1,7 +1,7 @@
 # gitlens — Umsetzungsplan v2: PoC-Learnings im PRD-Rahmen
 
 Stand: 2026-11-26
-Basis: `Anforderungsdokument Gitlens.md` (PRD v1.1, 26.11.2026), `PLAN.md` (PoC v0.1), `STATE.md`, `research/LITERATURE.md`, `research/METRICS-VERIFICATION.md`, Architektur von `../jarlens`.
+Basis: `Anforderungsdokument Gitlens.md` (PRD v1.1, 26.11.2026), `PLAN.md` (PoC v0.1), `.planning/STATE-ARCHIVE.md` (früher `STATE.md`), `research/LITERATURE.md`, `research/METRICS-VERIFICATION.md`, Architektur von `../jarlens`.
 
 **Rolle (Entscheidung 2026-11-26):** Jarlens ist das führende System. Der Kern (PRD-Dateien) liefert Zusatzinformationen zu **Klassen und Packages**, die Jarlens um die zeitliche und soziale Sicht ergänzen. Daneben liefern die Insights Analysen zur Arbeitsweise (Commits, Autoren, Issues), die keinen Dateibezug brauchen und nicht in Jarlens gejoint werden. Es gibt keine Methoden-Ebene (kein X-Ray, kein Kotlin-/Java-Parser). Jede Jarlens-Klasse und jedes Jarlens-Package soll nach Möglichkeit eine Gitlens-Zeile bekommen (Left Join von Jarlens aus).
 

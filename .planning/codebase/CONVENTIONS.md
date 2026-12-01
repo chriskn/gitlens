@@ -1,0 +1,60 @@
+# Regeln und Konventionen
+
+**Diese Datei wandert mit jeder Regeländerung.** Ein Commit, der eine Regel, eine Absicherung oder ein Limit des Codes hinzufügt, ändert oder streicht, ändert diese Datei im selben Commit. Kein Werkzeug prüft das; Entwickler und PO tun es. **Stand:** 2026-12-01 (0.2.0, Phase 16 geplant, noch nichts umgesetzt).
+
+## Die Regeln und was sie hält
+
+**T** = ein Werkzeug bricht den Build, **Pa** = teilweise, **P** = nur Prosa, **geplant** = Plan nennt die Absicherung. Quellen: `PLAN-PRD.md`, `.planning/phases/16-architecture-rules/16-CONTEXT.md`, `ARCHITECTURE.md`, `TESTING.md`.
+
+| # | Regel | Quelle | Gehalten von |
+|---|---|---|---|
+| 1 | Schichten: Root, Cli / Reader, Filter, Index, Analyzer, Anonymizer, Export / Config, Model; jede Schicht nutzt nur die erlaubten darunter | PLAN-PRD §3; `ArchitectureTest` | T |
+| 2 | Export nutzt nur Model | PLAN-PRD §3 | T (Teil der Regel 1) |
+| 3 | Keine Zyklen zwischen Packages, auf jeder Ebene | 16-CONTEXT | geplant (16-05) |
+| 4 | Library-Grenzen: JGit nur in `reader`, kaml nur in `config`, POI nur im Excel-Writer, kotlinx.html nur im HTML-Writer, Clikt nur in `cli` und Root | 16-CONTEXT | geplant (16-05); heute ungeprüft |
+| 5 | Steps leben in `reader`, `filter`, `index`, `analyzer` und nutzen keinen anderen Step | 16-CONTEXT (D37) | geplant (16-01, 16-05) |
+| 6 | Die Pipeline hat typisierte Ergebnisse; Steps nennen ihre Eingänge; der Runner prüft die Reihenfolge | D37 | geplant (16-01) |
+| 7 | **Compute once (R1):** jede Metrik wird je Lauf einmal berechnet (`FileFacts`); alle anderen lesen sie; nur der `FactsBuilder` liest die Roh-History | 16-CONTEXT | P heute; geplant (16-02, 16-05) |
+| 8 | Writer lesen nur: kein Rechnen, Aggregieren, Urteilen | 16-CONTEXT | Pa: Regel 2 sperrt Importe; geplant: Wertvergleich und Scan (16-05) |
+| 9 | **Descriptions am Model (R2):** Name, Beschreibung, Typ, Einheit je Spalte stehen in der Registry; jede Metrik hat eine nicht leere Description (Konstruktor ohne Standardwert, `require` im `init`, Inventartest); die Legende wird daraus erzeugt | 16-CONTEXT (D38) | P heute; geplant (16-03, 16-05) |
+| 10 | Eine Formatregel für Zahlen (`MetricText`: drei Nachkommastellen, HALF_UP, wirft bei nicht endlichen Werten) in CSV, JSON, Excel, HTML, Summary, `check`, `diff` | PRD §5; 16-04 | Pa: Reports ja; `check` und `diff` formatieren mit eigenem `percent()` (`ReportTools:12`); geplant (16-04) |
+| 11 | Der Output-Vertrag (Dateinamen, Spaltennamen und -reihenfolge, `SCHEMA_VERSION`) ändert sich nur mit ausdrücklicher Entscheidung; neue Spalten kommen hinten | PRD §3, §4 | Pa: Golden-Dateien `shop_classes.csv`, `shop_packages.csv` (`ClassTableTest`); Coupling, Insights, Summary und die anderen Formate nicht |
+| 12 | Ausgabe ist deterministisch: gleicher Input, gleiche Bytes | PRD §5 | Pa: Golden-Test; `-Dgitlens.equivalence=true` prüft den Reader am echten Repo |
+| 13 | Die README-Spaltenliste und die Registry nennen dieselben Spalten | D39 | geplant (16-03) |
+| 14 | Ein Refactoring-Commit ändert keine Ausgabe; Refactoring und Feature nie im selben Commit | 16-CONTEXT | P; Beweis: `compare_outputs.py` (geplant, 16-01 Schritt 0) |
+| 15 | Ausgabe-Eigenheiten bleiben, ein Fehler geht an den PO | 16-CONTEXT | P |
+| 16 | detekt mit `maxIssues: 0` | Phase 17 | geplant (17) |
+| 17 | Coverage-Gates, global und je Package, nur anheben | Phase 17 | geplant (17) |
+| 18 | Der Hook führt detekt und Tests aus | Phase 17 | geplant (17); heute gibt es keinen Hook |
+| 19 | Testdaten kommen aus dem `TestRepo`-Fixture (`fixtures/TestRepo.kt`) | `TESTING.md` | P |
+| 20 | Keine Mutationstests | D42 | P (Entscheidung) |
+
+## Benennung
+
+- Dateien PascalCase `.kt`, benannt nach der Hauptklasse. Funktionen und Variablen camelCase, Funktionen beginnen mit einem Verb; Typen PascalCase; Konstanten UPPER_SNAKE_CASE.
+- Spalten und Dateien des Outputs: `snake_case` (`gitlens_<name>`), Begriffe wie im PRD (Truck Factor, Change Coupling).
+- Tests sind JUnit 5 mit AssertJ, benannt nach dem, was sie beweisen, eine Testklasse je Klasse, im gespiegelten Package.
+
+## Sprache
+
+Englisch im Report, im Code und in Commit-Nachrichten; Deutsch in Plänen, Entscheidungen und Kommentaren, die Plan-Abschnitte zitieren (so bisher in `PLAN-PRD.md` und im Code).
+
+## Fehler
+
+- `AnalysisResult` ist versiegelt (`Success`, `Failure(message, exitCode)`). Ungültige Konfiguration oder Optionen enden mit Exit-Code 1 vor jeder Ausgabe (`InvalidValueException`, Clikt). `GitException` wird zu `Failure`.
+- Eine Datei, die nicht gelesen werden kann, wird mit Warnung ausgelassen, nicht als Ausnahme (`warnings` im Ergebnis und in der Ausgabe).
+
+## Logging
+
+slf4j ist eingebunden; der Lauf meldet Fortschritt und Warnungen über das Ergebnis, nicht über Logger-Aufrufe (zu bestätigen in Phase 17, wenn detekt den Bestand zählt).
+
+## Kommentare
+
+KDoc auf öffentlichen Klassen und auf Funktionen, deren Verhalten der Name nicht zeigt; ein Kommentar sagt warum, nicht was. Quellen von Formeln und Entscheidungen stehen als `PLAN-PRD §…` bzw. `D…` im Kommentar.
+
+## Commits
+
+- Typen: `feat`, `fix`, `test`, `refactor`, `perf`, `chore`, `docs`. Form `type(phase-plan): subject` (ab Phase 16; davor `type: subject`), Englisch; Release: `chore: release x.y.z` mit CHANGELOG und Version. Eine Aufgabe, ein Commit.
+- Dateien werden einzeln gestagt, nie `git add .` oder `-A`. Nachricht in eine Datei und `git commit -F`. Push, Tag und Release nur, wenn der PO es sagt.
+- Refactoring ändert keine Ausgabe (null Unterschiede im Vergleich mit dem alten Jar); Feature und Fix werden gegen die gewollten Unterschiede verglichen. Refactoring-Releases erhöhen die Patch-Nummer.
+- Plan- und Phasendokumente liegen in `.planning/phases/<n>-<name>/`; die Zusammenfassung eines Plans listet die Commits.
