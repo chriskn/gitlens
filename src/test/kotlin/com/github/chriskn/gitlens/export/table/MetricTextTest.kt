@@ -61,4 +61,14 @@ class MetricTextTest {
         assertThat(MetricText.cell(Thread.State.NEW)).isEqualTo("NEW")
         assertThat(MetricText.cell("a,b")).isEqualTo("a,b")
     }
+
+    @Test
+    fun `a share in a message is whole percent`() {
+        assertThat(MetricText.percent(0.30)).isEqualTo("30%")
+        assertThat(MetricText.percent(1.0 / 3.0)).isEqualTo("33%")
+        assertThat(MetricText.percent(2.0 / 3.0)).isEqualTo("67%")
+        assertThat(MetricText.percent(0.0)).isEqualTo("0%")
+        assertThat(MetricText.percent(1.0)).isEqualTo("100%")
+        assertThrows<IllegalArgumentException> { MetricText.percent(Double.NaN) }
+    }
 }

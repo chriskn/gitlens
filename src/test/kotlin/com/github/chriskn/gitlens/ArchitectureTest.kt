@@ -68,4 +68,16 @@ class ArchitectureTest {
         }
         assertThat(offenders).describedAs("files that call distinctBy outside the FactsBuilder").isEmpty()
     }
+
+    /** R2: one formatting rule per type and unit. No other file formats a number; hex of a hash (`%02x`) is no number. */
+    @Test
+    fun `numbers are formatted only in MetricText`() {
+        val formatting = Regex("""String\.format|DecimalFormat|setScale|"%[-0-9.]*[fdeEgG]"""")
+        val offenders = Files.walk(Path.of("src/main/kotlin")).use { paths ->
+            paths.filter { it.toString().endsWith(".kt") && it.fileName.toString() != "MetricText.kt" }
+                .filter { formatting.containsMatchIn(Files.readString(it)) }
+                .map { it.toString() }.toList()
+        }
+        assertThat(offenders).describedAs("files that format a number outside MetricText").isEmpty()
+    }
 }
