@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CouplingType
+import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.SourceFile
 
@@ -32,7 +33,7 @@ class CouplingAnalyzer(private val settings: Settings) {
         commits: List<HistoryCommit>,
         files: List<SourceFile>,
         otherPaths: Collection<String>,
-        history: Map<String, List<Touch>>,
+        facts: Facts,
     ): CouplingResult {
         val limit = settings.filters.maxFilesPerCommit
         val excluded = commits.count { it.changes.size > limit }
@@ -43,7 +44,7 @@ class CouplingAnalyzer(private val settings: Settings) {
         fun add(id: String, pkg: String?, path: String) {
             packageOf.putIfAbsent(id, pkg)
             val set = touchedBy.getOrPut(id) { HashSet() }
-            for (t in history[path].orEmpty()) if (t.commit.changes.size <= limit) set.add(t.commit.sha)
+            set.addAll(facts[path].couplingCommits)
         }
         for (f in files) add(f.classFqn, f.packageName, f.path)
         for (p in otherPaths) add(p, null, p)

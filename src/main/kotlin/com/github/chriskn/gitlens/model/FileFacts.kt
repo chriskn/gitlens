@@ -38,8 +38,11 @@ data class PackageFacts(
     val authors: AuthorStats,
 )
 
-/** The facts of a run: for every file of the analysed commit and for every package. */
-class Facts(private val byPath: Map<String, FileFacts>, val packages: List<PackageFacts>) {
+/** What the filtered commits give for the summary: how many there are, how many fix a bug and how many name a ticket. */
+data class CommitFacts(val count: Int, val bugfixCommits: Int, val commitsWithIssueKey: Int)
+
+/** The facts of a run: for every file of the analysed commit, for every package and for the commits as a whole. */
+class Facts(private val byPath: Map<String, FileFacts>, val packages: List<PackageFacts>, val commits: CommitFacts) {
     val paths: Set<String> get() = byPath.keys
 
     /** The facts of [path]; a path without history has facts with no commits. */

@@ -35,7 +35,7 @@ class WorkInsightsTest {
 
     private fun ctx(commits: List<HistoryCommit>, files: List<SourceFile>, yaml: String? = null, extraPaths: List<String> = emptyList()): WorkContext {
         val settings = if (yaml == null) SettingsLoader.defaults() else SettingsLoader.load(yaml, "gitlens.yml")
-        val history = FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet() + extraPaths)
+        val history = FactsBuilder.build(files, FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet() + extraPaths), 50)
         return WorkContext(settings, commits, files, history, end)
     }
 
@@ -212,7 +212,7 @@ class WorkInsightsTest {
         val commits = names.flatMap { n -> listOf(commit(ann, "2026-03-01T12:00:00Z", listOf(path(n))), commit(bob, "2026-03-02T12:00:00Z", listOf(path(n)))) } +
             (1..co).map { commit(ann, "2026-03-03T12:00:00Z", listOf(path("F1")), co = listOf(bob)) }
         val context = ctx(commits, classes)
-        return AuthorGraphsInsight(context, context.history.keys).edges()
+        return AuthorGraphsInsight(context, context.facts.paths).edges()
     }
 
     @Test
@@ -246,7 +246,7 @@ class WorkInsightsTest {
             commit(bob, "2026-03-03T12:00:00Z", listOf(path("A"))),
         )
         val context = ctx(commits, listOf(a))
-        val rows = AuthorGraphsInsight(context, context.history.keys).crossOwner()
+        val rows = AuthorGraphsInsight(context, context.facts.paths).crossOwner()
         assertThat(rows.map { Triple(it.author, it.owner, it.commitCount) }).containsExactly(Triple("Bob", "Ann", 1))
     }
 }

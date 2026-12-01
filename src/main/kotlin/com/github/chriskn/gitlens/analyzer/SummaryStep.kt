@@ -31,7 +31,7 @@ class SummaryStep(
     override val produces: ResultKey<Summary> = SummaryStage.SUMMARY
     override val needs: Set<ResultKey<*>> = setOf(
         RunInput.SETTINGS, RunInput.PARAMETERS, WindowStage.WINDOW, HistoryStage.LOADED, FilterStage.FILTERED,
-        MetricsStage.COUPLING, InsightStage.INSIGHTS,
+        MetricsStage.FACTS, MetricsStage.COUPLING, InsightStage.INSIGHTS,
     )
 
     override fun run(results: Results): Summary {
@@ -42,7 +42,7 @@ class SummaryStep(
         val insights = results[InsightStage.INSIGHTS]
         val work = insights.work
         val merges = if (settings.filters.ignoreMergeCommits) loaded.history.mergeCommits else 0
-        val withKey = filtered.commits.count { it.features.issueKeys.isNotEmpty() }
+        val commitFacts = results[MetricsStage.FACTS].commits
         val ran = setOfNotNull(
             "churn_size".takeIf { insights.churnSize != null }, "repeat_offenders".takeIf { insights.repeatOffenders != null },
             "bugfix_storms".takeIf { insights.bugfixStorms != null }, "ownership_doa".takeIf { insights.ownershipDoa != null },
@@ -63,8 +63,8 @@ class SummaryStep(
             commitsFilteredOutByReason = FilteredByReason(merges = merges, ignoredMessages = filtered.ignoredMessages),
             couplingCommitsExcluded = results[MetricsStage.COUPLING].excludedCommits,
             bugfixPatternCount = settings.filters.bugfixPatterns.size,
-            bugfixCommitsMatched = filtered.commits.count { it.features.bugfix },
-            commitsWithIssueKeyRatio = if (filtered.commits.isEmpty()) null else withKey.toDouble() / filtered.commits.size,
+            bugfixCommitsMatched = commitFacts.bugfixCommits,
+            commitsWithIssueKeyRatio = if (commitFacts.count == 0) null else commitFacts.commitsWithIssueKey.toDouble() / commitFacts.count,
             insightsRun = KNOWN_INSIGHTS.filter { it in ran },
             anonymizationMode = settings.anonymize.mode,
             saltId = loaded.saltId,

@@ -1,6 +1,6 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.model.AuthorStats
+import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.config.LateNightWindow
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.AuthorEdgeRow
@@ -27,13 +27,13 @@ class WorkContext(
     val settings: Settings,
     val commits: List<HistoryCommit>,
     val files: List<SourceFile>,
-    val history: Map<String, List<Touch>>,
+    val facts: Facts,
     val windowEnd: LocalDate,
 ) {
     /** For every commit the classes of the analysed commit it changed, along renames. */
     val commitClasses: Map<String, List<SourceFile>> by lazy {
         val result = HashMap<String, MutableList<SourceFile>>()
-        for (f in files) for (t in history[f.path].orEmpty()) result.getOrPut(t.commit.sha) { ArrayList() }.add(f)
+        for (f in files) for (c in facts[f.path].commits) result.getOrPut(c.sha) { ArrayList() }.add(f)
         result
     }
 
@@ -150,7 +150,7 @@ class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Colle
     fun edges(): List<AuthorEdgeRow> {
         val shared = HashMap<Pair<String, String>, Int>()
         for (path in paths) {
-            val authors = ctx.history[path].orEmpty().map { it.commit.author.name }.toSortedSet().toList()
+            val authors = ctx.facts[path].commits.map { it.author.name }.toSortedSet().toList()
             for (i in authors.indices) for (j in i + 1 until authors.size) shared.merge(authors[i] to authors[j], 1, Int::plus)
         }
         val together = HashMap<Pair<String, String>, Int>()
@@ -167,11 +167,11 @@ class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Colle
     }
 
     fun crossOwner(): List<CrossOwnerRow> {
-        val owner = paths.associateWith { AuthorStats.of(ctx.history[it].orEmpty().map { t -> t.commit }.distinctBy { c -> c.sha }).mainAuthor?.name }
+        val owner = paths.associateWith { ctx.facts[it].authors.mainAuthor?.name }
         val counted = HashMap<Pair<String, String>, MutableSet<String>>()
         for (path in paths) {
             val o = owner[path] ?: continue
-            for (t in ctx.history[path].orEmpty()) if (t.commit.author.name != o) counted.getOrPut(t.commit.author.name to o) { HashSet() }.add(t.commit.sha)
+            for (c in ctx.facts[path].commits) if (c.author.name != o) counted.getOrPut(c.author.name to o) { HashSet() }.add(c.sha)
         }
         return counted.map { (pair, shas) -> CrossOwnerRow(pair.first, pair.second, shas.size) }
     }

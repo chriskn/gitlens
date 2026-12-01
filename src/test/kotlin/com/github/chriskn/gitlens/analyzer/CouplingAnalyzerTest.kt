@@ -33,8 +33,9 @@ class CouplingAnalyzerTest {
     private fun file(path: String, pkg: String) = SourceFile(path, pkg, "$pkg.${path.substringAfterLast('/').substringBeforeLast('.')}", 10)
 
     private fun run(commits: List<HistoryCommit>, files: List<SourceFile>, other: List<String> = emptyList(), yaml: String = twoShared): CouplingResult {
-        val history = FileHistory.build(commits, (files.map { it.path } + other).toSet())
-        return CouplingAnalyzer(SettingsLoader.load(yaml, "gitlens.yml")).analyze(commits, files, other, history)
+        val settings = SettingsLoader.load(yaml, "gitlens.yml")
+        val facts = FactsBuilder.build(files, FileHistory.build(commits, (files.map { it.path } + other).toSet()), settings.filters.maxFilesPerCommit)
+        return CouplingAnalyzer(settings).analyze(commits, files, other, facts)
     }
 
     private fun CouplingRow.key() = "$sourceId|$targetId"

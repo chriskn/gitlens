@@ -1,10 +1,13 @@
 package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.model.AuthorStats
+import com.github.chriskn.gitlens.model.CommitFacts
 import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.FileFacts
+import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.PackageFacts
 import com.github.chriskn.gitlens.model.SourceFile
+import com.github.chriskn.gitlens.pipeline.FilterStage
 import com.github.chriskn.gitlens.pipeline.IndexStage
 import com.github.chriskn.gitlens.pipeline.ResultKey
 import com.github.chriskn.gitlens.pipeline.Results
@@ -17,22 +20,23 @@ import com.github.chriskn.gitlens.pipeline.Step
  */
 object FactsBuilder {
 
-    fun build(files: List<SourceFile>, history: Map<String, List<Touch>>, couplingLimit: Int): Facts {
+    fun build(files: List<SourceFile>, history: Map<String, List<Touch>>, couplingLimit: Int, commits: List<HistoryCommit> = emptyList()): Facts {
         val byPath = LinkedHashMap<String, FileFacts>()
         for ((path, touches) in history) byPath[path] = fileFacts(path, touches, couplingLimit)
         val packages = files.groupBy { it.packageName }.map { (name, members) ->
-            val commits = members.flatMap { byPath[it.path]?.commits.orEmpty() }.distinctBy { it.sha }
+            val packageCommits = members.flatMap { byPath[it.path]?.commits.orEmpty() }.distinctBy { it.sha }
             PackageFacts(
                 packageName = name,
                 classCount = members.size,
-                commits = commits,
-                commitCount = commits.size,
+                commits = packageCommits,
+                commitCount = packageCommits.size,
                 linesChurned = members.sumOf { byPath[it.path]?.linesChurned ?: 0L },
-                bugfixCommits = commits.count { it.features.bugfix },
-                authors = AuthorStats.of(commits),
+                bugfixCommits = packageCommits.count { it.features.bugfix },
+                authors = AuthorStats.of(packageCommits),
             )
         }
-        return Facts(byPath, packages)
+        val commitFacts = CommitFacts(commits.size, commits.count { it.features.bugfix }, commits.count { it.features.issueKeys.isNotEmpty() })
+        return Facts(byPath, packages, commitFacts)
     }
 
     private fun fileFacts(path: String, touches: List<Touch>, couplingLimit: Int): FileFacts {
@@ -62,8 +66,11 @@ object FactsBuilder {
 class FactsStep : Step<Facts> {
     override val name = "Facts"
     override val produces: ResultKey<Facts> = MetricsStage.FACTS
-    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FILE_HISTORY)
+    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FILE_HISTORY)
 
     override fun run(results: Results): Facts =
-        FactsBuilder.build(results[IndexStage.SOURCES].files, results[MetricsStage.FILE_HISTORY], results[RunInput.SETTINGS].filters.maxFilesPerCommit)
+        FactsBuilder.build(
+            results[IndexStage.SOURCES].files, results[MetricsStage.FILE_HISTORY], results[RunInput.SETTINGS].filters.maxFilesPerCommit,
+            results[FilterStage.FILTERED].commits,
+        )
 }

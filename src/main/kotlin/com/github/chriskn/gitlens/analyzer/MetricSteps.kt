@@ -38,12 +38,12 @@ class ClassRowsStep : Step<List<ClassRow>> {
 class CouplingStep : Step<CouplingResult> {
     override val name = "Coupling"
     override val produces: ResultKey<CouplingResult> = MetricsStage.COUPLING
-    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FILE_HISTORY)
+    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FACTS)
 
     override fun run(results: Results): CouplingResult {
         val sources = results[IndexStage.SOURCES]
         return CouplingAnalyzer(results[RunInput.SETTINGS])
-            .analyze(results[FilterStage.FILTERED].commits, sources.files, sources.otherPaths, results[MetricsStage.FILE_HISTORY])
+            .analyze(results[FilterStage.FILTERED].commits, sources.files, sources.otherPaths, results[MetricsStage.FACTS])
     }
 }
 

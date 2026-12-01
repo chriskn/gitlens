@@ -72,9 +72,9 @@ object InsightSteps {
 
     private fun workContext() = InsightStep(
         "WorkContext", InsightStage.WORK_CONTEXT,
-        setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FILE_HISTORY, WindowStage.WINDOW),
+        setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FACTS, WindowStage.WINDOW),
     ) { r ->
-        WorkContext(r[RunInput.SETTINGS], r[FilterStage.FILTERED].commits, r[IndexStage.SOURCES].files, r[MetricsStage.FILE_HISTORY], r[WindowStage.WINDOW].end)
+        WorkContext(r[RunInput.SETTINGS], r[FilterStage.FILTERED].commits, r[IndexStage.SOURCES].files, r[MetricsStage.FACTS], r[WindowStage.WINDOW].end)
     }
 
     private fun churnBase() = InsightStep(
@@ -116,9 +116,9 @@ object InsightSteps {
     ) { r -> AuthorsInsight(r[InsightStage.WORK_CONTEXT]).analyze() }
 
     private fun authorGraphs() = InsightStep(
-        "AuthorGraphs", InsightStage.AUTHOR_GRAPHS, setOf(InsightStage.WORK_CONTEXT, MetricsStage.FILE_HISTORY),
+        "AuthorGraphs", InsightStage.AUTHOR_GRAPHS, setOf(InsightStage.WORK_CONTEXT),
     ) { r ->
-        val graphs = AuthorGraphsInsight(r[InsightStage.WORK_CONTEXT], r[MetricsStage.FILE_HISTORY].keys)
+        val graphs = AuthorGraphsInsight(r[InsightStage.WORK_CONTEXT], r[InsightStage.WORK_CONTEXT].facts.paths)
         AuthorGraphRows(graphs.edges(), graphs.crossOwner(), graphs.lateNight())
     }
 
