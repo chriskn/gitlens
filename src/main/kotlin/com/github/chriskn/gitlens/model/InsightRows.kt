@@ -38,6 +38,16 @@ data class BugfixStormRow(
     val lastStormEnd: String,
 )
 
+/** One line of `gitlens_metrics_legend`: one column of a table or one summary field. [position] keeps the order of the lines. */
+data class LegendRow(
+    val position: Int,
+    val table: String,
+    val column: String,
+    val type: String,
+    val unit: String,
+    val description: String,
+)
+
 /** The insights of a run. A null list means the insight did not run (it is not in `insights_run`). */
 data class InsightResults(
     val churnSize: List<ChurnSizeRow>? = null,

@@ -144,7 +144,7 @@ class CommandLineTest {
     // ------------------------------------------------------------------ the files
 
     @Test
-    fun `a run without insights writes the summary and the eight tables`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `a run without insights writes the summary, the four tables and the legend`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none")
         assertThat(r.exit).describedAs("%s", r.all).isEqualTo(0)
@@ -152,8 +152,8 @@ class CommandLineTest {
         assertThat(names).isEqualTo(listOf(
                 "gitlens_change_coupling_classes.csv", "gitlens_change_coupling_classes.json",
                 "gitlens_change_coupling_packages.csv", "gitlens_change_coupling_packages.json",
-                "gitlens_classes.csv", "gitlens_classes.json", "gitlens_packages.csv", "gitlens_packages.json",
-                "gitlens_summary.json",
+                "gitlens_classes.csv", "gitlens_classes.json", "gitlens_metrics_legend.csv", "gitlens_metrics_legend.json",
+                "gitlens_packages.csv", "gitlens_packages.json", "gitlens_summary.json",
             ))
     }
 
@@ -164,7 +164,7 @@ class CommandLineTest {
         val names = Files.list(out).use { s -> s.map { it.fileName.toString() }.toList() }
         assertThat(names).contains("gitlens_summary.json")
         assertThat(names.none { it.endsWith(".json") && it != "gitlens_summary.json" }).isTrue()
-        assertThat(names.size).isEqualTo(5)
+        assertThat(names.size).isEqualTo(6)
     }
 
     @Test

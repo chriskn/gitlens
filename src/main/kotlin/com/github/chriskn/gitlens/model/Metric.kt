@@ -6,7 +6,7 @@ enum class ColumnType { TEXT, INTEGER, DECIMAL, ENUM, BOOLEAN }
 enum class MetricUnit { COUNT, LINES, DAYS, RATIO, SCORE, TEXT, NONE }
 
 /** The object a value describes. */
-enum class MetricLevel { CLASS, PACKAGE, COUPLING, COMMIT, AUTHOR, TICKET, SUMMARY }
+enum class MetricLevel { CLASS, PACKAGE, COUPLING, COMMIT, AUTHOR, TICKET, SUMMARY, LEGEND }
 
 enum class MetricCategory { CHANGE, FIXES, AUTHORSHIP, COUPLING, OWNERSHIP, RISK, WORK, PROVENANCE }
 
@@ -259,6 +259,18 @@ enum class Metric(
         "late_night_commits / commit_count, 0 to 1"),
     WEEKEND_COMMITS("weekend_commits", ColumnType.INTEGER, MetricUnit.COUNT, MetricLevel.AUTHOR, MetricCategory.RISK,
         "Commits of the author on a Saturday or Sunday in the committer's local time"),
+
+    // ---- gitlens_metrics_legend
+    LEGEND_TABLE("table", ColumnType.TEXT, MetricUnit.NONE, MetricLevel.LEGEND, MetricCategory.PROVENANCE,
+        "Table the value belongs to: the file name without gitlens_ and the extension, or summary for a field of gitlens_summary.json"),
+    LEGEND_COLUMN("column", ColumnType.TEXT, MetricUnit.NONE, MetricLevel.LEGEND, MetricCategory.PROVENANCE,
+        "Name of the column or of the summary field"),
+    LEGEND_TYPE("type", ColumnType.TEXT, MetricUnit.NONE, MetricLevel.LEGEND, MetricCategory.PROVENANCE,
+        "Type of the values: text, integer, decimal, enum or boolean"),
+    LEGEND_UNIT("unit", ColumnType.TEXT, MetricUnit.NONE, MetricLevel.LEGEND, MetricCategory.PROVENANCE,
+        "What the value is measured in: count, lines, days, ratio, score, text or none"),
+    LEGEND_DESCRIPTION("description", ColumnType.TEXT, MetricUnit.NONE, MetricLevel.LEGEND, MetricCategory.PROVENANCE,
+        "What the value measures, its formula or definition, its unit and its source, the text of the registry entry"),
 
     // ---- gitlens_summary.json
     SCHEMA_VERSION("schema_version", ColumnType.INTEGER, MetricUnit.NONE, MetricLevel.SUMMARY, MetricCategory.PROVENANCE,

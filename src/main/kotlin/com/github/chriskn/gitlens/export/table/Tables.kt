@@ -14,6 +14,8 @@ import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.FeatureClassRow
 import com.github.chriskn.gitlens.model.FeatureRow
 import com.github.chriskn.gitlens.model.LateNightRow
+import com.github.chriskn.gitlens.model.LegendRow
+import com.github.chriskn.gitlens.model.MetricLevel
 import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.OwnershipRow
 import com.github.chriskn.gitlens.model.TruckFactorRow
@@ -305,14 +307,38 @@ object Tables {
         order = compareBy { it.author },
     )
 
+    /** The legend of D40: every column of the tables of the run and every summary field, with the text of its registry entry. */
+    val legend = TableDef<LegendRow>(
+        fileBase = "gitlens_metrics_legend",
+        columns = listOf(
+            text(Metric.LEGEND_TABLE) { it.table },
+            text(Metric.LEGEND_COLUMN) { it.column },
+            text(Metric.LEGEND_TYPE) { it.type },
+            text(Metric.LEGEND_UNIT) { it.unit },
+            text(Metric.LEGEND_DESCRIPTION) { it.description },
+        ),
+        order = compareBy { it.position },
+    )
+
+    private fun legendRows(tables: List<TableDef<*>>): List<LegendRow> {
+        val rows = ArrayList<LegendRow>()
+        for (t in tables) for (c in t.columns) {
+            rows += LegendRow(rows.size, t.fileBase.removePrefix("gitlens_"), c.name, c.type.name.lowercase(), c.metric.unit.name.lowercase(), c.metric.description)
+        }
+        for (m in Metric.entries.filter { it.level == MetricLevel.SUMMARY }) {
+            rows += LegendRow(rows.size, "summary", m.id, m.type.name.lowercase(), m.unit.name.lowercase(), m.description)
+        }
+        return rows
+    }
+
     /** Every table that a run can write, whether or not its insight ran; the inventory of the registry tests. */
     val all: List<TableDef<*>> = listOf(
         classes, packages, changeCouplingClasses, changeCouplingPackages, churnSize, repeatOffenders, bugfixStorms, ownershipDoa,
         truckFactor, historyRisk, commitMessages, commitRisk, features, featureClasses, authors, authorGraph, crossOwnerChanges,
-        lateNightCommits,
+        lateNightCommits, legend,
     )
 
-    /** Every table of a run in file order: the four of the contract, then the insights that ran. */
+    /** Every table of a run in file order: the four of the contract, the insights that ran and the legend of them all. */
     fun of(result: AnalysisResult.Success): List<Pair<TableDef<*>, List<*>>> = buildList {
         add(classes to result.classes)
         add(packages to result.packages)
@@ -333,5 +359,6 @@ object Tables {
         w.authorEdges?.let { add(authorGraph to it) }
         w.crossOwnerChanges?.let { add(crossOwnerChanges to it) }
         w.lateNight?.let { add(lateNightCommits to it) }
+        add(legend to legendRows(map { it.first } + legend))
     }
 }
