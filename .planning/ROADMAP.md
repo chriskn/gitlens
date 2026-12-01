@@ -4,7 +4,7 @@
 
 - PoC, Phasen 0 bis 7b (2026-10 bis 2026-11-26), Historie in `PLAN.md` und `STATE-ARCHIVE.md`
 - gitlens 0.2.0 Produkt nach PRD, Phasen 8 bis 15 (abgeschlossen 2026-11-27; Plan `PLAN-PRD.md`, Entscheidungen D1 bis D36)
-- gitlens 0.3.0 Architektur-Regeln, Phase 16 (Pläne 16-01 bis 16-05 umgesetzt 2026-12-01, Release steht aus)
+- gitlens 0.3.0 Architektur-Regeln, Phase 16 (Pläne 16-01 bis 16-05 umgesetzt und released 2026-12-01)
 - Phase 17 Werkzeuge: detekt, JaCoCo, Hook (geplant, nach Phase 16)
 
 ## Phasen
@@ -16,10 +16,10 @@ Vertrag und Skelett, Reader und Filter, Klassen- und Package-Tabelle, Change Cou
 **Ziel:** R1 (jede Metrik einmal berechnen) und R2 (Descriptions am Model, ein Format) gelten und sind durch Tests gesichert. **Kontext:** `.planning/phases/16-architecture-rules/16-CONTEXT.md`. Plan fertig, bereit zum Start. Entscheidungen D37 (typisierte Pipeline), D38 (eine Registry), D39 (README per Test), D40 (Legende immer), D41 (Werkzeuge als Phase 17), D42 (keine Mutationstests) gelten; offene Fragen werden bei der Umsetzung geprüft (Liste in `16-CONTEXT.md`).
 
 Pläne:
-- [x] 16-01: Vergleichswerkzeug und typisierte Pipeline (0.2.1; umgesetzt 2026-12-01, Release steht aus)
-- [x] 16-02: `FileFacts` als Step (0.2.2; umgesetzt 2026-12-01, Release steht aus)
-- [x] 16-03: Registry und Descriptions, Legende (0.3.0; umgesetzt 2026-12-01, Release steht aus)
-- [x] 16-04: Einheitliche Formatierung, `check`/`diff` (0.3.0; umgesetzt 2026-12-01, Release steht aus)
+- [x] 16-01: Vergleichswerkzeug und typisierte Pipeline (umgesetzt 2026-12-01, in 0.3.0)
+- [x] 16-02: `FileFacts` als Step (umgesetzt 2026-12-01, in 0.3.0)
+- [x] 16-03: Registry und Descriptions, Legende (umgesetzt 2026-12-01, in 0.3.0)
+- [x] 16-04: Einheitliche Formatierung, `check`/`diff` (umgesetzt 2026-12-01, in 0.3.0)
 - [x] 16-05: Erzwingen: ArchUnit, Konsistenztests, Doku-Pflege (umgesetzt 2026-12-01)
 
 ### Phase 17: Werkzeuge

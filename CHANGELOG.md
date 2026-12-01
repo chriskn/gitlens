@@ -11,6 +11,26 @@ calibration of `history_risk_score` (Checkstyle shows almost everything as OK), 
 `diff` for changed classes only, a finer `CROSS_TECH` for files of one technology, a Git SHA line in the jarlens summary, and a shared backward
 walk for blame if very large repositories stay too slow.
 
+## [0.3.0] - 2026-12-01
+
+Architecture release (phase 16). The output is the same as in 0.2.0 except for one new file; `schema_version` stays 1. Compared byte for byte with the 0.2.0 jar on gitlens,
+Checkstyle and Apache Beam (default run, `--blame`, subsets of the insights), the only differences are the legend and the places that list it.
+
+### Added
+
+- **Metrics legend:** `gitlens_metrics_legend` (CSV, JSON, a sheet in the workbook, a section in the HTML report) says what every column of the written tables and every
+  field of the summary means: table, column, type, unit and description (the measure, its formula or definition, its unit and its source). It is always written.
+- **A registry of the values** (`model/Metric.kt`): name, type, unit, level, category and a description for every column and summary field. The tables, the summary
+  tests and the legend read it; the column table of the README is checked against it.
+
+### Changed
+
+- **Inside only, no change in the output:** the run is a typed pipeline of steps (window, history, filter, index, facts, metrics, blame, insights, summary) instead of one long
+  method; everything that follows from the history of a file is computed once (`FileFacts`); numbers are formatted in one place (`MetricText`). `check` still writes shares as whole percent.
+- The README column table names every column and every summary field.
+- Architecture tests: layers (with the new `pipeline` layer), no package cycles, where each library may be used, and source scans for duplicate removal, number formatting and
+  computing in the export. The rules and what holds them are in `.planning/codebase/CONVENTIONS.md`.
+
 ## [0.2.0] - 2026-11-27
 
 First release. It replaces the prototype (version 0.1.0-SNAPSHOT, never released) with the pipeline of `PLAN-PRD.md`, phases 8 to 15.
