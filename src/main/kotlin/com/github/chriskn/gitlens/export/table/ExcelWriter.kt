@@ -7,7 +7,6 @@ import org.apache.poi.ss.usermodel.FillPatternType
 import org.apache.poi.ss.usermodel.IndexedColors
 import org.apache.poi.xssf.usermodel.XSSFSheet
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
-import java.math.BigDecimal
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -94,8 +93,8 @@ object ExcelWriter {
             table.columns.forEachIndexed { c, col ->
                 when (val v = col.value(row)) {
                     null -> {}
-                    is Double -> excel.createCell(c).apply { setCellValue(BigDecimal(MetricText.decimal(v)).toDouble()); cellStyle = decimal }
-                    is Float -> excel.createCell(c).apply { setCellValue(BigDecimal(MetricText.decimal(v.toDouble())).toDouble()); cellStyle = decimal }
+                    is Double -> excel.createCell(c).apply { setCellValue(MetricText.rounded(v)); cellStyle = decimal }
+                    is Float -> excel.createCell(c).apply { setCellValue(MetricText.rounded(v.toDouble())); cellStyle = decimal }
                     is Number -> excel.createCell(c).setCellValue(v.toDouble())
                     else -> excel.createCell(c).setCellValue(MetricText.cell(v))
                 }

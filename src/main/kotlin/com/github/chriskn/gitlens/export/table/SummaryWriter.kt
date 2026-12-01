@@ -5,7 +5,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonUnquotedLiteral
 import kotlinx.serialization.json.jsonObject
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -24,7 +23,7 @@ object SummaryWriter {
     fun render(summary: Summary): String {
         // The ratio keeps three decimals like every other metric; the generic encoder would print 0.5 as 0.5.
         val tree = json.encodeToJsonElement(Summary.serializer(), summary).jsonObject.toMutableMap()
-        summary.commitsWithIssueKeyRatio?.let { tree["commits_with_issue_key_ratio"] = JsonUnquotedLiteral(MetricText.decimal(it)) }
+        summary.commitsWithIssueKeyRatio?.let { tree["commits_with_issue_key_ratio"] = MetricText.jsonDecimal(it) }
         return json.encodeToString(JsonElement.serializer(), JsonObject(tree)) + "\n"
     }
 

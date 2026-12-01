@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.JsonUnquotedLiteral
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -77,8 +76,8 @@ object JsonTableWriter {
     @OptIn(ExperimentalSerializationApi::class)
     private fun element(value: Any?): JsonElement = when (value) {
         null -> JsonNull
-        is Double -> JsonUnquotedLiteral(MetricText.decimal(value))
-        is Float -> JsonUnquotedLiteral(MetricText.decimal(value.toDouble()))
+        is Double -> MetricText.jsonDecimal(value)
+        is Float -> MetricText.jsonDecimal(value.toDouble())
         is Int -> JsonPrimitive(value)
         is Long -> JsonPrimitive(value)
         is Number -> JsonPrimitive(value)
