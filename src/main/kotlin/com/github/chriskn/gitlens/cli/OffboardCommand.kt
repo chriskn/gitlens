@@ -10,12 +10,12 @@ import com.github.chriskn.gitlens.anonymizer.Pseudonymizer
 import com.github.chriskn.gitlens.anonymizer.SaltStore
 import com.github.chriskn.gitlens.config.ConfigException
 import com.github.chriskn.gitlens.export.table.Column
-import com.github.chriskn.gitlens.export.table.ColumnType
 import com.github.chriskn.gitlens.export.table.CsvWriter
 import com.github.chriskn.gitlens.export.table.Report
 import com.github.chriskn.gitlens.export.table.ReportException
 import com.github.chriskn.gitlens.export.table.TableDef
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.Metric
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -92,11 +92,11 @@ class OffboardCommand : CliktCommand(
         val TABLE = TableDef<OffboardRow>(
             fileBase = "gitlens_offboarding",
             columns = listOf(
-                Column("class_fqn", ColumnType.TEXT) { it.classFqn },
-                Column("repo_path", ColumnType.TEXT) { it.repoPath },
-                Column("authors_before", ColumnType.TEXT) { it.ownersBefore.joinToString(";") },
-                Column("authors_after", ColumnType.TEXT) { it.ownersAfter.joinToString(";") },
-                Column("left_without_author", ColumnType.BOOLEAN) { it.orphaned },
+                Column(Metric.CLASS_FQN) { it.classFqn },
+                Column(Metric.REPO_PATH) { it.repoPath },
+                Column(Metric.AUTHORS_BEFORE) { it.ownersBefore.joinToString(";") },
+                Column(Metric.AUTHORS_AFTER) { it.ownersAfter.joinToString(";") },
+                Column(Metric.LEFT_WITHOUT_AUTHOR) { it.orphaned },
             ),
             order = compareBy { it.classFqn },
         )

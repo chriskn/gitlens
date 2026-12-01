@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.export.table
 
+import com.github.chriskn.gitlens.model.ColumnType
 import com.github.chriskn.gitlens.model.Summary
 import kotlinx.html.FlowContent
 import kotlinx.html.TABLE

@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.export.table
 
+import com.github.chriskn.gitlens.model.ColumnType
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CouplingType
