@@ -7,7 +7,6 @@ import com.github.chriskn.gitlens.config.hash
 import com.github.chriskn.gitlens.config.toJson
 import com.github.chriskn.gitlens.export.table.ExcelWriter
 import com.github.chriskn.gitlens.export.table.HtmlReportWriter
-import com.github.chriskn.gitlens.export.table.TableDef
 import com.github.chriskn.gitlens.export.table.CsvWriter
 import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
@@ -16,37 +15,15 @@ import com.github.chriskn.gitlens.export.table.Tables
 import com.github.chriskn.gitlens.analyzer.BlameByAuthorStep
 import com.github.chriskn.gitlens.analyzer.BlameKeysStep
 import com.github.chriskn.gitlens.analyzer.ClassRowsStep
+import com.github.chriskn.gitlens.analyzer.InsightStage
+import com.github.chriskn.gitlens.analyzer.InsightSteps
 import com.github.chriskn.gitlens.analyzer.CouplingStep
 import com.github.chriskn.gitlens.analyzer.FileHistoryStep
 import com.github.chriskn.gitlens.analyzer.MetricsStage
 import com.github.chriskn.gitlens.analyzer.PackageRowsStep
-import com.github.chriskn.gitlens.analyzer.FileHistory
-import com.github.chriskn.gitlens.analyzer.BugfixStormsInsight
-import com.github.chriskn.gitlens.analyzer.ChurnSizeInsight
-import com.github.chriskn.gitlens.analyzer.RepeatOffendersInsight
-import com.github.chriskn.gitlens.analyzer.AuthorGraphsInsight
 import com.github.chriskn.gitlens.config.KNOWN_INSIGHTS
-import com.github.chriskn.gitlens.analyzer.AuthorsInsight
-import com.github.chriskn.gitlens.analyzer.CommitMessagesInsight
-import com.github.chriskn.gitlens.analyzer.CommitRiskInsight
-import com.github.chriskn.gitlens.analyzer.FeaturesInsight
-import com.github.chriskn.gitlens.analyzer.HistoryRiskInsight
-import com.github.chriskn.gitlens.analyzer.WorkContext
-import com.github.chriskn.gitlens.analyzer.withRiskAggregates
-import com.github.chriskn.gitlens.model.WorkInsightResults
-import com.github.chriskn.gitlens.analyzer.OwnershipElement
-import com.github.chriskn.gitlens.analyzer.OwnershipInsight
-import com.github.chriskn.gitlens.analyzer.blameByAuthor
-import com.github.chriskn.gitlens.model.HistoryRiskRow
-import com.github.chriskn.gitlens.model.InsightResults
-import com.github.chriskn.gitlens.model.OwnershipRow
-import com.github.chriskn.gitlens.model.TruckFactorRow
-import com.github.chriskn.gitlens.reader.BlameCache
-import com.github.chriskn.gitlens.reader.GitBlame
-import com.github.chriskn.gitlens.reader.blameCached
 import com.github.chriskn.gitlens.index.IndexSourcesStep
 import com.github.chriskn.gitlens.index.TextFilesStep
-import com.github.chriskn.gitlens.pipeline.BlameStage
 import com.github.chriskn.gitlens.reader.BlameStep
 import com.github.chriskn.gitlens.filter.FilterCommitsStep
 import com.github.chriskn.gitlens.model.RunParameters
@@ -64,13 +41,10 @@ import com.github.chriskn.gitlens.pipeline.WindowStage
 import com.github.chriskn.gitlens.reader.LoadHistoryStep
 import com.github.chriskn.gitlens.reader.ResolveWindowStep
 import com.github.chriskn.gitlens.filter.PathFilter
-import com.github.chriskn.gitlens.index.SourceIndex
-import com.github.chriskn.gitlens.reader.BlobReader
 import com.github.chriskn.gitlens.model.AnalysisResult
 import com.github.chriskn.gitlens.model.FilteredByReason
 import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.Summary
-import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -111,7 +85,7 @@ object AnalysisRunner {
                 .with(RunInput.WARNINGS, warnings)
                 .build()
             val enabled = settings.insights.enabled.toSet()
-            val needsBlame = "ownership_doa" in enabled || "history_risk_score" in enabled
+            val needsBlame = InsightSteps.needsBlame(enabled)
             val stages = listOfNotNull(
                 Stage("Window", listOf(ResolveWindowStep())),
                 Stage("History", listOf(LoadHistoryStep(ToolVersion.current(), SCHEMA_VERSION))),
@@ -119,6 +93,7 @@ object AnalysisRunner {
                 Stage("Index", listOf(IndexSourcesStep())),
                 Stage("Metrics", listOf(FileHistoryStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
                 Stage("Blame", listOf(TextFilesStep(), BlameKeysStep(), BlameStep(), BlameByAuthorStep())).takeIf { needsBlame },
+                Stage("Insights", InsightSteps.of(enabled)),
             )
             val completed = when (val run = PipelineRunner().run(Pipeline(stages, input))) {
                 is PipelineRun.Failed -> return AnalysisResult.Failure(run.message, 1)
@@ -143,41 +118,8 @@ object AnalysisRunner {
             val fileHistory = completed[MetricsStage.FILE_HISTORY]
             val classRows = completed[MetricsStage.CLASS_ROWS]
             val coupling = completed[MetricsStage.COUPLING]
-            var ownershipRows: List<OwnershipRow>? = null
-            var truckRows: List<TruckFactorRow>? = null
-            var historyRiskRows: List<HistoryRiskRow>? = null
-            if ("ownership_doa" in enabled || "history_risk_score" in enabled) {
-                val textFiles = completed[BlameStage.TEXT_FILES]
-                val byAuthor = completed[BlameStage.BLAME_BY_AUTHOR].lines
-                val sourcePaths = files.map { it.path }.toSet()
-                val elements = files.map { OwnershipElement(it.classFqn, it.packageName, it.path) } +
-                    textFiles.filter { it !in sourcePaths }.map { OwnershipElement(it, "", it) }
-                val ownership = OwnershipInsight(settings, filtered.commits, end).analyze(elements, fileHistory, byAuthor)
-                ownershipRows = ownership.rows.takeIf { "ownership_doa" in enabled }
-                truckRows = ownership.truckFactors.takeIf { "ownership_doa" in enabled }
-                if ("history_risk_score" in enabled) historyRiskRows = HistoryRiskInsight(settings).analyze(files, fileHistory, ownership.rows.associateBy { it.classFqn })
-            }
-            val ctx = WorkContext(settings, filtered.commits, files, fileHistory, end)
-            val churnAll = ChurnSizeInsight(settings, end).analyze(files, fileHistory)
-            val riskRows = if ("commit_risk" in enabled) CommitRiskInsight(ctx, churnAll).analyze() else null
-            val graphs = AuthorGraphsInsight(ctx, fileHistory.keys)
-            val featureRows = if ("features" in enabled) FeaturesInsight(ctx).analyze() else null
-            val work = WorkInsightResults(
-                commitMessages = if ("commit_messages" in enabled) CommitMessagesInsight(ctx).analyze() else null,
-                commitRisk = riskRows,
-                features = featureRows?.first, featureClasses = featureRows?.second,
-                authors = if ("authors" in enabled) AuthorsInsight(ctx).analyze() else null,
-                authorEdges = if ("author_graphs" in enabled) graphs.edges() else null,
-                crossOwnerChanges = if ("author_graphs" in enabled) graphs.crossOwner() else null,
-                lateNight = if ("author_graphs" in enabled) graphs.lateNight() else null,
-            )
-            val insights = InsightResults(
-                work = work,
-                ownershipDoa = ownershipRows, truckFactor = truckRows, historyRisk = historyRiskRows,
-                churnSize = if ("churn_size" in enabled) (if (riskRows != null) withRiskAggregates(ctx, churnAll, riskRows) else churnAll) else null,
-                repeatOffenders = if ("repeat_offenders" in enabled) RepeatOffendersInsight(settings).analyze(files, fileHistory) else null,
-                bugfixStorms = if ("bugfix_storms" in enabled) BugfixStormsInsight(settings, end).analyze(files, fileHistory) else null,
-            )
+            val insights = completed[InsightStage.INSIGHTS]
+            val work = insights.work
             val packageRows = completed[MetricsStage.PACKAGE_ROWS]
             val merges = if (settings.filters.ignoreMergeCommits) history.mergeCommits else 0
             val withKey = filtered.commits.count { it.features.issueKeys.isNotEmpty() }
