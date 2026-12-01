@@ -3,6 +3,8 @@
 Stand: 2026-12-01 (gitlens 0.2.0)
 Begleitend zu `research/JARLENS-REVIEW.md`. Ergänzt `PLAN-PRD.md` (Phasen 8 bis 15 abgeschlossen), ersetzt es nicht.
 
+> **Historie (Phase 16 umgesetzt, 2026-12-01):** Dieser Entwurf wird nicht mehr gepflegt; der Stand steht in `.planning/codebase/` und in den Zusammenfassungen unter `.planning/phases/16-architecture-rules/`. Ob die Datei gelöscht wird, entscheidet der PO.
+>
 > **Abgelöst (2026-12-01):** Dieser Entwurf ist in `.planning/phases/16-architecture-rules/` aufgegangen (CONTEXT und Pläne 16-01 bis 16-05). Dort stehen die geprüften Befunde, die getroffenen Entscheidungen und die geänderte Reihenfolge (typisierte Pipeline zuerst, D37). Diese Datei bleibt als Historie.
 >
 > **Status (Entwurf):** Entwurf, nichts entschieden und nichts umgesetzt. Die Befunde zu gitlens stammen aus einer Übersichtsprüfung durch einen Explore-Agenten (Dateinamen und Zeilen nicht einzeln nachgelesen). **Vor Phase 16 jede genannte Stelle im Code bestätigen.** Entscheidungen werden wie im PRD-Plan als D37 ff. nummeriert.

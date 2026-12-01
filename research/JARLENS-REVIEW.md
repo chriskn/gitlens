@@ -3,6 +3,8 @@
 Stand: 2026-12-01 (jarlens 0.16.0, `C:\workspace\jarlens`)
 Zweck: Vorlage für gitlens. Was ist an jarlens übernehmbar, was nicht. Begleitend zu `.planning/phases/16-architecture-rules/` (früher `PLAN-ARCH.md`).
 
+> **Historie:** gitlens hat die Lehren in Phase 16 umgesetzt (`.planning/phases/16-architecture-rules/`); das Dokument wird nicht mehr gepflegt.
+
 > **Nachtrag 2026-12-01:** jarlens hat die Befunde in seiner Phase 23 behoben (0.16.1): V1, V2, V4, V5, V6 (Test), V7 (ArchUnit-Regel 2b), tote Parameter und die widersprüchlichen Dokumente; V3, V8 und V9 sind zurückgestellt bzw. akzeptiert. Die Zahlen und Zeilen unten sind der Stand vor der Korrektur. Maßgeblich für die Übernahme ist jarlens' `.planning/codebase/CONVENTIONS.md` (lebende Regeldatei) und `.planning/phases/23-review-findings/`.
 
 > **Grenzen der Prüfung:** Reine Leseprüfung durch einen Explore-Agenten. Es wurden weder Builds noch Tests ausgeführt. Zeilennummern stammen aus den Quellen zum Prüfzeitpunkt und sind nicht per Lauf bestätigt. Vor einer Übernahme einzelner Befunde in andere Dokumente die Stelle prüfen.

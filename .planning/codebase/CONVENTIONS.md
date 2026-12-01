@@ -1,6 +1,6 @@
 # Regeln und Konventionen
 
-**Diese Datei wandert mit jeder Regeländerung.** Ein Commit, der eine Regel, eine Absicherung oder ein Limit des Codes hinzufügt, ändert oder streicht, ändert diese Datei im selben Commit. Kein Werkzeug prüft das; Entwickler und PO tun es. **Stand:** 2026-12-01 (0.2.0, Phase 16 geplant, noch nichts umgesetzt).
+**Diese Datei wandert mit jeder Regeländerung.** Ein Commit, der eine Regel, eine Absicherung oder ein Limit des Codes hinzufügt, ändert oder streicht, ändert diese Datei im selben Commit. Kein Werkzeug prüft das; Entwickler und PO tun es. **Stand:** 2026-12-01 (nach Phase 16, Plan 16-05; Release 0.3.0 steht aus).
 
 ## Die Regeln und was sie hält
 
@@ -18,10 +18,10 @@
 | 8 | Writer lesen nur: kein Rechnen, Aggregieren, Urteilen | 16-CONTEXT | T: Regel 2 sperrt Importe; `FormatEquivalenceTest` vergleicht die Werte aller vier Formate (Klassen, Package, Coupling, Churn-Größe); ein Quellscan im `ArchitectureTest` findet keine Summe, kein Mittel, kein Maximum und keine Gruppierung im Export (freigegeben: die zwei `maxOf` des Excel-Layouts) |
 | 9 | **Descriptions am Model (R2):** Name, Beschreibung, Typ, Einheit je Spalte stehen in der Registry `Metric`; jede Metrik hat eine nicht leere Description (Konstruktor ohne Standardwert, `require` im `init`); `Column` liest die Metrik; die Legende wird daraus erzeugt | 16-CONTEXT (D38) | T: `MetricRegistryTest` (Description mit mindestens vier Wörtern, keine zwei gleich; jede Metrik kommt in einer Tabelle, im Summary oder im Offboarding vor; Summary-Felder und Registry gleich, in Dateireihenfolge). Die Summary behält ihre `@SerialName`-Literale (Konstanten), der Test bindet sie an die Registry. Die Legende `gitlens_metrics_legend` (CSV, JSON, Excel-Sheet, HTML-Abschnitt; Spalten `table`, `column`, `type`, `unit`, `description`) kommt immer und listet jede Spalte der geschriebenen Tabellen und jedes Summary-Feld: `LegendTest`. README-Abgleich: Regel 13 |
 | 10 | Eine Formatregel für Zahlen (`MetricText`: drei Nachkommastellen, HALF_UP, wirft bei nicht endlichen Werten; Anteil in Meldungen für Menschen als ganze Prozent, `MetricText.percent`) in CSV, JSON, Excel, HTML, Summary, `check`, `diff` | PRD §5; 16-04 | T: `MetricTextTest`, `ReportToolsTest` (Text der `check`-Meldungen) und ein Quellscan im `ArchitectureTest`: kein `String.format`, `DecimalFormat`, `setScale` oder Zahlformat außerhalb `MetricText.kt` (Hex mit `%02x` ist erlaubt). PO 2026-12-01: `check` bleibt bei ganzen Prozent, nicht drei Dezimalstellen |
-| 11 | Der Output-Vertrag (Dateinamen, Spaltennamen und -reihenfolge, `SCHEMA_VERSION`) ändert sich nur mit ausdrücklicher Entscheidung; neue Spalten kommen hinten | PRD §3, §4 | Pa: Golden-Dateien `shop_classes.csv`, `shop_packages.csv` (`ClassTableTest`); Coupling, Insights, Summary und die anderen Formate nicht |
-| 12 | Ausgabe ist deterministisch: gleicher Input, gleiche Bytes | PRD §5 | Pa: Golden-Test; `-Dgitlens.equivalence=true` prüft den Reader am echten Repo |
+| 11 | Der Output-Vertrag (Dateinamen, Spaltennamen und -reihenfolge, `SCHEMA_VERSION`) ändert sich nur mit ausdrücklicher Entscheidung; neue Spalten kommen hinten | PRD §3, §4 | Pa: Golden-Dateien `shop_classes.csv`, `shop_packages.csv` (`ClassTableTest`); Summary-Felder und Spalten bindet `MetricRegistryTest` an die Registry; Coupling, Insights und die anderen Formate hält der Vergleich zweier Jars (Regel 14), kein Test |
+| 12 | Ausgabe ist deterministisch: gleicher Input, gleiche Bytes | PRD §5 | Pa: Golden-Test; `ReadingPipelineTest` (zwei Läufe geben dieselben Dateien Byte für Byte, außer der Erstellzeit im Workbook); `-Dgitlens.equivalence=true` prüft den Reader am echten Repo |
 | 13 | Die README-Spaltenliste und die Registry nennen dieselben Spalten | D39 | T: `ReadmeColumnsTest` (beide Richtungen, die Tabelle als Ganzes, nicht Zeile für Zeile) |
-| 14 | Ein Refactoring-Commit ändert keine Ausgabe; Refactoring und Feature nie im selben Commit | 16-CONTEXT | P; Beweis: `compare_outputs.py` (geplant, 16-01 Schritt 0) |
+| 14 | Ein Refactoring-Commit ändert keine Ausgabe; Refactoring und Feature nie im selben Commit | 16-CONTEXT | P; Beweis: `compare_outputs.py` (`.planning/phases/16-architecture-rules/`, mit Selbsttests) gegen ein Jar des alten Commits |
 | 15 | Ausgabe-Eigenheiten bleiben, ein Fehler geht an den PO | 16-CONTEXT | P |
 | 16 | detekt mit `maxIssues: 0` | Phase 17 | geplant (17) |
 | 17 | Coverage-Gates, global und je Package, nur anheben | Phase 17 | geplant (17) |
@@ -46,7 +46,7 @@ Englisch im Report, im Code und in Commit-Nachrichten; Deutsch in Plänen, Entsc
 
 ## Logging
 
-slf4j ist eingebunden; der Lauf meldet Fortschritt und Warnungen über das Ergebnis, nicht über Logger-Aufrufe (zu bestätigen in Phase 17, wenn detekt den Bestand zählt).
+slf4j ist eingebunden; der Lauf meldet Fortschritt und Warnungen über das Ergebnis, nicht über Logger-Aufrufe (bestätigt 2026-12-01: keine Klasse importiert slf4j oder ruft einen Logger auf; Phase 17 prüft das mit detekt).
 
 ## Kommentare
 

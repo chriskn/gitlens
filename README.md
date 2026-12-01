@@ -181,7 +181,7 @@ SOC (Sum of Coupling) is not computed.
 
 - Tests: JUnit 5 with AssertJ. Opt-in acceptance tests: `./gradlew test -Dgitlens.equivalence=true` (reader on Checkstyle and Beam, needs both repositories next to the project) and
   `./gradlew test -Dgitlens.blame.bench=<repo> --tests "*BlameBenchTest*"` (blame measurement).
-- Layers (checked by `ArchitectureTest`): `reader`, `filter`, `index`, `analyzer`, `export`, `anonymizer`, `config`, `model`, `cli`; see PLAN-PRD section 3.
+- Layers (checked by `ArchitectureTest`, which also forbids package cycles and fixes where each library may be used): `pipeline`, `reader`, `filter`, `index`, `analyzer`, `export`, `anonymizer`, `config`, `model`, `cli`; see PLAN-PRD section 3 and [`.planning/codebase/ARCHITECTURE.md`](.planning/codebase/ARCHITECTURE.md). Every column has an entry with a description in `model/Metric.kt`; `gitlens_metrics_legend` shows them in each report.
 - Releases: the version is `version` in `build.gradle.kts` and is shown by `--version`. A release is a commit that sets the version, moves the entries of
   `[Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) under the new version and passes `./gradlew clean test` in a fresh checkout, tagged with an annotated tag (`git tag -a v0.3.0 -m "..."`).
   Changes of a column name or order raise `schema_version` and are listed as such.
