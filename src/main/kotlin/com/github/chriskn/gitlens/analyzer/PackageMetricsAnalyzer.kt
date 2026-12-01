@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.analyzer
 
+import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.model.PackageRow
 import com.github.chriskn.gitlens.model.SourceFile
 

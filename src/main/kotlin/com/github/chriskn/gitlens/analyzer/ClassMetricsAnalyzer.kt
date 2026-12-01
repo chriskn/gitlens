@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.analyzer
 
+import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.ClassRow

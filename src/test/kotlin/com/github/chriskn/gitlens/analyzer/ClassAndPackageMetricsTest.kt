@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.analyzer
 
+import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange

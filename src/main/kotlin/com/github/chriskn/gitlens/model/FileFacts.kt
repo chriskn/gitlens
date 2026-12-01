@@ -1,0 +1,56 @@
+package com.github.chriskn.gitlens.model
+
+import java.time.LocalDate
+
+/**
+ * Everything that follows from the history of one file along its renames, computed once per run (R1). Plain data:
+ * no formula sits in a getter, a consumer reads the value instead of deriving it again from the commits.
+ */
+data class FileFacts(
+    val path: String,
+    /** The commits that touched the file, once each, in the order of the first touch (the oldest first). */
+    val commits: List<HistoryCommit>,
+    /** The same commits ordered by committer time, then sha. */
+    val commitsChronological: List<HistoryCommit>,
+    /** The UTC dates of [commits], ascending. */
+    val changeDates: List<LocalDate>,
+    val commitCount: Int,
+    /** Summed over all touches of the file, as `numstat` reports them. */
+    val linesAdded: Long,
+    val linesDeleted: Long,
+    val linesChurned: Long,
+    val bugfixCommits: Int,
+    val firstChange: LocalDate?,
+    val lastChange: LocalDate?,
+    val authors: AuthorStats,
+    /** The shas of the commits that touch the file and have at most `filters.maxFilesPerCommit` files (D24). */
+    val couplingCommits: Set<String>,
+)
+
+/** What the commits of all classes of one package give; the commits are the union, not the sum of the classes (§2.2). */
+data class PackageFacts(
+    val packageName: String,
+    val classCount: Int,
+    val commits: List<HistoryCommit>,
+    val commitCount: Int,
+    val linesChurned: Long,
+    val bugfixCommits: Int,
+    val authors: AuthorStats,
+)
+
+/** The facts of a run: for every file of the analysed commit and for every package. */
+class Facts(private val byPath: Map<String, FileFacts>, val packages: List<PackageFacts>) {
+    val paths: Set<String> get() = byPath.keys
+
+    /** The facts of [path]; a path without history has facts with no commits. */
+    operator fun get(path: String): FileFacts = byPath[path] ?: FileFactsFactory.empty(path)
+}
+
+/** The facts of a file without any commit. */
+object FileFactsFactory {
+    fun empty(path: String) = FileFacts(
+        path = path, commits = emptyList(), commitsChronological = emptyList(), changeDates = emptyList(), commitCount = 0,
+        linesAdded = 0, linesDeleted = 0, linesChurned = 0, bugfixCommits = 0, firstChange = null, lastChange = null,
+        authors = AuthorStats.of(emptyList()), couplingCommits = emptySet(),
+    )
+}
