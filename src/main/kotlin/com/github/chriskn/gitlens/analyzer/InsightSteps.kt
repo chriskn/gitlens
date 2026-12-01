@@ -79,9 +79,9 @@ object InsightSteps {
 
     private fun churnBase() = InsightStep(
         "ChurnBase", InsightStage.CHURN_BASE,
-        setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FILE_HISTORY),
+        setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS),
     ) { r ->
-        ChurnSizeInsight(r[RunInput.SETTINGS], r[WindowStage.WINDOW].end).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FILE_HISTORY])
+        ChurnSizeInsight(r[RunInput.SETTINGS], r[WindowStage.WINDOW].end).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS])
     }
 
     private fun commitRisk() = InsightStep(
@@ -96,12 +96,12 @@ object InsightSteps {
     }
 
     private fun repeatOffenders() = InsightStep(
-        "RepeatOffenders", InsightStage.REPEAT_OFFENDERS, setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FILE_HISTORY),
-    ) { r -> RepeatOffendersInsight(r[RunInput.SETTINGS]).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FILE_HISTORY]) }
+        "RepeatOffenders", InsightStage.REPEAT_OFFENDERS, setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FACTS),
+    ) { r -> RepeatOffendersInsight(r[RunInput.SETTINGS]).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS]) }
 
     private fun bugfixStorms() = InsightStep(
-        "BugfixStorms", InsightStage.BUGFIX_STORMS, setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FILE_HISTORY),
-    ) { r -> BugfixStormsInsight(r[RunInput.SETTINGS], r[WindowStage.WINDOW].end).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FILE_HISTORY]) }
+        "BugfixStorms", InsightStage.BUGFIX_STORMS, setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS),
+    ) { r -> BugfixStormsInsight(r[RunInput.SETTINGS], r[WindowStage.WINDOW].end).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS]) }
 
     private fun commitMessages() = InsightStep(
         "CommitMessages", InsightStage.COMMIT_MESSAGES, setOf(InsightStage.WORK_CONTEXT),

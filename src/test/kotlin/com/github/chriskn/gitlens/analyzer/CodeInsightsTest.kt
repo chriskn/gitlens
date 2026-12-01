@@ -31,7 +31,7 @@ class CodeInsightsTest {
     )
 
     private fun history(files: List<SourceFile>, commits: List<HistoryCommit>) =
-        FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet())
+        FactsBuilder.build(files, FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet()), 50)
 
     // ------------------------------------------------------------------ churn_size
 

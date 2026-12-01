@@ -5,6 +5,7 @@ import com.github.chriskn.gitlens.config.GitDuration
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.BugfixStormRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
+import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
 import com.github.chriskn.gitlens.model.SourceFile
 import java.time.LocalDate
@@ -27,17 +28,16 @@ internal fun days(duration: String, reference: LocalDate): Long {
  */
 class ChurnSizeInsight(private val settings: Settings, private val windowEnd: LocalDate) {
 
-    fun analyze(files: List<SourceFile>, history: Map<String, List<Touch>>): List<ChurnSizeRow> {
+    fun analyze(files: List<SourceFile>, facts: Facts): List<ChurnSizeRow> {
         val halfLife = days(settings.insights.churnSize.halfLife, windowEnd).coerceAtLeast(1).toDouble()
         val stable = days(settings.insights.stableMeanPeriod, windowEnd).toDouble()
         val unranked = files.map { file ->
-            val commits = history[file.path].orEmpty().map { it.commit }.distinctBy { it.sha }
-            val dates = commits.map { it.utcDate() }.sorted()
-            val last = dates.lastOrNull()
-            val d = last?.let { ChronoUnit.DAYS.between(it, windowEnd) }
+            val f = facts[file.path]
+            val dates = f.changeDates
+            val d = f.lastChange?.let { ChronoUnit.DAYS.between(it, windowEnd) }
             val mean = if (dates.size < 2) null else ChronoUnit.DAYS.between(dates.first(), dates.last()).toDouble() / (dates.size - 1)
-            val score = if (d == null) 0.0 else commits.size * ln(1.0 + file.loc) * 2.0.pow(-d.toDouble() / halfLife)
-            Triple(file, commits.size, Triple(d?.toInt(), mean, score))
+            val score = if (d == null) 0.0 else f.commitCount * ln(1.0 + file.loc) * 2.0.pow(-d.toDouble() / halfLife)
+            Triple(file, f.commitCount, Triple(d?.toInt(), mean, score))
         }
         val order = unranked.sortedWith(compareBy({ -it.third.third }, { it.first.classFqn }))
         val rank = order.withIndex().associate { (i, t) -> t.first.path to i + 1 }
@@ -55,12 +55,11 @@ class ChurnSizeInsight(private val settings: Settings, private val windowEnd: Lo
 /** `repeat_offenders`: classes with at least `insights.repeatOffenders.minCommits` commits of which at least one is a bug fix. */
 class RepeatOffendersInsight(private val settings: Settings) {
 
-    fun analyze(files: List<SourceFile>, history: Map<String, List<Touch>>): List<RepeatOffenderRow> {
+    fun analyze(files: List<SourceFile>, facts: Facts): List<RepeatOffenderRow> {
         val candidates = files.mapNotNull { file ->
-            val commits = history[file.path].orEmpty().map { it.commit }.distinctBy { it.sha }
-            val fixes = commits.count { it.features.bugfix }
-            if (commits.size < settings.insights.repeatOffenders.minCommits || fixes == 0) null
-            else Triple(file, commits.size, fixes)
+            val f = facts[file.path]
+            if (f.commitCount < settings.insights.repeatOffenders.minCommits || f.bugfixCommits == 0) null
+            else Triple(file, f.commitCount, f.bugfixCommits)
         }
         val order = candidates.sortedWith(compareBy({ -it.third }, { -it.third.toDouble() / it.second }, { it.first.classFqn }))
         val rank = order.withIndex().associate { (i, t) -> t.first.path to i + 1 }
@@ -77,12 +76,11 @@ class RepeatOffendersInsight(private val settings: Settings) {
  */
 class BugfixStormsInsight(private val settings: Settings, private val windowEnd: LocalDate) {
 
-    fun analyze(files: List<SourceFile>, history: Map<String, List<Touch>>): List<BugfixStormRow> {
+    fun analyze(files: List<SourceFile>, facts: Facts): List<BugfixStormRow> {
         val windowDays = days(settings.insights.bugfixStorm.window, windowEnd)
         val minFixes = settings.insights.bugfixStorm.minFixes
         return files.mapNotNull { file ->
-            val fixes = history[file.path].orEmpty().map { it.commit }.distinctBy { it.sha }.filter { it.features.bugfix }
-                .map { it.committedAt }.sorted()
+            val fixes = facts[file.path].commitsChronological.filter { it.features.bugfix }.map { it.committedAt }
             val storms = ArrayList<Pair<java.time.Instant, java.time.Instant>>()
             var i = 0
             while (i < fixes.size) {
