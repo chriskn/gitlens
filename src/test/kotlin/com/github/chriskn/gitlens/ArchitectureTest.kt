@@ -144,4 +144,23 @@ class ArchitectureTest {
         noClasses().that().resideOutsideOfPackages("..gitlens.cli..", "com.github.chriskn.gitlens")
             .should().dependOnClassesThat().resideInAPackage("com.github.ajalt.clikt..").check(classes)
     }
+
+    /**
+     * Writers only write (rule 8): no sum, mean, maximum or grouping of values in the export. The two `maxOf` of the
+     * Excel layout (column width, filter range) are the only released lines; they size cells, they compute no metric.
+     */
+    @Test
+    fun `the export computes no metric`() {
+        val calculating = Regex("""\b(average|averageOf|sumOf|sumBy|groupBy|maxOf|minOf)\b|\.count\s*\{|\.sum\(\)|\.max\(\)|\.min\(\)""")
+        val released = listOf("setColumnWidth(", "setAutoFilter(")
+        val offenders = Files.walk(Path.of("src/main/kotlin/com/github/chriskn/gitlens/export")).use { paths ->
+            paths.filter { it.toString().endsWith(".kt") }.flatMap { file ->
+                Files.readAllLines(file).withIndex()
+                    .filter { (_, line) -> !line.trim().startsWith("//") && !line.trim().startsWith("*") }
+                    .filter { (_, line) -> calculating.containsMatchIn(line) && released.none { it in line } }
+                    .map { (n, line) -> "${file.fileName}:${n + 1}: ${line.trim()}" }.stream()
+            }.toList()
+        }
+        assertThat(offenders).describedAs("lines in the export that compute a value").isEmpty()
+    }
 }
