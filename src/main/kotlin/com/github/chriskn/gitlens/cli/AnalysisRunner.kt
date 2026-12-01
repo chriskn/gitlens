@@ -3,8 +3,6 @@ package com.github.chriskn.gitlens.cli
 import com.github.chriskn.gitlens.anonymizer.GitlensHome
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.Settings
-import com.github.chriskn.gitlens.config.hash
-import com.github.chriskn.gitlens.config.toJson
 import com.github.chriskn.gitlens.export.table.ExcelWriter
 import com.github.chriskn.gitlens.export.table.HtmlReportWriter
 import com.github.chriskn.gitlens.export.table.CsvWriter
@@ -16,12 +14,13 @@ import com.github.chriskn.gitlens.analyzer.BlameByAuthorStep
 import com.github.chriskn.gitlens.analyzer.BlameKeysStep
 import com.github.chriskn.gitlens.analyzer.ClassRowsStep
 import com.github.chriskn.gitlens.analyzer.InsightStage
+import com.github.chriskn.gitlens.analyzer.SummaryStage
+import com.github.chriskn.gitlens.analyzer.SummaryStep
 import com.github.chriskn.gitlens.analyzer.InsightSteps
 import com.github.chriskn.gitlens.analyzer.CouplingStep
 import com.github.chriskn.gitlens.analyzer.FileHistoryStep
 import com.github.chriskn.gitlens.analyzer.MetricsStage
 import com.github.chriskn.gitlens.analyzer.PackageRowsStep
-import com.github.chriskn.gitlens.config.KNOWN_INSIGHTS
 import com.github.chriskn.gitlens.index.IndexSourcesStep
 import com.github.chriskn.gitlens.index.TextFilesStep
 import com.github.chriskn.gitlens.reader.BlameStep
@@ -30,19 +29,15 @@ import com.github.chriskn.gitlens.model.RunParameters
 import com.github.chriskn.gitlens.model.Warnings
 import com.github.chriskn.gitlens.pipeline.FilterStage
 import com.github.chriskn.gitlens.pipeline.HistoryStage
-import com.github.chriskn.gitlens.pipeline.IndexStage
 import com.github.chriskn.gitlens.pipeline.Pipeline
 import com.github.chriskn.gitlens.pipeline.PipelineInput
 import com.github.chriskn.gitlens.pipeline.PipelineRun
 import com.github.chriskn.gitlens.pipeline.PipelineRunner
 import com.github.chriskn.gitlens.pipeline.RunInput
 import com.github.chriskn.gitlens.pipeline.Stage
-import com.github.chriskn.gitlens.pipeline.WindowStage
 import com.github.chriskn.gitlens.reader.LoadHistoryStep
 import com.github.chriskn.gitlens.reader.ResolveWindowStep
-import com.github.chriskn.gitlens.filter.PathFilter
 import com.github.chriskn.gitlens.model.AnalysisResult
-import com.github.chriskn.gitlens.model.FilteredByReason
 import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.Summary
 import com.github.chriskn.gitlens.reader.GitException
@@ -94,64 +89,23 @@ object AnalysisRunner {
                 Stage("Metrics", listOf(FileHistoryStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
                 Stage("Blame", listOf(TextFilesStep(), BlameKeysStep(), BlameStep(), BlameByAuthorStep())).takeIf { needsBlame },
                 Stage("Insights", InsightSteps.of(enabled)),
+                Stage("Summary", listOf(SummaryStep(ToolVersion.current(), SCHEMA_VERSION, SummaryWriter::timestamp))),
             )
             val completed = when (val run = PipelineRunner().run(Pipeline(stages, input))) {
                 is PipelineRun.Failed -> return AnalysisResult.Failure(run.message, 1)
                 is PipelineRun.Completed -> run.results
             }
-            val window = completed[WindowStage.WINDOW]
-            val sha = window.sha
-            val start = window.start
-            val end = window.end
-            val readWindow = window.readWindow
-            val loaded = completed[HistoryStage.LOADED]
-            val history = loaded.history
-            val mapping = loaded.mapping
-            val saltId = loaded.saltId
-            val mode = settings.anonymize.mode
-            val filtered = completed[FilterStage.FILTERED]
-            val sources = completed[IndexStage.SOURCES]
-            val analysed = sources.analysed
-            val files = sources.files
-            val otherPaths = sources.otherPaths
-            val paths = PathFilter(settings.analysis.includePaths, settings.analysis.excludePaths)
-            val fileHistory = completed[MetricsStage.FILE_HISTORY]
-            val classRows = completed[MetricsStage.CLASS_ROWS]
-            val coupling = completed[MetricsStage.COUPLING]
-            val insights = completed[InsightStage.INSIGHTS]
-            val work = insights.work
-            val packageRows = completed[MetricsStage.PACKAGE_ROWS]
-            val merges = if (settings.filters.ignoreMergeCommits) history.mergeCommits else 0
-            val withKey = filtered.commits.count { it.features.issueKeys.isNotEmpty() }
-            val ran = setOfNotNull(
-                "churn_size".takeIf { insights.churnSize != null }, "repeat_offenders".takeIf { insights.repeatOffenders != null },
-                "bugfix_storms".takeIf { insights.bugfixStorms != null }, "ownership_doa".takeIf { insights.ownershipDoa != null },
-                "history_risk_score".takeIf { insights.historyRisk != null }, "commit_risk".takeIf { work.commitRisk != null },
-                "commit_messages".takeIf { work.commitMessages != null }, "features".takeIf { work.features != null },
-                "authors".takeIf { work.authors != null }, "author_graphs".takeIf { work.authorEdges != null },
+            return AnalysisResult.Success(
+                summary = completed[SummaryStage.SUMMARY],
+                classes = completed[MetricsStage.CLASS_ROWS],
+                packages = completed[MetricsStage.PACKAGE_ROWS],
+                changeCouplingClasses = completed[MetricsStage.COUPLING].classes,
+                changeCouplingPackages = completed[MetricsStage.COUPLING].packages,
+                insights = completed[InsightStage.INSIGHTS],
+                commits = completed[FilterStage.FILTERED].commits,
+                mapping = completed[HistoryStage.LOADED].mapping,
+                warnings = warnings.all,
             )
-            val summary = Summary(
-                schemaVersion = SCHEMA_VERSION,
-                toolVersion = ToolVersion.current(),
-                gitCommitSha = sha,
-                branch = settings.analysis.branch,
-                analysisTimestamp = SummaryWriter.timestamp(clock),
-                windowStartDate = start?.toString(),
-                windowEndDate = end.toString(),
-                totalCommitsScanned = history.totalCommits,
-                commitsFilteredOut = merges + filtered.ignoredMessages,
-                commitsFilteredOutByReason = FilteredByReason(merges = merges, ignoredMessages = filtered.ignoredMessages),
-                couplingCommitsExcluded = coupling.excludedCommits,
-                bugfixPatternCount = settings.filters.bugfixPatterns.size,
-                bugfixCommitsMatched = filtered.commits.count { it.features.bugfix },
-                commitsWithIssueKeyRatio = if (filtered.commits.isEmpty()) null else withKey.toDouble() / filtered.commits.size,
-                insightsRun = KNOWN_INSIGHTS.filter { it in ran },
-                anonymizationMode = mode,
-                saltId = saltId,
-                configHash = settings.hash(),
-                config = settings.toJson(),
-            )
-            return AnalysisResult.Success(summary, classRows, packageRows, coupling.classes, coupling.packages, insights, filtered.commits, mapping, warnings.all)
         } catch (e: GitException) {
             return AnalysisResult.Failure(e.message ?: "git failed.", 1)
         }
