@@ -87,19 +87,26 @@ table, `-f html` writes the self-contained `gitlens_report.html`. All formats sh
 
 | File | Key | Columns |
 |---|---|---|
-| `gitlens_summary.json` | | commit, branch, period, counters, `insights_run`, anonymization mode, `config_hash` and the resolved `config` |
+| `gitlens_summary.json` | | `schema_version`, `tool_version`, `git_commit_sha`, `branch`, `analysis_timestamp`, `window_start_date`, `window_end_date`, `total_commits_scanned`, `commits_filtered_out`, `commits_filtered_out_by_reason` (`merges`, `ignored_messages`), `coupling_commits_excluded`, `bugfix_pattern_count`, `bugfix_commits_matched`, `commits_with_issue_key_ratio`, `insights_run`, `anonymization_mode`, `salt_id`, `config_hash` and the resolved `config` |
 | `gitlens_classes` | `class_fqn` | `package_name`, `repo_path`, `commit_count_total`, `commit_count_window`, `lines_added`, `lines_deleted`, `lines_churned`, `bugfix_commit_count`, `bugfix_ratio`, `days_since_first_commit`, `days_since_last_change`, `distinct_authors_total`, `distinct_authors_window`, `main_author`, `ownership_ratio`, `class_majority_authors`, `active_authors_ratio`, `fractal_value` |
 | `gitlens_packages` | `package_name` | `class_count`, `package_commit_count`, `package_churn_lines`, `package_bugfix_commits`, `package_distinct_authors`, `package_majority_authors`, `co_changed_packages_count` |
 | `gitlens_change_coupling_classes`, `..._packages` | `source_id`, `target_id` | `shared_commits`, `source_commits`, `target_commits`, `coupling_degree` (`shared / average(source, target)`), `jaccard_index`, `coupling_type` (`INTRA_PACKAGE`, `CROSS_PACKAGE`, `CROSS_TECH`) |
-| `gitlens_insight_churn_size` | `class_fqn` | `loc`, `commit_count_total`, `days_since_last_change`, `mean_days_between_changes`, `stable`, `churn_size_score`, `churn_size_rank`, `avg_risk_score`, `max_risk_score` |
-| `gitlens_insight_repeat_offenders`, `..._bugfix_storms` | `class_fqn` | classes with many fixes, and with bursts of fixes |
-| `gitlens_insight_ownership_doa` (`--blame`) | `class_fqn` or `repo_path` | `doa_main_author`, `doa_main_value`, `doa_author_count`, `doa_authors`, `main_author_inactive`, `single_author_file`, `minor_contributors_blame`, `blame_lines` |
+| `gitlens_insight_churn_size` | `class_fqn` | `package_name`, `loc`, `commit_count_total`, `days_since_last_change`, `mean_days_between_changes`, `stable`, `churn_size_score`, `churn_size_rank`, `avg_risk_score`, `max_risk_score` |
+| `gitlens_insight_repeat_offenders` | `class_fqn` | `package_name`, `commit_count_total`, `bugfix_commit_count`, `bugfix_ratio`, `repeat_offender_rank`: classes with many fixes |
+| `gitlens_insight_bugfix_storms` | `class_fqn` | `package_name`, `storm_count`, `bugfix_commit_count`, `first_storm_start`, `last_storm_end`: classes with bursts of fixes |
+| `gitlens_insight_ownership_doa` (`--blame`) | `class_fqn` or `repo_path` | `package_name`, `repo_path`, `doa_main_author`, `doa_main_value`, `doa_author_count`, `doa_authors`, `main_author_inactive`, `single_author_file`, `minor_contributors_blame`, `blame_lines` |
 | `gitlens_insight_truck_factor` (`--blame`) | `scope`, `name` | `file_count`, `truck_factor`, `author_count` for the project and every package |
-| `gitlens_insight_history_risk_score` (`--blame`, beta) | `class_fqn` | `rel_churn`, `minor_contributors_blame`, `doa_author_count`, `fractal_value`, `main_author_inactive`, `history_risk_score` (0 to 10, 10 is calm), `history_risk_class` |
-| `gitlens_insight_commit_messages`, `..._commit_risk` | `commit_sha` | hygiene flags per commit, and a heuristic `risk_score` from 0 to 10 (not validated) |
-| `gitlens_insight_features`, `..._feature_classes` | `issue_key` | commits, authors, classes and packages per ticket; the second file is the join table from ticket to class |
-| `gitlens_insight_authors` | `author` | first and last commit, commits, classes |
-| `gitlens_insight_author_graph`, `..._cross_owner_changes`, `..._late_night_commits` | `author` | shared files and `coordination_gap_ratio`, changes on files of other main authors, late-night and weekend commits in the committer's local time |
+| `gitlens_insight_history_risk_score` (`--blame`, beta) | `class_fqn` | `package_name`, `rel_churn`, `minor_contributors_blame`, `doa_author_count`, `fractal_value`, `main_author_inactive`, `history_risk_score` (0 to 10, 10 is calm), `history_risk_class` |
+| `gitlens_insight_commit_messages` | `commit_sha` | `author`, `commit_date`, `files_changed`, `lines_changed`, `conventional_type`, `bugfix`, `has_issue_key`, `issue_keys`, `subject_length`, `short_message`, `has_body`, `co_author_count`, `big_bang`: the hygiene of each message |
+| `gitlens_insight_commit_risk` | `commit_sha` | `author`, `commit_date`, `risk_score` (0 to 10, a heuristic, not validated), `big_bang`, `late_night`, `churn_size_touch`, `no_issue_key`, `new_to_module` |
+| `gitlens_insight_features` | `issue_key` | `commit_count`, `author_count`, `class_count`, `package_count`, `first_commit_date`, `last_commit_date`: one row per ticket |
+| `gitlens_insight_feature_classes` | `issue_key`, `class_fqn` | `package_name`, `commit_count`: the join table from ticket to class |
+| `gitlens_insight_authors` | `author` | `first_commit_date`, `last_commit_date`, `commit_count`, `class_count` |
+| `gitlens_insight_author_graph` | `author_a`, `author_b` | `shared_files`, `co_commits`, `coordination_gap_ratio` |
+| `gitlens_insight_cross_owner_changes` | `author`, `owner` | `commit_count`: commits on files of other main authors |
+| `gitlens_insight_late_night_commits` | `author` | `commit_count`, `late_night_commits`, `late_night_ratio`, `weekend_commits` (committer-local time) |
+| `gitlens_metrics_legend` | `table`, `column` | `type`, `unit`, `description`: what every column of the tables of the run and every summary field means, always written |
+| `gitlens_offboarding` (written by `offboard`) | `class_fqn` | `repo_path`, `authors_before`, `authors_after`, `left_without_author` |
 
 The class key is the fully qualified class name from the `package` declaration and the file name; a file without a JVM class (SQL, YAML, scripts)
 uses its `repo_path`. Nested classes are folded into their top-level class. The definitions, formulas and sources are in
