@@ -2,8 +2,12 @@ package com.github.chriskn.gitlens
 
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * The layers of PLAN-PRD §3. Every package of the product is checked, so any new violation fails the test.
@@ -41,5 +45,27 @@ class ArchitectureTest {
             .whereLayer("Config").mayNotAccessAnyLayer()
             .whereLayer("Model").mayNotAccessAnyLayer()
         rule.check(classes)
+    }
+
+    /** R1: only the facts code reads the touches of the file history and removes duplicate commits (16-02). */
+    @Test
+    fun `only the facts builder and the facts step use the file history and its touches`() {
+        val owners = """.*\.(FactsBuilder|FactsStep|FileHistory|FileHistoryKt|Touch)(\$.*)?"""
+        val rule = noClasses().that().haveNameNotMatching(owners)
+            .should().dependOnClassesThat().haveNameMatching(""".*\.(FileHistory|Touch)(\$.*)?""")
+            .because("R1: the history of a file is turned into facts once, in the FactsBuilder")
+        rule.check(classes)
+    }
+
+    /** `distinctBy` is inlined, so ArchUnit cannot see it: the sources are scanned for both forms of its lambda. */
+    @Test
+    fun `duplicate commits are removed only in the facts builder`() {
+        val distinct = Regex("""distinctBy\s*\{""")
+        val offenders = Files.walk(Path.of("src/main/kotlin")).use { paths ->
+            paths.filter { it.toString().endsWith(".kt") && it.fileName.toString() != "FactsBuilder.kt" }
+                .filter { distinct.containsMatchIn(Files.readString(it)) }
+                .map { it.toString() }.toList()
+        }
+        assertThat(offenders).describedAs("files that call distinctBy outside the FactsBuilder").isEmpty()
     }
 }
