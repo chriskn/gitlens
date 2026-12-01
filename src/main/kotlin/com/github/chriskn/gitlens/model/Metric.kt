@@ -253,8 +253,6 @@ enum class Metric(
         "Commit-based main author of the files that the author changed"),
     CROSS_OWNER_COMMIT_COUNT("commit_count", ColumnType.INTEGER, MetricUnit.COUNT, MetricLevel.AUTHOR, MetricCategory.OWNERSHIP,
         "Commits of the author on files whose main author is the owner"),
-    LATE_NIGHT_AUTHOR_COMMIT_COUNT("commit_count", ColumnType.INTEGER, MetricUnit.COUNT, MetricLevel.AUTHOR, MetricCategory.RISK,
-        "Commits of the author in the read period"),
     LATE_NIGHT_COMMITS("late_night_commits", ColumnType.INTEGER, MetricUnit.COUNT, MetricLevel.AUTHOR, MetricCategory.RISK,
         "Commits of the author within insights.lateNightHours in the committer's local time"),
     LATE_NIGHT_RATIO("late_night_ratio", ColumnType.DECIMAL, MetricUnit.RATIO, MetricLevel.AUTHOR, MetricCategory.RISK,

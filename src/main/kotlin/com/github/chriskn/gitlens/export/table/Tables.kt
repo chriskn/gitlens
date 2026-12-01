@@ -297,12 +297,19 @@ object Tables {
         fileBase = "gitlens_insight_late_night_commits",
         columns = listOf(
             text(Metric.AUTHOR) { it.author },
-            int(Metric.LATE_NIGHT_AUTHOR_COMMIT_COUNT) { it.commitCount },
+            int(Metric.AUTHOR_COMMIT_COUNT) { it.commitCount },
             int(Metric.LATE_NIGHT_COMMITS) { it.lateNightCommits },
             dec(Metric.LATE_NIGHT_RATIO) { it.lateNightRatio },
             int(Metric.WEEKEND_COMMITS) { it.weekendCommits },
         ),
         order = compareBy { it.author },
+    )
+
+    /** Every table that a run can write, whether or not its insight ran; the inventory of the registry tests. */
+    val all: List<TableDef<*>> = listOf(
+        classes, packages, changeCouplingClasses, changeCouplingPackages, churnSize, repeatOffenders, bugfixStorms, ownershipDoa,
+        truckFactor, historyRisk, commitMessages, commitRisk, features, featureClasses, authors, authorGraph, crossOwnerChanges,
+        lateNightCommits,
     )
 
     /** Every table of a run in file order: the four of the contract, then the insights that ran. */
