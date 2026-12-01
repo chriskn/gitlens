@@ -2,7 +2,10 @@ package com.github.chriskn.gitlens
 
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
+import com.github.chriskn.gitlens.pipeline.Step
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
+import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -79,5 +82,66 @@ class ArchitectureTest {
                 .map { it.toString() }.toList()
         }
         assertThat(offenders).describedAs("files that format a number outside MetricText").isEmpty()
+    }
+
+    // ---------------------------------------------------------------- steps (D37, rule 5)
+
+    @Test
+    fun `steps live in reader, filter, index and analyzer`() {
+        classes().that().implement(Step::class.java)
+            .should().resideInAnyPackage("..gitlens.reader..", "..gitlens.filter..", "..gitlens.index..", "..gitlens.analyzer..")
+            .check(classes)
+    }
+
+    @Test
+    fun `a step does not use another step`() {
+        noClasses().that().implement(Step::class.java)
+            .should().dependOnClassesThat().implement(Step::class.java)
+            .because("results flow through the keys of the pipeline; a step must not know the class of another step")
+            .check(classes)
+    }
+
+    // ---------------------------------------------------------------- cycles (rule 3)
+
+    @Test
+    fun `no cycles between the packages of the layers`() {
+        slices().matching("com.github.chriskn.gitlens.(*)..").should().beFreeOfCycles().check(classes)
+    }
+
+    @Test
+    fun `no cycles between any two packages, whatever their depth`() {
+        slices().matching("com.github.chriskn.gitlens.(**)").should().beFreeOfCycles().check(classes)
+    }
+
+    // ---------------------------------------------------------------- library borders (rule 4)
+
+    @Test
+    fun `JGit is used only in the reader`() {
+        noClasses().that().resideOutsideOfPackage("..gitlens.reader..")
+            .should().dependOnClassesThat().resideInAPackage("org.eclipse.jgit..").check(classes)
+    }
+
+    @Test
+    fun `kaml is used only in the config`() {
+        noClasses().that().resideOutsideOfPackage("..gitlens.config..")
+            .should().dependOnClassesThat().resideInAPackage("com.charleskorn.kaml..").check(classes)
+    }
+
+    @Test
+    fun `POI is used only in the Excel writer`() {
+        noClasses().that().haveNameNotMatching(""".*\.ExcelWriter(\$.*)?""")
+            .should().dependOnClassesThat().resideInAPackage("org.apache.poi..").check(classes)
+    }
+
+    @Test
+    fun `kotlinx html is used only in the HTML report writer`() {
+        noClasses().that().haveNameNotMatching(""".*\.HtmlReportWriter(\$.*)?""")
+            .should().dependOnClassesThat().resideInAPackage("kotlinx.html..").check(classes)
+    }
+
+    @Test
+    fun `Clikt is used only in cli and the root`() {
+        noClasses().that().resideOutsideOfPackages("..gitlens.cli..", "com.github.chriskn.gitlens")
+            .should().dependOnClassesThat().resideInAPackage("com.github.ajalt.clikt..").check(classes)
     }
 }
