@@ -1,15 +1,13 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.chriskn.gitlens.analyzer.TruckFactorCalculator
+import com.github.chriskn.gitlens.export.table.MetricText
 import com.github.chriskn.gitlens.export.table.Report
 import com.github.chriskn.gitlens.export.table.flag
 import com.github.chriskn.gitlens.export.table.int
 import com.github.chriskn.gitlens.export.table.number
 import com.github.chriskn.gitlens.export.table.text
 import kotlinx.serialization.json.JsonObject
-import java.util.Locale
-
-private fun percent(value: Double) = String.format(Locale.ROOT, "%.0f%%", value * 100)
 
 /** The limits `gitlens check` applies. The defaults are the ones of the PoC; they are own choices without a source. */
 data class CheckThresholds(
@@ -70,8 +68,8 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
 
     private fun ratioRule(rule: String, what: String, ratio: Double, warn: Double, fail: Double?, out: MutableList<CheckViolation>) {
         when {
-            fail != null && ratio > fail -> out.add(CheckViolation(rule, CheckSeverity.FAIL, "More than ${percent(fail)} $what", percent(ratio), "<= ${percent(fail)}"))
-            ratio > warn -> out.add(CheckViolation(rule, CheckSeverity.WARN, "More than ${percent(warn)} $what", percent(ratio), "<= ${percent(warn)}"))
+            fail != null && ratio > fail -> out.add(CheckViolation(rule, CheckSeverity.FAIL, "More than ${MetricText.percent(fail)} $what", MetricText.percent(ratio), "<= ${MetricText.percent(fail)}"))
+            ratio > warn -> out.add(CheckViolation(rule, CheckSeverity.WARN, "More than ${MetricText.percent(warn)} $what", MetricText.percent(ratio), "<= ${MetricText.percent(warn)}"))
         }
     }
 }

@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonUnquotedLiteral
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.util.Locale
 
 /** One rounding and formatting rule for every format: a dot as decimal separator and three decimals (PRD 5). */
 object MetricText {
@@ -16,6 +17,12 @@ object MetricText {
         require(value.isFinite()) { "A metric must be a finite number, was $value." }
         val rounded = BigDecimal.valueOf(value).setScale(DECIMALS, RoundingMode.HALF_UP)
         return (if (rounded.signum() == 0) BigDecimal.ZERO.setScale(DECIMALS) else rounded).toPlainString()
+    }
+
+    /** A share in a message for people (`check`): whole percent, `0.333` becomes `33%`. The tables use [decimal] for the same unit. */
+    fun percent(value: Double): String {
+        require(value.isFinite()) { "A share must be a finite number, was $value." }
+        return String.format(Locale.ROOT, "%.0f%%", value * 100)
     }
 
     /** The number of [decimal] as a value, for a spreadsheet cell: the same rounding, so the cell shows what the CSV says. */
