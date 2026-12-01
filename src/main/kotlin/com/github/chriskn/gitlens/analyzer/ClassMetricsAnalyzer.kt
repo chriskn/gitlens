@@ -4,6 +4,8 @@ import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.ClassRow
+import com.github.chriskn.gitlens.model.Facts
+import com.github.chriskn.gitlens.model.FileFacts
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.SourceFile
@@ -31,30 +33,24 @@ class ClassMetricsAnalyzer(settings: Settings, private val commits: List<History
 
     private val activeAuthors = ActiveAuthors(settings, commits, windowEnd)
 
-    fun analyze(files: List<SourceFile>, history: Map<String, List<Touch>>): List<ClassRow> =
-        files.map { row(it, history[it.path].orEmpty()) }
+    fun analyze(files: List<SourceFile>, facts: Facts): List<ClassRow> =
+        files.map { row(it, facts[it.path]) }
 
-    private fun row(file: SourceFile, touches: List<Touch>): ClassRow {
-        val distinct = touches.map { it.commit }.distinctBy { it.sha }
-        val stats = AuthorStats.of(distinct)
-        val added = touches.sumOf { it.change.linesAdded.toLong() }
-        val deleted = touches.sumOf { it.change.linesDeleted.toLong() }
-        val bugfixes = distinct.count { it.features.bugfix }
-        val first = distinct.minOfOrNull { it.utcDate() }
-        val last = distinct.maxOfOrNull { it.utcDate() }
+    private fun row(file: SourceFile, f: FileFacts): ClassRow {
+        val stats = f.authors
         return ClassRow(
             classFqn = file.classFqn,
             packageName = file.packageName,
             repoPath = file.path,
-            commitCountTotal = distinct.size,
-            commitCountWindow = distinct.size,
-            linesAdded = added,
-            linesDeleted = deleted,
-            linesChurned = added + deleted,
-            bugfixCommitCount = bugfixes,
-            bugfixRatio = if (distinct.isEmpty()) null else bugfixes.toDouble() / distinct.size,
-            daysSinceFirstCommit = first?.let { ChronoUnit.DAYS.between(it, windowEnd).toInt() },
-            daysSinceLastChange = last?.let { ChronoUnit.DAYS.between(it, windowEnd).toInt() },
+            commitCountTotal = f.commitCount,
+            commitCountWindow = f.commitCount,
+            linesAdded = f.linesAdded,
+            linesDeleted = f.linesDeleted,
+            linesChurned = f.linesChurned,
+            bugfixCommitCount = f.bugfixCommits,
+            bugfixRatio = if (f.commitCount == 0) null else f.bugfixCommits.toDouble() / f.commitCount,
+            daysSinceFirstCommit = f.firstChange?.let { ChronoUnit.DAYS.between(it, windowEnd).toInt() },
+            daysSinceLastChange = f.lastChange?.let { ChronoUnit.DAYS.between(it, windowEnd).toInt() },
             distinctAuthorsTotal = stats.distinctAuthors,
             distinctAuthorsWindow = stats.distinctAuthors,
             mainAuthor = stats.mainAuthor?.name,

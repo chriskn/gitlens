@@ -27,11 +27,11 @@ class ClassRowsStep : Step<List<ClassRow>> {
     override val name = "ClassRows"
     override val produces: ResultKey<List<ClassRow>> = MetricsStage.CLASS_ROWS
     override val needs: Set<ResultKey<*>> =
-        setOf(RunInput.SETTINGS, FilterStage.FILTERED, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FILE_HISTORY)
+        setOf(RunInput.SETTINGS, FilterStage.FILTERED, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS)
 
     override fun run(results: Results): List<ClassRow> =
         ClassMetricsAnalyzer(results[RunInput.SETTINGS], results[FilterStage.FILTERED].commits, results[WindowStage.WINDOW].end)
-            .analyze(results[IndexStage.SOURCES].files, results[MetricsStage.FILE_HISTORY])
+            .analyze(results[IndexStage.SOURCES].files, results[MetricsStage.FACTS])
 }
 
 /** The Change Coupling tables (PRD 3.4). */
@@ -51,11 +51,11 @@ class CouplingStep : Step<CouplingResult> {
 class PackageRowsStep : Step<List<PackageRow>> {
     override val name = "PackageRows"
     override val produces: ResultKey<List<PackageRow>> = MetricsStage.PACKAGE_ROWS
-    override val needs: Set<ResultKey<*>> = setOf(IndexStage.SOURCES, MetricsStage.FILE_HISTORY, MetricsStage.COUPLING)
+    override val needs: Set<ResultKey<*>> = setOf(MetricsStage.FACTS, MetricsStage.COUPLING)
 
     override fun run(results: Results): List<PackageRow> {
         val coupling = results[MetricsStage.COUPLING]
-        return PackageMetricsAnalyzer().analyze(results[IndexStage.SOURCES].files, results[MetricsStage.FILE_HISTORY])
+        return PackageMetricsAnalyzer().analyze(results[MetricsStage.FACTS])
             .map { it.copy(coChangedPackagesCount = coupling.coChangedPackages[it.packageName] ?: 0) }
     }
 }

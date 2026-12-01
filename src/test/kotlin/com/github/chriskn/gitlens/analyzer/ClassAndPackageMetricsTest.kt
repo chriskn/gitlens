@@ -33,12 +33,15 @@ class ClassAndPackageMetricsTest {
 
     private fun file(path: String, pkg: String = "p") = SourceFile(path, pkg, "$pkg.${path.substringAfterLast('/').substringBeforeLast('.')}", 10)
 
+    private fun facts(commits: List<HistoryCommit>, files: List<SourceFile>) =
+        FactsBuilder.build(files, FileHistory.build(commits, files.map { it.path }.toSet()), settings.filters.maxFilesPerCommit)
+
     /** Newest first, like the reader delivers them. */
     private fun classes(commits: List<HistoryCommit>, files: List<SourceFile>, end: String = "2026-03-31", yaml: String? = null) =
-        ClassMetricsAnalyzer(SettingsLoader.load(yaml, "gitlens.yml"), commits, LocalDate.parse(end)).analyze(files, FileHistory.build(commits, files.map { it.path }.toSet()))
+        ClassMetricsAnalyzer(SettingsLoader.load(yaml, "gitlens.yml"), commits, LocalDate.parse(end)).analyze(files, facts(commits, files))
 
     private fun packages(commits: List<HistoryCommit>, files: List<SourceFile>) =
-        PackageMetricsAnalyzer().analyze(files, FileHistory.build(commits, files.map { it.path }.toSet()))
+        PackageMetricsAnalyzer().analyze(facts(commits, files))
 
     // ------------------------------------------------------------------ the rename chain
 

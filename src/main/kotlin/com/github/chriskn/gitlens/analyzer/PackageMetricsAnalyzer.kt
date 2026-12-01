@@ -1,8 +1,7 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.model.AuthorStats
+import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.PackageRow
-import com.github.chriskn.gitlens.model.SourceFile
 
 /**
  * The columns of `gitlens_packages` (PRD 3.3). The values come from sets of commits, not from sums over files: a commit
@@ -13,19 +12,16 @@ import com.github.chriskn.gitlens.model.SourceFile
  */
 class PackageMetricsAnalyzer {
 
-    fun analyze(files: List<SourceFile>, history: Map<String, List<Touch>>): List<PackageRow> =
-        files.groupBy { it.packageName }.map { (name, members) ->
-            val touches = members.flatMap { history[it.path].orEmpty() }
-            val commits = touches.map { it.commit }.distinctBy { it.sha }
-            val stats = AuthorStats.of(commits)
+    fun analyze(facts: Facts): List<PackageRow> =
+        facts.packages.map { p ->
             PackageRow(
-                packageName = name,
-                classCount = members.size,
-                packageCommitCount = commits.size,
-                packageChurnLines = touches.sumOf { it.change.linesAdded.toLong() + it.change.linesDeleted },
-                packageBugfixCommits = commits.count { it.features.bugfix },
-                packageDistinctAuthors = stats.distinctAuthors,
-                packageMajorityAuthors = stats.majorityAuthors,
+                packageName = p.packageName,
+                classCount = p.classCount,
+                packageCommitCount = p.commitCount,
+                packageChurnLines = p.linesChurned,
+                packageBugfixCommits = p.bugfixCommits,
+                packageDistinctAuthors = p.authors.distinctAuthors,
+                packageMajorityAuthors = p.authors.majorityAuthors,
                 coChangedPackagesCount = 0,
             )
         }
