@@ -89,21 +89,21 @@ object Tables {
         order = compareBy { it.packageName },
     )
 
-    private fun couplingColumns(): List<Column<CouplingRow>> = listOf(
-        text(Metric.SOURCE_ID) { it.sourceId },
-        text(Metric.TARGET_ID) { it.targetId },
+    private fun couplingColumns(packages: Boolean): List<Column<CouplingRow>> = listOf(
+        text(if (packages) Metric.PACKAGE_SOURCE_ID else Metric.SOURCE_ID) { it.sourceId },
+        text(if (packages) Metric.PACKAGE_TARGET_ID else Metric.TARGET_ID) { it.targetId },
         int(Metric.SHARED_COMMITS) { it.sharedCommits },
         int(Metric.SOURCE_COMMITS) { it.sourceCommits },
         int(Metric.TARGET_COMMITS) { it.targetCommits },
         dec(Metric.COUPLING_DEGREE) { it.couplingDegree },
         dec(Metric.JACCARD_INDEX) { it.jaccardIndex },
-        enum(Metric.COUPLING_TYPE) { it.couplingType },
+        enum(if (packages) Metric.PACKAGE_COUPLING_TYPE else Metric.COUPLING_TYPE) { it.couplingType },
     )
 
     private val couplingOrder = compareBy<CouplingRow> { it.sourceId }.thenBy { it.targetId }
 
-    val changeCouplingClasses = TableDef("gitlens_change_coupling_classes", couplingColumns(), couplingOrder)
-    val changeCouplingPackages = TableDef("gitlens_change_coupling_packages", couplingColumns(), couplingOrder)
+    val changeCouplingClasses = TableDef("gitlens_change_coupling_classes", couplingColumns(packages = false), couplingOrder)
+    val changeCouplingPackages = TableDef("gitlens_change_coupling_packages", couplingColumns(packages = true), couplingOrder)
 
     // ---- Insights (PLAN-PRD section 6): files gitlens_insight_<name>, the first key is class_fqn
 

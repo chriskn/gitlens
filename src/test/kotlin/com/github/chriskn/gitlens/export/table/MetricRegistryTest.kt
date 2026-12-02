@@ -35,6 +35,15 @@ class MetricRegistryTest {
     }
 
     @Test
+    fun `no description names an internal decision or a file the legend does not describe`() {
+        val internal = Regex("""\(D\d+\)""")
+        for (m in Metric.entries) {
+            assertThat(internal.containsMatchIn(m.description)).describedAs("${m.name} names an internal decision number, say the reason instead").isFalse()
+            assertThat(m.description).describedAs("${m.name} points at a table that the legend does not describe").doesNotContain("gitlens_offboarding")
+        }
+    }
+
+    @Test
     fun `every column of every table reads a metric of its own name and type`() {
         for (table in Tables.all) for (c in table.columns) {
             assertThat(c.name).describedAs("${table.fileBase}.${c.metric.name}").isEqualTo(c.metric.id)

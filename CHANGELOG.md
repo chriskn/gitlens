@@ -6,6 +6,14 @@ All notable changes of gitlens. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Changed
+
+- **Legend texts corrected** after a review against the primary papers (`gitlens_metrics_legend`; no other file changes): no internal decision numbers, the package coupling table has its own
+  descriptions (its `coupling_type` is always `CROSS_PACKAGE`), `unit` no longer lists the unused `text`, the direction of `risk_score` (higher is riskier) and of `history_risk_score` (10 is calm) is stated,
+  `rel_churn` no longer claims to be the measure of Nagappan and Ball (it merges two of their numerators), the origin of the DoA weights (Fritz et al. 2010), `FA` as the first author of the read period,
+  `coupling_degree` as a ratio where Code Maat reports whole percent, non-overlapping bug-fix storms, `stable` below two commits, `loc` counting every line, the committer time behind `late_night`
+  and `commit_date`, and what `coordination_gap_ratio` does not measure.
+
 Open points, none of them blocks 0.2.0 (details at the end of Phase 15 in [`PLAN-PRD.md`](PLAN-PRD.md)):
 calibration of `history_risk_score` (Checkstyle shows almost everything as OK), thresholds of `author_graph` (11,793 edges on Checkstyle),
 `diff` for changed classes only, a finer `CROSS_TECH` for files of one technology, a Git SHA line in the jarlens summary, and a shared backward
