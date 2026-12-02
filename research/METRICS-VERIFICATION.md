@@ -148,3 +148,23 @@ D'Ambros et al. (2009) und Rigby et al. (2016) im Original, Mockus und Weiss (20
 
 ## Entschieden (2026-11-26)
 `package_bus_factor` (PRD) heißt `package_majority_authors`, dazu kommt `class_majority_authors`: kleinste Zahl von Autoren mit mehr als 50 % der Commits, eigene dokumentierte Kennzahl, kein Truck Factor. Der Truck Factor nach Avelino bleibt dem System und der Insight `ownership_doa` vorbehalten.
+
+## Dritte Prüfrunde (2026-12-02): Texte der Legende gegen die Quellen
+
+Anlass: ein Review der Legende (`gitlens_metrics_legend`). Die Quellen aus `LITERATURE.md` 1.8 wurden gelesen und die Texte in `model/Metric.kt` danach geändert (Commit `fix(legend)`). Was die Quellen für unsere Spalten heißen:
+
+| Spalte | Befund aus der Quelle | Folge im Text |
+|---|---|---|
+| `doa_main_value` | Die Gewichte stammen von Fritz et al. 2010 (Regression auf Selbsteinschätzungen, andere Systeme), Avelino übernimmt sie; `FA` ist dort 1, wenn der Entwickler die Datei angelegt hat; `DL` und `AC` zählen Commits. Bei uns ist `FA` der Autor der ersten Änderung im gelesenen Zeitraum, das ist nur ohne `since` der Ersteller | Quelle und `FA` genau benannt |
+| `doa_author_count` | `k = 0.75` und `m = 3.293` hat Avelino von Hand an 120 Dateien aus sechs Projekten abgestimmt (64 % der Autoren sind Top-1 nach `git blame`); Autorenschaft ist „not a strict notion“ | Hinweis auf die Abstimmung |
+| `rel_churn` | Nagappan und Ball: Churned LOC = hinzugefügt plus geändert, ohne gelöschte; gelöschte Zeilen sind M2; es gibt kein „(hinzugefügt + gelöscht) / Größe“ | „inspired by“, keine Aussage zur Vorhersagekraft |
+| `minor_contributors_blame` | Bird et al. zählen Commits je Binary über die ganze Entwicklung, 5 % mit Sensitivität 2 bis 10 %; wir zählen überlebende Blame-Zeilen | Unterschied genannt |
+| `late_night` | Eyolfson et al.: lokale Zeit des Committers, 0 bis 4 Uhr (wie unser Standard `0-4`), Korrelation ohne Ursache | Quelle als Anlass, kein Bug-Anspruch |
+| `new_to_module` | Eyolfson misst Erfahrung als Zeit seit dem ersten Commit im Projekt; Mockus und Weiss zählen frühere Änderungen, insgesamt (EXP) und je Subsystem (SEXP) | als eigene Heuristik beschrieben |
+| `fractal_value` | D'Ambros et al.: Commit-Anteile, Wertebereich 0 bis nahe 1, nie 1 | „Commits, nicht Zeilen“ |
+| `coordination_gap_ratio` | Cataldo et al.: Congruence ist der Anteil der Koordinationsanforderungen, die durch Kommunikation erfüllt wurden; Co-Authorship zählt nicht | „kein Maß für tatsächliche Koordination“ |
+| `coupling_degree` | Code Maat: `shared / average` als ganze Prozentzahl 0 bis 100; ist gleich dem Sørensen-Dice-Koeffizienten | Verhältnis 0 bis 1, Skala genannt |
+| `shared_commits`, `coupling_commits_excluded` | Code Maat (`--max-changeset-size`, Standard 30) und Zimmermann et al. 2005 (mehr als 30 Entitäten, CVS-Merges) lassen große Change-Sets aus; unser Standard `maxFilesPerCommit` ist ebenfalls 30. Warum Code Maat 30 wählt, steht weder im README noch in `cmd_line.clj` | Grund „Massenänderungen“ statt interner Nummer |
+| Change Coupling allgemein | Gall et al. messen gemeinsame Änderungen über Releases, nicht Commits | Abweichung bekannt, im Legendentext nicht eigens genannt |
+
+Offen und nicht geprüft: die TOSEM-Fassung von Fritz et al. 2014 (kostenpflichtig) und das Warum der Zahl 30 bei Code Maat.

@@ -1,6 +1,6 @@
 # gitlens — Literatur- und Tool-Recherche
 
-Stand: 2026-10-19
+Stand: 2026-10-19 (Abschnitt 1.8 und die Quellenliste ergänzt 2026-12-02)
 Zielprojekt: CLI-Tool `gitlens` (Kotlin + JGit, shadowJar) zur Git-History-Analyse.
 Zweck dieses Dokuments: Fundament und Vokabular aus Forschung + bestehenden Tools,
 damit wir weder Rad neu erfinden noch Metriken naiv implementieren.
@@ -131,6 +131,37 @@ Terminologie: Die Community nutzt "Bus Factor" (populär) und "Truck Factor"
   Mining Software Repositories in the Context of Software Evolution"** —
   JSME 19:77–131. Taxonomie entlang 4 Achsen: what / why / how / quality.
   https://onlinelibrary.wiley.com/doi/abs/10.1002/smr.344
+
+### 1.8 Quellen der Legendentexte (Stand 2026-12-02)
+
+Diese Arbeiten stehen hinter den Texten von `gitlens_metrics_legend` (`model/Metric.kt`). „Gelesen“ heißt: der Volltext oder die genannte Stelle wurde am 2026-12-02 geöffnet (PDF lokal in Text umgewandelt) oder in der zweiten Prüfrunde gelesen (`METRICS-VERIFICATION.md`). Links, die nur auflösen, sind so vermerkt. Was sie für gitlens heißen, steht in `METRICS-VERIFICATION.md`, „Dritte Prüfrunde“.
+
+- **Fritz, Ou, Murphy, Murphy-Hill (2010): "A Degree-of-Knowledge Model to Capture Source Code Familiarity"** — ICSE 2010 (Cape Town), Bd. 1, S. 385–394. Gelesen. Ursprung der Gewichte `3.293`, `1.098`, `0.164`, `-0.321` (lineare Regression auf Selbsteinschätzungen von Entwicklern, 1 bis 5, über 40 Code-Elemente, zwei Teams). DOI: nicht bestätigt.
+  PDF: https://www.cs.ubc.ca/~fritz/papers/icse10_dok_web.pdf
+- **Fritz, Murphy, Murphy-Hill, Ou, Hill (2014): "Degree-of-Knowledge: Modeling a Developer's Knowledge of Code"** — ACM TOSEM 23(2). Nicht gelesen (kostenpflichtig); Artikelnummer nicht bestätigt. Von Avelino als Quelle der Gewichte genannt.
+  https://doi.org/10.1145/2512207 (löst auf, Seite nicht gelesen)
+- **Nagappan, Ball (2005): "Use of Relative Code Churn Measures to Predict System Defect Density"** — ICSE 2005. Gelesen. Churned LOC = hinzugefügte plus geänderte Zeilen, gelöschte Zeilen zählen getrennt (M2); acht relative Maße M1 bis M8 auf Windows Server 2003. Eine Spalte „(hinzugefügt + gelöscht) / Größe“ ist keins davon.
+- **Bird, Nagappan, Murphy, Gall, Devanbu (2011): "Don't Touch My Code!"** — FSE 2011. Gelesen. Ownership = Anteil der Commits je Komponente (Windows-Binary), Minor Contributor unter 5 % (Sensitivität 2 bis 10 %), gezählt werden Commits, nicht Zeilen; Merges zählen nicht.
+- **Eyolfson, Tan, Lam (2011): "Do Time of Day and Developer Experience Affect Commit Bugginess?"** — MSR 2011, S. 153–162. Gelesen. Lokale Zeit des Committers; Commits zwischen Mitternacht und 4 Uhr sind in Linux und PostgreSQL fehlerreicher (Korrelation, keine Ursache); Erfahrung ist die Zeit seit dem ersten Commit des Autors im Projekt, nicht je Modul.
+  https://doi.org/10.1145/1985441.1985464 (nicht geöffnet) · https://patricklam.ca/papers/11.msr.time-of-day.pdf
+- **D'Ambros, Lanza, Gall (2005): "Fractal Figures: Visualizing Development Effort for CVS Entities"** — VISSOFT 2005, S. 46–51. Gelesen. Fractal Value = 1 − Σ (nc(aᵢ)/NC)², gezählt in Commits, Wertebereich 0 bis nahe 1.
+  https://doi.org/10.1109/VISSOF.2005.1684303 (nicht geöffnet; die DOI schreibt VISSOF) · https://www.inf.usi.ch/lanza/PUBS/P/DAmb2005b.pdf
+- **Cataldo, Herbsleb, Carley (2008): "Socio-Technical Congruence: A Framework for Assessing the Impact of Technical and Work Dependencies on Software Development Productivity"** — ESEM 2008, S. 2–11. Gelesen. Congruence = Anteil der Koordinationsanforderungen (aus Abhängigkeiten, z. B. gemeinsam geänderte Dateien), die durch tatsächliche Koordination erfüllt wurden; als Koordination dienen Team, Ort, Kommentare in Modification Requests und Chat, nicht Co-Authorship.
+  https://doi.org/10.1145/1414004.1414008 (nicht geöffnet) · https://herbsleb.org/web-pubs/pdfs/cataldo-socio-2008.pdf
+- **Gall, Hajek, Jazayeri (1998): "Detection of Logical Coupling Based on Product Release History"** — ICSM 1998. Gelesen. Logische Kopplung = beobachtetes gleiches Änderungsverhalten von Elementen über Releases (Module und Programme), nicht Commits.
+- **Zimmermann, Zeller, Weißgerber, Diehl (2005): "Mining Version Histories to Guide Software Changes"** — IEEE TSE 31(6), S. 429–445 (Journalfassung, nicht die ICSE-2004-Fassung aus 1.2). Gelesen. Ignoriert „all changes that affect more than 30 entities“ (CVS-Merge-Transaktionen); Einheit sind Entitäten (Datei, Klasse, Methode).
+  https://doi.org/10.1109/TSE.2005.72 (löst auf)
+- **Mockus, Weiss (2000): "Predicting Risk of Software Changes"** — Bell Labs Technical Journal 5(2), S. 169–180. Gelesen. Risikofaktoren: Größe, Intervall, Diffusion (Dateien, Module, Subsysteme, Entwickler), Erfahrung, Zweck der Änderung. Erfahrung EXP = Zahl früherer Deltas des Entwicklers; SEXP zählt nur Deltas im berührten Subsystem.
+  https://doi.org/10.1002/bltj.2229 (nicht geöffnet) · https://mockus.org/papers/bltj13.pdf
+- **Kamei, Shihab, Adams, Hassan, Mockus, Sinha, Ubayashi (2013): "A Large-Scale Empirical Study of Just-in-Time Quality Assurance"** — IEEE TSE 39(6), S. 757–773. Gelesen in der zweiten Prüfrunde.
+  https://doi.org/10.1109/TSE.2012.70 (löst auf)
+- **Śliwerski, Zimmermann, Zeller (2005): "When Do Changes Induce Fixes?"** — MSR 2005. Gelesen in der zweiten Prüfrunde (SZZ). Seitenzahl nicht bestätigt.
+  https://doi.org/10.1145/1083142.1083147 (nicht geöffnet)
+- **Ferreira, Valente, Ferreira (2017): "A Comparison of Three Algorithms for Computing Truck Factors"** — ICPC 2017, S. 207–217. Gelesen in der zweiten Prüfrunde.
+  https://doi.org/10.1109/ICPC.2017.35 (löst auf)
+- **Hindle, German, Holt (2008): "What Do Large Commits Tell Us? A Taxonomical Study of Large Commits"** — MSR 2008, S. 99–108. Gelesen in der zweiten Prüfrunde.
+  https://doi.org/10.1145/1370750.1370773 (nicht geöffnet)
+- **Code Maat** (Tornhill), https://github.com/adamtornhill/code-maat — `degree` ist `shared-revs / average-revs` als ganze Prozentzahl (0 bis 100); Standardwerte: `--max-changeset-size 30`, `--min-revs 5`, `--min-shared-revs 5`, `--min-coupling 30`. Die Quelltexte `logical_coupling.clj` und `communication.clj` wurden über eine Zusammenfassung gelesen, die Option aus `cmd_line.clj` im Wortlaut.
 
 ---
 
@@ -461,6 +492,17 @@ Permissive License (nicht GPL).
 - [Fast and Accurate Heuristics for Bus-Factor Estimation (2025, arXiv)](https://arxiv.org/html/2508.09828v1)
 - [Code Ownership: Principles, Differences, and Associations with Software Quality (2024, arXiv)](https://arxiv.org/html/2408.12807v1)
 - [Git-Truck: Hierarchy-Oriented Visualization — IEEE 2022 (PDF)](https://mircealungu.com/docs/assets/papers/22-Git-Truck.pdf)
+- [A Degree-of-Knowledge Model to Capture Source Code Familiarity — Fritz et al., 2010 (PDF)](https://www.cs.ubc.ca/~fritz/papers/icse10_dok_web.pdf)
+- [Degree-of-Knowledge: Modeling a Developer's Knowledge of Code — Fritz et al., 2014 (ACM)](https://doi.org/10.1145/2512207)
+- [Do Time of Day and Developer Experience Affect Commit Bugginess? — Eyolfson et al., 2011 (PDF)](https://patricklam.ca/papers/11.msr.time-of-day.pdf)
+- [Fractal Figures — D'Ambros, Lanza, Gall, 2005 (PDF)](https://www.inf.usi.ch/lanza/PUBS/P/DAmb2005b.pdf)
+- [Socio-Technical Congruence — Cataldo, Herbsleb, Carley, 2008 (PDF)](https://herbsleb.org/web-pubs/pdfs/cataldo-socio-2008.pdf)
+- [Mining Version Histories to Guide Software Changes — Zimmermann et al., TSE 2005 (DOI)](https://doi.org/10.1109/TSE.2005.72)
+- [Predicting Risk of Software Changes — Mockus, Weiss, 2000 (PDF)](https://mockus.org/papers/bltj13.pdf)
+- [A Large-Scale Empirical Study of Just-in-Time Quality Assurance — Kamei et al., 2013 (DOI)](https://doi.org/10.1109/TSE.2012.70)
+- [When Do Changes Induce Fixes? — Śliwerski, Zimmermann, Zeller, 2005 (DOI)](https://doi.org/10.1145/1083142.1083147)
+- [A Comparison of Three Algorithms for Computing Truck Factors — Ferreira et al., 2017 (DOI)](https://doi.org/10.1109/ICPC.2017.35)
+- [What Do Large Commits Tell Us? — Hindle, German, Holt, 2008 (DOI)](https://doi.org/10.1145/1370750.1370773)
 
 ### Bücher
 - [Your Code as a Crime Scene (2nd ed.) — Adam Tornhill, Pragmatic Bookshelf](https://pragprog.com/titles/atcrime2/your-code-as-a-crime-scene-second-edition/)
