@@ -4,7 +4,7 @@
 
 - PoC, Phasen 0 bis 7b (2026-10 bis 2026-11-26), Historie in `PLAN.md` und `STATE-ARCHIVE.md`
 - gitlens 0.2.0 Produkt nach PRD, Phasen 8 bis 15 (abgeschlossen 2026-11-27; Plan `PLAN-PRD.md`, Entscheidungen D1 bis D36)
-- gitlens 0.3.0 Architektur-Regeln, Phase 16 (abgeschlossen 2026-12-02; Pläne 16-01 bis 16-05 umgesetzt, 0.3.0 released 2026-12-01, danach Legendentexte nach dem Review korrigiert, unveröffentlicht)
+- gitlens 0.3.0 Architektur-Regeln, Phase 16 (abgeschlossen 2026-12-02; Pläne 16-01 bis 16-05 umgesetzt, 0.3.0 released 2026-12-01, danach Legendentexte nach dem Review korrigiert, released als 0.3.1 am 2026-12-02)
 - Phase 17 Werkzeuge: detekt, JaCoCo, Hook (geplant, nach Phase 16)
 
 ## Phasen

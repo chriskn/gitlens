@@ -18,17 +18,16 @@ Die Legende (zwei Dateien, ein Excel-Sheet, ein HTML-Abschnitt). Schema-Version 
 
 ## Nach dem Release 0.3.0: Review der Legende (2026-12-02)
 Der PO ließ die Legende gegen die Quellen prüfen (`gitlens_metriken_legende_review.md`, ungetrackt im Root). Ich habe das Review gegen Code, `METRICS-VERIFICATION.md` und die Primärquellen geprüft und die Quellen gelesen (`research/LITERATURE.md` 1.8, `research/METRICS-VERIFICATION.md`, dritte Prüfrunde).
-- **Bestätigt und behoben** (`7ee3fa2`, nur Legendentexte, unveröffentlicht, `CHANGELOG.md` unter `[Unreleased]`): interne Nummern `(D24)`, `(D8)` und ein Verweis auf eine nicht beschriebene Tabelle; eigene Texte und `coupling_type` für die Package-Coupling-Tabelle (dort immer `CROSS_PACKAGE`); die unbenutzte Einheit `text`; Skalenrichtung der zwei Risiko-Scores; `rel_churn` ist nicht das Maß von Nagappan und Ball; Herkunft der DoA-Gewichte (Fritz et al. 2010); `FA` als erster Autor im gelesenen Zeitraum; `coupling_degree` als Verhältnis, wo Code Maat Prozent ausgibt; Storms ohne Überlappung; `stable` unter zwei Commits; `loc` mit allen Zeilen; Committer-Zeit; was `coordination_gap_ratio` nicht misst. `MetricRegistryTest` verbietet `(D<n>)` in einer Description.
+- **Bestätigt und behoben** (`7ee3fa2`, nur Legendentexte; released als 0.3.1): interne Nummern `(D24)`, `(D8)` und ein Verweis auf eine nicht beschriebene Tabelle; eigene Texte und `coupling_type` für die Package-Coupling-Tabelle (dort immer `CROSS_PACKAGE`); die unbenutzte Einheit `text`; Skalenrichtung der zwei Risiko-Scores; `rel_churn` ist nicht das Maß von Nagappan und Ball; Herkunft der DoA-Gewichte (Fritz et al. 2010); `FA` als erster Autor im gelesenen Zeitraum; `coupling_degree` als Verhältnis, wo Code Maat Prozent ausgibt; Storms ohne Überlappung; `stable` unter zwei Commits; `loc` mit allen Zeilen; Committer-Zeit; was `coordination_gap_ratio` nicht misst. `MetricRegistryTest` verbietet `(D<n>)` in einer Description.
 - **Nicht übernommen:** Vorschläge, die den Output-Vertrag ändern würden (siehe unten), ungeprüfte Literaturangaben und die Formulierung „FA = Dateiersteller“ (falsch bei gesetztem `since`).
 - **Entdeckt beim Umsetzen:** Das Review lobte den Text zu `analysis_timestamp`, der aber nur für CSV und JSON stimmte; HTML und Workbook tragen ihre Erstellzeit. Korrigiert.
 
 ## Offen für den PO (Stand 2026-12-02)
-1. **Push** von `main` und `v0.3.0`: nur auf Zuruf.
-2. **Release 0.3.1** für die korrigierten Legendentexte (Version, CHANGELOG, Tag), oder sie bleiben bis zum nächsten Release liegen.
-3. **Entscheidungen, die den Vertrag betreffen** (aus dem Review, nicht umgesetzt): die Spalten `commit_count_window` und `distinct_authors_window` (immer gleich den `*_total`-Spalten) behalten oder streichen; den Namen `history_risk_score` behalten oder in `history_health_score` ändern (dann kehrt sich die Polarität nicht um, aber der Name sagt „Gesundheit“); Late Night und `commit_date` weiter in Committer-Zeit (D25) oder Autor-Zeit.
-4. **Nächste Iteration:** prototypischer Vergleich eines gemeinsamen Rückwärtslaufs für Blame gegen `git blame` je Datei (D32), als Evaluation.
-5. **Lücke:** eine Zeilen-Property ohne Spalte fällt nicht auf (`16-05-SUMMARY.md`).
-6. `gitlens_metriken_legende_review.md` im Root: committen (etwa unter `research/`) oder löschen.
+1. **Remote und Push:** Das Repository hat keinen Remote; `main` und die Tags `v0.3.0` und `v0.3.1` sind nur lokal.
+2. **Entscheidungen, die den Vertrag betreffen** (aus dem Review, nicht umgesetzt): die Spalten `commit_count_window` und `distinct_authors_window` (immer gleich den `*_total`-Spalten) behalten oder streichen; den Namen `history_risk_score` behalten oder in `history_health_score` ändern (dann kehrt sich die Polarität nicht um, aber der Name sagt „Gesundheit“); Late Night und `commit_date` weiter in Committer-Zeit (D25) oder Autor-Zeit.
+3. **Nächste Iteration:** prototypischer Vergleich eines gemeinsamen Rückwärtslaufs für Blame gegen `git blame` je Datei (D32), als Evaluation.
+4. **Lücke:** eine Zeilen-Property ohne Spalte fällt nicht auf (`16-05-SUMMARY.md`).
+5. `gitlens_metriken_legende_review.md` im Root: committen (etwa unter `research/`) oder löschen.
 
 ## Lehren aus der Phase
 - Eine Probe, die jede neue Regel absichtlich verletzt, hat zwei Fehler **in den Tests selbst** gefunden: ein Steuerzeichen statt `\b` in einer Regex (der Scan fand nichts) und eine übersehene dritte Nummer `(D24)`. Ein Test, der nur grün gesehen wurde, ist nicht geprüft.
