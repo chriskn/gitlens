@@ -10,7 +10,7 @@ Status: version 0.3.1 (tag `v0.3.1`, see [`CHANGELOG.md`](CHANGELOG.md)). The pl
 
 ## Requirements and build
 
-- JDK or JRE 21 and `git` 2.31 or newer on the `PATH` (the history comes from parallel `git log` processes, JGit reads blobs).
+- JDK or JRE 25 and `git` 2.31 or newer on the `PATH` (the history comes from parallel `git log` processes, JGit reads blobs).
 - `./gradlew shadowJar` builds `build/libs/gitlens-0.3.1.jar`. `./gradlew test` runs the tests. To build a release, check out its tag (`git checkout v0.3.1`).
 
 ## Quick start
