@@ -17,7 +17,7 @@ import java.nio.file.Path
  * A report directory cannot be read: missing summary, a file that is not valid JSON, or a file of another schema
  * version.
  */
-class ReportException(message: String) : RuntimeException(message)
+class ReportException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
 /**
  * The result of an earlier run, read back from its directory: `gitlens_summary.json` and every `gitlens_<table>.json`.
@@ -80,9 +80,9 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
         private fun parse(file: Path) = try {
             json.parseToJsonElement(Files.readString(file, Charsets.UTF_8))
         } catch (e: IOException) {
-            throw ReportException("Cannot read $file: ${e.message}")
+            throw ReportException("Cannot read $file: ${e.message}", e)
         } catch (e: kotlinx.serialization.SerializationException) {
-            throw ReportException("$file is not valid JSON: ${e.message?.take(SHOWN_ERROR_LENGTH)}")
+            throw ReportException("$file is not valid JSON: ${e.message?.take(SHOWN_ERROR_LENGTH)}", e)
         }
 
         private fun kotlinx.serialization.json.JsonElement.jsonPrimitive_int(): Int? =

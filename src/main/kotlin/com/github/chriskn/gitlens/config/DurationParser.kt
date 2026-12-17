@@ -4,7 +4,7 @@ import java.time.DateTimeException
 import java.time.LocalDate
 
 /** A value the user typed is not valid. Config callers report it with exit code 1, CLI callers with exit code 2. */
-class InvalidValueException(message: String) : IllegalArgumentException(message)
+class InvalidValueException(message: String, cause: Throwable? = null) : IllegalArgumentException(message, cause)
 
 enum class DurationUnit(val symbol: Char) {
     DAYS('t'),
@@ -83,7 +83,8 @@ object DurationParser {
                 throw InvalidValueException(
                     "Invalid date '${text.take(
                         SHOWN_TEXT_LENGTH
-                    )}'. Expected ISO format yyyy-mm-dd, for example 2025-01-01."
+                    )}'. Expected ISO format yyyy-mm-dd, for example 2025-01-01.",
+                    e
                 )
             }
         }

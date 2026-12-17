@@ -11,8 +11,9 @@ import java.nio.file.Path
 import java.util.regex.PatternSyntaxException
 
 /** The configuration is invalid: exit code 1 (PRD 5). [errors] has one line per problem, each naming the key. */
-class ConfigException(val errors: List<String>) : RuntimeException(
-    if (errors.size == 1) errors.single() else "Invalid configuration:\n" + errors.joinToString("\n") { "  - $it" }
+class ConfigException(val errors: List<String>, cause: Throwable? = null) : RuntimeException(
+    if (errors.size == 1) errors.single() else "Invalid configuration:\n" + errors.joinToString("\n") { "  - $it" },
+    cause
 )
 
 /**
@@ -41,7 +42,7 @@ object SettingsLoader {
         val text = try {
             Files.readString(userFile, Charsets.UTF_8)
         } catch (e: java.io.IOException) {
-            throw ConfigException(listOf("Cannot read configuration file $userFile: ${e.message}"))
+            throw ConfigException(listOf("Cannot read configuration file $userFile: ${e.message}"), e)
         }
         return load(text, userFile.toString())
     }
@@ -67,9 +68,9 @@ object SettingsLoader {
         val settings = try {
             yaml.decodeFromYamlNode(Settings.serializer(), merged)
         } catch (e: YamlException) {
-            throw ConfigException(listOf("${source ?: DEFAULTS_RESOURCE}: ${describe(e)}"))
+            throw ConfigException(listOf("${source ?: DEFAULTS_RESOURCE}: ${describe(e)}"), e)
         } catch (e: kotlinx.serialization.SerializationException) {
-            throw ConfigException(listOf("${source ?: DEFAULTS_RESOURCE}: ${e.message}"))
+            throw ConfigException(listOf("${source ?: DEFAULTS_RESOURCE}: ${e.message}"), e)
         }
         val errors = validate(settings)
         if (errors.isNotEmpty()) throw ConfigException(errors)
@@ -96,7 +97,7 @@ object SettingsLoader {
     private fun parse(text: String, source: String): YamlNode = try {
         yaml.parseToYamlNode(text)
     } catch (e: YamlException) {
-        throw ConfigException(listOf("$source: ${describe(e)}"))
+        throw ConfigException(listOf("$source: ${describe(e)}"), e)
     }
 
     private fun describe(e: YamlException): String = "${e.message} (line ${e.line}, column ${e.column})"

@@ -3,7 +3,6 @@ package com.github.chriskn.gitlens.cli
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
-import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
@@ -65,7 +64,7 @@ class SuggestMailmapCommand : CliktCommand(name = "suggest-mailmap") {
         val scan = try {
             HistoryScan.read(input, branch, null, null)
         } catch (e: InvalidValueException) {
-            throw UsageError(e.message ?: "Invalid value.")
+            throw invalidValue(e)
         } catch (e: GitException) {
             echo("Error: ${e.message}", err = true)
             throw ProgramResult(1)

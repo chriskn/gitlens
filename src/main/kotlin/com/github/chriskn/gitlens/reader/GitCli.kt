@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
  * `git` is missing or too old, the path is not a repository, or a git call failed. Reported with exit code 1 (PLAN-PRD
  * §5, D3).
  */
-class GitException(message: String) : RuntimeException(message)
+class GitException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
 /**
  * The calls to the `git` executable (D3). Options that a user's `~/.gitconfig` could change are set explicitly by the
@@ -47,7 +47,7 @@ object GitCli {
             p.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             out
         } catch (e: IOException) {
-            throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}")
+            throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}", e)
         }
         val version = parseVersion(text) ?: throw GitException(
             "Cannot read the git version from " +
@@ -104,7 +104,7 @@ object GitCli {
         val process = try {
             ProcessBuilder(base(repo, args)).redirectErrorStream(false).start()
         } catch (e: IOException) {
-            throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}")
+            throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}", e)
         }
         return Running(process, args.take(DESCRIBED_ARGUMENTS).joinToString(" "))
     }

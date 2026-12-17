@@ -22,6 +22,7 @@ import com.github.chriskn.gitlens.cli.RunOptions
 import com.github.chriskn.gitlens.cli.ScanCommand
 import com.github.chriskn.gitlens.cli.SuggestMailmapCommand
 import com.github.chriskn.gitlens.cli.ToolVersion
+import com.github.chriskn.gitlens.cli.invalidValue
 import com.github.chriskn.gitlens.config.ANONYMIZE_MODES
 import com.github.chriskn.gitlens.config.CliOverrides
 import com.github.chriskn.gitlens.config.ConfigException
@@ -186,7 +187,8 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
             Regex(text)
         } catch (e: java.util.regex.PatternSyntaxException) {
             throw InvalidValueException(
-                "Invalid regular expression '${text.take(SHOWN_PATTERN_LENGTH)}': ${e.description}"
+                "Invalid regular expression '${text.take(SHOWN_PATTERN_LENGTH)}': ${e.description}",
+                e
             )
         }
         text
@@ -195,7 +197,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
     private inline fun <T> guard(block: () -> T): T = try {
         block()
     } catch (e: InvalidValueException) {
-        throw UsageError(e.message ?: "Invalid value.")
+        throw invalidValue(e)
     }
 }
 

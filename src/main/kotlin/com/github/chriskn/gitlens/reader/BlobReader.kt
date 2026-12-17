@@ -42,9 +42,9 @@ object BlobReader {
                         try {
                             val bytes = r.open(tw.getObjectId(0)).getCachedBytes(MAX_BYTES)
                             items += scan(path, decode(bytes))
-                        } catch (e: LargeObjectException) {
+                        } catch (ignored: LargeObjectException) {
                             skipped += path
-                        } catch (e: IOException) {
+                        } catch (ignored: IOException) {
                             skipped += path
                         }
                     }

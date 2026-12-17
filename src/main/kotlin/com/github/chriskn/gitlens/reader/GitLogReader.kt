@@ -74,7 +74,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
                 try {
                     it.get()
                 } catch (e: ExecutionException) {
-                    throw (e.cause as? GitException) ?: GitException("Reading the history failed: ${e.cause?.message}")
+                    throw (e.cause as? GitException) ?: GitException("Reading the history failed: ${e.cause?.message}", e)
                 }
             }
         } finally {
