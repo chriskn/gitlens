@@ -187,7 +187,7 @@ class PseudonymizerTest {
     }
 
     @Test
-    fun `a salt file inside the repository is refused`(@TempDir home: Path, @TempDir repo: Path, @TempDir out: Path) {
+    fun `a salt file inside the repository is refused`(@TempDir repo: Path, @TempDir out: Path) {
         val e = assertThrows<ConfigException> { SaltStore.load(repo.resolve(".gitlens-salt").toString(), repo, out) }
         assertThat(e.message!!.contains("repository")).describedAs("%s", e.message).isTrue()
         assertThat(Files.exists(repo.resolve(".gitlens-salt"))).isFalse()

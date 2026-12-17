@@ -110,8 +110,10 @@ object GitCli {
     }
 
     /** Output of `git -C <repo> <args>`; a failure carries git's own message. */
-    fun run(repo: Path, vararg args: String): String {
-        val running = start(repo, args.toList())
+    fun run(repo: Path, vararg args: String): String = run(repo, args.toList())
+
+    fun run(repo: Path, args: List<String>): String {
+        val running = start(repo, args)
         val out = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8)
         running.finish()
         return out

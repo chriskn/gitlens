@@ -49,7 +49,7 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
                 throw ReportException("$dir has no ${SummaryWriter.FILE_NAME}; it is not a gitlens report.")
             }
             val summary = parse(summaryFile).jsonObject
-            val version = summary["schema_version"]?.jsonPrimitive_int()
+            val version = summary["schema_version"]?.asIntOrNull()
             if (version != SCHEMA_VERSION) {
                 throw ReportException(
                     "$summaryFile has schema_version $version; this gitlens reads version $SCHEMA_VERSION."
@@ -85,7 +85,7 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
             throw ReportException("$file is not valid JSON: ${e.message?.take(SHOWN_ERROR_LENGTH)}", e)
         }
 
-        private fun kotlinx.serialization.json.JsonElement.jsonPrimitive_int(): Int? =
+        private fun kotlinx.serialization.json.JsonElement.asIntOrNull(): Int? =
             (this as? JsonPrimitive)?.intOrNull
     }
 }

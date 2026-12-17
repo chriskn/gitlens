@@ -8,13 +8,6 @@ import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.parse
 import kotlin.system.exitProcess
 
-/** Exit codes of the contract (PRD 5). */
-object ExitCode {
-    const val OK = 0
-    const val ERROR = 1
-    const val USAGE = 2
-}
-
 fun main(args: Array<String>) {
     exitProcess(runCli(GitlensCommand(), args.toList()))
 }

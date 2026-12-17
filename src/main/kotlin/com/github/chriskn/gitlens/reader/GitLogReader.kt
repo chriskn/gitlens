@@ -41,8 +41,8 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
     fun read(tip: String, window: ReadWindow, ignoreMerges: Boolean, processes: Int): RawHistory {
         GitCli.requireVersion()
         val windowArgs = windowArgs(window)
-        val total = GitCli.run(repo, "rev-list", "--count", *windowArgs.toTypedArray(), tip).trim().toInt()
-        val merges = GitCli.run(repo, "rev-list", "--merges", "--count", *windowArgs.toTypedArray(), tip).trim().toInt()
+        val total = GitCli.run(repo, listOf("rev-list", "--count") + windowArgs + tip).trim().toInt()
+        val merges = GitCli.run(repo, listOf("rev-list", "--merges", "--count") + windowArgs + tip).trim().toInt()
         val listArgs = buildList {
             add("rev-list")
             // Children before parents, otherwise newest committer date first: the rename chain of Phase 11 needs a
@@ -52,7 +52,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
             addAll(windowArgs)
             add(tip)
         }
-        val shas = GitCli.run(repo, *listArgs.toTypedArray()).lineSequence().filter { it.isNotBlank() }.toList()
+        val shas = GitCli.run(repo, listArgs).lineSequence().filter { it.isNotBlank() }.toList()
         val commits = if (shas.isEmpty()) emptyList() else readChunks(shas, ignoreMerges, processes)
         return RawHistory(commits, total, merges, GitCli.isShallow(repo))
     }

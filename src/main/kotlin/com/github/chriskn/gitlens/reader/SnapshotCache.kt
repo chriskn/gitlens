@@ -78,6 +78,8 @@ object CacheKey {
 /** Gzip-compressed binary files in the user's directory, never in the output directory (PLAN-PRD §12.2, point 10). */
 class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = {}) {
 
+    // A damaged cache file can fail anywhere while it is decoded; it is dropped and the history is read again.
+    @Suppress("TooGenericExceptionCaught")
     fun load(key: String): CachedHistory? {
         val file = dir.resolve("$key.glc")
         if (!Files.isRegularFile(file)) return null
