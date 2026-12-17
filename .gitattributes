@@ -1,0 +1,5 @@
+* text=auto eol=lf
+
+src/test/resources/golden/** -text
+
+*.bat text eol=crlf
