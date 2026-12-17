@@ -138,7 +138,7 @@ object SettingsLoader {
                 try {
                     Regex(p)
                 } catch (e: PatternSyntaxException) {
-                    errors += "$key[$i]: invalid regular expression '${p.take(60)}': ${e.description}"
+                    errors += "$key[$i]: invalid regular expression '${p.take(SHOWN_PATTERN_LENGTH)}': ${e.description}"
                 }
             }
         }
@@ -231,7 +231,7 @@ object SettingsLoader {
         nonNegative("insights.historyRisk.weights.fractalValue", hw.fractalValue)
         nonNegative("insights.historyRisk.weights.mainAuthorInactive", hw.mainAuthorInactive)
         val h = i.historyRisk
-        if (!(h.refactorBelow in 0.0..10.0) || !(h.superviseBelow in 0.0..10.0) ||
+        if (!(h.refactorBelow in 0.0..MAX_RISK_SCORE) || !(h.superviseBelow in 0.0..MAX_RISK_SCORE) ||
             h.refactorBelow >= h.superviseBelow
         ) {
             errors += "insights.historyRisk: refactorBelow and superviseBelow must lie between 0 and 10 and " +
@@ -246,3 +246,6 @@ object SettingsLoader {
         return errors
     }
 }
+
+private const val SHOWN_PATTERN_LENGTH = 60
+private const val MAX_RISK_SCORE = 10.0

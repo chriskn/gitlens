@@ -57,7 +57,7 @@ object SaltStore {
             if (text.isEmpty()) throw ConfigException(listOf("anonymize.saltFile: the salt file $file is empty."))
             text.toByteArray(StandardCharsets.UTF_8)
         } else {
-            val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            val bytes = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
             val hex = HexFormat.of().formatHex(bytes)
             Files.createDirectories(file.parent)
             Files.writeString(file, hex, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW)
@@ -68,7 +68,7 @@ object SaltStore {
     /** The first 8 hex characters of SHA-256 of the salt. It tells `diff` whether two reports are comparable. */
     fun id(
         salt: ByteArray
-    ): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(salt)).take(8)
+    ): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(salt)).take(SALT_ID_LENGTH)
 }
 
 /**
@@ -95,7 +95,7 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
                 if (mode == "pseudonymize") {
                     // 8 hex characters; if two people ever collide, the one seen later gets a longer pseudonym.
                     val hash = hmac(key)
-                    var length = 8
+                    var length = PSEUDONYM_HEX_LENGTH
                     while (owners[hash.take(length)].let { it != null && it != key }) length += 2
                     owners[hash.take(length)] = key
                     "author-" + hash.take(length)
@@ -122,7 +122,7 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
      * The pseudonym `pseudonymize` gives an identity (8 hex characters; a collision lengthening is not reproduced), for
      * `gitlens offboard`.
      */
-    fun pseudonymFor(id: Identity): String = "author-" + hmac(canonical(id)).take(8)
+    fun pseudonymFor(id: Identity): String = "author-" + hmac(canonical(id)).take(PSEUDONYM_HEX_LENGTH)
 
     private fun canonical(id: Identity): String = (id.email?.takeIf { it.isNotBlank() } ?: id.name).trim().lowercase()
 
@@ -132,3 +132,7 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
         return HexFormat.of().formatHex(mac.doFinal(input.toByteArray(StandardCharsets.UTF_8)))
     }
 }
+
+private const val SALT_BYTES = 32
+private const val SALT_ID_LENGTH = 8
+private const val PSEUDONYM_HEX_LENGTH = 8

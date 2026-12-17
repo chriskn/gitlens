@@ -44,7 +44,7 @@ class ScanCommand : CliktCommand(name = "scan") {
         val last = commits.maxOfOrNull { it.committedAt }?.atOffset(ZoneOffset.UTC)?.toLocalDate()
         echo("Repository : $input")
         echo("Branch     : $branch")
-        echo("Commit     : ${scan.sha.take(12)}")
+        echo("Commit     : ${scan.sha.take(SHA_LENGTH)}")
         echo("Commits    : ${commits.size} (${scan.mergeCommits} merge commits left out)")
         echo("Authors    : ${commits.map { it.author }.toSet().size}")
         echo("Files      : ${commits.flatMap { it.changes }.map { it.path }.toSet().size} touched")
@@ -52,3 +52,5 @@ class ScanCommand : CliktCommand(name = "scan") {
         if (scan.shallow) echo("Warning    : shallow clone, the history before the clone depth is missing.")
     }
 }
+
+private const val SHA_LENGTH = 12

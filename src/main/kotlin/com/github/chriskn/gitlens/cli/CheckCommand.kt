@@ -74,7 +74,9 @@ class CheckCommand : CliktCommand(name = "check") {
         result.skipped.forEach { echo("SKIP  $it") }
         if (result.violations.isEmpty()) echo("OK    All checked limits passed.")
         for (v in result.violations) echo(
-            "${v.severity.name.padEnd(4)}  [${v.rule}]  ${v.message}  (actual=${v.actual}, limit=${v.threshold})"
+            "${v.severity.name.padEnd(
+                SEVERITY_WIDTH
+            )}  [${v.rule}]  ${v.message}  (actual=${v.actual}, limit=${v.threshold})"
         )
 
         val fails = result.violations.count { it.severity == CheckSeverity.FAIL }
@@ -83,3 +85,5 @@ class CheckCommand : CliktCommand(name = "check") {
         if (fails > 0 || (strict && warns > 0)) throw ProgramResult(1)
     }
 }
+
+private const val SEVERITY_WIDTH = 4

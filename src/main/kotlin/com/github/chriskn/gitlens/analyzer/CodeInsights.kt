@@ -106,7 +106,7 @@ class BugfixStormsInsight(private val settings: Settings, private val windowEnd:
             val storms = ArrayList<Pair<java.time.Instant, java.time.Instant>>()
             var i = 0
             while (i < fixes.size) {
-                val limit = fixes[i].plusSeconds(windowDays * 86_400)
+                val limit = fixes[i].plusSeconds(windowDays * SECONDS_PER_DAY)
                 var j = i
                 while (j < fixes.size && !fixes[j].isAfter(limit)) j++
                 if (j - i >= minFixes) {
@@ -131,3 +131,5 @@ class BugfixStormsInsight(private val settings: Settings, private val windowEnd:
         }
     }
 }
+
+private const val SECONDS_PER_DAY = 86_400L

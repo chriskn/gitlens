@@ -25,7 +25,7 @@ object MetricText {
      */
     fun percent(value: Double): String {
         require(value.isFinite()) { "A share must be a finite number, was $value." }
-        return String.format(Locale.ROOT, "%.0f%%", value * 100)
+        return String.format(Locale.ROOT, "%.0f%%", value * PERCENT)
     }
 
     /**
@@ -49,3 +49,5 @@ object MetricText {
         else -> value.toString()
     }
 }
+
+private const val PERCENT = 100

@@ -82,7 +82,7 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
         } catch (e: IOException) {
             throw ReportException("Cannot read $file: ${e.message}")
         } catch (e: kotlinx.serialization.SerializationException) {
-            throw ReportException("$file is not valid JSON: ${e.message?.take(120)}")
+            throw ReportException("$file is not valid JSON: ${e.message?.take(SHOWN_ERROR_LENGTH)}")
         }
 
         private fun kotlinx.serialization.json.JsonElement.jsonPrimitive_int(): Int? =
@@ -95,3 +95,5 @@ fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf
 fun JsonObject.int(key: String): Int? = (get(key) as? JsonPrimitive)?.intOrNull
 fun JsonObject.number(key: String): Double? = (get(key) as? JsonPrimitive)?.doubleOrNull
 fun JsonObject.flag(key: String): Boolean = (get(key) as? JsonPrimitive)?.booleanOrNull ?: false
+
+private const val SHOWN_ERROR_LENGTH = 120

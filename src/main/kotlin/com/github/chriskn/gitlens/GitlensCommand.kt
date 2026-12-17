@@ -185,7 +185,9 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
         try {
             Regex(text)
         } catch (e: java.util.regex.PatternSyntaxException) {
-            throw InvalidValueException("Invalid regular expression '${text.take(60)}': ${e.description}")
+            throw InvalidValueException(
+                "Invalid regular expression '${text.take(SHOWN_PATTERN_LENGTH)}': ${e.description}"
+            )
         }
         text
     }
@@ -196,3 +198,5 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
         throw UsageError(e.message ?: "Invalid value.")
     }
 }
+
+private const val SHOWN_PATTERN_LENGTH = 60

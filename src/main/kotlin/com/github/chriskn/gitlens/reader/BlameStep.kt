@@ -29,7 +29,7 @@ class BlameStep : Step<BlameScanResult> {
         val analysed = results[IndexStage.SOURCES].analysed ?: return BlameScanResult(null)
         val processes = results[RunInput.SETTINGS].analysis.readProcesses ?: minOf(
             Runtime.getRuntime().availableProcessors(),
-            8
+            MAX_READ_PROCESSES
         )
         val blame = GitBlame.blameCached(
             options.input,

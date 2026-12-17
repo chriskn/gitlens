@@ -112,9 +112,9 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         }
         val commits = BufferedReader(
             InputStreamReader(running.process.inputStream, StandardCharsets.UTF_8),
-            1 shl 16
+            READ_BUFFER_SIZE
         ).use { LogParser.parse(it) }
-        writer.join(5000)
+        writer.join(WRITER_JOIN_MILLIS)
         running.finish()
         return commits
     }
@@ -156,7 +156,7 @@ object LogParser {
             if (line.isNotEmpty() && line[0] == '\u0001') {
                 flush()
                 val fields = line.substring(1).split('\u0000', limit = 7)
-                if (fields.size < 7) {
+                if (fields.size < HEADER_FIELDS) {
                     throw GitException(
                         "Unexpected git log output: a commit header has ${fields.size} fields."
                     )
@@ -166,7 +166,7 @@ object LogParser {
                 numstat = ArrayList()
                 created = HashSet()
                 deleted = HashSet()
-                val first = fields[6]
+                val first = fields[MESSAGE_INDEX]
                 val end = first.indexOf('\u0002')
                 if (end >= 0) {
                     message.append(
@@ -196,7 +196,7 @@ object LogParser {
             }
             if (line.isEmpty()) continue
             val tab = line.split('\t', limit = 3)
-            if (tab.size == 3 && (tab[0] == "-" || tab[0].all { it.isDigit() }) && tab[0].isNotEmpty()) {
+            if (tab.size == NUMSTAT_FIELDS && (tab[0] == "-" || tab[0].all { it.isDigit() }) && tab[0].isNotEmpty()) {
                 numstat += NumstatLine(tab[0], tab[1], tab[2])
                 continue
             }
@@ -237,12 +237,12 @@ object LogParser {
                 isBinary = binary,
             )
         }
-        val committed = OffsetDateTime.parse(h[4])
+        val committed = OffsetDateTime.parse(h[ISO_DATE_INDEX])
         return RawCommit(
             sha = h[0],
             authorName = h[1],
             authorEmail = h[2],
-            committedAt = Instant.ofEpochSecond(h[3].toLong()),
+            committedAt = Instant.ofEpochSecond(h[EPOCH_INDEX].toLong()),
             zoneOffsetSeconds = committed.offset.totalSeconds,
             isMerge = h[5].trim().split(' ').count { it.isNotEmpty() } > 1,
             message = message,
@@ -262,13 +262,13 @@ object LogParser {
             val prefix = raw.substring(0, open)
             val suffix = raw.substring(close + 1)
             val inner = raw.substring(open + 1, close)
-            val arrow = inner.indexOf(" => ")
+            val arrow = inner.indexOf(RENAME_ARROW)
             val a = inner.substring(0, arrow)
-            val b = inner.substring(arrow + 4)
+            val b = inner.substring(arrow + RENAME_ARROW.length)
             return normalize(prefix + a + suffix) to normalize(prefix + b + suffix)
         }
-        val arrow = raw.indexOf(" => ")
-        return unquote(raw.substring(0, arrow)) to unquote(raw.substring(arrow + 4))
+        val arrow = raw.indexOf(RENAME_ARROW)
+        return unquote(raw.substring(0, arrow)) to unquote(raw.substring(arrow + RENAME_ARROW.length))
     }
 
     private fun normalize(path: String): String = unquote(path.replace("//", "/").trimStart('/'))
@@ -291,8 +291,8 @@ object LogParser {
                 n in '0'..'7' -> {
                     var j = i + 1
                     var v = 0
-                    while (j < end && j < i + 4 && path[j] in '0'..'7') {
-                        v = v * 8 + (path[j] - '0')
+                    while (j < end && j < i + OCTAL_ESCAPE_LENGTH && path[j] in '0'..'7') {
+                        v = v * OCTAL_BASE + (path[j] - '0')
                         j++
                     }
                     out.write(v)
@@ -315,3 +315,13 @@ object LogParser {
         return String(out.toByteArray(), StandardCharsets.UTF_8)
     }
 }
+
+private const val READ_BUFFER_SIZE = 1 shl 16
+private const val HEADER_FIELDS = 7
+private const val MESSAGE_INDEX = 6
+private const val NUMSTAT_FIELDS = 3
+private const val ISO_DATE_INDEX = 4
+private const val EPOCH_INDEX = 3
+private const val RENAME_ARROW = " => "
+private const val OCTAL_ESCAPE_LENGTH = 4
+private const val OCTAL_BASE = 8

@@ -71,7 +71,7 @@ class OffboardCommand : CliktCommand(name = "offboard") {
             if (orphaned.isNotEmpty()) {
                 echo("")
                 echo("Files left without an author (first 20)")
-                orphaned.take(20).forEach { echo("  ${it.classFqn}  (${it.repoPath})") }
+                orphaned.take(LISTED_ORPHANS).forEach { echo("  ${it.classFqn}  (${it.repoPath})") }
             }
             output?.let { dir ->
                 Files.createDirectories(dir)
@@ -141,3 +141,5 @@ class OffboardCommand : CliktCommand(name = "offboard") {
 
 /** A person for `offboard` cannot be found, or the report cannot be used for it. */
 class OffboardException(message: String) : RuntimeException(message)
+
+private const val LISTED_ORPHANS = 20

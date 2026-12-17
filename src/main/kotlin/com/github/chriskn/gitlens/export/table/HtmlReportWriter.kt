@@ -53,7 +53,7 @@ object HtmlReportWriter {
                 h1 { +"Gitlens report" }
                 p("meta") {
                     +(
-                        "Commit ${summary.gitCommitSha.take(10)} on ${summary.branch}, window " +
+                        "Commit ${summary.gitCommitSha.take(SHA_LENGTH)} on ${summary.branch}, window " +
                             "${summary.windowStartDate ?: "start of history"} to ${summary.windowEndDate}."
                         )
                 }
@@ -172,3 +172,5 @@ object HtmlReportWriter {
         });
     """.trimIndent()
 }
+
+private const val SHA_LENGTH = 10

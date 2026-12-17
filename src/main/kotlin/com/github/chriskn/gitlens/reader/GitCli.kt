@@ -26,7 +26,7 @@ object GitCli {
     var executable: String = "git"
 
     /** The oldest git this tool is tested with: `--diff-merges` and `--end-of-options` need it. */
-    val MIN_VERSION = GitVersion(2, 31)
+    val MIN_VERSION = GitVersion(major = 2, minor = 31)
 
     data class GitVersion(val major: Int, val minor: Int) : Comparable<GitVersion> {
         override fun compareTo(other: GitVersion): Int = compareValuesBy(this, other, { it.major }, { it.minor })
@@ -51,7 +51,7 @@ object GitCli {
         }
         val version = parseVersion(text) ?: throw GitException(
             "Cannot read the git version from " +
-                "'${text.trim().take(80)}'."
+                "'${text.trim().take(SHOWN_VERSION_LENGTH)}'."
         )
         if (version < MIN_VERSION) {
             throw GitException(
@@ -87,11 +87,11 @@ object GitCli {
             }
 
         fun finish() {
-            if (!process.waitFor(TIMEOUT_SECONDS * 30, TimeUnit.SECONDS)) {
+            if (!process.waitFor(TIMEOUT_SECONDS * FINISH_TIMEOUT_FACTOR, TimeUnit.SECONDS)) {
                 process.destroyForcibly()
                 throw GitException("git $description did not finish in time.")
             }
-            errThread.join(2000)
+            errThread.join(ERR_JOIN_MILLIS)
             if (process.exitValue() != 0) {
                 throw GitException(
                     "git $description failed: ${err.toString().trim().ifEmpty { "exit code ${process.exitValue()}" }}"
@@ -106,7 +106,7 @@ object GitCli {
         } catch (e: IOException) {
             throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}")
         }
-        return Running(process, args.take(3).joinToString(" "))
+        return Running(process, args.take(DESCRIBED_ARGUMENTS).joinToString(" "))
     }
 
     /** Output of `git -C <repo> <args>`; a failure carries git's own message. */
@@ -140,7 +140,7 @@ object GitCli {
         val bytes = running.process.inputStream.readAllBytes()
         // exit code 1 means "no match", for example an empty tree
         if (!running.process.waitFor(
-                60,
+                LIST_TIMEOUT_SECONDS,
                 TimeUnit.SECONDS
             )
         ) {
@@ -180,7 +180,7 @@ object GitCli {
             running.process.inputStream.readAllBytes(),
             StandardCharsets.UTF_8
         ).lines().filter { it.isNotEmpty() }
-        writer.join(5000)
+        writer.join(WRITER_JOIN_MILLIS)
         running.finish()
         if (lines.size != distinct.size) return emptyMap()
         val parsed = Regex("""^(.*?)\s*<([^>]*)>$""")
@@ -190,3 +190,11 @@ object GitCli {
         }
     }
 }
+
+internal const val MAX_READ_PROCESSES = 8
+internal const val WRITER_JOIN_MILLIS = 5000L
+private const val SHOWN_VERSION_LENGTH = 80
+private const val FINISH_TIMEOUT_FACTOR = 30
+private const val ERR_JOIN_MILLIS = 2000L
+private const val DESCRIBED_ARGUMENTS = 3
+private const val LIST_TIMEOUT_SECONDS = 60L

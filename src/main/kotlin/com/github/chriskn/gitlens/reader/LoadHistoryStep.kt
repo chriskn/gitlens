@@ -61,7 +61,7 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
         val cached = if (options.noCache || (options.writeMapping && mode != "off")) null else cache.load(key)
         var mapping: List<MappingRow> = emptyList()
         val history = cached ?: run {
-            val processes = settings.analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), 8)
+            val processes = settings.analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), MAX_READ_PROCESSES)
             val raw = GitLogReader(options.input).read(sha, window, settings.filters.ignoreMergeCommits, processes)
             val commits = HistoryBuilder(options.input, settings).build(raw.commits)
             val anonymized = if (salt == null) null else Pseudonymizer(mode, salt).apply(commits)

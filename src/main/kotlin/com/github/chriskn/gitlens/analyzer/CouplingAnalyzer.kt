@@ -85,14 +85,14 @@ class CouplingAnalyzer(private val settings: Settings) {
             val i = index[id] ?: continue
             for (sha in shas) byCommit.getOrPut(sha) { ArrayList() }.add(i)
         }
-        var keys = LongArray(1024)
+        var keys = LongArray(INITIAL_PAIR_CAPACITY)
         var n = 0
         for (members in byCommit.values) {
             if (members.size < 2) continue
             members.sort()
             for (a in 0 until members.size) for (b in a + 1 until members.size) {
                 if (n == keys.size) keys = keys.copyOf(n * 2)
-                keys[n++] = (members[a].toLong() shl 32) or members[b].toLong()
+                keys[n++] = (members[a].toLong() shl ID_BITS) or members[b].toLong()
             }
         }
         java.util.Arrays.sort(keys, 0, n)
@@ -102,8 +102,8 @@ class CouplingAnalyzer(private val settings: Settings) {
             var j = i
             while (j < n && keys[j] == keys[i]) j++
             val shared = j - i
-            val a = ids[(keys[i] ushr 32).toInt()]
-            val b = ids[(keys[i] and 0xffffffffL).toInt()]
+            val a = ids[(keys[i] ushr ID_BITS).toInt()]
+            val b = ids[(keys[i] and LOW_ID_MASK).toInt()]
             val sa = touchedBy.getValue(a).size
             val sb = touchedBy.getValue(b).size
             val degree = shared / ((sa + sb) / 2.0)
@@ -129,3 +129,7 @@ class CouplingAnalyzer(private val settings: Settings) {
             .take(max).sortedWith(compareBy({ it.sourceId }, { it.targetId }))
     }
 }
+
+private const val INITIAL_PAIR_CAPACITY = 1024
+private const val ID_BITS = 32
+private const val LOW_ID_MASK = 0xffffffffL

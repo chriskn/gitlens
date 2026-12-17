@@ -48,7 +48,7 @@ object DurationParser {
     private val SHAPE = Regex("""[0-9]+[a-zA-Z]""")
 
     fun parseDuration(text: String): GitDuration {
-        val trimmedForMessage = text.take(40)
+        val trimmedForMessage = text.take(SHOWN_TEXT_LENGTH)
         if (text.isEmpty()) {
             throw InvalidValueException(
                 "Duration is empty. Expected a number and a unit, for example 90t, 20w, 6m or 2j."
@@ -76,15 +76,20 @@ object DurationParser {
 
     /** A duration or an ISO date (`2025-01-01`). */
     fun parseSpec(text: String): TimeSpec {
-        if (text.isNotEmpty() && text[0].isDigit() && text.length >= 8 && text.contains('-')) {
+        if (text.isNotEmpty() && text[0].isDigit() && text.length >= MIN_DATE_LENGTH && text.contains('-')) {
             return try {
                 TimeSpec.Absolute(LocalDate.parse(text))
             } catch (e: DateTimeException) {
                 throw InvalidValueException(
-                    "Invalid date '${text.take(40)}'. Expected ISO format yyyy-mm-dd, for example 2025-01-01."
+                    "Invalid date '${text.take(
+                        SHOWN_TEXT_LENGTH
+                    )}'. Expected ISO format yyyy-mm-dd, for example 2025-01-01."
                 )
             }
         }
         return TimeSpec.Relative(parseDuration(text))
     }
 }
+
+private const val SHOWN_TEXT_LENGTH = 40
+private const val MIN_DATE_LENGTH = 8

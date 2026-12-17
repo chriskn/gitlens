@@ -77,7 +77,7 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
                 emptySet()
             } else {
                 doa.filter {
-                    it.value / max > 0.75 && it.value >= BASE
+                    it.value / max > MAIN_OWNER_SHARE && it.value >= BASE
                 }.map { it.author }.toSet()
             }
             owners[e.id] = ownerSet
@@ -123,7 +123,11 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
         val own = commits.groupingBy { it.author }.eachCount()
         return own.map { (author, dl) ->
             val ac = commits.size - dl
-            Doa(author, BASE + 1.098 * (if (author == creator) 1 else 0) + 0.164 * dl - 0.321 * ln(1.0 + ac))
+            Doa(
+                author,
+                BASE + FIRST_AUTHOR_WEIGHT * (if (author == creator) 1 else 0) + DELIVERIES_WEIGHT * dl -
+                    ACCEPTANCES_WEIGHT * ln(1.0 + ac)
+            )
         }
     }
 
@@ -147,3 +151,8 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
         const val BASE = 3.293
     }
 }
+
+private const val MAIN_OWNER_SHARE = 0.75
+private const val FIRST_AUTHOR_WEIGHT = 1.098
+private const val DELIVERIES_WEIGHT = 0.164
+private const val ACCEPTANCES_WEIGHT = 0.321

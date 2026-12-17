@@ -155,7 +155,9 @@ class ReportDelta(
  */
 class ReportDiff(private val a: Report, private val b: Report) {
 
-    private fun label(r: Report) = "${r.summaryValue("git_commit_sha")?.take(8)} (${r.summaryValue("window_end_date")})"
+    private fun label(r: Report) = "${r.summaryValue(
+        "git_commit_sha"
+    )?.take(SHORT_SHA_LENGTH)} (${r.summaryValue("window_end_date")})"
 
     fun diff(): ReportDelta {
         val notes = ArrayList<String>()
@@ -212,7 +214,7 @@ class ReportDiff(private val a: Report, private val b: Report) {
             val after = row.number("lines_churned")?.toLong() ?: return@mapNotNull null
             val before = classesA[cls]?.number("lines_churned")?.toLong() ?: 0L
             if (after > before) Triple(cls, before, after) else null
-        }.sortedWith(compareBy({ -(it.third - it.second) }, { it.first })).take(10)
+        }.sortedWith(compareBy({ -(it.third - it.second) }, { it.first })).take(LISTED_GAINERS)
 
         return ReportDelta(
             label(a), label(b), notes, classesA.size, classesB.size, truckFactor(a), truckFactor(b),
@@ -255,7 +257,7 @@ object Offboarding {
         val withHistory = table.filter { it.text("doa_main_author") != null }
         val owners: Map<String, Set<String>> = withHistory.associate { it.text("class_fqn")!! to authorsOf(it).toSet() }
         val ids = owners.keys.sorted()
-        val coverage = report.summaryValue("config.insights.truckFactor.coverage")?.toDoubleOrNull() ?: 0.5
+        val coverage = report.summaryValue("config.insights.truckFactor.coverage")?.toDoubleOrNull() ?: DEFAULT_COVERAGE
         val before = TruckFactorCalculator.count(ids, owners, coverage, naturalOrder())
         val after = TruckFactorCalculator.count(
             ids,
@@ -285,3 +287,7 @@ object Offboarding {
         "doa_authors"
     )?.split(';')?.filter { it.isNotEmpty() }.orEmpty()
 }
+
+private const val SHORT_SHA_LENGTH = 8
+private const val LISTED_GAINERS = 10
+private const val DEFAULT_COVERAGE = 0.5

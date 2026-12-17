@@ -79,8 +79,8 @@ object ExcelWriter {
                 row.createCell(0).setCellValue(k)
                 row.createCell(1).setCellValue(v)
             }
-            sheet.setColumnWidth(0, 40 * 256)
-            sheet.setColumnWidth(1, 60 * 256)
+            sheet.setColumnWidth(0, KEY_COLUMN_CHARS * CHAR_WIDTH)
+            sheet.setColumnWidth(1, VALUE_COLUMN_CHARS * CHAR_WIDTH)
 
             for ((table, rows) in tables) {
                 @Suppress("UNCHECKED_CAST")
@@ -107,7 +107,8 @@ object ExcelWriter {
             }
             sheet.setColumnWidth(
                 c,
-                (maxOf(col.name.length, if (col.type == ColumnType.TEXT) 40 else 10) + 2).coerceAtMost(80) * 256
+                (maxOf(col.name.length, if (col.type == ColumnType.TEXT) TEXT_COLUMN_CHARS else OTHER_COLUMN_CHARS) + 2)
+                    .coerceAtMost(MAX_COLUMN_CHARS) * CHAR_WIDTH
             )
         }
         rows.sortedWith(table.order).forEachIndexed { r, row ->
@@ -136,3 +137,10 @@ object ExcelWriter {
         }
     }
 }
+
+private const val CHAR_WIDTH = 256
+private const val KEY_COLUMN_CHARS = 40
+private const val VALUE_COLUMN_CHARS = 60
+private const val TEXT_COLUMN_CHARS = 40
+private const val OTHER_COLUMN_CHARS = 10
+private const val MAX_COLUMN_CHARS = 80

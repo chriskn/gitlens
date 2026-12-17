@@ -76,7 +76,7 @@ class GlobPattern(val pattern: String) {
                         val close = p.indexOf(']', i + 2)
                         if (close < 0) {
                             throw InvalidValueException(
-                                "Unclosed '[' in path pattern '${pattern.take(60)}'."
+                                "Unclosed '[' in path pattern '${pattern.take(SHOWN_PATTERN_LENGTH)}'."
                             )
                         }
                         var body = p.substring(i + 1, close)
@@ -115,3 +115,5 @@ class PathFilter(include: List<String>, exclude: List<String>) {
     fun accepts(path: String): Boolean =
         (includes.isEmpty() || includes.any { it.matches(path) }) && excludes.none { it.matches(path) }
 }
+
+private const val SHOWN_PATTERN_LENGTH = 60

@@ -38,7 +38,7 @@ class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {})
             GZIPInputStream(Files.newInputStream(f)).bufferedReader(StandardCharsets.UTF_8).useLines { lines ->
                 for (line in lines) {
                     val parts = line.split('\t')
-                    if (parts.size != 3) continue
+                    if (parts.size != FIELDS_PER_LINE) continue
                     val counts = if (parts[2].isEmpty()) {
                         emptyMap()
                     } else {
@@ -121,3 +121,5 @@ fun GitBlame.blameCached(
     }
     return CachedBlameScan(result, result.size - scan.linesByCommit.size, scan.linesByCommit.size, scan.failed)
 }
+
+private const val FIELDS_PER_LINE = 3

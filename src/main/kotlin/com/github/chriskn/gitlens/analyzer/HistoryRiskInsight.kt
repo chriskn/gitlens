@@ -54,9 +54,9 @@ class HistoryRiskInsight(private val settings: Settings) {
                 w.fractalValue * zFractal[i] + w.mainAuthorInactive * zInactive[i]
         }
         val lo = bad.min()
-        val range = (bad.max() - lo).coerceAtLeast(1e-9)
+        val range = (bad.max() - lo).coerceAtLeast(MIN_RANGE)
         return raws.mapIndexed { i, r ->
-            val score = 10.0 * (1.0 - (bad[i] - lo) / range)
+            val score = MAX_SCORE * (1.0 - (bad[i] - lo) / range)
             val cls = when {
                 score >= settings.insights.historyRisk.superviseBelow -> HistoryRiskClass.OK
                 score >= settings.insights.historyRisk.refactorBelow -> HistoryRiskClass.SUPERVISE
@@ -82,3 +82,6 @@ class HistoryRiskInsight(private val settings: Settings) {
         return values.map { if (std == 0.0) 0.0 else (it - mean) / std }
     }
 }
+
+private const val MIN_RANGE = 1e-9
+private const val MAX_SCORE = 10.0
