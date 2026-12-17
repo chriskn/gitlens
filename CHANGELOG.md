@@ -11,6 +11,10 @@ calibration of `history_risk_score` (Checkstyle shows almost everything as OK), 
 `diff` for changed classes only, a finer `CROSS_TECH` for files of one technology, a Git SHA line in the jarlens summary, and a shared backward
 walk for blame if very large repositories stay too slow.
 
+### Changed
+
+- **Build:** the fat JAR is named `gitlens-<version>.jar` (it was `gitlens-<version>-all.jar`). Dependencies: Gradle 9.9.4, Kotlin 2.5.0, Shadow 9.6.1, Clikt 5.2.1, kotlinx-serialization 1.13.0, kaml 0.104.0, Apache POI 6.0.1, kotlinx-html 0.12.0, JGit 7.8.1, SLF4J 2.0.20, JUnit 6.1.3, AssertJ 3.27.7. The output is unchanged.
+
 ## [0.3.1] - 2026-12-02
 
 Corrects the texts of the legend after a review against the primary papers. Only `gitlens_metrics_legend` and the places that show it (the HTML report and the workbook) change; every other file is
