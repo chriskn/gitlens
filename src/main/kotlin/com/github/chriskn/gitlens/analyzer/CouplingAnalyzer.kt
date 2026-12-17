@@ -54,7 +54,13 @@ class CouplingAnalyzer(private val settings: Settings) {
         val classPairs = pairs(touchedBy) { a, b ->
             val pa = packageOf[a]
             val pb = packageOf[b]
-            if (pa == null || pb == null) CouplingType.CROSS_TECH else if (pa == pb) CouplingType.INTRA_PACKAGE else CouplingType.CROSS_PACKAGE
+            if (pa == null || pb == null) {
+                CouplingType.CROSS_TECH
+            } else if (pa == pb) {
+                CouplingType.INTRA_PACKAGE
+            } else {
+                CouplingType.CROSS_PACKAGE
+            }
         }
 
         val byPackage = HashMap<String, MutableSet<String>>()
@@ -101,7 +107,9 @@ class CouplingAnalyzer(private val settings: Settings) {
             val sa = touchedBy.getValue(a).size
             val sb = touchedBy.getValue(b).size
             val degree = shared / ((sa + sb) / 2.0)
-            if (shared >= settings.changeCoupling.minSharedCommits && degree >= settings.changeCoupling.minCouplingDegree) {
+            if (shared >= settings.changeCoupling.minSharedCommits &&
+                degree >= settings.changeCoupling.minCouplingDegree
+            ) {
                 rows.add(CouplingRow(a, b, shared, sa, sb, degree, shared.toDouble() / (sa + sb - shared), type(a, b)))
             }
             i = j

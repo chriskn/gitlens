@@ -157,10 +157,14 @@ object AnalysisRunner {
 
     private fun writeMapping(dir: Path, rows: List<MappingRow>): Path {
         val file = dir.resolve("gitlens_anon_mapping.csv")
-        fun q(
-            s: String
-        ) = if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
-        val text = "pseudonym,name,email\n" + rows.joinToString("") { "${q(it.pseudonym)},${q(it.name)},${q(it.email)}\n" }
+        fun q(s: String) =
+            if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
+                "\"" + s.replace("\"", "\"\"") + "\""
+            } else {
+                s
+            }
+        val text = "pseudonym,name,email\n" +
+            rows.joinToString("") { "${q(it.pseudonym)},${q(it.name)},${q(it.email)}\n" }
         Files.writeString(file, text, StandardCharsets.UTF_8)
         return file
     }

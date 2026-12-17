@@ -67,12 +67,21 @@ object JsonTableWriter {
                 "table" to JsonPrimitive(table.fileBase.removePrefix("gitlens_")),
                 "columns" to JsonArray(
                     table.columns.map {
-                        JsonObject(linkedMapOf("name" to JsonPrimitive(it.name), "type" to JsonPrimitive(it.type.name.lowercase())))
+                        JsonObject(
+                            linkedMapOf(
+                                "name" to JsonPrimitive(it.name),
+                                "type" to JsonPrimitive(it.type.name.lowercase())
+                            )
+                        )
                     }
                 ),
                 "rows" to JsonArray(
                     rows.sortedWith(table.order).map { row ->
-                        JsonObject(table.columns.associateTo(linkedMapOf<String, JsonElement>()) { it.name to element(it.value(row)) })
+                        JsonObject(
+                            table.columns.associateTo(linkedMapOf<String, JsonElement>()) {
+                                it.name to element(it.value(row))
+                            }
+                        )
                     }
                 ),
             )

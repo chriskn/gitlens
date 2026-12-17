@@ -164,7 +164,9 @@ object SettingsLoader {
         if (a.branch.isBlank()) errors += "analysis.branch: must not be empty."
         a.since?.let { v -> check("analysis.since") { DurationParser.parseSpec(v) } }
         a.until?.let { v -> check("analysis.until") { DurationParser.parseSpec(v) } }
-        (a.includePaths + a.excludePaths).forEachIndexed { _, p -> if (p.isBlank()) errors += "analysis.includePaths/excludePaths: a path pattern must not be empty." }
+        (a.includePaths + a.excludePaths).forEachIndexed { _, p ->
+            if (p.isBlank()) errors += "analysis.includePaths/excludePaths: a path pattern must not be empty."
+        }
         duration("analysis.activeAuthorPeriod", a.activeAuthorPeriod)
         a.readProcesses?.let { atLeast("analysis.readProcesses", it, 1) }
 
@@ -229,7 +231,9 @@ object SettingsLoader {
         nonNegative("insights.historyRisk.weights.fractalValue", hw.fractalValue)
         nonNegative("insights.historyRisk.weights.mainAuthorInactive", hw.mainAuthorInactive)
         val h = i.historyRisk
-        if (!(h.refactorBelow in 0.0..10.0) || !(h.superviseBelow in 0.0..10.0) || h.refactorBelow >= h.superviseBelow) {
+        if (!(h.refactorBelow in 0.0..10.0) || !(h.superviseBelow in 0.0..10.0) ||
+            h.refactorBelow >= h.superviseBelow
+        ) {
             errors += "insights.historyRisk: refactorBelow and superviseBelow must lie between 0 and 10 and " +
                 "refactorBelow must be smaller (was ${h.refactorBelow} and ${h.superviseBelow})."
         }

@@ -56,7 +56,11 @@ class Facts(private val byPath: Map<String, FileFacts>, val packages: List<Packa
 /** The facts of a file without any commit. */
 object FileFactsFactory {
     fun empty(path: String) = FileFacts(
-        path = path, commits = emptyList(), commitsChronological = emptyList(), changeDates = emptyList(), commitCount = 0,
+        path = path,
+        commits = emptyList(),
+        commitsChronological = emptyList(),
+        changeDates = emptyList(),
+        commitCount = 0,
         linesAdded = 0, linesDeleted = 0, linesChurned = 0, bugfixCommits = 0, firstChange = null, lastChange = null,
         authors = AuthorStats.of(emptyList()), couplingCommits = emptySet(),
     )

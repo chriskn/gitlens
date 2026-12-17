@@ -151,7 +151,10 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
             val settings = base.withOverrides(
                 CliOverrides(
                     branch = branch, since = since, until = until, insights = insights, blame = blame,
-                    anonymize = anonymize, anonSalt = anonSalt, bugfixPatterns = bugfixPatterns, issueKeyPatterns = issueKeyPatterns,
+                    anonymize = anonymize,
+                    anonSalt = anonSalt,
+                    bugfixPatterns = bugfixPatterns,
+                    issueKeyPatterns = issueKeyPatterns,
                 )
             )
             SettingsLoader.validate(settings).takeIf { it.isNotEmpty() }?.let { throw ConfigException(it) }

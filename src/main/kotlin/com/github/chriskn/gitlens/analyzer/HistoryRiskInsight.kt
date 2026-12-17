@@ -49,7 +49,10 @@ class HistoryRiskInsight(private val settings: Settings) {
         val zInv = z(raws.map { 1.0 / max(1, it.authors) })
         val zFractal = z(raws.map { it.fractal })
         val zInactive = z(raws.map { if (it.inactive) 1.0 else 0.0 })
-        val bad = raws.indices.map { i -> w.relChurn * zRel[i] + w.minorCount * zMinor[i] + w.invTruckFactor * zInv[i] + w.fractalValue * zFractal[i] + w.mainAuthorInactive * zInactive[i] }
+        val bad = raws.indices.map { i ->
+            w.relChurn * zRel[i] + w.minorCount * zMinor[i] + w.invTruckFactor * zInv[i] +
+                w.fractalValue * zFractal[i] + w.mainAuthorInactive * zInactive[i]
+        }
         val lo = bad.min()
         val range = (bad.max() - lo).coerceAtLeast(1e-9)
         return raws.mapIndexed { i, r ->

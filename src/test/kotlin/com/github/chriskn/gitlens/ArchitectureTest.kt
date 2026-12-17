@@ -39,7 +39,17 @@ class ArchitectureTest {
             .whereLayer("Root").mayOnlyAccessLayers("Cli", "Config", "Model")
             .whereLayer(
                 "Cli"
-            ).mayOnlyAccessLayers("Config", "Pipeline", "Reader", "Filter", "Index", "Analyzer", "Export", "Anonymizer", "Model")
+            ).mayOnlyAccessLayers(
+                "Config",
+                "Pipeline",
+                "Reader",
+                "Filter",
+                "Index",
+                "Analyzer",
+                "Export",
+                "Anonymizer",
+                "Model"
+            )
             .whereLayer("Pipeline").mayOnlyAccessLayers("Config", "Model")
             .whereLayer("Reader").mayOnlyAccessLayers("Config", "Pipeline", "Anonymizer", "Model")
             .whereLayer("Filter").mayOnlyAccessLayers("Config", "Pipeline", "Model")

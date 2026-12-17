@@ -457,7 +457,8 @@ class GitLogReaderTest {
 
     @Test
     fun `the parser reads a header, a message and file lines`() {
-        val out = "\u0001abc\u0000Ann\u0000ann@x.test\u00001700000000\u00002023-11-14T23:13:20+01:00\u0000p1\u0000subject\n\nbody\u0002\n\n3\t1\tsrc/A.java\n-\t-\timg.png\n create mode 100644 src/A.java\n"
+        val out = "\u0001abc\u0000Ann\u0000ann@x.test\u00001700000000\u00002023-11-14T23:13:20+01:00\u0000p1\u0000sub" +
+            "ject\n\nbody\u0002\n\n3\t1\tsrc/A.java\n-\t-\timg.png\n create mode 100644 src/A.java\n"
         val c = LogParser.parse(BufferedReader(StringReader(out))).single()
         assertThat(c.sha).isEqualTo("abc")
         assertThat(c.message).isEqualTo("subject\n\nbody")

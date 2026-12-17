@@ -165,7 +165,10 @@ class CommandLineTest {
             listOf(
                 "gitlens_change_coupling_classes.csv", "gitlens_change_coupling_classes.json",
                 "gitlens_change_coupling_packages.csv", "gitlens_change_coupling_packages.json",
-                "gitlens_classes.csv", "gitlens_classes.json", "gitlens_metrics_legend.csv", "gitlens_metrics_legend.json",
+                "gitlens_classes.csv",
+                "gitlens_classes.json",
+                "gitlens_metrics_legend.csv",
+                "gitlens_metrics_legend.json",
                 "gitlens_packages.csv", "gitlens_packages.json", "gitlens_summary.json",
             )
         )

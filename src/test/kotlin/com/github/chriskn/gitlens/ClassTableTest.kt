@@ -142,7 +142,8 @@ class ClassTableTest {
 
     // ------------------------------------------------------------------ change coupling
 
-    private val couplingHeader = "source_id,target_id,shared_commits,source_commits,target_commits,coupling_degree,jaccard_index,coupling_type\n"
+    private val couplingHeader = "source_id,target_id,shared_commits,source_commits,target_commits,coupling_degree," +
+        "jaccard_index,coupling_type\n"
 
     @Test
     fun `the coupling tables of the shop match the values worked out by hand`(@TempDir dir: Path, @TempDir out: Path) {

@@ -64,7 +64,8 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
                     .forEach { file ->
                         val doc = parse(file).jsonObject
                         val rows = doc["rows"] as? JsonArray ?: throw ReportException("$file has no rows array.")
-                        tables[file.fileName.toString().removePrefix("gitlens_").removeSuffix(".json")] = rows.map { it.jsonObject }
+                        val tableName = file.fileName.toString().removePrefix("gitlens_").removeSuffix(".json")
+                        tables[tableName] = rows.map { it.jsonObject }
                     }
             }
             if (tables.isEmpty()) {
@@ -84,7 +85,8 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
             throw ReportException("$file is not valid JSON: ${e.message?.take(120)}")
         }
 
-        private fun kotlinx.serialization.json.JsonElement.jsonPrimitive_int(): Int? = (this as? JsonPrimitive)?.intOrNull
+        private fun kotlinx.serialization.json.JsonElement.jsonPrimitive_int(): Int? =
+            (this as? JsonPrimitive)?.intOrNull
     }
 }
 

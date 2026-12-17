@@ -85,7 +85,10 @@ class BlameBenchTest {
             }
         }
         println(
-            "BENCH jgit sample: files=${sample.size} identical=$identical misattributed lines=$linesDiff of $linesTotal (%.2f %%), jgit %.1f s".format(
+            (
+                "BENCH jgit sample: files=${sample.size} identical=$identical " +
+                    "misattributed lines=$linesDiff of $linesTotal (%.2f %%), jgit %.1f s"
+                ).format(
                 100.0 * linesDiff / linesTotal.coerceAtLeast(1),
                 (System.nanoTime() - t) / 1e9
             )

@@ -266,7 +266,12 @@ class WorkInsightsTest {
     private fun sharedFilesRepo(co: Int, files: Int): List<com.github.chriskn.gitlens.model.AuthorEdgeRow> {
         val names = (1..files).map { "F$it" }
         val classes = names.map { cls(it) }
-        val commits = names.flatMap { n -> listOf(commit(ann, "2026-03-01T12:00:00Z", listOf(path(n))), commit(bob, "2026-03-02T12:00:00Z", listOf(path(n)))) } +
+        val commits = names.flatMap { n ->
+            listOf(
+                commit(ann, "2026-03-01T12:00:00Z", listOf(path(n))),
+                commit(bob, "2026-03-02T12:00:00Z", listOf(path(n)))
+            )
+        } +
             (1..co).map { commit(ann, "2026-03-03T12:00:00Z", listOf(path("F1")), co = listOf(bob)) }
         val context = ctx(commits, classes)
         return AuthorGraphsInsight(context, context.facts.paths).edges()

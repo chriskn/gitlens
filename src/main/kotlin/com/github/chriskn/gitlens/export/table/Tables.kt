@@ -364,8 +364,23 @@ object Tables {
 
     /** Every table that a run can write, whether or not its insight ran; the inventory of the registry tests. */
     val all: List<TableDef<*>> = listOf(
-        classes, packages, changeCouplingClasses, changeCouplingPackages, churnSize, repeatOffenders, bugfixStorms, ownershipDoa,
-        truckFactor, historyRisk, commitMessages, commitRisk, features, featureClasses, authors, authorGraph, crossOwnerChanges,
+        classes,
+        packages,
+        changeCouplingClasses,
+        changeCouplingPackages,
+        churnSize,
+        repeatOffenders,
+        bugfixStorms,
+        ownershipDoa,
+        truckFactor,
+        historyRisk,
+        commitMessages,
+        commitRisk,
+        features,
+        featureClasses,
+        authors,
+        authorGraph,
+        crossOwnerChanges,
         lateNightCommits, legend,
     )
 

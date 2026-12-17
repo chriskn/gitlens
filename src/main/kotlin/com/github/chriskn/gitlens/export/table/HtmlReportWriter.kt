@@ -114,7 +114,8 @@ object HtmlReportWriter {
         thead {
             tr {
                 for (c in table.columns) th {
-                    attributes["data-type"] = if (c.type == ColumnType.INTEGER || c.type == ColumnType.DECIMAL) "num" else "text"
+                    attributes["data-type"] =
+                        if (c.type == ColumnType.INTEGER || c.type == ColumnType.DECIMAL) "num" else "text"
                     +c.name
                 }
             }

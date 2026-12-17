@@ -63,13 +63,15 @@ class InsightsCliTest {
         assertThat(
             csv[0]
         ).isEqualTo(
-            "class_fqn,package_name,loc,commit_count_total,days_since_last_change,mean_days_between_changes,stable,churn_size_score,churn_size_rank,avg_risk_score,max_risk_score"
+            "class_fqn,package_name,loc,commit_count_total,days_since_last_change,mean_days_between_changes,stable," +
+                "churn_size_score,churn_size_rank,avg_risk_score,max_risk_score"
         )
         assertThat(csv[1]).startsWith("a.Invoice,a,").contains(",2,")
         assertThat(
             text(out.resolve("gitlens_summary.json"))
         ).containsPattern(
-            "\"insights_run\":\\s*\\[\\s*\"churn_size\",\\s*\"repeat_offenders\",\\s*\"bugfix_storms\",\\s*\"commit_risk\""
+            "\"insights_run\":\\s*\\[\\s*\"churn_size\",\\s*\"repeat_offenders\",\\s*\"bugfix_storms\"," +
+                "\\s*\"commit_risk\""
         )
     }
 
@@ -84,7 +86,9 @@ class InsightsCliTest {
         assertThat(names).containsExactly(
             "gitlens_insight_author_graph.csv", "gitlens_insight_authors.csv", "gitlens_insight_bugfix_storms.csv",
             "gitlens_insight_churn_size.csv", "gitlens_insight_commit_messages.csv", "gitlens_insight_commit_risk.csv",
-            "gitlens_insight_cross_owner_changes.csv", "gitlens_insight_feature_classes.csv", "gitlens_insight_features.csv",
+            "gitlens_insight_cross_owner_changes.csv",
+            "gitlens_insight_feature_classes.csv",
+            "gitlens_insight_features.csv",
             "gitlens_insight_late_night_commits.csv", "gitlens_insight_repeat_offenders.csv",
         )
         assertThat(
@@ -119,7 +123,8 @@ class InsightsCliTest {
         assertThat(
             owner[0]
         ).isEqualTo(
-            "class_fqn,package_name,repo_path,doa_main_author,doa_main_value,doa_author_count,doa_authors,main_author_inactive,single_author_file,minor_contributors_blame,blame_lines"
+            "class_fqn,package_name,repo_path,doa_main_author,doa_main_value,doa_author_count,doa_authors," +
+                "main_author_inactive,single_author_file,minor_contributors_blame,blame_lines"
         )
         val invoice = owner.first { it.startsWith("a.Invoice,") }.split(",")
         assertThat(invoice[10].toInt()).isGreaterThan(0)

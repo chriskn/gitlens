@@ -50,9 +50,12 @@ class SummaryStep(
         val merges = if (settings.filters.ignoreMergeCommits) loaded.history.mergeCommits else 0
         val commitFacts = results[MetricsStage.FACTS].commits
         val ran = setOfNotNull(
-            "churn_size".takeIf { insights.churnSize != null }, "repeat_offenders".takeIf { insights.repeatOffenders != null },
-            "bugfix_storms".takeIf { insights.bugfixStorms != null }, "ownership_doa".takeIf { insights.ownershipDoa != null },
-            "history_risk_score".takeIf { insights.historyRisk != null }, "commit_risk".takeIf { work.commitRisk != null },
+            "churn_size".takeIf { insights.churnSize != null },
+            "repeat_offenders".takeIf { insights.repeatOffenders != null },
+            "bugfix_storms".takeIf { insights.bugfixStorms != null },
+            "ownership_doa".takeIf { insights.ownershipDoa != null },
+            "history_risk_score".takeIf { insights.historyRisk != null },
+            "commit_risk".takeIf { work.commitRisk != null },
             "commit_messages".takeIf { work.commitMessages != null }, "features".takeIf { work.features != null },
             "authors".takeIf { work.authors != null }, "author_graphs".takeIf { work.authorEdges != null },
         )
@@ -70,7 +73,11 @@ class SummaryStep(
             couplingCommitsExcluded = results[MetricsStage.COUPLING].excludedCommits,
             bugfixPatternCount = settings.filters.bugfixPatterns.size,
             bugfixCommitsMatched = commitFacts.bugfixCommits,
-            commitsWithIssueKeyRatio = if (commitFacts.count == 0) null else commitFacts.commitsWithIssueKey.toDouble() / commitFacts.count,
+            commitsWithIssueKeyRatio = if (commitFacts.count == 0) {
+                null
+            } else {
+                commitFacts.commitsWithIssueKey.toDouble() / commitFacts.count
+            },
             insightsRun = KNOWN_INSIGHTS.filter { it in ran },
             anonymizationMode = settings.anonymize.mode,
             saltId = loaded.saltId,

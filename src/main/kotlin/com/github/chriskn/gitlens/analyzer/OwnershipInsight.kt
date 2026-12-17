@@ -90,7 +90,9 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
                     doaMainAuthor = main?.author?.name, doaMainValue = main?.value,
                     doaAuthorCount = ownerSet.size,
                     doaAuthors = ownerSet.map { it.name }.sorted().joinToString(";"),
-                    mainAuthorInactive = main?.let { (lastCommitOf[it.author] ?: LocalDate.MIN).isBefore(inactiveBefore) } ?: false,
+                    mainAuthorInactive = main?.let {
+                        (lastCommitOf[it.author] ?: LocalDate.MIN).isBefore(inactiveBefore)
+                    } ?: false,
                     singleAuthorFile = f.authors.distinctAuthors == 1,
                     minorContributorsBlame = if (lines == null || total == null || total == 0) {
                         null

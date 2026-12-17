@@ -43,7 +43,8 @@ class WorkContext(
 
     fun linesOf(c: HistoryCommit): Long = c.changes.sumOf { it.linesAdded.toLong() + it.linesDeleted }
 
-    fun bigBang(c: HistoryCommit): Boolean = c.changes.size > settings.insights.bigBang.maxFiles || linesOf(c) > settings.insights.bigBang.maxLines
+    fun bigBang(c: HistoryCommit): Boolean =
+        c.changes.size > settings.insights.bigBang.maxFiles || linesOf(c) > settings.insights.bigBang.maxLines
 
     fun lateNight(c: HistoryCommit): Boolean = LateNightWindow.parse(
         settings.insights.lateNightHours
@@ -88,7 +89,8 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
             val late = ctx.lateNight(c)
             val touch = ctx.commitClasses[c.sha].orEmpty().any { it.classFqn in top }
             val noKey = c.features.issueKeys.isEmpty()
-            val score = (if (big) w.bigBang else 0.0) + (if (late) w.lateNight else 0.0) + (if (touch) w.churnSizeTouch else 0.0) +
+            val score = (if (big) w.bigBang else 0.0) + (if (late) w.lateNight else 0.0) +
+                (if (touch) w.churnSizeTouch else 0.0) +
                 (if (noKey) w.noIssueKey else 0.0) + (if (newToModule) w.newToModule else 0.0)
             rows.add(
                 CommitRiskRow(c.sha, c.author.name, c.utcDate().toString(), score, big, late, touch, noKey, newToModule)
