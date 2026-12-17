@@ -46,7 +46,8 @@ object SaltStore {
             if (file.startsWith(dir.toAbsolutePath().normalize())) {
                 throw ConfigException(
                     listOf(
-                        "anonymize.saltFile: the salt file $file must not be inside the $label ($dir); the salt must not be published with a report."
+                        "anonymize.saltFile: the salt file $file must not be inside the $label ($dir); the salt must " +
+                            "not be published with a report."
                     )
                 )
             }

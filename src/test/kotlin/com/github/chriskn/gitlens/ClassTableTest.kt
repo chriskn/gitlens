@@ -50,7 +50,8 @@ class ClassTableTest {
         }
     }
 
-    private val item = "    String name;\n    int price;\n    int stock;\n    String sku;\n    String unit;\n    String note;\n}\n"
+    private val item = "    String name;\n    int price;\n    int stock;\n    String sku;\n    String unit;\n    " +
+        "String note;\n}\n"
 
     private fun shop(dir: Path): TestRepo {
         val repo = TestRepo(dir)
@@ -71,7 +72,8 @@ class ClassTableTest {
         repo.commit(
             "fix: cart total",
             mapOf(
-                "src/main/java/shop/Cart.java" to "package shop;\n\npublic class Cart {\n    int total;\n    int count;\n}\n"
+                "src/main/java/shop/Cart.java" to "package shop;\n\npublic class Cart {\n    int total;\n    int " +
+                    "count;\n}\n"
             ),
             author = "Bob",
             email = bob,
@@ -89,7 +91,8 @@ class ClassTableTest {
         repo.commit(
             "chore: touch cart and price",
             mapOf(
-                "src/main/java/shop/Cart.java" to "package shop;\n\npublic class Cart {\n    int total;\n    int count;\n    int tax;\n}\n",
+                "src/main/java/shop/Cart.java" to "package shop;\n\npublic class Cart {\n    int total;\n    int " +
+                    "count;\n    int tax;\n}\n",
                 "src/main/kotlin/shop/Price.kt" to "package shop.pricing\n\nobject Price {\n    val base = 2\n}\n",
             ),
             author = "Bob",

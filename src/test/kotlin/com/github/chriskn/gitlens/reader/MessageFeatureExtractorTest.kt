@@ -130,7 +130,8 @@ class MessageFeatureExtractorTest {
 
     @Test
     fun `co authors are read from trailers, once each`() {
-        val msg = "feat: x\n\nCo-authored-by: Ann Example <ann@example.test>\nco-authored-by: Bob <bob@example.test>\nCo-authored-by: Ann Example <ann@example.test>\n"
+        val msg = "feat: x\n\nCo-authored-by: Ann Example <ann@example.test>\nco-authored-by: Bob " +
+            "<bob@example.test>\nCo-authored-by: Ann Example <ann@example.test>\n"
         assertThat(
             features(msg).coAuthors
         ).isEqualTo(listOf(Identity("Ann Example", "ann@example.test"), Identity("Bob", "bob@example.test")))

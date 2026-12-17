@@ -129,7 +129,10 @@ data class LateNightWindow(val from: Int, val to: Int) {
 
         fun parse(text: String): LateNightWindow {
             val m = SHAPE.matchEntire(text)
-                ?: throw InvalidValueException("Invalid hour window '${text.take(40)}'. Expected <from>-<to> in whole hours, for example 0-4 or 22-6.")
+                ?: throw InvalidValueException(
+                    "Invalid hour window '${text.take(40)}'. Expected <from>-<to> in " +
+                        "whole hours, for example 0-4 or 22-6."
+                )
             val from = m.groupValues[1].toInt()
             val to = m.groupValues[2].toInt()
             if (from > 24 || to > 24) throw InvalidValueException("Hours in '$text' must be between 0 and 24.")

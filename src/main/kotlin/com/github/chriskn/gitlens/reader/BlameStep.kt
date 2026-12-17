@@ -36,7 +36,10 @@ class BlameStep : Step<BlameScanResult> {
             processes,
             if (options.noCache) null else BlameCache(options.cacheDir) { warnings += it },
         )
-        if (blame.failed.isNotEmpty()) warnings += "${blame.failed.size} files could not be blamed and have no blame values, for example ${blame.failed.first()}."
+        if (blame.failed.isNotEmpty()) {
+            warnings += "${blame.failed.size} files could not be blamed and have no blame " +
+                "values, for example ${blame.failed.first()}."
+        }
         return BlameScanResult(blame)
     }
 }

@@ -52,7 +52,8 @@ object MailmapSuggester {
 class SuggestMailmapCommand : CliktCommand(name = "suggest-mailmap") {
     override fun help(context: Context): String =
         "Print suggested .mailmap lines for people who appear under several names or addresses. " +
-            "The output has the real names and addresses of the repository; it is meant to be reviewed and added to .mailmap by hand."
+            "The output has the real names and addresses of the repository; it is meant to be reviewed and added to " +
+            ".mailmap by hand."
     private val input: Path by option(
         "-i",
         "--input",

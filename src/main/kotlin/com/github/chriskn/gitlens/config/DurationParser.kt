@@ -61,7 +61,8 @@ object DurationParser {
             )
         }
         val unit = UNITS[text.last()] ?: throw InvalidValueException(
-            "Unknown unit '${text.last()}' in duration '$trimmedForMessage'. Use t (days), w (weeks), m (months) or j (years), lower case."
+            "Unknown unit '${text.last()}' in duration '$trimmedForMessage'. Use t (days), w (weeks), m (months) or " +
+                "j (years), lower case."
         )
         val amount = text.dropLast(1).toIntOrNull()
             ?: throw InvalidValueException("The number in duration '$trimmedForMessage' is too large.")

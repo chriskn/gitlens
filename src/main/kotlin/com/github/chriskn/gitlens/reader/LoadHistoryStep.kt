@@ -69,7 +69,10 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             CachedHistory(anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow)
                 .also { if (!options.noCache) cache.store(key, it) }
         }
-        if (history.shallow) warnings += "The repository is a shallow clone: the history before the clone depth is missing."
+        if (history.shallow) {
+            warnings += "The repository is a shallow clone: the history before the clone depth is " +
+                "missing."
+        }
         return LoadedHistory(history, mapping, saltId)
     }
 }

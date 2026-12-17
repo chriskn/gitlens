@@ -69,7 +69,8 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
             }
             if (tables.isEmpty()) {
                 throw ReportException(
-                    "$dir has a summary but no gitlens_<table>.json; write the report with -f json (the default is csv,json) so that check, diff and offboard can read it."
+                    "$dir has a summary but no gitlens_<table>.json; write the report with -f json (the default is " +
+                        "csv,json) so that check, diff and offboard can read it."
                 )
             }
             return Report(dir, summary, tables)

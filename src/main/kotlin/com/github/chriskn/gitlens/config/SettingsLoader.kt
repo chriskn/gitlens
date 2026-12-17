@@ -58,7 +58,8 @@ object SettingsLoader {
                 is YamlMap -> merge(base, user)
                 else -> throw ConfigException(
                     listOf(
-                        "${source ?: "gitlens.yml"}: the top level must be a map with the keys analysis, filters, changeCoupling, insights and anonymize."
+                        "${source ?: "gitlens.yml"}: the top level must be a map with the keys analysis, filters, " +
+                            "changeCoupling, insights and anonymize."
                     )
                 )
             }
@@ -148,7 +149,10 @@ object SettingsLoader {
 
         fun fraction(key: String, value: Double, lowerOpen: Boolean = false) {
             val ok = value.isFinite() && value <= 1.0 && (if (lowerOpen) value > 0.0 else value >= 0.0)
-            if (!ok) errors += "$key: must be ${if (lowerOpen) "greater than 0" else "at least 0"} and at most 1, was $value."
+            if (!ok) {
+                errors += "$key: must be ${if (lowerOpen) "greater than 0" else "at least 0"} and at most 1, " +
+                    "was $value."
+            }
         }
 
         fun nonNegative(key: String, value: Double) {
@@ -179,7 +183,10 @@ object SettingsLoader {
         // insights
         val i = s.insights
         i.enabled.forEachIndexed { idx, name ->
-            if (name !in KNOWN_INSIGHTS) errors += "insights.enabled[$idx]: unknown insight '$name'. Known: ${KNOWN_INSIGHTS.joinToString(", ")}."
+            if (name !in KNOWN_INSIGHTS) {
+                errors += "insights.enabled[$idx]: unknown insight '$name'. Known: " +
+                    "${KNOWN_INSIGHTS.joinToString(", ")}."
+            }
         }
         patterns("insights.issueKeyPatterns", i.issueKeyPatterns)
         if (i.conventionalCommits.types.any {
@@ -223,7 +230,8 @@ object SettingsLoader {
         nonNegative("insights.historyRisk.weights.mainAuthorInactive", hw.mainAuthorInactive)
         val h = i.historyRisk
         if (!(h.refactorBelow in 0.0..10.0) || !(h.superviseBelow in 0.0..10.0) || h.refactorBelow >= h.superviseBelow) {
-            errors += "insights.historyRisk: refactorBelow and superviseBelow must lie between 0 and 10 and refactorBelow must be smaller (was ${h.refactorBelow} and ${h.superviseBelow})."
+            errors += "insights.historyRisk: refactorBelow and superviseBelow must lie between 0 and 10 and " +
+                "refactorBelow must be smaller (was ${h.refactorBelow} and ${h.superviseBelow})."
         }
 
         // anonymize

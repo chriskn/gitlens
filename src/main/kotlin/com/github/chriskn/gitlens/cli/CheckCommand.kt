@@ -20,7 +20,8 @@ import java.nio.file.Path
  */
 class CheckCommand : CliktCommand(name = "check") {
     override fun help(context: Context): String =
-        "Check the numbers of a gitlens report directory against limits. Exit code 0 = no failure, 1 = limit violated, 2 = report unreadable. " +
+        "Check the numbers of a gitlens report directory against limits. Exit code 0 = no failure, 1 = limit " +
+            "violated, 2 = report unreadable. " +
             "Rules that need a run with --blame are skipped and named when the report has no ownership data."
     private val input: Path by option(
         "-i",

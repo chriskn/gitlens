@@ -27,7 +27,11 @@ class FormatEquivalenceTest {
 
     private val classes = listOf(
         ClassRow("a.B", "a", "src/a/B.java", 3, 3, 10, 2, 12, 1, 1.0 / 3, 64, 5, 2, 2, "Ann <ann@x.test>", 0.6666666, 1, 1.0, 0.4444),
-        ClassRow("a.\"Odd, name\" & <co>", "a", "src/a/Odd,Name.java", 0, 0, 0, 0, 0, 0, null, null, null, 0, 0, null, null, null, null, null),
+        ClassRow(
+            "a.\"Odd, name\" & " +
+                "<co>",
+            "a", "src/a/Odd,Name.java", 0, 0, 0, 0, 0, 0, null, null, null, 0, 0, null, null, null, null, null
+        ),
     )
     private val packages = listOf(
         PackageRow("a", 2, 3, 12, 1, 2, 1, 1),

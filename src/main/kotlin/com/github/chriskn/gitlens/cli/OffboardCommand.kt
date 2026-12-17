@@ -95,10 +95,14 @@ class OffboardCommand : CliktCommand(name = "offboard") {
         if (token in known) return token
         if (!token.contains('@')) {
             throw OffboardException(
-                "Unknown author '$token'. Use a name or pseudonym from the report, or an e-mail address together with --anon-salt."
+                "Unknown author '$token'. Use a name or pseudonym from the report, or an e-mail address together " +
+                    "with --anon-salt."
             )
         }
-        val saltFile = anonSalt ?: throw OffboardException("'$token' is an e-mail address; give the salt file of the run with --anon-salt to find its pseudonym.")
+        val saltFile = anonSalt ?: throw OffboardException(
+            "'$token' is an e-mail address; give the salt file of the " +
+                "run with --anon-salt to find its pseudonym."
+        )
         if (report.summaryValue("anonymization_mode") != "pseudonymize") {
             throw OffboardException(
                 "The report was not written with pseudonyms; use the name of the author."

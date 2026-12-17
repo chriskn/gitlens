@@ -44,7 +44,10 @@ class IndexSourcesStep : Step<SourceSet> {
             }, { path, text -> SourceIndex.entry(path, text) })
         }
         val files = scan?.items.orEmpty().sortedBy { it.path }
-        if (scan != null && scan.skipped.isNotEmpty()) warnings += "${scan.skipped.size} source files could not be read and are left out, for example ${scan.skipped.first()}."
+        if (scan != null && scan.skipped.isNotEmpty()) {
+            warnings += "${scan.skipped.size} source files could not be " +
+                "read and are left out, for example ${scan.skipped.first()}."
+        }
         val otherPaths = if (analysed == null) {
             emptyList()
         } else {

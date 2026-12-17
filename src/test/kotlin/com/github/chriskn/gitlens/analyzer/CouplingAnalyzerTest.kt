@@ -131,7 +131,8 @@ class CouplingAnalyzerTest {
             commit("c2", mod("A.java"), mod("B.java")),
             commit("c1", mod("A.java"), mod("B.java")),
         )
-        val yaml = "filters:\n  maxFilesPerCommit: 3\nchangeCoupling:\n  minSharedCommits: 3\n  minCouplingDegree: 0.3\n"
+        val yaml = "filters:\n  maxFilesPerCommit: 3\nchangeCoupling:\n  minSharedCommits: 3\n  minCouplingDegree: " +
+            "0.3\n"
         val r = run(
             commits,
             listOf(file("A.java", "p"), file("B.java", "p"), file("C.java", "q")),

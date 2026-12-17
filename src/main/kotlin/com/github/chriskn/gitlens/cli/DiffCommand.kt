@@ -15,7 +15,8 @@ import java.nio.file.Path
  */
 class DiffCommand : CliktCommand(name = "diff") {
     override fun help(context: Context): String =
-        "Compare two gitlens report directories: new and resolved risk classes, Truck Factor and the biggest churn gainers."
+        "Compare two gitlens report directories: new and resolved risk classes, Truck Factor and the biggest churn " +
+            "gainers."
     private val reportA: Path by argument("report-a", help = "The older report directory.").path()
     private val reportB: Path by argument("report-b", help = "The newer report directory.").path()
 

@@ -52,7 +52,10 @@ object HtmlReportWriter {
             body {
                 h1 { +"Gitlens report" }
                 p("meta") {
-                    +"Commit ${summary.gitCommitSha.take(10)} on ${summary.branch}, window ${summary.windowStartDate ?: "start of history"} to ${summary.windowEndDate}."
+                    +(
+                        "Commit ${summary.gitCommitSha.take(10)} on ${summary.branch}, window " +
+                            "${summary.windowStartDate ?: "start of history"} to ${summary.windowEndDate}."
+                        )
                 }
                 section {
                     h2 { +"Overview" }
@@ -66,7 +69,12 @@ object HtmlReportWriter {
                             }
                         }
                     }
-                    p("meta") { +tables.joinToString(" · ") { (t, rows) -> "${t.fileBase.removePrefix("gitlens_")}: ${rows.size} rows" } }
+                    p("meta") {
+                        +tables.joinToString(" · ") { (t, rows) ->
+                            "${t.fileBase.removePrefix("gitlens_")}: " +
+                                "${rows.size} rows"
+                        }
+                    }
                 }
                 for ((table, rows) in tables) {
                     @Suppress("UNCHECKED_CAST")

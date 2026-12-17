@@ -65,7 +65,8 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
     private val since by option(
         "-s",
         "--since",
-        help = "Start of the read period: a duration before the analysed commit (90t, 20w, 6m, 2j) or a date (2025-01-01). Default: full history."
+        help = "Start of the read period: a duration before the analysed commit (90t, 20w, 6m, 2j) or a date " +
+            "(2025-01-01). Default: full history."
     )
         .convert { spec(it) }
     private val until by option(
@@ -140,7 +141,10 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
     override fun run() {
         if (currentContext.invokedSubcommand != null) return
         val inputPath = input ?: throw UsageError("Missing option '-i' / '--input': the Git repository to analyse.")
-        val outputPath = output ?: throw UsageError("Missing option '-o' / '--output': the directory for the result files.")
+        val outputPath = output ?: throw UsageError(
+            "Missing option '-o' / '--output': the directory for the result " +
+                "files."
+        )
         try {
             val file = SettingsLoader.resolveUserFile(config, inputPath)
             val base = SettingsLoader.load(file)

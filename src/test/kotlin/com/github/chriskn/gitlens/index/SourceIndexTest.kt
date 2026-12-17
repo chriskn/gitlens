@@ -30,7 +30,8 @@ class SourceIndexTest {
 
     @Test
     fun `license comments and blank lines before the package are skipped`() {
-        val text = "/*\n * Copyright 2020 Someone\n * package fake.one;\n */\n\n// package fake.two;\npackage real.one;\n"
+        val text = "/*\n * Copyright 2020 Someone\n * package fake.one;\n */\n\n// package fake.two;\npackage " +
+            "real.one;\n"
         assertThat(java(text)).isEqualTo("real.one")
     }
 

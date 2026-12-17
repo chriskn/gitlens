@@ -34,7 +34,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.PROVENANCE,
-        "Join key: fully qualified name of the top-level class (package plus file name without extension); in gitlens_insight_ownership_doa also the repo path of a file without a JVM class"
+        "Join key: fully qualified name of the top-level class (package plus file name without extension); in " +
+            "gitlens_insight_ownership_doa also the repo path of a file without a JVM class"
     ),
     PACKAGE_NAME(
         "package_name",
@@ -60,7 +61,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
-        "Distinct commits that touched the file, along its renames, in the read period (since the creation of the file when no since is set)"
+        "Distinct commits that touched the file, along its renames, in the read period (since the creation of the " +
+            "file when no since is set)"
     ),
     COMMIT_COUNT_WINDOW(
         "commit_count_window",
@@ -68,7 +70,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
-        "Commits in the read period; always equal to commit_count_total because only the read period is analysed. The column stays so that the set of columns does not change"
+        "Commits in the read period; always equal to commit_count_total because only the read period is analysed. " +
+            "The column stays so that the set of columns does not change"
     ),
     LINES_ADDED(
         "lines_added",
@@ -116,7 +119,8 @@ enum class Metric(
         MetricUnit.DAYS,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
-        "Days from the first commit of the file in the read period to window_end_date (UTC); with a since this is not the age since creation"
+        "Days from the first commit of the file in the read period to window_end_date (UTC); with a since this is " +
+            "not the age since creation"
     ),
     DAYS_SINCE_LAST_CHANGE(
         "days_since_last_change",
@@ -124,7 +128,8 @@ enum class Metric(
         MetricUnit.DAYS,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
-        "Days from the last commit of the file to window_end_date (UTC); code age as in CodeScene. A high value means rarely changed code, stable or dormant"
+        "Days from the last commit of the file to window_end_date (UTC); code age as in CodeScene. A high value " +
+            "means rarely changed code, stable or dormant"
     ),
     DISTINCT_AUTHORS_TOTAL(
         "distinct_authors_total",
@@ -140,7 +145,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.AUTHORSHIP,
-        "Distinct authors in the read period; always equal to distinct_authors_total. The column stays so that the set of columns does not change"
+        "Distinct authors in the read period; always equal to distinct_authors_total. The column stays so that the " +
+            "set of columns does not change"
     ),
     MAIN_AUTHOR(
         "main_author",
@@ -148,7 +154,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.AUTHORSHIP,
-        "Author with the highest share of the commits of the file, ties by name; a pseudonym unless anonymization is off"
+        "Author with the highest share of the commits of the file, ties by name; a pseudonym unless anonymization is " +
+            "off"
     ),
     OWNERSHIP_RATIO(
         "ownership_ratio",
@@ -156,7 +163,8 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.CLASS,
         MetricCategory.OWNERSHIP,
-        "Commits of the main author / commit_count_total, 0 to 1; commit-based ownership after Bird et al. 2011, not blame or DoA"
+        "Commits of the main author / commit_count_total, 0 to 1; commit-based ownership after Bird et al. 2011, not " +
+            "blame or DoA"
     ),
     CLASS_MAJORITY_AUTHORS(
         "class_majority_authors",
@@ -164,7 +172,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.AUTHORSHIP,
-        "Smallest number of authors whose commits together are more than 50 % of the commits of the file, greedy by commit count; not a Truck Factor"
+        "Smallest number of authors whose commits together are more than 50 % of the commits of the file, greedy by " +
+            "commit count; not a Truck Factor"
     ),
     ACTIVE_AUTHORS_RATIO(
         "active_authors_ratio",
@@ -172,7 +181,8 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.CLASS,
         MetricCategory.AUTHORSHIP,
-        "Share of the authors of the file who committed anywhere in the repository within analysis.activeAuthorPeriod (default 2m) before window_end_date, 0 to 1"
+        "Share of the authors of the file who committed anywhere in the repository within " +
+            "analysis.activeAuthorPeriod (default 2m) before window_end_date, 0 to 1"
     ),
     FRACTAL_VALUE(
         "fractal_value",
@@ -180,7 +190,9 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.CLASS,
         MetricCategory.AUTHORSHIP,
-        "Fragmentation of the changes, 1 - sum(p_i^2) with p_i the share of the commits that author i made (Fractal Value, D'Ambros, Lanza and Gall 2005). It counts commits, not changed lines. 0 is one author, a value near 1 means many authors; it never reaches 1"
+        "Fragmentation of the changes, 1 - sum(p_i^2) with p_i the share of the commits that author i made (Fractal " +
+            "Value, D'Ambros, Lanza and Gall 2005). It counts commits, not changed lines. 0 is one author, a value " +
+            "near 1 means many authors; it never reaches 1"
     ),
 
     // ---- gitlens_packages
@@ -230,7 +242,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
         MetricCategory.AUTHORSHIP,
-        "Smallest number of authors whose commits together are more than 50 % of the commits of the package, greedy by commit count; not a Truck Factor"
+        "Smallest number of authors whose commits together are more than 50 % of the commits of the package, greedy " +
+            "by commit count; not a Truck Factor"
     ),
     CO_CHANGED_PACKAGES_COUNT(
         "co_changed_packages_count",
@@ -248,7 +261,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COUPLING,
         MetricCategory.COUPLING,
-        "First element of the pair: class_fqn, or the repo path of a file without a JVM class; source_id sorts before target_id"
+        "First element of the pair: class_fqn, or the repo path of a file without a JVM class; source_id sorts " +
+            "before target_id"
     ),
     TARGET_ID(
         "target_id",
@@ -280,7 +294,9 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.COUPLING,
         MetricCategory.COUPLING,
-        "Commits that changed both elements, among the commits with at most filters.maxFilesPerCommit files (default 30). Larger commits, such as mass refactorings, are left out of Change Coupling only; Code Maat (default 30) and Zimmermann et al. 2005 also leave out large change sets"
+        "Commits that changed both elements, among the commits with at most filters.maxFilesPerCommit files (default " +
+            "30). Larger commits, such as mass refactorings, are left out of Change Coupling only; Code Maat " +
+            "(default 30) and Zimmermann et al. 2005 also leave out large change sets"
     ),
     SOURCE_COMMITS(
         "source_commits",
@@ -288,7 +304,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.COUPLING,
         MetricCategory.COUPLING,
-        "Commits of the source element (for a package: of any of its files), counted in the same set of commits as shared_commits"
+        "Commits of the source element (for a package: of any of its files), counted in the same set of commits as " +
+            "shared_commits"
     ),
     TARGET_COMMITS(
         "target_commits",
@@ -296,7 +313,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.COUPLING,
         MetricCategory.COUPLING,
-        "Commits of the target element (for a package: of any of its files), counted in the same set of commits as shared_commits"
+        "Commits of the target element (for a package: of any of its files), counted in the same set of commits as " +
+            "shared_commits"
     ),
     COUPLING_DEGREE(
         "coupling_degree",
@@ -304,7 +322,8 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.COUPLING,
         MetricCategory.COUPLING,
-        "shared_commits / average(source_commits, target_commits), 0 to 1: the degree of Code Maat, which reports it as a whole percent from 0 to 100; it equals the Sorensen-Dice coefficient"
+        "shared_commits / average(source_commits, target_commits), 0 to 1: the degree of Code Maat, which reports it " +
+            "as a whole percent from 0 to 100; it equals the Sorensen-Dice coefficient"
     ),
     JACCARD_INDEX(
         "jaccard_index",
@@ -320,7 +339,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COUPLING,
         MetricCategory.COUPLING,
-        "Class table only: INTRA_PACKAGE (two classes of one package), CROSS_PACKAGE (classes of two packages) or CROSS_TECH (a file without a JVM class on either side). The package table has its own entry"
+        "Class table only: INTRA_PACKAGE (two classes of one package), CROSS_PACKAGE (classes of two packages) or " +
+            "CROSS_TECH (a file without a JVM class on either side). The package table has its own entry"
     ),
 
     PACKAGE_COUPLING_TYPE(
@@ -329,7 +349,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COUPLING,
         MetricCategory.COUPLING,
-        "Package table: always CROSS_PACKAGE, because a pair of packages is two packages; INTRA_PACKAGE and CROSS_TECH occur only in the class table"
+        "Package table: always CROSS_PACKAGE, because a pair of packages is two packages; INTRA_PACKAGE and " +
+            "CROSS_TECH occur only in the class table"
     ),
 
     // ---- gitlens_insight_churn_size
@@ -339,7 +360,8 @@ enum class Metric(
         MetricUnit.LINES,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
-        "Number of lines of the file at the analysed commit as an editor counts them (blank lines and comments included), read from the Git object"
+        "Number of lines of the file at the analysed commit as an editor counts them (blank lines and comments " +
+            "included), read from the Git object"
     ),
     MEAN_DAYS_BETWEEN_CHANGES(
         "mean_days_between_changes",
@@ -347,7 +369,8 @@ enum class Metric(
         MetricUnit.DAYS,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
-        "Days between the first and the last commit divided by the number of gaps (commits - 1); empty below two commits"
+        "Days between the first and the last commit divided by the number of gaps (commits - 1); empty below two " +
+            "commits"
     ),
     STABLE(
         "stable",
@@ -355,7 +378,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
-        "mean_days_between_changes is at least insights.stableMeanPeriod; false below two commits, where there is no mean"
+        "mean_days_between_changes is at least insights.stableMeanPeriod; false below two commits, where there is no " +
+            "mean"
     ),
     CHURN_SIZE_SCORE(
         "churn_size_score",
@@ -363,7 +387,9 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.CLASS,
         MetricCategory.RISK,
-        "commit_count_total x ln(1 + loc) x 2^(-d / halfLife) with d = days_since_last_change and halfLife = insights.churnSize.halfLife (default 180 days); own choice after the change frequency of Tornhill, no complexity in it"
+        "commit_count_total x ln(1 + loc) x 2^(-d / halfLife) with d = days_since_last_change and halfLife = " +
+            "insights.churnSize.halfLife (default 180 days); own choice after the change frequency of Tornhill, no " +
+            "complexity in it"
     ),
     CHURN_SIZE_RANK(
         "churn_size_rank",
@@ -397,7 +423,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.FIXES,
-        "Rank by bugfix_commit_count, then bugfix_ratio, both descending, then class_fqn; 1 is the worst. Only classes with at least insights.repeatOffenders.minCommits commits and one fix are listed"
+        "Rank by bugfix_commit_count, then bugfix_ratio, both descending, then class_fqn; 1 is the worst. Only " +
+            "classes with at least insights.repeatOffenders.minCommits commits and one fix are listed"
     ),
     STORM_COUNT(
         "storm_count",
@@ -405,7 +432,9 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.FIXES,
-        "Number of storms: at least insights.bugfixStorm.minFixes bug-fix commits of the class within insights.bugfixStorm.window, a storm starts at a fix. Storms do not overlap: the next one can only start at a fix after the last fix of the previous one; both parameters are own choices"
+        "Number of storms: at least insights.bugfixStorm.minFixes bug-fix commits of the class within " +
+            "insights.bugfixStorm.window, a storm starts at a fix. Storms do not overlap: the next one can only " +
+            "start at a fix after the last fix of the previous one; both parameters are own choices"
     ),
     FIRST_STORM_START(
         "first_storm_start",
@@ -439,7 +468,11 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.CLASS,
         MetricCategory.OWNERSHIP,
-        "DoA = 3.293 + 1.098 FA + 0.164 DL - 0.321 ln(1 + AC), the model of Avelino et al. 2016, whose weights come from Fritz et al. 2010 (a regression on developers' ratings of their own knowledge, fitted on other systems). FA is 1 for the author of the first change in the read period (the creator of the file when the whole history is read), DL the number of commits of the author to the file and AC the number of commits of all others"
+        "DoA = 3.293 + 1.098 FA + 0.164 DL - 0.321 ln(1 + AC), the model of Avelino et al. 2016, whose weights come " +
+            "from Fritz et al. 2010 (a regression on developers' ratings of their own knowledge, fitted on other " +
+            "systems). FA is 1 for the author of the first change in the read period (the creator of the file " +
+            "when the whole history is read), DL the number of commits of the author to the file and AC the " +
+            "number of commits of all others"
     ),
     DOA_AUTHOR_COUNT(
         "doa_author_count",
@@ -447,7 +480,9 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.OWNERSHIP,
-        "Authors of the file by Avelino et al.: DoA of at least 3.293 and more than 0.75 of the highest DoA of the file. Avelino et al. tuned both values by hand on 120 files and compared them with git blame; authorship is not a strict notion"
+        "Authors of the file by Avelino et al.: DoA of at least 3.293 and more than 0.75 of the highest DoA of the " +
+            "file. Avelino et al. tuned both values by hand on 120 files and compared them with git blame; " +
+            "authorship is not a strict notion"
     ),
     DOA_AUTHORS(
         "doa_authors",
@@ -463,7 +498,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.OWNERSHIP,
-        "The author with the highest DoA made no commit anywhere in the repository within insights.mainAuthorInactivePeriod before window_end_date"
+        "The author with the highest DoA made no commit anywhere in the repository within " +
+            "insights.mainAuthorInactivePeriod before window_end_date"
     ),
     SINGLE_AUTHOR_FILE(
         "single_author_file",
@@ -479,7 +515,9 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.OWNERSHIP,
-        "Authors with less than insights.ownership.majorCutoff (default 0.05) of the blamed lines of the file; empty for a file that was not blamed. Bird et al. 2011 count commits per binary over the whole history, this counts the lines that survive in the analysed commit, and the two can differ"
+        "Authors with less than insights.ownership.majorCutoff (default 0.05) of the blamed lines of the file; empty " +
+            "for a file that was not blamed. Bird et al. 2011 count commits per binary over the whole history, this " +
+            "counts the lines that survive in the analysed commit, and the two can differ"
     ),
     BLAME_LINES(
         "blame_lines",
@@ -519,7 +557,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
         MetricCategory.OWNERSHIP,
-        "Authors removed, greedily by number of files, until fewer than insights.truckFactor.coverage (default 0.5) of the files still have an author (Avelino et al. 2016)"
+        "Authors removed, greedily by number of files, until fewer than insights.truckFactor.coverage (default 0.5) " +
+            "of the files still have an author (Avelino et al. 2016)"
     ),
     TRUCK_AUTHOR_COUNT(
         "author_count",
@@ -562,7 +601,9 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.CLASS,
         MetricCategory.RISK,
-        "lines_churned / max(1, loc). Inspired by the relative churn of Nagappan and Ball 2005, who divide churned LOC (added and changed lines, without deleted ones) and deleted LOC separately by total LOC; this column merges the two numerators and claims none of the paper's results"
+        "lines_churned / max(1, loc). Inspired by the relative churn of Nagappan and Ball 2005, who divide churned " +
+            "LOC (added and changed lines, without deleted ones) and deleted LOC separately by total LOC; this " +
+            "column merges the two numerators and claims none of the paper's results"
     ),
     HISTORY_RISK_SCORE(
         "history_risk_score",
@@ -570,7 +611,11 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.CLASS,
         MetricCategory.RISK,
-        "0 to 10, and 10 is calm (the opposite direction of risk_score): weighted Z-scores of rel_churn, minor_contributors_blame, 1 / max(1, doa_author_count), fractal_value and main_author_inactive (insights.historyRisk.weights), scaled between the worst and the best class of the run, so the value is relative and not comparable between repositories; a missing blame value counts as 0; beta, the weights are own choices"
+        "0 to 10, and 10 is calm (the opposite direction of risk_score): weighted Z-scores of rel_churn, " +
+            "minor_contributors_blame, 1 / max(1, doa_author_count), fractal_value and main_author_inactive " +
+            "(insights.historyRisk.weights), scaled between the worst and the best class of the run, so the " +
+            "value is relative and not comparable between repositories; a missing blame value counts as 0; " +
+            "beta, the weights are own choices"
     ),
     HISTORY_RISK_CLASS(
         "history_risk_class",
@@ -578,7 +623,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.RISK,
-        "REFACTOR below insights.historyRisk.refactorBelow, SUPERVISE below insights.historyRisk.superviseBelow, otherwise OK"
+        "REFACTOR below insights.historyRisk.refactorBelow, SUPERVISE below insights.historyRisk.superviseBelow, " +
+            "otherwise OK"
     ),
 
     // ---- commits (commit_messages and commit_risk)
@@ -596,7 +642,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
         MetricCategory.AUTHORSHIP,
-        "Author of the commit or the person described by the row, after .mailmap; a pseudonym unless anonymization is off"
+        "Author of the commit or the person described by the row, after .mailmap; a pseudonym unless anonymization " +
+            "is off"
     ),
     COMMIT_DATE(
         "commit_date",
@@ -604,7 +651,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.PROVENANCE,
-        "Committer date of the commit, as a UTC date; it can differ from the author date after a rebase or a cherry-pick"
+        "Committer date of the commit, as a UTC date; it can differ from the author date after a rebase or a " +
+            "cherry-pick"
     ),
     FILES_CHANGED(
         "files_changed",
@@ -620,7 +668,8 @@ enum class Metric(
         MetricUnit.LINES,
         MetricLevel.COMMIT,
         MetricCategory.WORK,
-        "Lines added plus lines deleted over the files of the commit; a changed line counts once as added and once as deleted"
+        "Lines added plus lines deleted over the files of the commit; a changed line counts once as added and once " +
+            "as deleted"
     ),
     CONVENTIONAL_TYPE(
         "conventional_type",
@@ -628,7 +677,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.WORK,
-        "Conventional Commits type of the subject (fix, feat, ...) if it is one of the configured types, in lower case; empty otherwise"
+        "Conventional Commits type of the subject (fix, feat, ...) if it is one of the configured types, in lower " +
+            "case; empty otherwise"
     ),
     BUGFIX(
         "bugfix",
@@ -700,7 +750,8 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "0 to 10, and higher is riskier (the opposite direction of history_risk_score): the sum of the weights (insights.commitRisk.weights) of the flags that apply; a heuristic, not validated"
+        "0 to 10, and higher is riskier (the opposite direction of history_risk_score): the sum of the weights " +
+            "(insights.commitRisk.weights) of the flags that apply; a heuristic, not validated"
     ),
     LATE_NIGHT(
         "late_night",
@@ -708,7 +759,9 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "Committed within insights.lateNightHours (default 0-4) in the local time of the committer as the commit records it. Eyolfson et al. 2011 found commits between midnight and 4 AM buggier in two projects, a correlation and no proof of cause; gitlens does not measure bugs"
+        "Committed within insights.lateNightHours (default 0-4) in the local time of the committer as the commit " +
+            "records it. Eyolfson et al. 2011 found commits between midnight and 4 AM buggier in two projects, a " +
+            "correlation and no proof of cause; gitlens does not measure bugs"
     ),
     CHURN_SIZE_TOUCH(
         "churn_size_touch",
@@ -732,7 +785,9 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "The author made no earlier commit in the read period in a directory that the commit touches; the directory of a file is its module. An own heuristic: Mockus and Weiss 2000 measure experience as earlier changes, overall and per subsystem"
+        "The author made no earlier commit in the read period in a directory that the commit touches; the directory " +
+            "of a file is its module. An own heuristic: Mockus and Weiss 2000 measure experience as earlier changes, " +
+            "overall and per subsystem"
     ),
 
     // ---- features (tickets)
@@ -856,7 +911,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
         MetricCategory.AUTHORSHIP,
-        "Files that both authors changed (communication of Code Maat); only edges with at least 3 shared files are listed"
+        "Files that both authors changed (communication of Code Maat); only edges with at least 3 shared files are " +
+            "listed"
     ),
     CO_COMMITS(
         "co_commits",
@@ -872,7 +928,10 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.AUTHOR,
         MetricCategory.RISK,
-        "shared_files / max(1, co_commits): the files two authors both changed against their commits with a Co-Authored-By trailer. No communication is measured; Cataldo et al. 2008 define congruence as the share of coordination needs that actual communication met, so this shows a possible need to coordinate and no coordination that happened. Only edges with a ratio of at least 2 are listed"
+        "shared_files / max(1, co_commits): the files two authors both changed against their commits with a " +
+            "Co-Authored-By trailer. No communication is measured; Cataldo et al. 2008 define congruence as the " +
+            "share of coordination needs that actual communication met, so this shows a possible need to " +
+            "coordinate and no coordination that happened. Only edges with a ratio of at least 2 are listed"
     ),
     OWNER(
         "owner",
@@ -896,7 +955,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
         MetricCategory.RISK,
-        "Commits of the author within insights.lateNightHours (default 0-4) in the local time of the committer as the commit records it"
+        "Commits of the author within insights.lateNightHours (default 0-4) in the local time of the committer as " +
+            "the commit records it"
     ),
     LATE_NIGHT_RATIO(
         "late_night_ratio",
@@ -922,7 +982,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.LEGEND,
         MetricCategory.PROVENANCE,
-        "Table the value belongs to: the file name without gitlens_ and the extension, or summary for a field of gitlens_summary.json"
+        "Table the value belongs to: the file name without gitlens_ and the extension, or summary for a field of " +
+            "gitlens_summary.json"
     ),
     LEGEND_COLUMN(
         "column",
@@ -996,7 +1057,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
         MetricCategory.PROVENANCE,
-        "UTC time of the run, ISO-8601 with whole seconds; the only value in the CSV and JSON files that differs between two runs on the same input (the HTML report and the workbook also hold the time they were made)"
+        "UTC time of the run, ISO-8601 with whole seconds; the only value in the CSV and JSON files that differs " +
+            "between two runs on the same input (the HTML report and the workbook also hold the time they were made)"
     ),
     WINDOW_START_DATE(
         "window_start_date",
@@ -1060,7 +1122,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
         MetricCategory.COUPLING,
-        "Commits with more than filters.maxFilesPerCommit files (default 30); they are left out of Change Coupling only, every other table counts them"
+        "Commits with more than filters.maxFilesPerCommit files (default 30); they are left out of Change Coupling " +
+            "only, every other table counts them"
     ),
     BUGFIX_PATTERN_COUNT(
         "bugfix_pattern_count",
@@ -1108,7 +1171,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
         MetricCategory.PROVENANCE,
-        "First 8 hex digits of the SHA-256 of the pseudonym salt; empty without pseudonyms. Equal ids mean equal pseudonyms"
+        "First 8 hex digits of the SHA-256 of the pseudonym salt; empty without pseudonyms. Equal ids mean equal " +
+            "pseudonyms"
     ),
     CONFIG_HASH(
         "config_hash",

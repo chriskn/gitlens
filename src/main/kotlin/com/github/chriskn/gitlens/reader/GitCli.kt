@@ -49,7 +49,10 @@ object GitCli {
         } catch (e: IOException) {
             throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}")
         }
-        val version = parseVersion(text) ?: throw GitException("Cannot read the git version from '${text.trim().take(80)}'.")
+        val version = parseVersion(text) ?: throw GitException(
+            "Cannot read the git version from " +
+                "'${text.trim().take(80)}'."
+        )
         if (version < MIN_VERSION) {
             throw GitException(
                 "git $version is too old; gitlens needs git $MIN_VERSION or newer."

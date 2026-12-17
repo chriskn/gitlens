@@ -229,7 +229,10 @@ class OffboardResult(val removed: Set<String>, val rows: List<OffboardRow>, val 
 object Offboarding {
 
     fun simulate(report: Report, removed: Set<String>): OffboardResult {
-        val table = report.table("insight_ownership_doa") ?: throw OffboardException("The report has no gitlens_insight_ownership_doa.json; run gitlens with --blame first.")
+        val table = report.table("insight_ownership_doa") ?: throw OffboardException(
+            "The report has no " +
+                "gitlens_insight_ownership_doa.json; run gitlens with --blame first."
+        )
         val withHistory = table.filter { it.text("doa_main_author") != null }
         val owners: Map<String, Set<String>> = withHistory.associate { it.text("class_fqn")!! to authorsOf(it).toSet() }
         val ids = owners.keys.sorted()
