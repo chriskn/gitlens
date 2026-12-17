@@ -10,7 +10,7 @@ plugins {
 }
 
 // Versions of the dependencies: the only place where they are written down.
-val jgitVersion = "7.1.0.202411261347-r"
+val jgitVersion = "7.8.1.202611041320-r"
 val cliktVersion = "5.2.1"
 val kotlinxSerializationVersion = "1.13.0"
 val kamlVersion = "0.104.0"
