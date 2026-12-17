@@ -40,7 +40,13 @@ class ClassAndPackageMetricsTest {
     )
     private fun deleted(path: String, del: Int = 5) = FileChange(path, null, ChangeType.DELETED, 0, del, false)
 
-    private fun commit(sha: String, date: String, author: Identity, vararg changes: FileChange, bugfix: Boolean = false) = HistoryCommit(
+    private fun commit(
+        sha: String,
+        date: String,
+        author: Identity,
+        vararg changes: FileChange,
+        bugfix: Boolean = false
+    ) = HistoryCommit(
         sha,
         author,
         Instant.parse("${date}T10:00:00Z"),

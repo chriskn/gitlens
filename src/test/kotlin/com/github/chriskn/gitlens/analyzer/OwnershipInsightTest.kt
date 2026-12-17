@@ -38,7 +38,12 @@ class OwnershipInsightTest {
 
     private fun el(path: String, pkg: String = "p") = OwnershipElement("$pkg.${path.removeSuffix(".java")}", pkg, path)
 
-    private fun run(commits: List<HistoryCommit>, elements: List<OwnershipElement>, blame: Map<String, Map<Identity, Int>>? = null, yaml: String? = null): OwnershipInsightResult {
+    private fun run(
+        commits: List<HistoryCommit>,
+        elements: List<OwnershipElement>,
+        blame: Map<String, Map<Identity, Int>>? = null,
+        yaml: String? = null
+    ): OwnershipInsightResult {
         val s = if (yaml == null) settings else SettingsLoader.load(yaml, "gitlens.yml")
         val history = FactsBuilder.build(
             emptyList(),
@@ -94,7 +99,11 @@ class OwnershipInsightTest {
     @Test
     fun `an author whose DoA is below 3,293 is no author even when alone with the highest value`() {
         // Bob changes a file Ann created and Ann changed ten times: Bob has DoA 3.293 + 0.164 - 0.321 * ln(11) < 3.293
-        val commits = (1..10).map { commit("A.java", ann, "2026-01-%02d".format(it)) } + commit("A.java", bob, "2026-02-01")
+        val commits = (1..10).map { commit("A.java", ann, "2026-01-%02d".format(it)) } + commit(
+            "A.java",
+            bob,
+            "2026-02-01"
+        )
         val row = run(commits, listOf(el("A.java"))).rows.single()
         assertThat(row.doaAuthors).isEqualTo("Ann")
     }

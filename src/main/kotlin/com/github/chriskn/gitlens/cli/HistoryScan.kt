@@ -17,7 +17,13 @@ import java.time.ZoneOffset
  */
 object HistoryScan {
 
-    class Result(val sha: String, val commits: List<HistoryCommit>, val totalCommits: Int, val mergeCommits: Int, val shallow: Boolean)
+    class Result(
+        val sha: String,
+        val commits: List<HistoryCommit>,
+        val totalCommits: Int,
+        val mergeCommits: Int,
+        val shallow: Boolean
+    )
 
     /**
      * [since] and [until] are durations or dates like the options of the analysis (PLAN-PRD 2.6); null reads

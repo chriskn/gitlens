@@ -18,7 +18,13 @@ class GitLogReaderTest {
 
     private val none = ReadWindow(null, null)
 
-    private fun read(repo: TestRepo, window: ReadWindow = none, ignoreMerges: Boolean = true, processes: Int = 4, minChunk: Int = 1): RawHistory =
+    private fun read(
+        repo: TestRepo,
+        window: ReadWindow = none,
+        ignoreMerges: Boolean = true,
+        processes: Int = 4,
+        minChunk: Int = 1
+    ): RawHistory =
         GitLogReader(repo.dir, minChunk).read(repo.head(), window, ignoreMerges, processes)
 
     // ------------------------------------------------------------------ the basics

@@ -340,10 +340,24 @@ object Tables {
     private fun legendRows(tables: List<TableDef<*>>): List<LegendRow> {
         val rows = ArrayList<LegendRow>()
         for (t in tables) for (c in t.columns) {
-            rows += LegendRow(rows.size, t.fileBase.removePrefix("gitlens_"), c.name, c.type.name.lowercase(), c.metric.unit.name.lowercase(), c.metric.description)
+            rows += LegendRow(
+                rows.size,
+                t.fileBase.removePrefix("gitlens_"),
+                c.name,
+                c.type.name.lowercase(),
+                c.metric.unit.name.lowercase(),
+                c.metric.description
+            )
         }
         for (m in Metric.entries.filter { it.level == MetricLevel.SUMMARY }) {
-            rows += LegendRow(rows.size, "summary", m.id, m.type.name.lowercase(), m.unit.name.lowercase(), m.description)
+            rows += LegendRow(
+                rows.size,
+                "summary",
+                m.id,
+                m.type.name.lowercase(),
+                m.unit.name.lowercase(),
+                m.description
+            )
         }
         return rows
     }

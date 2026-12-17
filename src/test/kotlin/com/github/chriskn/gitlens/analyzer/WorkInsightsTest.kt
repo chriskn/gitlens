@@ -46,7 +46,12 @@ class WorkInsightsTest {
 
     private fun cls(name: String, pkg: String = "p") = SourceFile("src/$pkg/$name.java", pkg, "$pkg.$name", 10)
 
-    private fun ctx(commits: List<HistoryCommit>, files: List<SourceFile>, yaml: String? = null, extraPaths: List<String> = emptyList()): WorkContext {
+    private fun ctx(
+        commits: List<HistoryCommit>,
+        files: List<SourceFile>,
+        yaml: String? = null,
+        extraPaths: List<String> = emptyList()
+    ): WorkContext {
         val settings = if (yaml == null) SettingsLoader.defaults() else SettingsLoader.load(yaml, "gitlens.yml")
         val history = FactsBuilder.build(
             files,

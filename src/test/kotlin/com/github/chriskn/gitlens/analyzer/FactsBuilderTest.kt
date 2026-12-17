@@ -28,7 +28,14 @@ class FactsBuilderTest {
     )
     private fun renamed(from: String, to: String) = FileChange(to, from, ChangeType.RENAMED, 0, 0, false)
 
-    private fun commit(sha: String, date: String, author: Identity, vararg changes: FileChange, bugfix: Boolean = false, merge: Boolean = false) = HistoryCommit(
+    private fun commit(
+        sha: String,
+        date: String,
+        author: Identity,
+        vararg changes: FileChange,
+        bugfix: Boolean = false,
+        merge: Boolean = false
+    ) = HistoryCommit(
         sha,
         author,
         Instant.parse("${date}T10:00:00Z"),

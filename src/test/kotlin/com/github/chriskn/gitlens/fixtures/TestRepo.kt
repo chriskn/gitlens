@@ -29,7 +29,12 @@ class TestRepo(val dir: Path) {
         }
     }
 
-    fun git(vararg args: String, author: String = "Test Author", email: String = "test@example.test", date: String? = null): String {
+    fun git(
+        vararg args: String,
+        author: String = "Test Author",
+        email: String = "test@example.test",
+        date: String? = null
+    ): String {
         val pb = ProcessBuilder(
             listOf("git", "-C", dir.toString(), "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args)
         )

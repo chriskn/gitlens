@@ -91,7 +91,13 @@ object ExcelWriter {
         return file
     }
 
-    private fun sheet(wb: XSSFWorkbook, table: TableDef<Any?>, rows: List<Any?>, head: XSSFCellStyle, decimal: XSSFCellStyle) {
+    private fun sheet(
+        wb: XSSFWorkbook,
+        table: TableDef<Any?>,
+        rows: List<Any?>,
+        head: XSSFCellStyle,
+        decimal: XSSFCellStyle
+    ) {
         val sheet: XSSFSheet = wb.createSheet(table.fileBase.removePrefix("gitlens_"))
         val header = sheet.createRow(0)
         table.columns.forEachIndexed { c, col ->

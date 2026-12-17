@@ -42,7 +42,14 @@ object CsvWriter {
     }
 
     private fun quote(text: String): String =
-        if (text.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + text.replace("\"", "\"\"") + "\"" else text
+        if (text.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
+            "\"" + text.replace(
+                "\"",
+                "\"\""
+            ) + "\""
+        } else {
+            text
+        }
 }
 
 /** JSON with the same columns, the same order and the same rounding as the CSV. */

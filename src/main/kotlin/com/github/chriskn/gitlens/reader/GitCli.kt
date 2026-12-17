@@ -62,7 +62,16 @@ object GitCli {
 
     /** The arguments every call starts with: repository, fixed configuration, no pager. */
     private fun base(repo: Path, args: List<String>): List<String> =
-        listOf(executable, "-C", repo.toString(), "-c", "core.quotepath=false", "-c", "log.showSignature=false", "--no-pager") + args
+        listOf(
+            executable,
+            "-C",
+            repo.toString(),
+            "-c",
+            "core.quotepath=false",
+            "-c",
+            "log.showSignature=false",
+            "--no-pager"
+        ) + args
 
     /** A started process whose standard error is collected for the error message. */
     class Running(val process: Process, private val description: String) {

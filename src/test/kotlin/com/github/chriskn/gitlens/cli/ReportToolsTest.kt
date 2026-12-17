@@ -80,7 +80,10 @@ class ReportToolsTest {
             4.0, authors.split(';').count { it.isNotEmpty() }, authors, inactive, single, null, null
         )
 
-    private fun risk(fqn: String, c: HistoryRiskClass) = HistoryRiskRow(fqn, "p", 1.0, 0, 1, 0.0, false, if (c == HistoryRiskClass.REFACTOR) 1.0 else 9.0, c)
+    private fun risk(
+        fqn: String,
+        c: HistoryRiskClass
+    ) = HistoryRiskRow(fqn, "p", 1.0, 0, 1, 0.0, false, if (c == HistoryRiskClass.REFACTOR) 1.0 else 9.0, c)
 
     private fun write(
         dir: Path,
@@ -343,7 +346,12 @@ class ReportToolsTest {
 
     // ------------------------------------------------------------------ offboard
 
-    private fun ownershipReport(dir: Path, mode: String = "off", saltId: String? = null, authors: List<Pair<String, String>>): Path = write(
+    private fun ownershipReport(
+        dir: Path,
+        mode: String = "off",
+        saltId: String? = null,
+        authors: List<Pair<String, String>>
+    ): Path = write(
         dir,
         summary("11112222aaaabbbb", "2026-03-31", mode, saltId),
         authors.map { cls(it.first, 10) },

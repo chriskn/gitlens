@@ -175,7 +175,16 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
                     i.readBoolean()
                 )
             }
-            commits += HistoryCommit(sha, author, at, offset, merge, message, MessageFeatures(ignored, bugfix, keys, type, co, subject, body), changes)
+            commits += HistoryCommit(
+                sha,
+                author,
+                at,
+                offset,
+                merge,
+                message,
+                MessageFeatures(ignored, bugfix, keys, type, co, subject, body),
+                changes
+            )
         }
         if (i.read() != -1) throw EOFException("trailing data")
         return CachedHistory(commits, total, merges, shallow)

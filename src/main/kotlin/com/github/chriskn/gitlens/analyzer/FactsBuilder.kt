@@ -20,7 +20,12 @@ import com.github.chriskn.gitlens.pipeline.Step
  */
 object FactsBuilder {
 
-    fun build(files: List<SourceFile>, history: Map<String, List<Touch>>, couplingLimit: Int, commits: List<HistoryCommit> = emptyList()): Facts {
+    fun build(
+        files: List<SourceFile>,
+        history: Map<String, List<Touch>>,
+        couplingLimit: Int,
+        commits: List<HistoryCommit> = emptyList()
+    ): Facts {
         val byPath = LinkedHashMap<String, FileFacts>()
         for ((path, touches) in history) byPath[path] = fileFacts(path, touches, couplingLimit)
         val packages = files.groupBy { it.packageName }.map { (name, members) ->

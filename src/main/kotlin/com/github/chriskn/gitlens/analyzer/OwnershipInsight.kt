@@ -59,7 +59,11 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
 
     private class Doa(val author: Identity, val value: Double)
 
-    fun analyze(elements: List<OwnershipElement>, facts: Facts, blame: Map<String, Map<Identity, Int>>?): OwnershipInsightResult {
+    fun analyze(
+        elements: List<OwnershipElement>,
+        facts: Facts,
+        blame: Map<String, Map<Identity, Int>>?
+    ): OwnershipInsightResult {
         val rows = ArrayList<OwnershipRow>()
         val owners = HashMap<String, Set<Identity>>()
         val withHistory = HashSet<String>()
@@ -121,7 +125,12 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
         }
     }
 
-    private fun truckFactor(scope: String, name: String, ids: List<String>, owners: Map<String, Set<Identity>>): TruckFactorRow {
+    private fun truckFactor(
+        scope: String,
+        name: String,
+        ids: List<String>,
+        owners: Map<String, Set<Identity>>
+    ): TruckFactorRow {
         val authors = ids.flatMap { owners[it].orEmpty() }.toSet()
         val count = TruckFactorCalculator.count(
             ids,

@@ -43,7 +43,12 @@ class CouplingAnalyzerTest {
         10
     )
 
-    private fun run(commits: List<HistoryCommit>, files: List<SourceFile>, other: List<String> = emptyList(), yaml: String = twoShared): CouplingResult {
+    private fun run(
+        commits: List<HistoryCommit>,
+        files: List<SourceFile>,
+        other: List<String> = emptyList(),
+        yaml: String = twoShared
+    ): CouplingResult {
         val settings = SettingsLoader.load(yaml, "gitlens.yml")
         val facts = FactsBuilder.build(
             files,

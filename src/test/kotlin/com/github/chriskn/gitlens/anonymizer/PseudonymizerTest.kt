@@ -17,7 +17,14 @@ class PseudonymizerTest {
 
     private val salt = "salt-one".toByteArray()
 
-    private fun commit(sha: String, name: String, email: String?, day: Int, co: List<Identity> = emptyList(), message: String? = "secret subject of $name") =
+    private fun commit(
+        sha: String,
+        name: String,
+        email: String?,
+        day: Int,
+        co: List<Identity> = emptyList(),
+        message: String? = "secret subject of $name"
+    ) =
         HistoryCommit(
             sha = sha,
             author = Identity(name, email),

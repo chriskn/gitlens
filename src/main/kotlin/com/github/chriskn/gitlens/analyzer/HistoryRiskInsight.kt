@@ -20,7 +20,14 @@ import kotlin.math.sqrt
  */
 class HistoryRiskInsight(private val settings: Settings) {
 
-    private class Raw(val file: SourceFile, val relChurn: Double, val minor: Int, val authors: Int, val fractal: Double, val inactive: Boolean)
+    private class Raw(
+        val file: SourceFile,
+        val relChurn: Double,
+        val minor: Int,
+        val authors: Int,
+        val fractal: Double,
+        val inactive: Boolean
+    )
 
     fun analyze(files: List<SourceFile>, facts: Facts, ownership: Map<String, OwnershipRow>): List<HistoryRiskRow> {
         val raws = files.map { f ->
@@ -52,7 +59,17 @@ class HistoryRiskInsight(private val settings: Settings) {
                 score >= settings.insights.historyRisk.refactorBelow -> HistoryRiskClass.SUPERVISE
                 else -> HistoryRiskClass.REFACTOR
             }
-            HistoryRiskRow(r.file.classFqn, r.file.packageName, r.relChurn, r.minor, r.authors, r.fractal, r.inactive, score, cls)
+            HistoryRiskRow(
+                r.file.classFqn,
+                r.file.packageName,
+                r.relChurn,
+                r.minor,
+                r.authors,
+                r.fractal,
+                r.inactive,
+                score,
+                cls
+            )
         }
     }
 

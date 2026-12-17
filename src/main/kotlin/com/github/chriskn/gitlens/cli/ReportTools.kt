@@ -21,7 +21,13 @@ data class CheckThresholds(
 
 enum class CheckSeverity { WARN, FAIL }
 
-data class CheckViolation(val rule: String, val severity: CheckSeverity, val message: String, val actual: String, val threshold: String)
+data class CheckViolation(
+    val rule: String,
+    val severity: CheckSeverity,
+    val message: String,
+    val actual: String,
+    val threshold: String
+)
 
 /** [skipped] names the rules that could not be checked because the report lacks the insight they need. */
 class CheckResult(val violations: List<CheckViolation>, val skipped: List<String>)
@@ -94,7 +100,14 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
         return CheckResult(violations, skipped)
     }
 
-    private fun ratioRule(rule: String, what: String, ratio: Double, warn: Double, fail: Double?, out: MutableList<CheckViolation>) {
+    private fun ratioRule(
+        rule: String,
+        what: String,
+        ratio: Double,
+        warn: Double,
+        fail: Double?,
+        out: MutableList<CheckViolation>
+    ) {
         when {
             fail != null && ratio > fail -> out.add(
                 CheckViolation(
@@ -219,7 +232,13 @@ class OffboardRow(
     val orphaned: Boolean get() = ownersBefore.isNotEmpty() && ownersAfter.isEmpty()
 }
 
-class OffboardResult(val removed: Set<String>, val rows: List<OffboardRow>, val truckFactorBefore: Int, val truckFactorAfter: Int, val files: Int)
+class OffboardResult(
+    val removed: Set<String>,
+    val rows: List<OffboardRow>,
+    val truckFactorBefore: Int,
+    val truckFactorAfter: Int,
+    val files: Int
+)
 
 /**
  * `gitlens offboard`: what if these authors left? Works on the authors by Avelino et al. of every file (`doa_authors`

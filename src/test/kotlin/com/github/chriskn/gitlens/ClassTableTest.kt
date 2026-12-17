@@ -279,7 +279,18 @@ class ClassTableTest {
     fun `until reads the files of the last commit in the period`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = shop(dir)
         assertThat(
-            run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv", "--until", "2026-02-20")
+            run(
+                "-i",
+                repo.dir.toString(),
+                "-o",
+                out.toString(),
+                "--anonymize",
+                "off",
+                "-f",
+                "csv",
+                "--until",
+                "2026-02-20"
+            )
         ).isEqualTo(0)
         val rows = text(out.resolve("gitlens_classes.csv")).lines().drop(1).filter {
             it.isNotEmpty()

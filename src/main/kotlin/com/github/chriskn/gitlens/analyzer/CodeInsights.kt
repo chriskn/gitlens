@@ -35,7 +35,14 @@ class ChurnSizeInsight(private val settings: Settings, private val windowEnd: Lo
             val f = facts[file.path]
             val dates = f.changeDates
             val d = f.lastChange?.let { ChronoUnit.DAYS.between(it, windowEnd) }
-            val mean = if (dates.size < 2) null else ChronoUnit.DAYS.between(dates.first(), dates.last()).toDouble() / (dates.size - 1)
+            val mean = if (dates.size < 2) {
+                null
+            } else {
+                ChronoUnit.DAYS.between(
+                    dates.first(),
+                    dates.last()
+                ).toDouble() / (dates.size - 1)
+            }
             val score = if (d == null) 0.0 else f.commitCount * ln(1.0 + file.loc) * 2.0.pow(-d.toDouble() / halfLife)
             Triple(file, f.commitCount, Triple(d?.toInt(), mean, score))
         }

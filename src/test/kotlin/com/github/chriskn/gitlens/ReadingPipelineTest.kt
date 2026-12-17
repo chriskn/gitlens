@@ -333,7 +333,19 @@ class ReadingPipelineTest {
     // ------------------------------------------------------------------ the leak test of PLAN-PRD 12.4
 
     private val secrets =
-        listOf("Zora", "Zebra", "zora.zebra", "example.test", "Bob", "Builder", "bob.builder", "export PROJ", "crash in export", "work on the feature", "from org/other")
+        listOf(
+            "Zora",
+            "Zebra",
+            "zora.zebra",
+            "example.test",
+            "Bob",
+            "Builder",
+            "bob.builder",
+            "export PROJ",
+            "crash in export",
+            "work on the feature",
+            "from org/other"
+        )
 
     private fun allBytes(dir: Path): String = Files.walk(dir).use { s ->
         s.filter {
@@ -426,7 +438,17 @@ class ReadingPipelineTest {
     ) {
         val repo = repoWithEverything(dir)
         assertThat(
-            run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "excel,html", "--blame").exit
+            run(
+                "-i",
+                repo.dir.toString(),
+                "-o",
+                out.toString(),
+                "--anonymize",
+                "off",
+                "-f",
+                "excel,html",
+                "--blame"
+            ).exit
         ).isEqualTo(0)
         val html = Files.readString(out.resolve("gitlens_report.html"))
         assertThat(html).contains("Zora Zebra")

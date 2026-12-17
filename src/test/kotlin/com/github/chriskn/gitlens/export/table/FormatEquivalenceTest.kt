@@ -26,7 +26,27 @@ import java.nio.file.Path
 class FormatEquivalenceTest {
 
     private val classes = listOf(
-        ClassRow("a.B", "a", "src/a/B.java", 3, 3, 10, 2, 12, 1, 1.0 / 3, 64, 5, 2, 2, "Ann <ann@x.test>", 0.6666666, 1, 1.0, 0.4444),
+        ClassRow(
+            "a.B",
+            "a",
+            "src/a/B.java",
+            3,
+            3,
+            10,
+            2,
+            12,
+            1,
+            1.0 / 3,
+            64,
+            5,
+            2,
+            2,
+            "Ann <ann@x.test>",
+            0.6666666,
+            1,
+            1.0,
+            0.4444
+        ),
         ClassRow(
             "a.\"Odd, name\" & " +
                 "<co>",

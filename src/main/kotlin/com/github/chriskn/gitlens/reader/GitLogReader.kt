@@ -211,7 +211,13 @@ object LogParser {
 
     private class NumstatLine(val added: String, val deleted: String, val path: String)
 
-    private fun toCommit(h: List<String>, message: String, numstat: List<NumstatLine>, created: Set<String>, deleted: Set<String>): RawCommit {
+    private fun toCommit(
+        h: List<String>,
+        message: String,
+        numstat: List<NumstatLine>,
+        created: Set<String>,
+        deleted: Set<String>
+    ): RawCommit {
         val changes = numstat.map { n ->
             val binary = n.added == "-"
             val renamed = parseRename(n.path)
