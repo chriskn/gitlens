@@ -71,12 +71,16 @@ application {
 tasks.named("shadowJar") {
     val jar = this as com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
     jar.archiveBaseName.set("gitlens")
-    jar.archiveClassifier.set("all")
+    jar.archiveClassifier.set("")
     jar.archiveVersion.set(version.toString())
     jar.manifest {
         attributes["Main-Class"] = "com.github.chriskn.gitlens.MainKt"
         attributes["Implementation-Version"] = version
     }
+}
+
+tasks.named<Jar>("jar") {
+    archiveClassifier.set("plain")
 }
 
 tasks.named<Test>("test") {

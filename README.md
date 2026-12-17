@@ -11,22 +11,22 @@ Status: version 0.3.1 (tag `v0.3.1`, see [`CHANGELOG.md`](CHANGELOG.md)). The pl
 ## Requirements and build
 
 - JDK or JRE 21 and `git` 2.31 or newer on the `PATH` (the history comes from parallel `git log` processes, JGit reads blobs).
-- `./gradlew shadowJar` builds `build/libs/gitlens-0.3.1-all.jar`. `./gradlew test` runs the tests. To build a release, check out its tag (`git checkout v0.3.1`).
+- `./gradlew shadowJar` builds `build/libs/gitlens-0.3.1.jar`. `./gradlew test` runs the tests. To build a release, check out its tag (`git checkout v0.3.1`).
 
 ## Quick start
 
 ```
-java -jar gitlens-0.3.1-all.jar -i path/to/repo -o out
+java -jar gitlens-0.3.1.jar -i path/to/repo -o out
 ```
 
 This writes `gitlens_summary.json`, the four tables and the standard insights as CSV and JSON into `out/`. The repository
 is only read. Names and e-mail addresses are replaced by pseudonyms unless you pass `--anonymize off` (see Privacy).
 
 ```
-java -jar gitlens-0.3.1-all.jar -i repo -o out -s 12m -f csv,json,excel,html --blame     # last 12 months, all formats, with blame
-java -jar gitlens-0.3.1-all.jar check -i out                                              # limits on an earlier report
-java -jar gitlens-0.3.1-all.jar diff out-old out-new
-java -jar gitlens-0.3.1-all.jar offboard -i out --remove author-1a2b3c4d
+java -jar gitlens-0.3.1.jar -i repo -o out -s 12m -f csv,json,excel,html --blame     # last 12 months, all formats, with blame
+java -jar gitlens-0.3.1.jar check -i out                                              # limits on an earlier report
+java -jar gitlens-0.3.1.jar diff out-old out-new
+java -jar gitlens-0.3.1.jar offboard -i out --remove author-1a2b3c4d
 ```
 
 ## Command line
