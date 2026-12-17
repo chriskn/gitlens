@@ -46,7 +46,11 @@ object DurationParser {
 
     fun parseDuration(text: String): GitDuration {
         val trimmedForMessage = text.take(40)
-        if (text.isEmpty()) throw InvalidValueException("Duration is empty. Expected a number and a unit, for example 90t, 20w, 6m or 2j.")
+        if (text.isEmpty()) {
+            throw InvalidValueException(
+                "Duration is empty. Expected a number and a unit, for example 90t, 20w, 6m or 2j."
+            )
+        }
         if (!SHAPE.matches(text)) {
             throw InvalidValueException(
                 "Invalid duration '$trimmedForMessage'. Expected a whole number and one unit without spaces, " +
@@ -58,7 +62,11 @@ object DurationParser {
         )
         val amount = text.dropLast(1).toIntOrNull()
             ?: throw InvalidValueException("The number in duration '$trimmedForMessage' is too large.")
-        if (amount <= 0) throw InvalidValueException("The number in duration '$trimmedForMessage' must be greater than 0.")
+        if (amount <= 0) {
+            throw InvalidValueException(
+                "The number in duration '$trimmedForMessage' must be greater than 0."
+            )
+        }
         return GitDuration(amount, unit)
     }
 
@@ -68,7 +76,9 @@ object DurationParser {
             return try {
                 TimeSpec.Absolute(LocalDate.parse(text))
             } catch (e: DateTimeException) {
-                throw InvalidValueException("Invalid date '${text.take(40)}'. Expected ISO format yyyy-mm-dd, for example 2025-01-01.")
+                throw InvalidValueException(
+                    "Invalid date '${text.take(40)}'. Expected ISO format yyyy-mm-dd, for example 2025-01-01."
+                )
             }
         }
         return TimeSpec.Relative(parseDuration(text))

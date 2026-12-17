@@ -1,12 +1,12 @@
 package com.github.chriskn.gitlens
 
+import com.github.chriskn.gitlens.pipeline.Step
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
-import com.github.chriskn.gitlens.pipeline.Step
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
-import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
+import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -37,7 +37,9 @@ class ArchitectureTest {
             .layer("Anonymizer").definedBy("..gitlens.anonymizer..")
             .layer("Model").definedBy("..gitlens.model..")
             .whereLayer("Root").mayOnlyAccessLayers("Cli", "Config", "Model")
-            .whereLayer("Cli").mayOnlyAccessLayers("Config", "Pipeline", "Reader", "Filter", "Index", "Analyzer", "Export", "Anonymizer", "Model")
+            .whereLayer(
+                "Cli"
+            ).mayOnlyAccessLayers("Config", "Pipeline", "Reader", "Filter", "Index", "Analyzer", "Export", "Anonymizer", "Model")
             .whereLayer("Pipeline").mayOnlyAccessLayers("Config", "Model")
             .whereLayer("Reader").mayOnlyAccessLayers("Config", "Pipeline", "Anonymizer", "Model")
             .whereLayer("Filter").mayOnlyAccessLayers("Config", "Pipeline", "Model")
@@ -89,7 +91,12 @@ class ArchitectureTest {
     @Test
     fun `steps live in reader, filter, index and analyzer`() {
         classes().that().implement(Step::class.java)
-            .should().resideInAnyPackage("..gitlens.reader..", "..gitlens.filter..", "..gitlens.index..", "..gitlens.analyzer..")
+            .should().resideInAnyPackage(
+                "..gitlens.reader..",
+                "..gitlens.filter..",
+                "..gitlens.index..",
+                "..gitlens.analyzer.."
+            )
             .check(classes)
     }
 
@@ -147,17 +154,25 @@ class ArchitectureTest {
 
     /**
      * Writers only write (rule 8): no sum, mean, maximum or grouping of values in the export. The two `maxOf` of the
-     * Excel layout (column width, filter range) are the only released lines; they size cells, they compute no metric.
+     * Excel layout (column width, filter range) are the only released lines (the call may stand in the two lines before);
+     * they size cells, they compute no metric.
      */
     @Test
     fun `the export computes no metric`() {
-        val calculating = Regex("""\b(average|averageOf|sumOf|sumBy|groupBy|maxOf|minOf)\b|\.count\s*\{|\.sum\(\)|\.max\(\)|\.min\(\)""")
+        val calculating =
+            Regex(
+                """\b(average|averageOf|sumOf|sumBy|groupBy|maxOf|minOf)\b|\.count\s*\{|\.sum\(\)|\.max\(\)|\.min\(\)"""
+            )
         val released = listOf("setColumnWidth(", "setAutoFilter(")
         val offenders = Files.walk(Path.of("src/main/kotlin/com/github/chriskn/gitlens/export")).use { paths ->
             paths.filter { it.toString().endsWith(".kt") }.flatMap { file ->
-                Files.readAllLines(file).withIndex()
+                val lines = Files.readAllLines(file)
+                lines.withIndex()
                     .filter { (_, line) -> !line.trim().startsWith("//") && !line.trim().startsWith("*") }
-                    .filter { (_, line) -> calculating.containsMatchIn(line) && released.none { it in line } }
+                    .filter { (n, line) ->
+                        val call = line + lines.getOrElse(n - 1) { "" } + lines.getOrElse(n - 2) { "" }
+                        calculating.containsMatchIn(line) && released.none { it in call }
+                    }
                     .map { (n, line) -> "${file.fileName}:${n + 1}: ${line.trim()}" }.stream()
             }.toList()
         }

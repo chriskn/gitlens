@@ -2,8 +2,8 @@ package com.github.chriskn.gitlens
 
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -42,7 +42,9 @@ class CommandLineTest {
         }
     }
 
-    private fun summary(out: Path): JsonObject = Json.parseToJsonElement(Files.readString(out.resolve("gitlens_summary.json"))).jsonObject
+    private fun summary(out: Path): JsonObject = Json.parseToJsonElement(
+        Files.readString(out.resolve("gitlens_summary.json"))
+    ).jsonObject
 
     // ------------------------------------------------------------------ exit codes
 
@@ -67,7 +69,10 @@ class CommandLineTest {
     }
 
     @Test
-    fun `an invalid duration on the command line is exit code 2 and names the value`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `an invalid duration on the command line is exit code 2 and names the value`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = TestRepo.twoCommits(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-s", "2 months")
         assertThat(r.exit).isEqualTo(2)
@@ -77,7 +82,9 @@ class CommandLineTest {
     @Test
     fun `an invalid pattern on the command line is exit code 2`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--bugfix-pattern", "(unclosed").exit).isEqualTo(2)
+        assertThat(
+            run("-i", repo.dir.toString(), "-o", out.toString(), "--bugfix-pattern", "(unclosed").exit
+        ).isEqualTo(2)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--issue-key-pattern", "[").exit).isEqualTo(2)
     }
 
@@ -92,7 +99,9 @@ class CommandLineTest {
     @Test
     fun `a configuration file that does not exist is exit code 2`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-c", out.resolve("nope.yml").toString()).exit).isEqualTo(2)
+        assertThat(
+            run("-i", repo.dir.toString(), "-o", out.toString(), "-c", out.resolve("nope.yml").toString()).exit
+        ).isEqualTo(2)
     }
 
     @Test
@@ -144,23 +153,30 @@ class CommandLineTest {
     // ------------------------------------------------------------------ the files
 
     @Test
-    fun `a run without insights writes the summary, the four tables and the legend`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `a run without insights writes the summary, the four tables and the legend`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = TestRepo.twoCommits(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none")
         assertThat(r.exit).describedAs("%s", r.all).isEqualTo(0)
         val names = Files.list(out).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
-        assertThat(names).isEqualTo(listOf(
+        assertThat(names).isEqualTo(
+            listOf(
                 "gitlens_change_coupling_classes.csv", "gitlens_change_coupling_classes.json",
                 "gitlens_change_coupling_packages.csv", "gitlens_change_coupling_packages.json",
                 "gitlens_classes.csv", "gitlens_classes.json", "gitlens_metrics_legend.csv", "gitlens_metrics_legend.json",
                 "gitlens_packages.csv", "gitlens_packages.json", "gitlens_summary.json",
-            ))
+            )
+        )
     }
 
     @Test
     fun `only the requested format is written, the summary always`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv", "--insights", "none").exit).isEqualTo(0)
+        assertThat(
+            run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv", "--insights", "none").exit
+        ).isEqualTo(0)
         val names = Files.list(out).use { s -> s.map { it.fileName.toString() }.toList() }
         assertThat(names).contains("gitlens_summary.json")
         assertThat(names.none { it.endsWith(".json") && it != "gitlens_summary.json" }).isTrue()
@@ -168,15 +184,24 @@ class CommandLineTest {
     }
 
     @Test
-    fun `the tables carry the contract header and the one class of the fixture`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `the tables carry the contract header and the one class of the fixture`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = TestRepo.twoCommits(dir)
         run("-i", repo.dir.toString(), "-o", out.toString())
         val csv = Files.readString(out.resolve("gitlens_classes.csv"))
         assertThat(csv).startsWith("class_fqn,package_name,repo_path,commit_count_total,")
         assertThat(csv.lines().filter { it.isNotEmpty() }.size).isEqualTo(2)
-        assertThat(csv.lines()[1].startsWith("a.Invoice,a,src/main/java/a/Invoice.java,2,2,")).describedAs("%s", csv).isTrue()
+        assertThat(
+            csv.lines()[1].startsWith("a.Invoice,a,src/main/java/a/Invoice.java,2,2,")
+        ).describedAs("%s", csv).isTrue()
         // The change coupling tables stay empty until Phase 12.
-        assertThat(Json.parseToJsonElement(Files.readString(out.resolve("gitlens_change_coupling_packages.json"))).jsonObject["rows"]!!.jsonArray.size).isEqualTo(0)
+        assertThat(
+            Json.parseToJsonElement(
+                Files.readString(out.resolve("gitlens_change_coupling_packages.json"))
+            ).jsonObject["rows"]!!.jsonArray.size
+        ).isEqualTo(0)
     }
 
     @Test
@@ -193,8 +218,21 @@ class CommandLineTest {
         assertThat(s["anonymization_mode"]!!.jsonPrimitive.content).isEqualTo("pseudonymize")
         assertThat(s["config_hash"]!!.jsonPrimitive.content.length).isEqualTo(64)
         assertThat(s["bugfix_pattern_count"]!!.jsonPrimitive.content).isEqualTo("3")
-        assertThat(s["insights_run"]!!.jsonArray.map { it.jsonPrimitive.content }).containsExactly("churn_size", "repeat_offenders", "bugfix_storms", "commit_risk", "commit_messages", "features", "authors", "author_graphs")
-        assertThat(s["config"]!!.jsonObject["analysis"]!!.jsonObject["activeAuthorPeriod"]!!.jsonPrimitive.content).isEqualTo("2m")
+        assertThat(
+            s["insights_run"]!!.jsonArray.map { it.jsonPrimitive.content }
+        ).containsExactly(
+            "churn_size",
+            "repeat_offenders",
+            "bugfix_storms",
+            "commit_risk",
+            "commit_messages",
+            "features",
+            "authors",
+            "author_graphs"
+        )
+        assertThat(
+            s["config"]!!.jsonObject["analysis"]!!.jsonObject["activeAuthorPeriod"]!!.jsonPrimitive.content
+        ).isEqualTo("2m")
     }
 
     @Test
@@ -230,7 +268,10 @@ class CommandLineTest {
     @Test
     fun `the command line wins over gitlens yml in the input directory`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        Files.writeString(repo.dir.resolve("gitlens.yml"), "analysis:\n  since: 1m\nfilters:\n  bugfixPatterns:\n    - 'one'\n    - 'two'\n")
+        Files.writeString(
+            repo.dir.resolve("gitlens.yml"),
+            "analysis:\n  since: 1m\nfilters:\n  bugfixPatterns:\n    - 'one'\n    - 'two'\n"
+        )
         run("-i", repo.dir.toString(), "-o", out.toString())
         assertThat(summary(out)["window_start_date"]!!.jsonPrimitive.content).isEqualTo("2026-02-28")
         assertThat(summary(out)["bugfix_pattern_count"]!!.jsonPrimitive.content).isEqualTo("2")
@@ -242,7 +283,9 @@ class CommandLineTest {
     @Test
     fun `the insights option replaces the set and blame adds two`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        fun enabled() = summary(out)["config"]!!.jsonObject["insights"]!!.jsonObject["enabled"]!!.jsonArray.map { it.jsonPrimitive.content }
+        fun enabled() = summary(
+            out
+        )["config"]!!.jsonObject["insights"]!!.jsonObject["enabled"]!!.jsonArray.map { it.jsonPrimitive.content }
         run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none")
         assertThat(enabled()).isEqualTo(emptyList<String>())
         run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "features,authors")
@@ -256,7 +299,11 @@ class CommandLineTest {
         val repo = TestRepo.twoCommits(dir)
         val file = Files.writeString(out.resolve("custom.yml"), "analysis:\n  activeAuthorPeriod: 8w\n")
         run("-i", repo.dir.toString(), "-o", out.resolve("result").toString(), "-c", file.toString())
-        assertThat(summary(out.resolve("result"))["config"]!!.jsonObject["analysis"]!!.jsonObject["activeAuthorPeriod"]!!.jsonPrimitive.content).isEqualTo("8w")
+        assertThat(
+            summary(
+                out.resolve("result")
+            )["config"]!!.jsonObject["analysis"]!!.jsonObject["activeAuthorPeriod"]!!.jsonPrimitive.content
+        ).isEqualTo("8w")
     }
 
     @Test
@@ -283,7 +330,9 @@ class CommandLineTest {
         run("-i", repo.dir.toString(), "-o", second.toString())
         Files.list(first).use { s ->
             s.forEach { f ->
-                assertThat(Files.readAllBytes(f).contentEquals(Files.readAllBytes(second.resolve(f.fileName)))).describedAs("%s", f.fileName.toString()).isTrue()
+                assertThat(
+                    Files.readAllBytes(f).contentEquals(Files.readAllBytes(second.resolve(f.fileName)))
+                ).describedAs("%s", f.fileName.toString()).isTrue()
             }
         }
     }

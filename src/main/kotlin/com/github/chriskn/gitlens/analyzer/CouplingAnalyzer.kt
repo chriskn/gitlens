@@ -111,7 +111,9 @@ class CouplingAnalyzer(private val settings: Settings) {
     private fun cap(rows: List<CouplingRow>): List<CouplingRow> {
         val max = settings.changeCoupling.maxPairs ?: return rows
         if (rows.size <= max) return rows
-        return rows.sortedWith(compareBy<CouplingRow>({ -it.couplingDegree }, { -it.sharedCommits }, { it.sourceId }, { it.targetId }))
+        return rows.sortedWith(
+            compareBy<CouplingRow>({ -it.couplingDegree }, { -it.sharedCommits }, { it.sourceId }, { it.targetId })
+        )
             .take(max).sortedWith(compareBy({ it.sourceId }, { it.targetId }))
     }
 }

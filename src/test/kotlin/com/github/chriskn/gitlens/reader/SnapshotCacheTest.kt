@@ -1,13 +1,13 @@
 package com.github.chriskn.gitlens.reader
 
-import com.github.chriskn.gitlens.model.ReadWindow
-import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
+import com.github.chriskn.gitlens.model.ReadWindow
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -23,8 +23,13 @@ class SnapshotCacheTest {
 
     private fun key(
         settings: com.github.chriskn.gitlens.config.Settings = defaults,
-        tool: String = "1.0", schema: Int = 1, repoPath: Path = repo, sha: String = "abc", w: ReadWindow = window,
-        mailmap: String = "none", salt: String? = "12345678",
+        tool: String = "1.0",
+        schema: Int = 1,
+        repoPath: Path = repo,
+        sha: String = "abc",
+        w: ReadWindow = window,
+        mailmap: String = "none",
+        salt: String? = "12345678",
     ) = CacheKey.of(tool, schema, repoPath, sha, w, settings, mailmap, salt)
 
     private fun yaml(text: String) = SettingsLoader.load(text, "gitlens.yml")
@@ -84,8 +89,21 @@ class SnapshotCacheTest {
         val long = "x".repeat(200_000) + " äöü ß 日本語 \uD83D\uDE00"
         val commits = listOf(
             HistoryCommit(
-                "c1", Identity("author-1a2b3c4d", null), Instant.parse("2026-03-31T10:00:00Z"), 32400, false, long,
-                MessageFeatures(false, true, listOf("PROJ-1", "#2"), "fix", listOf(Identity("author-aaaaaaaa", null), Identity("Bob", "bob@x.test")), 7, true),
+                "c1",
+                Identity("author-1a2b3c4d", null),
+                Instant.parse("2026-03-31T10:00:00Z"),
+                32400,
+                false,
+                long,
+                MessageFeatures(
+                    false,
+                    true,
+                    listOf("PROJ-1", "#2"),
+                    "fix",
+                    listOf(Identity("author-aaaaaaaa", null), Identity("Bob", "bob@x.test")),
+                    7,
+                    true
+                ),
                 listOf(
                     FileChange("src/Größe.java", null, ChangeType.ADDED, 10, 0, false),
                     FileChange("src/New.java", "src/Old.java", ChangeType.RENAMED, 1, 2, false),
@@ -93,8 +111,14 @@ class SnapshotCacheTest {
                 ),
             ),
             HistoryCommit(
-                "c2", Identity("Ann", "ann@x.test"), Instant.parse("2025-01-01T00:00:00Z"), -28800, true, null,
-                MessageFeatures(true, false, emptyList(), null, emptyList(), 0, false), emptyList(),
+                "c2",
+                Identity("Ann", "ann@x.test"),
+                Instant.parse("2025-01-01T00:00:00Z"),
+                -28800,
+                true,
+                null,
+                MessageFeatures(true, false, emptyList(), null, emptyList(), 0, false),
+                emptyList(),
             ),
         )
         return CachedHistory(commits, totalCommits = 1234, mergeCommits = 12, shallow = true)

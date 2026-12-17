@@ -1,7 +1,7 @@
 package com.github.chriskn.gitlens.reader
 
-import com.github.chriskn.gitlens.model.ReadWindow
 import com.github.chriskn.gitlens.model.ChangeType
+import com.github.chriskn.gitlens.model.ReadWindow
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -17,8 +17,14 @@ import java.nio.file.Path
 class EquivalenceTest {
 
     private class Totals(
-        val commits: Int, val changes: Int, val added: Long, val deleted: Long, val renames: Int, val binaries: Int,
-        val total: Int, val merges: Int,
+        val commits: Int,
+        val changes: Int,
+        val added: Long,
+        val deleted: Long,
+        val renames: Int,
+        val binaries: Int,
+        val total: Int,
+        val merges: Int,
     )
 
     private fun measure(repo: Path, sha: String): Totals {
@@ -55,13 +61,33 @@ class EquivalenceTest {
 
     @Test
     fun `checkstyle at the commit of the measurement gives the numbers of the prototype`() = check(
-        "gitlens.equivalence.checkstyle", "7092d5fe55832a2eb554604266b63f9824207407",
-        Totals(commits = 18018, changes = 127075, added = 2749941, deleted = 1258124, renames = 6213, binaries = 175, total = 18037, merges = 19),
+        "gitlens.equivalence.checkstyle",
+        "7092d5fe55832a2eb554604266b63f9824207407",
+        Totals(
+            commits = 18018,
+            changes = 127075,
+            added = 2749941,
+            deleted = 1258124,
+            renames = 6213,
+            binaries = 175,
+            total = 18037,
+            merges = 19
+        ),
     )
 
     @Test
     fun `beam at the commit of the measurement gives the numbers of the prototype`() = check(
-        "gitlens.equivalence.beam", "f168ee3f6def2e8cf325d40337c3796375366806",
-        Totals(commits = 36826, changes = 236288, added = 7743570, deleted = 4256291, renames = 17540, binaries = 1066, total = 49197, merges = 12371),
+        "gitlens.equivalence.beam",
+        "f168ee3f6def2e8cf325d40337c3796375366806",
+        Totals(
+            commits = 36826,
+            changes = 236288,
+            added = 7743570,
+            deleted = 4256291,
+            renames = 17540,
+            binaries = 1066,
+            total = 49197,
+            merges = 12371
+        ),
     )
 }

@@ -5,11 +5,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-
 import kotlinx.serialization.json.jsonObject
 import java.io.IOException
 import java.nio.file.Files
@@ -40,13 +38,25 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
         fun load(dir: Path): Report {
             if (!Files.isDirectory(dir)) throw ReportException("The report directory $dir does not exist.")
             val summaryFile = dir.resolve(SummaryWriter.FILE_NAME)
-            if (!Files.isRegularFile(summaryFile)) throw ReportException("$dir has no ${SummaryWriter.FILE_NAME}; it is not a gitlens report.")
+            if (!Files.isRegularFile(
+                    summaryFile
+                )
+            ) {
+                throw ReportException("$dir has no ${SummaryWriter.FILE_NAME}; it is not a gitlens report.")
+            }
             val summary = parse(summaryFile).jsonObject
             val version = summary["schema_version"]?.jsonPrimitive_int()
-            if (version != SCHEMA_VERSION) throw ReportException("$summaryFile has schema_version $version; this gitlens reads version $SCHEMA_VERSION.")
+            if (version != SCHEMA_VERSION) {
+                throw ReportException(
+                    "$summaryFile has schema_version $version; this gitlens reads version $SCHEMA_VERSION."
+                )
+            }
             val tables = HashMap<String, List<JsonObject>>()
             Files.list(dir).use { files ->
-                files.filter { val n = it.fileName.toString(); n.startsWith("gitlens_") && n.endsWith(".json") && n != SummaryWriter.FILE_NAME }
+                files.filter {
+                    val n = it.fileName.toString()
+                    n.startsWith("gitlens_") && n.endsWith(".json") && n != SummaryWriter.FILE_NAME
+                }
                     .forEach { file ->
                         val doc = parse(file).jsonObject
                         val rows = doc["rows"] as? JsonArray ?: throw ReportException("$file has no rows array.")
@@ -54,7 +64,9 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
                     }
             }
             if (tables.isEmpty()) {
-                throw ReportException("$dir has a summary but no gitlens_<table>.json; write the report with -f json (the default is csv,json) so that check, diff and offboard can read it.")
+                throw ReportException(
+                    "$dir has a summary but no gitlens_<table>.json; write the report with -f json (the default is csv,json) so that check, diff and offboard can read it."
+                )
             }
             return Report(dir, summary, tables)
         }

@@ -18,7 +18,11 @@ class ClassRowsStep : Step<List<ClassRow>> {
         setOf(RunInput.SETTINGS, FilterStage.FILTERED, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS)
 
     override fun run(results: Results): List<ClassRow> =
-        ClassMetricsAnalyzer(results[RunInput.SETTINGS], results[FilterStage.FILTERED].commits, results[WindowStage.WINDOW].end)
+        ClassMetricsAnalyzer(
+            results[RunInput.SETTINGS],
+            results[FilterStage.FILTERED].commits,
+            results[WindowStage.WINDOW].end
+        )
             .analyze(results[IndexStage.SOURCES].files, results[MetricsStage.FACTS])
 }
 
@@ -26,12 +30,22 @@ class ClassRowsStep : Step<List<ClassRow>> {
 class CouplingStep : Step<CouplingResult> {
     override val name = "Coupling"
     override val produces: ResultKey<CouplingResult> = MetricsStage.COUPLING
-    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FACTS)
+    override val needs: Set<ResultKey<*>> = setOf(
+        RunInput.SETTINGS,
+        FilterStage.FILTERED,
+        IndexStage.SOURCES,
+        MetricsStage.FACTS
+    )
 
     override fun run(results: Results): CouplingResult {
         val sources = results[IndexStage.SOURCES]
         return CouplingAnalyzer(results[RunInput.SETTINGS])
-            .analyze(results[FilterStage.FILTERED].commits, sources.files, sources.otherPaths, results[MetricsStage.FACTS])
+            .analyze(
+                results[FilterStage.FILTERED].commits,
+                sources.files,
+                sources.otherPaths,
+                results[MetricsStage.FACTS]
+            )
     }
 }
 

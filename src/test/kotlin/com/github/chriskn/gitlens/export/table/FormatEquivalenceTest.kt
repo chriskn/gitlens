@@ -1,8 +1,8 @@
 package com.github.chriskn.gitlens.export.table
 
-import com.github.chriskn.gitlens.model.ColumnType
 import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
+import com.github.chriskn.gitlens.model.ColumnType
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CouplingType
 import com.github.chriskn.gitlens.model.FilteredByReason
@@ -29,11 +29,19 @@ class FormatEquivalenceTest {
         ClassRow("a.B", "a", "src/a/B.java", 3, 3, 10, 2, 12, 1, 1.0 / 3, 64, 5, 2, 2, "Ann <ann@x.test>", 0.6666666, 1, 1.0, 0.4444),
         ClassRow("a.\"Odd, name\" & <co>", "a", "src/a/Odd,Name.java", 0, 0, 0, 0, 0, 0, null, null, null, 0, 0, null, null, null, null, null),
     )
-    private val packages = listOf(PackageRow("a", 2, 3, 12, 1, 2, 1, 1), PackageRow("(default)", 1, 0, 0, 0, 0, null, 0))
+    private val packages = listOf(
+        PackageRow("a", 2, 3, 12, 1, 2, 1, 1),
+        PackageRow("(default)", 1, 0, 0, 0, 0, null, 0)
+    )
     private val coupling = listOf(CouplingRow("a.B", "b.C", 4, 5, 6, 4 / 5.5, 4.0 / 7, CouplingType.CROSS_PACKAGE))
 
     private val summary = Summary(
-        1, "0.2.0", "0123456789abcdef", "main", "2026-11-27T10:00:00Z", null, "2026-11-26", 10, 2, FilteredByReason(1, 1), 0, 3, 1, 0.5,
+        1, "0.2.0", "0123456789abcdef", "main", "2026-11-27T10:00:00Z", null, "2026-11-26", 10, 2,
+        FilteredByReason(
+            1,
+            1
+        ),
+        0, 3, 1, 0.5,
         listOf("churn_size"), "pseudonymize", "salt1", "hash", JsonObject(emptyMap()),
     )
 
@@ -44,7 +52,10 @@ class FormatEquivalenceTest {
     )
 
     private val tables: List<Pair<TableDef<*>, List<*>>> = listOf(
-        Tables.classes to classes, Tables.packages to packages, Tables.changeCouplingClasses to coupling, Tables.changeCouplingPackages to emptyList<CouplingRow>(),
+        Tables.classes to classes,
+        Tables.packages to packages,
+        Tables.changeCouplingClasses to coupling,
+        Tables.changeCouplingPackages to emptyList<CouplingRow>(),
         Tables.churnSize to churn,
     )
 
@@ -58,12 +69,23 @@ class FormatEquivalenceTest {
         while (i < text.length) {
             val c = text[i]
             when {
-                quoted && c == '"' && i + 1 < text.length && text[i + 1] == '"' -> { cell.append('"'); i++ }
+                quoted && c == '"' && i + 1 < text.length && text[i + 1] == '"' -> {
+                    cell.append('"')
+                    i++
+                }
                 quoted && c == '"' -> quoted = false
                 quoted -> cell.append(c)
                 c == '"' -> quoted = true
-                c == ',' -> { row.add(cell.toString()); cell.setLength(0) }
-                c == '\n' -> { row.add(cell.toString()); cell.setLength(0); rows.add(row); row = ArrayList() }
+                c == ',' -> {
+                    row.add(cell.toString())
+                    cell.setLength(0)
+                }
+                c == '\n' -> {
+                    row.add(cell.toString())
+                    cell.setLength(0)
+                    rows.add(row)
+                    row = ArrayList()
+                }
                 else -> cell.append(c)
             }
             i++
@@ -71,13 +93,22 @@ class FormatEquivalenceTest {
         return rows
     }
 
-    private fun unescape(s: String) = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+    private fun unescape(s: String) = s.replace(
+        "&lt;",
+        "<"
+    ).replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
 
     /** The cells of the HTML table with this id, row by row, header included. */
     private fun htmlRows(html: String, id: String): List<List<String>> {
-        val body = Regex("<table[^>]*id=\"$id\"[^>]*>(.*?)</table>", RegexOption.DOT_MATCHES_ALL).find(html)!!.groupValues[1]
+        val body = Regex(
+            "<table[^>]*id=\"$id\"[^>]*>(.*?)</table>",
+            RegexOption.DOT_MATCHES_ALL
+        ).find(html)!!.groupValues[1]
         return Regex("<tr>(.*?)</tr>", RegexOption.DOT_MATCHES_ALL).findAll(body).map { tr ->
-            Regex("<t[dh][^>]*>(.*?)</t[dh]>", RegexOption.DOT_MATCHES_ALL).findAll(tr.groupValues[1]).map { unescape(it.groupValues[1]) }.toList()
+            Regex(
+                "<t[dh][^>]*>(.*?)</t[dh]>",
+                RegexOption.DOT_MATCHES_ALL
+            ).findAll(tr.groupValues[1]).map { unescape(it.groupValues[1]) }.toList()
         }.toList()
     }
 
@@ -112,9 +143,15 @@ class FormatEquivalenceTest {
                         val cell = sheet.getRow(r + 1).getCell(c)
                         val col = def.columns[c]
                         when {
-                            text.isEmpty() -> assertThat(cell == null || cell.cellType == CellType.BLANK).describedAs("excel $name $r ${col.name}").isTrue()
-                            col.type == ColumnType.INTEGER || col.type == ColumnType.DECIMAL -> assertThat(cell.numericCellValue).describedAs("excel $name $r ${col.name}").isEqualTo(text.toDouble())
-                            else -> assertThat(cell.stringCellValue).describedAs("excel $name $r ${col.name}").isEqualTo(text)
+                            text.isEmpty() -> assertThat(
+                                cell == null || cell.cellType == CellType.BLANK
+                            ).describedAs("excel $name $r ${col.name}").isTrue()
+                            col.type == ColumnType.INTEGER || col.type == ColumnType.DECIMAL -> assertThat(
+                                cell.numericCellValue
+                            ).describedAs("excel $name $r ${col.name}").isEqualTo(text.toDouble())
+                            else -> assertThat(
+                                cell.stringCellValue
+                            ).describedAs("excel $name $r ${col.name}").isEqualTo(text)
                         }
                     }
                 }

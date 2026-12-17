@@ -19,7 +19,12 @@ import com.github.chriskn.gitlens.pipeline.WindowStage
 class LoadHistoryStep(private val toolVersion: String, private val schemaVersion: Int) : Step<LoadedHistory> {
     override val name = "LoadHistory"
     override val produces: ResultKey<LoadedHistory> = HistoryStage.LOADED
-    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, RunInput.PARAMETERS, RunInput.WARNINGS, WindowStage.WINDOW)
+    override val needs: Set<ResultKey<*>> = setOf(
+        RunInput.SETTINGS,
+        RunInput.PARAMETERS,
+        RunInput.WARNINGS,
+        WindowStage.WINDOW
+    )
 
     override fun run(results: Results): LoadedHistory {
         val settings = results[RunInput.SETTINGS]
@@ -29,11 +34,28 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
         val window = results[WindowStage.WINDOW].readWindow
 
         val mode = settings.anonymize.mode
-        val salt = if (mode == "off") null else SaltStore.load(settings.anonymize.saltFile, options.input, options.output)
+        val salt = if (mode == "off") {
+            null
+        } else {
+            SaltStore.load(
+                settings.anonymize.saltFile,
+                options.input,
+                options.output
+            )
+        }
         val saltId = salt?.let { SaltStore.id(it) }
         if (options.writeMapping && mode == "off") warnings += "--write-mapping has no effect with --anonymize off."
 
-        val key = CacheKey.of(toolVersion, schemaVersion, options.input, sha, window, settings, CacheKey.mailmapHash(options.input), saltId)
+        val key = CacheKey.of(
+            toolVersion,
+            schemaVersion,
+            options.input,
+            sha,
+            window,
+            settings,
+            CacheKey.mailmapHash(options.input),
+            saltId
+        )
         val cache = SnapshotCache(options.cacheDir) { warnings += it }
         // The mapping holds real names, so a run that must write it reads fresh and never stores names in the cache.
         val cached = if (options.noCache || (options.writeMapping && mode != "off")) null else cache.load(key)

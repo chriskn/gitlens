@@ -43,9 +43,15 @@ object HeaderScanner {
                     var depth = 1
                     i += 2
                     while (i < n && depth > 0) {
-                        if (t[i] == '*' && i + 1 < n && t[i + 1] == '/') { depth--; i += 2 }
-                        else if (kotlin && t[i] == '/' && i + 1 < n && t[i + 1] == '*') { depth++; i += 2 }
-                        else i++
+                        if (t[i] == '*' && i + 1 < n && t[i + 1] == '/') {
+                            depth--
+                            i += 2
+                        } else if (kotlin && t[i] == '/' && i + 1 < n && t[i + 1] == '*') {
+                            depth++
+                            i += 2
+                        } else {
+                            i++
+                        }
                     }
                 }
                 else -> return i
@@ -66,9 +72,18 @@ object HeaderScanner {
         while (j < n) {
             val c = t[j]
             when {
-                c == '"' -> { j++; while (j < n && t[j] != '"') { if (t[j] == '\\') j++; j++ } }
+                c == '"' -> {
+                    j++
+                    while (j < n && t[j] != '"') {
+                        if (t[j] == '\\') j++
+                        j++
+                    }
+                }
                 c == '(' -> depth++
-                c == ')' -> { depth--; if (depth == 0) return j + 1 }
+                c == ')' -> {
+                    depth--
+                    if (depth == 0) return j + 1
+                }
             }
             j++
         }
@@ -91,7 +106,10 @@ object HeaderScanner {
                 c.isJavaIdentifierPart() || c == '.' -> sb.append(c)
                 c.isWhitespace() -> {
                     val next = skipBlanksAndComments(t, i, kotlin)
-                    if (next < t.length && (t[next] == '.' || sb.lastOrNull() == '.')) { i = next; continue }
+                    if (next < t.length && (t[next] == '.' || sb.lastOrNull() == '.')) {
+                        i = next
+                        continue
+                    }
                     break
                 }
                 else -> break

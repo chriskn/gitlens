@@ -36,9 +36,13 @@ class Pipeline(val stages: List<Stage>, val input: PipelineInput = PipelineInput
         for (stage in stages) {
             for (step in stage.steps) {
                 for (key in step.needs) {
-                    require(key in available) { "Step '${step.name}' needs '$key', which no earlier step or input produces" }
+                    require(
+                        key in available
+                    ) { "Step '${step.name}' needs '$key', which no earlier step or input produces" }
                 }
-                require(available.add(step.produces)) { "Step '${step.name}' produces '${step.produces}', which is already produced" }
+                require(
+                    available.add(step.produces)
+                ) { "Step '${step.name}' produces '${step.produces}', which is already produced" }
             }
         }
     }

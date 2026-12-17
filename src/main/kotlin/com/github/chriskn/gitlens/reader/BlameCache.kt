@@ -24,7 +24,9 @@ class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {})
 
     private fun file(repo: Path, since: Instant?): Path {
         val id = "${repo.toAbsolutePath().normalize()}|${since?.epochSecond}|v$FORMAT_VERSION"
-        val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(id.toByteArray(StandardCharsets.UTF_8)))
+        val hash = HexFormat.of().formatHex(
+            MessageDigest.getInstance("SHA-256").digest(id.toByteArray(StandardCharsets.UTF_8))
+        )
         return dir.resolve("blame-$hash.gz")
     }
 
@@ -37,7 +39,13 @@ class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {})
                 for (line in lines) {
                     val parts = line.split('\t')
                     if (parts.size != 3) continue
-                    val counts = if (parts[2].isEmpty()) emptyMap() else parts[2].split(',').associate { it.substringBefore('=') to it.substringAfter('=').toInt() }
+                    val counts = if (parts[2].isEmpty()) {
+                        emptyMap()
+                    } else {
+                        parts[2].split(',').associate {
+                            it.substringBefore('=') to it.substringAfter('=').toInt()
+                        }
+                    }
                     result[parts[0]] = Entry(parts[1], counts)
                 }
             }
@@ -58,7 +66,11 @@ class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {})
             val tmp = Files.createTempFile(dir, "blame-", ".tmp")
             GZIPOutputStream(Files.newOutputStream(tmp)).bufferedWriter(StandardCharsets.UTF_8).use { w ->
                 for ((path, e) in entries.toSortedMap()) {
-                    w.write("$path\t${e.key}\t${e.lines.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value}" }}\n")
+                    w.write(
+                        "$path\t${e.key}\t${e.lines.entries.sortedBy { it.key }.joinToString(
+                            ","
+                        ) { "${it.key}=${it.value}" }}\n"
+                    )
                 }
             }
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING)
@@ -77,7 +89,12 @@ class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {})
  * touches it (null for no key: always blame). The cache then holds exactly the files of this run.
  */
 fun GitBlame.blameCached(
-    repo: Path, sha: String, keys: Map<String, String?>, since: Instant?, processes: Int, cache: BlameCache?,
+    repo: Path,
+    sha: String,
+    keys: Map<String, String?>,
+    since: Instant?,
+    processes: Int,
+    cache: BlameCache?,
 ): CachedBlameScan {
     val known = cache?.load(repo, since).orEmpty()
     val result = LinkedHashMap<String, Map<String, Int>>()
@@ -89,7 +106,18 @@ fun GitBlame.blameCached(
     val scan = blameFiles(repo, sha, missing, since, processes)
     result.putAll(scan.linesByCommit)
     if (cache != null) {
-        cache.store(repo, since, result.mapValues { (path, lines) -> BlameCache.Entry(keys[path] ?: "", lines) }.filter { keys[it.key] != null })
+        cache.store(
+            repo,
+            since,
+            result.mapValues { (path, lines) ->
+                BlameCache.Entry(
+                    keys[path] ?: "",
+                    lines
+                )
+            }.filter {
+                keys[it.key] != null
+            }
+        )
     }
     return CachedBlameScan(result, result.size - scan.linesByCommit.size, scan.linesByCommit.size, scan.failed)
 }

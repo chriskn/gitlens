@@ -47,7 +47,11 @@ object GitCli {
             throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}")
         }
         val version = parseVersion(text) ?: throw GitException("Cannot read the git version from '${text.trim().take(80)}'.")
-        if (version < MIN_VERSION) throw GitException("git $version is too old; gitlens needs git $MIN_VERSION or newer.")
+        if (version < MIN_VERSION) {
+            throw GitException(
+                "git $version is too old; gitlens needs git $MIN_VERSION or newer."
+            )
+        }
     }
 
     /** The arguments every call starts with: repository, fixed configuration, no pager. */
@@ -57,8 +61,15 @@ object GitCli {
     /** A started process whose standard error is collected for the error message. */
     class Running(val process: Process, private val description: String) {
         private val err = StringBuilder()
-        private val errThread = Thread { err.append(String(process.errorStream.readAllBytes(), StandardCharsets.UTF_8)) }
-            .apply { isDaemon = true; start() }
+        private val errThread = Thread {
+            err.append(
+                String(process.errorStream.readAllBytes(), StandardCharsets.UTF_8)
+            )
+        }
+            .apply {
+                isDaemon = true
+                start()
+            }
 
         fun finish() {
             if (!process.waitFor(TIMEOUT_SECONDS * 30, TimeUnit.SECONDS)) {
@@ -67,7 +78,9 @@ object GitCli {
             }
             errThread.join(2000)
             if (process.exitValue() != 0) {
-                throw GitException("git $description failed: ${err.toString().trim().ifEmpty { "exit code ${process.exitValue()}" }}")
+                throw GitException(
+                    "git $description failed: ${err.toString().trim().ifEmpty { "exit code ${process.exitValue()}" }}"
+                )
             }
         }
     }
@@ -111,10 +124,20 @@ object GitCli {
         val running = start(repo, listOf("grep", "-I", "-l", "-z", "--no-color", "-e", "", sha, "--"))
         val bytes = running.process.inputStream.readAllBytes()
         // exit code 1 means "no match", for example an empty tree
-        if (!running.process.waitFor(60, TimeUnit.SECONDS)) { running.process.destroyForcibly(); throw GitException("git grep did not finish in time.") }
+        if (!running.process.waitFor(
+                60,
+                TimeUnit.SECONDS
+            )
+        ) {
+            running.process.destroyForcibly()
+            throw GitException("git grep did not finish in time.")
+        }
         if (running.process.exitValue() > 1) running.finish()
         val prefix = "$sha:"
-        return String(bytes, StandardCharsets.UTF_8).split('\u0000').filter { it.isNotEmpty() }.map { it.removePrefix(prefix) }.sorted()
+        return String(
+            bytes,
+            StandardCharsets.UTF_8
+        ).split('\u0000').filter { it.isNotEmpty() }.map { it.removePrefix(prefix) }.sorted()
     }
 
     fun isShallow(repo: Path): Boolean = run(repo, "rev-parse", "--is-shallow-repository").trim() == "true"
@@ -126,10 +149,20 @@ object GitCli {
         val running = start(repo, listOf("check-mailmap", "--stdin"))
         val writer = Thread {
             running.process.outputStream.use { o ->
-                o.write(distinct.joinToString("\n") { "${it.name} <${it.email}>" }.plus("\n").toByteArray(StandardCharsets.UTF_8))
+                o.write(
+                    distinct.joinToString(
+                        "\n"
+                    ) { "${it.name} <${it.email}>" }.plus("\n").toByteArray(StandardCharsets.UTF_8)
+                )
             }
-        }.apply { isDaemon = true; start() }
-        val lines = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8).lines().filter { it.isNotEmpty() }
+        }.apply {
+            isDaemon = true
+            start()
+        }
+        val lines = String(
+            running.process.inputStream.readAllBytes(),
+            StandardCharsets.UTF_8
+        ).lines().filter { it.isNotEmpty() }
         writer.join(5000)
         running.finish()
         if (lines.size != distinct.size) return emptyMap()

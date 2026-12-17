@@ -51,8 +51,17 @@ object InsightSteps {
     }
 
     private fun ownership() = InsightStep(
-        "Ownership", InsightStage.OWNERSHIP,
-        setOf(RunInput.SETTINGS, FilterStage.FILTERED, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS, BlameStage.TEXT_FILES, BlameStage.BLAME_BY_AUTHOR),
+        "Ownership",
+        InsightStage.OWNERSHIP,
+        setOf(
+            RunInput.SETTINGS,
+            FilterStage.FILTERED,
+            WindowStage.WINDOW,
+            IndexStage.SOURCES,
+            MetricsStage.FACTS,
+            BlameStage.TEXT_FILES,
+            BlameStage.BLAME_BY_AUTHOR
+        ),
     ) { r ->
         val files = r[IndexStage.SOURCES].files
         val sourcePaths = files.map { it.path }.toSet()
@@ -63,60 +72,112 @@ object InsightSteps {
     }
 
     private fun historyRisk() = InsightStep(
-        "HistoryRisk", InsightStage.HISTORY_RISK,
+        "HistoryRisk",
+        InsightStage.HISTORY_RISK,
         setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FACTS, InsightStage.OWNERSHIP),
     ) { r ->
         HistoryRiskInsight(r[RunInput.SETTINGS])
-            .analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS], r[InsightStage.OWNERSHIP].rows.associateBy { it.classFqn })
+            .analyze(
+                r[IndexStage.SOURCES].files,
+                r[MetricsStage.FACTS],
+                r[InsightStage.OWNERSHIP].rows.associateBy { it.classFqn }
+            )
     }
 
     private fun workContext() = InsightStep(
-        "WorkContext", InsightStage.WORK_CONTEXT,
+        "WorkContext",
+        InsightStage.WORK_CONTEXT,
         setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FACTS, WindowStage.WINDOW),
     ) { r ->
-        WorkContext(r[RunInput.SETTINGS], r[FilterStage.FILTERED].commits, r[IndexStage.SOURCES].files, r[MetricsStage.FACTS], r[WindowStage.WINDOW].end)
+        WorkContext(
+            r[RunInput.SETTINGS],
+            r[FilterStage.FILTERED].commits,
+            r[IndexStage.SOURCES].files,
+            r[MetricsStage.FACTS],
+            r[WindowStage.WINDOW].end
+        )
     }
 
     private fun churnBase() = InsightStep(
-        "ChurnBase", InsightStage.CHURN_BASE,
+        "ChurnBase",
+        InsightStage.CHURN_BASE,
         setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS),
     ) { r ->
-        ChurnSizeInsight(r[RunInput.SETTINGS], r[WindowStage.WINDOW].end).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS])
+        ChurnSizeInsight(
+            r[RunInput.SETTINGS],
+            r[WindowStage.WINDOW].end
+        ).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS])
     }
 
     private fun commitRisk() = InsightStep(
-        "CommitRisk", InsightStage.COMMIT_RISK, setOf(InsightStage.WORK_CONTEXT, InsightStage.CHURN_BASE),
+        "CommitRisk",
+        InsightStage.COMMIT_RISK,
+        setOf(InsightStage.WORK_CONTEXT, InsightStage.CHURN_BASE),
     ) { r -> CommitRiskInsight(r[InsightStage.WORK_CONTEXT], r[InsightStage.CHURN_BASE]).analyze() }
 
     private fun churnSize(withRisk: Boolean) = InsightStep(
-        "ChurnSize", InsightStage.CHURN_SIZE,
-        if (withRisk) setOf(InsightStage.WORK_CONTEXT, InsightStage.CHURN_BASE, InsightStage.COMMIT_RISK) else setOf(InsightStage.CHURN_BASE),
+        "ChurnSize",
+        InsightStage.CHURN_SIZE,
+        if (withRisk) {
+            setOf(
+                InsightStage.WORK_CONTEXT,
+                InsightStage.CHURN_BASE,
+                InsightStage.COMMIT_RISK
+            )
+        } else {
+            setOf(InsightStage.CHURN_BASE)
+        },
     ) { r ->
-        if (withRisk) withRiskAggregates(r[InsightStage.WORK_CONTEXT], r[InsightStage.CHURN_BASE], r[InsightStage.COMMIT_RISK]) else r[InsightStage.CHURN_BASE]
+        if (withRisk) {
+            withRiskAggregates(
+                r[InsightStage.WORK_CONTEXT],
+                r[InsightStage.CHURN_BASE],
+                r[InsightStage.COMMIT_RISK]
+            )
+        } else {
+            r[InsightStage.CHURN_BASE]
+        }
     }
 
     private fun repeatOffenders() = InsightStep(
-        "RepeatOffenders", InsightStage.REPEAT_OFFENDERS, setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FACTS),
+        "RepeatOffenders",
+        InsightStage.REPEAT_OFFENDERS,
+        setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FACTS),
     ) { r -> RepeatOffendersInsight(r[RunInput.SETTINGS]).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS]) }
 
     private fun bugfixStorms() = InsightStep(
-        "BugfixStorms", InsightStage.BUGFIX_STORMS, setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS),
-    ) { r -> BugfixStormsInsight(r[RunInput.SETTINGS], r[WindowStage.WINDOW].end).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS]) }
+        "BugfixStorms",
+        InsightStage.BUGFIX_STORMS,
+        setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS),
+    ) { r ->
+        BugfixStormsInsight(
+            r[RunInput.SETTINGS],
+            r[WindowStage.WINDOW].end
+        ).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS])
+    }
 
     private fun commitMessages() = InsightStep(
-        "CommitMessages", InsightStage.COMMIT_MESSAGES, setOf(InsightStage.WORK_CONTEXT),
+        "CommitMessages",
+        InsightStage.COMMIT_MESSAGES,
+        setOf(InsightStage.WORK_CONTEXT),
     ) { r -> CommitMessagesInsight(r[InsightStage.WORK_CONTEXT]).analyze() }
 
     private fun features() = InsightStep(
-        "Features", InsightStage.FEATURES, setOf(InsightStage.WORK_CONTEXT),
+        "Features",
+        InsightStage.FEATURES,
+        setOf(InsightStage.WORK_CONTEXT),
     ) { r -> FeaturesInsight(r[InsightStage.WORK_CONTEXT]).analyze().let { FeatureRows(it.first, it.second) } }
 
     private fun authors() = InsightStep(
-        "Authors", InsightStage.AUTHORS, setOf(InsightStage.WORK_CONTEXT),
+        "Authors",
+        InsightStage.AUTHORS,
+        setOf(InsightStage.WORK_CONTEXT),
     ) { r -> AuthorsInsight(r[InsightStage.WORK_CONTEXT]).analyze() }
 
     private fun authorGraphs() = InsightStep(
-        "AuthorGraphs", InsightStage.AUTHOR_GRAPHS, setOf(InsightStage.WORK_CONTEXT),
+        "AuthorGraphs",
+        InsightStage.AUTHOR_GRAPHS,
+        setOf(InsightStage.WORK_CONTEXT),
     ) { r ->
         val graphs = AuthorGraphsInsight(r[InsightStage.WORK_CONTEXT], r[InsightStage.WORK_CONTEXT].facts.paths)
         AuthorGraphRows(graphs.edges(), graphs.crossOwner(), graphs.lateNight())
@@ -144,11 +205,15 @@ object InsightSteps {
                 work = WorkInsightResults(
                     commitMessages = if ("commit_messages" in enabled) r[InsightStage.COMMIT_MESSAGES] else null,
                     commitRisk = if ("commit_risk" in enabled) r[InsightStage.COMMIT_RISK] else null,
-                    features = features?.features, featureClasses = features?.classes,
+                    features = features?.features,
+                    featureClasses = features?.classes,
                     authors = if ("authors" in enabled) r[InsightStage.AUTHORS] else null,
-                    authorEdges = graphs?.edges, crossOwnerChanges = graphs?.crossOwner, lateNight = graphs?.lateNight,
+                    authorEdges = graphs?.edges,
+                    crossOwnerChanges = graphs?.crossOwner,
+                    lateNight = graphs?.lateNight,
                 ),
-                ownershipDoa = ownership?.rows, truckFactor = ownership?.truckFactors,
+                ownershipDoa = ownership?.rows,
+                truckFactor = ownership?.truckFactors,
                 historyRisk = if ("history_risk_score" in enabled) r[InsightStage.HISTORY_RISK] else null,
                 churnSize = if ("churn_size" in enabled) r[InsightStage.CHURN_SIZE] else null,
                 repeatOffenders = if ("repeat_offenders" in enabled) r[InsightStage.REPEAT_OFFENDERS] else null,

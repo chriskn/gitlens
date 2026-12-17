@@ -1,30 +1,31 @@
 package com.github.chriskn.gitlens.cli
 
+import com.github.chriskn.gitlens.analyzer.BlameByAuthorStep
+import com.github.chriskn.gitlens.analyzer.BlameKeysStep
+import com.github.chriskn.gitlens.analyzer.ClassRowsStep
+import com.github.chriskn.gitlens.analyzer.CouplingStep
+import com.github.chriskn.gitlens.analyzer.FactsStep
+import com.github.chriskn.gitlens.analyzer.InsightStage
+import com.github.chriskn.gitlens.analyzer.InsightSteps
+import com.github.chriskn.gitlens.analyzer.MetricsStage
+import com.github.chriskn.gitlens.analyzer.PackageRowsStep
+import com.github.chriskn.gitlens.analyzer.SummaryStage
+import com.github.chriskn.gitlens.analyzer.SummaryStep
 import com.github.chriskn.gitlens.anonymizer.GitlensHome
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.export.table.CsvWriter
 import com.github.chriskn.gitlens.export.table.ExcelWriter
 import com.github.chriskn.gitlens.export.table.HtmlReportWriter
-import com.github.chriskn.gitlens.export.table.CsvWriter
 import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
-import com.github.chriskn.gitlens.analyzer.BlameByAuthorStep
-import com.github.chriskn.gitlens.analyzer.BlameKeysStep
-import com.github.chriskn.gitlens.analyzer.ClassRowsStep
-import com.github.chriskn.gitlens.analyzer.InsightStage
-import com.github.chriskn.gitlens.analyzer.SummaryStage
-import com.github.chriskn.gitlens.analyzer.SummaryStep
-import com.github.chriskn.gitlens.analyzer.InsightSteps
-import com.github.chriskn.gitlens.analyzer.CouplingStep
-import com.github.chriskn.gitlens.analyzer.FactsStep
-import com.github.chriskn.gitlens.analyzer.MetricsStage
-import com.github.chriskn.gitlens.analyzer.PackageRowsStep
+import com.github.chriskn.gitlens.filter.FilterCommitsStep
 import com.github.chriskn.gitlens.index.IndexSourcesStep
 import com.github.chriskn.gitlens.index.TextFilesStep
-import com.github.chriskn.gitlens.reader.BlameStep
-import com.github.chriskn.gitlens.filter.FilterCommitsStep
+import com.github.chriskn.gitlens.model.AnalysisResult
+import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.RunParameters
 import com.github.chriskn.gitlens.model.Warnings
 import com.github.chriskn.gitlens.pipeline.FilterStage
@@ -35,12 +36,10 @@ import com.github.chriskn.gitlens.pipeline.PipelineRun
 import com.github.chriskn.gitlens.pipeline.PipelineRunner
 import com.github.chriskn.gitlens.pipeline.RunInput
 import com.github.chriskn.gitlens.pipeline.Stage
+import com.github.chriskn.gitlens.reader.BlameStep
+import com.github.chriskn.gitlens.reader.GitException
 import com.github.chriskn.gitlens.reader.LoadHistoryStep
 import com.github.chriskn.gitlens.reader.ResolveWindowStep
-import com.github.chriskn.gitlens.model.AnalysisResult
-import com.github.chriskn.gitlens.model.MappingRow
-import com.github.chriskn.gitlens.model.Summary
-import com.github.chriskn.gitlens.reader.GitException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -76,7 +75,17 @@ object AnalysisRunner {
         try {
             val input = PipelineInput.Builder()
                 .with(RunInput.SETTINGS, settings)
-                .with(RunInput.PARAMETERS, RunParameters(options.input, options.output, options.noCache, options.writeMapping, options.cacheDir, clock))
+                .with(
+                    RunInput.PARAMETERS,
+                    RunParameters(
+                        options.input,
+                        options.output,
+                        options.noCache,
+                        options.writeMapping,
+                        options.cacheDir,
+                        clock
+                    )
+                )
                 .with(RunInput.WARNINGS, warnings)
                 .build()
             val enabled = settings.insights.enabled.toSet()
@@ -87,7 +96,10 @@ object AnalysisRunner {
                 Stage("Filter", listOf(FilterCommitsStep())),
                 Stage("Index", listOf(IndexSourcesStep())),
                 Stage("Metrics", listOf(FactsStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
-                Stage("Blame", listOf(TextFilesStep(), BlameKeysStep(), BlameStep(), BlameByAuthorStep())).takeIf { needsBlame },
+                Stage(
+                    "Blame",
+                    listOf(TextFilesStep(), BlameKeysStep(), BlameStep(), BlameByAuthorStep())
+                ).takeIf { needsBlame },
                 Stage("Insights", InsightSteps.of(enabled)),
                 Stage("Summary", listOf(SummaryStep(ToolVersion.current(), SCHEMA_VERSION, SummaryWriter::timestamp))),
             )
@@ -115,17 +127,39 @@ object AnalysisRunner {
         Files.createDirectories(options.output)
         val written = mutableListOf(SummaryWriter.write(options.output, result.summary))
         val tables = Tables.of(result)
-        if (OutputFormat.CSV in options.formats) for ((table, rows) in tables) written.add(CsvWriter.writeAny(options.output, table, rows))
-        if (OutputFormat.JSON in options.formats) for ((table, rows) in tables) written.add(JsonTableWriter.writeAny(options.output, table, rows))
-        if (OutputFormat.EXCEL in options.formats) written.add(ExcelWriter.write(options.output, result.summary, tables))
-        if (OutputFormat.HTML in options.formats) written.add(HtmlReportWriter.write(options.output, result.summary, tables))
-        if (options.writeMapping && result.mapping.isNotEmpty()) written.add(writeMapping(options.output, result.mapping))
+        if (OutputFormat.CSV in options.formats) {
+            for ((table, rows) in tables) written.add(
+                CsvWriter.writeAny(options.output, table, rows)
+            )
+        }
+        if (OutputFormat.JSON in options.formats) {
+            for ((table, rows) in tables) written.add(
+                JsonTableWriter.writeAny(options.output, table, rows)
+            )
+        }
+        if (OutputFormat.EXCEL in options.formats) {
+            written.add(
+                ExcelWriter.write(options.output, result.summary, tables)
+            )
+        }
+        if (OutputFormat.HTML in options.formats) {
+            written.add(
+                HtmlReportWriter.write(options.output, result.summary, tables)
+            )
+        }
+        if (options.writeMapping && result.mapping.isNotEmpty()) {
+            written.add(
+                writeMapping(options.output, result.mapping)
+            )
+        }
         return written
     }
 
     private fun writeMapping(dir: Path, rows: List<MappingRow>): Path {
         val file = dir.resolve("gitlens_anon_mapping.csv")
-        fun q(s: String) = if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
+        fun q(
+            s: String
+        ) = if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
         val text = "pseudonym,name,email\n" + rows.joinToString("") { "${q(it.pseudonym)},${q(it.name)},${q(it.email)}\n" }
         Files.writeString(file, text, StandardCharsets.UTF_8)
         return file

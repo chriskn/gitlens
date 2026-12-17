@@ -14,7 +14,14 @@ class BlameStep : Step<BlameScanResult> {
     override val name = "Blame"
     override val produces: ResultKey<BlameScanResult> = BlameStage.BLAME_SCAN
     override val needs: Set<ResultKey<*>> =
-        setOf(RunInput.SETTINGS, RunInput.PARAMETERS, RunInput.WARNINGS, IndexStage.SOURCES, WindowStage.WINDOW, BlameStage.BLAME_KEYS)
+        setOf(
+            RunInput.SETTINGS,
+            RunInput.PARAMETERS,
+            RunInput.WARNINGS,
+            IndexStage.SOURCES,
+            WindowStage.WINDOW,
+            BlameStage.BLAME_KEYS
+        )
 
     override fun run(results: Results): BlameScanResult {
         val options = results[RunInput.PARAMETERS]
@@ -22,7 +29,11 @@ class BlameStep : Step<BlameScanResult> {
         val analysed = results[IndexStage.SOURCES].analysed ?: return BlameScanResult(null)
         val processes = results[RunInput.SETTINGS].analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), 8)
         val blame = GitBlame.blameCached(
-            options.input, analysed, results[BlameStage.BLAME_KEYS], results[WindowStage.WINDOW].readWindow.since, processes,
+            options.input,
+            analysed,
+            results[BlameStage.BLAME_KEYS],
+            results[WindowStage.WINDOW].readWindow.since,
+            processes,
             if (options.noCache) null else BlameCache(options.cacheDir) { warnings += it },
         )
         if (blame.failed.isNotEmpty()) warnings += "${blame.failed.size} files could not be blamed and have no blame values, for example ${blame.failed.first()}."

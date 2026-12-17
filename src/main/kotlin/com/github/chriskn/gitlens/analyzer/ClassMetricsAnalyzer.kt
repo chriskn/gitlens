@@ -1,6 +1,5 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.ClassRow
@@ -18,7 +17,10 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
 
     init {
         val from = DurationParser.parseDuration(settings.analysis.activeAuthorPeriod).before(windowEnd)
-        active = commits.filter { val d = it.utcDate(); !d.isBefore(from) && !d.isAfter(windowEnd) }.map { it.author }.toSet()
+        active = commits.filter {
+            val d = it.utcDate()
+            !d.isBefore(from) && !d.isAfter(windowEnd)
+        }.map { it.author }.toSet()
     }
 
     fun ratio(authors: Collection<Identity>): Double? =
@@ -29,7 +31,11 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
  * The 19 columns of `gitlens_classes` (PRD 3.1) for the source files of the analysed commit. All values are relative to
  * the period that was read (§2.3): `*_window` equals `*_total`. Days count from [windowEnd] (UTC dates), not from the clock.
  */
-class ClassMetricsAnalyzer(settings: Settings, private val commits: List<HistoryCommit>, private val windowEnd: LocalDate) {
+class ClassMetricsAnalyzer(
+    settings: Settings,
+    private val commits: List<HistoryCommit>,
+    private val windowEnd: LocalDate
+) {
 
     private val activeAuthors = ActiveAuthors(settings, commits, windowEnd)
 

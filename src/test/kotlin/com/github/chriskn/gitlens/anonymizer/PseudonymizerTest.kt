@@ -19,10 +19,16 @@ class PseudonymizerTest {
 
     private fun commit(sha: String, name: String, email: String?, day: Int, co: List<Identity> = emptyList(), message: String? = "secret subject of $name") =
         HistoryCommit(
-            sha = sha, author = Identity(name, email), committedAt = Instant.parse("2026-01-%02dT10:00:00Z".format(day)),
-            zoneOffsetSeconds = 0, isMerge = false, message = message,
+            sha = sha,
+            author = Identity(name, email),
+            committedAt = Instant.parse("2026-01-%02dT10:00:00Z".format(day)),
+            zoneOffsetSeconds = 0,
+            isMerge = false,
+            message = message,
             features = MessageFeatures(false, false, emptyList(), null, co, 5, false),
-            changes = listOf(FileChange("a.txt", null, com.github.chriskn.gitlens.model.ChangeType.MODIFIED, 1, 0, false)),
+            changes = listOf(
+                FileChange("a.txt", null, com.github.chriskn.gitlens.model.ChangeType.MODIFIED, 1, 0, false)
+            ),
         )
 
     private val zora = Identity("Zora Zebra", "zora.zebra@example.test")
@@ -32,17 +38,32 @@ class PseudonymizerTest {
     @Test
     fun `a pseudonym has the form author and eight hex characters`() {
         val out = Pseudonymizer("pseudonymize", salt).apply(listOf(commit("c1", zora.name, zora.email, 1)))
-        assertThat(Regex("author-[0-9a-f]{8}").matches(out.commits[0].author.name)).describedAs("%s", out.commits[0].author.name).isTrue()
+        assertThat(
+            Regex("author-[0-9a-f]{8}").matches(out.commits[0].author.name)
+        ).describedAs("%s", out.commits[0].author.name).isTrue()
     }
 
     @Test
     fun `name, e mail and message are gone`() {
-        val out = Pseudonymizer("pseudonymize", salt).apply(listOf(commit("c1", zora.name, zora.email, 1, co = listOf(Identity("Bob Builder", "bob@example.test")))))
+        val out = Pseudonymizer(
+            "pseudonymize",
+            salt
+        ).apply(
+            listOf(commit("c1", zora.name, zora.email, 1, co = listOf(Identity("Bob Builder", "bob@example.test"))))
+        )
         val c = out.commits[0]
         assertThat(c.author.email).isNull()
         assertThat(c.message).isNull()
         val text = c.toString()
-        listOf("Zora", "Zebra", "zora.zebra", "example.test", "Bob", "Builder", "secret subject").forEach { assertThat(text.contains(it)).describedAs("$it in $text").isFalse() }
+        listOf(
+            "Zora",
+            "Zebra",
+            "zora.zebra",
+            "example.test",
+            "Bob",
+            "Builder",
+            "secret subject"
+        ).forEach { assertThat(text.contains(it)).describedAs("$it in $text").isFalse() }
     }
 
     @Test
@@ -70,19 +91,28 @@ class PseudonymizerTest {
     @Test
     fun `another salt gives other pseudonyms`() {
         val a = Pseudonymizer("pseudonymize", salt).apply(listOf(commit("c1", zora.name, zora.email, 1)))
-        val b = Pseudonymizer("pseudonymize", "salt-two".toByteArray()).apply(listOf(commit("c1", zora.name, zora.email, 1)))
+        val b = Pseudonymizer(
+            "pseudonymize",
+            "salt-two".toByteArray()
+        ).apply(listOf(commit("c1", zora.name, zora.email, 1)))
         assertThat(b.commits[0].author).isNotEqualTo(a.commits[0].author)
     }
 
     @Test
     fun `without an e mail the name decides`() {
-        val out = Pseudonymizer("pseudonymize", salt).apply(listOf(commit("c1", "No Mail", null, 1), commit("c2", "no mail", "", 2)))
+        val out = Pseudonymizer(
+            "pseudonymize",
+            salt
+        ).apply(listOf(commit("c1", "No Mail", null, 1), commit("c2", "no mail", "", 2)))
         assertThat(out.commits[1].author).isEqualTo(out.commits[0].author)
     }
 
     @Test
     fun `the mapping lists each pseudonym once with the person`() {
-        val out = Pseudonymizer("pseudonymize", salt).apply(listOf(commit("c1", zora.name, zora.email, 1), commit("c2", zora.name, zora.email, 2)))
+        val out = Pseudonymizer(
+            "pseudonymize",
+            salt
+        ).apply(listOf(commit("c1", zora.name, zora.email, 1), commit("c2", zora.name, zora.email, 2)))
         assertThat(out.mapping.size).isEqualTo(1)
         assertThat(out.mapping[0].name).isEqualTo(zora.name)
         assertThat(out.mapping[0].email).isEqualTo(zora.email)
@@ -91,8 +121,11 @@ class PseudonymizerTest {
 
     @Test
     fun `the order of the commits is kept`() {
-        val input = listOf(commit("c3", "C", "c@x.test", 3), commit("c2", "B", "b@x.test", 2), commit("c1", "A", "a@x.test", 1))
-        assertThat(Pseudonymizer("pseudonymize", salt).apply(input).commits.map { it.sha }).isEqualTo(listOf("c3", "c2", "c1"))
+        val input =
+            listOf(commit("c3", "C", "c@x.test", 3), commit("c2", "B", "b@x.test", 2), commit("c1", "A", "a@x.test", 1))
+        assertThat(
+            Pseudonymizer("pseudonymize", salt).apply(input).commits.map { it.sha }
+        ).isEqualTo(listOf("c3", "c2", "c1"))
     }
 
     // ------------------------------------------------------------------ role only
@@ -100,7 +133,12 @@ class PseudonymizerTest {
     @Test
     fun `role only numbers authors by their first appearance in time`() {
         val out = Pseudonymizer("role-only", salt).apply(
-            listOf(commit("c3", "Carl", "carl@x.test", 3), commit("c2", "Bea", "bea@x.test", 2), commit("c1", "Ann", "ann@x.test", 1), commit("c4", "Bea", "bea@x.test", 4))
+            listOf(
+                commit("c3", "Carl", "carl@x.test", 3),
+                commit("c2", "Bea", "bea@x.test", 2),
+                commit("c1", "Ann", "ann@x.test", 1),
+                commit("c4", "Bea", "bea@x.test", 4)
+            )
         )
         val byName = out.commits.associate { it.sha to it.author.name }
         assertThat(byName["c1"]).isEqualTo("author-1")
@@ -129,7 +167,11 @@ class PseudonymizerTest {
     // ------------------------------------------------------------------ the salt
 
     @Test
-    fun `a missing salt file is created outside repository and output and reused`(@TempDir home: Path, @TempDir repo: Path, @TempDir out: Path) {
+    fun `a missing salt file is created outside repository and output and reused`(
+        @TempDir home: Path,
+        @TempDir repo: Path,
+        @TempDir out: Path
+    ) {
         val salt = home.resolve("salt").toString()
         val first = SaltStore.load(salt, repo, out)
         assertThat(Files.exists(home.resolve("salt"))).isTrue()

@@ -14,7 +14,14 @@ class BlameCacheTest {
     fun `entries survive a round trip and a different period is another cache`(@TempDir dir: Path) {
         val cache = BlameCache(dir.resolve("c"))
         val repo = dir.resolve("repo")
-        cache.store(repo, null, mapOf("a/B.java" to BlameCache.Entry("k1", mapOf("s1" to 3, "s2" to 4)), "C.java" to BlameCache.Entry("k2", emptyMap())))
+        cache.store(
+            repo,
+            null,
+            mapOf(
+                "a/B.java" to BlameCache.Entry("k1", mapOf("s1" to 3, "s2" to 4)),
+                "C.java" to BlameCache.Entry("k2", emptyMap())
+            )
+        )
         val loaded = cache.load(repo, null)
         assertThat(loaded.getValue("a/B.java").key).isEqualTo("k1")
         assertThat(loaded.getValue("a/B.java").lines).containsExactlyInAnyOrderEntriesOf(mapOf("s1" to 3, "s2" to 4))
@@ -28,14 +35,19 @@ class BlameCacheTest {
         val cache = BlameCache(dir) { warnings.add(it) }
         assertThat(cache.load(dir.resolve("repo"), null)).isEmpty()
         cache.store(dir.resolve("repo"), null, mapOf("A.java" to BlameCache.Entry("k", mapOf("s" to 1))))
-        val file = Files.list(dir).use { s -> s.filter { it.fileName.toString().startsWith("blame-") }.toList() }.single()
+        val file = Files.list(
+            dir
+        ).use { s -> s.filter { it.fileName.toString().startsWith("blame-") }.toList() }.single()
         Files.write(file, byteArrayOf(1, 2, 3, 4))
         assertThat(cache.load(dir.resolve("repo"), null)).isEmpty()
         assertThat(warnings).hasSize(1)
     }
 
     @Test
-    fun `a second run takes the file from the cache and a new commit on the file blames it again`(@TempDir dir: Path, @TempDir home: Path) {
+    fun `a second run takes the file from the cache and a new commit on the file blames it again`(
+        @TempDir dir: Path,
+        @TempDir home: Path
+    ) {
         val repo = TestRepo(dir)
         repo.commit("one", mapOf("A.java" to "x\ny\n", "B.java" to "z\n"), date = "2026-01-01T10:00:00Z")
         val first = repo.head()
@@ -53,17 +65,33 @@ class BlameCacheTest {
 
         repo.commit("two", mapOf("A.java" to "x\ny\nw\n"), date = "2026-02-01T10:00:00Z")
         val second = repo.head()
-        val run3 = GitBlame.blameCached(repo.dir, second, mapOf<String, String?>("A.java" to second, "B.java" to first), null, 2, cache)
+        val run3 = GitBlame.blameCached(
+            repo.dir,
+            second,
+            mapOf<String, String?>("A.java" to second, "B.java" to first),
+            null,
+            2,
+            cache
+        )
         assertThat(run3.blamed).isEqualTo(1)
         assertThat(run3.fromCache).isEqualTo(1)
-        assertThat(run3.linesByCommit.getValue("A.java")).containsExactlyInAnyOrderEntriesOf(mapOf(first to 2, second to 1))
+        assertThat(
+            run3.linesByCommit.getValue("A.java")
+        ).containsExactlyInAnyOrderEntriesOf(mapOf(first to 2, second to 1))
     }
 
     @Test
     fun `without a cache every file is blamed and nothing is written`(@TempDir dir: Path, @TempDir home: Path) {
         val repo = TestRepo(dir)
         repo.commit("one", mapOf("A.java" to "x\n"), date = "2026-01-01T10:00:00Z")
-        val scan = GitBlame.blameCached(repo.dir, repo.head(), mapOf<String, String?>("A.java" to repo.head()), null, 1, null)
+        val scan = GitBlame.blameCached(
+            repo.dir,
+            repo.head(),
+            mapOf<String, String?>("A.java" to repo.head()),
+            null,
+            1,
+            null
+        )
         assertThat(scan.blamed).isEqualTo(1)
         assertThat(home.toFile().list()).isEmpty()
     }

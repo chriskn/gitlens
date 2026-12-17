@@ -25,14 +25,23 @@ class AuthorStats private constructor(val total: Int, private val ranked: List<P
         }
 
     val fractalValue: Double?
-        get() = if (total == 0) null else 1.0 - ranked.sumOf { val p = it.second.toDouble() / total; p * p }
+        get() = if (total == 0) {
+            null
+        } else {
+            1.0 - ranked.sumOf {
+                val p = it.second.toDouble() / total
+                p * p
+            }
+        }
 
     companion object {
         fun of(commits: Collection<HistoryCommit>): AuthorStats {
             val counts = HashMap<Identity, Int>()
             for (c in commits) counts.merge(c.author, 1, Int::plus)
             val ranked = counts.entries.map { it.key to it.value }
-                .sortedWith(compareBy<Pair<Identity, Int>>({ -it.second }, { it.first.name }, { it.first.email.orEmpty() }))
+                .sortedWith(
+                    compareBy<Pair<Identity, Int>>({ -it.second }, { it.first.name }, { it.first.email.orEmpty() })
+                )
             return AuthorStats(commits.size, ranked)
         }
     }

@@ -15,8 +15,14 @@ class CommitFilterTest {
     private fun change(path: String) = FileChange(path, null, ChangeType.MODIFIED, 1, 0, false)
 
     private fun commit(sha: String, ignored: Boolean, vararg paths: String) = HistoryCommit(
-        sha, Identity("a", null), Instant.parse("2026-01-01T00:00:00Z"), 0, false, null,
-        MessageFeatures(ignored, false, emptyList(), null, emptyList(), 3, false), paths.map { change(it) },
+        sha,
+        Identity("a", null),
+        Instant.parse("2026-01-01T00:00:00Z"),
+        0,
+        false,
+        null,
+        MessageFeatures(ignored, false, emptyList(), null, emptyList(), 3, false),
+        paths.map { change(it) },
     )
 
     private fun filter(yaml: String? = null) = CommitFilter(SettingsLoader.load(yaml, "gitlens.yml"))
@@ -30,7 +36,11 @@ class CommitFilterTest {
 
     @Test
     fun `the default path filter removes test sources and generated code from the commit`() {
-        val r = filter().apply(listOf(commit("c1", false, "src/main/A.java", "src/test/ATest.java", "api/generated/G.java", "build/out.class")))
+        val r = filter().apply(
+            listOf(
+                commit("c1", false, "src/main/A.java", "src/test/ATest.java", "api/generated/G.java", "build/out.class")
+            )
+        )
         assertThat(r.commits.single().changes.map { it.path }).isEqualTo(listOf("src/main/A.java"))
     }
 
@@ -44,7 +54,9 @@ class CommitFilterTest {
 
     @Test
     fun `include paths narrow the files`() {
-        val r = filter("analysis:\n  includePaths: [module-a]\n").apply(listOf(commit("c1", false, "module-a/A.java", "module-b/B.java")))
+        val r = filter(
+            "analysis:\n  includePaths: [module-a]\n"
+        ).apply(listOf(commit("c1", false, "module-a/A.java", "module-b/B.java")))
         assertThat(r.commits.single().changes.map { it.path }).isEqualTo(listOf("module-a/A.java"))
     }
 

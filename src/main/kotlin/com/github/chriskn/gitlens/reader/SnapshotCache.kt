@@ -60,7 +60,14 @@ object CacheKey {
     /** Hash of the `.mailmap` file at the repository root, or `none`. */
     fun mailmapHash(repo: Path): String {
         val file = repo.resolve(".mailmap")
-        return if (Files.isRegularFile(file)) sha256(String(Files.readAllBytes(file), StandardCharsets.UTF_8)) else "none"
+        return if (Files.isRegularFile(
+                file
+            )
+        ) {
+            sha256(String(Files.readAllBytes(file), StandardCharsets.UTF_8))
+        } else {
+            "none"
+        }
     }
 
     private fun sha256(text: String): String =
@@ -100,23 +107,37 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
     // ------------------------------------------------------------------ format
 
     private fun write(o: DataOutputStream, h: CachedHistory) {
-        o.writeInt(MAGIC); o.writeInt(CacheKey.FORMAT_VERSION)
-        o.writeInt(h.totalCommits); o.writeInt(h.mergeCommits); o.writeBoolean(h.shallow)
+        o.writeInt(MAGIC)
+        o.writeInt(CacheKey.FORMAT_VERSION)
+        o.writeInt(h.totalCommits)
+        o.writeInt(h.mergeCommits)
+        o.writeBoolean(h.shallow)
         o.writeInt(h.commits.size)
         for (c in h.commits) {
-            str(o, c.sha); identity(o, c.author)
-            o.writeLong(c.committedAt.epochSecond); o.writeInt(c.zoneOffsetSeconds); o.writeBoolean(c.isMerge)
+            str(o, c.sha)
+            identity(o, c.author)
+            o.writeLong(c.committedAt.epochSecond)
+            o.writeInt(c.zoneOffsetSeconds)
+            o.writeBoolean(c.isMerge)
             nullable(o, c.message)
             val f = c.features
-            o.writeBoolean(f.ignored); o.writeBoolean(f.bugfix)
-            o.writeInt(f.issueKeys.size); f.issueKeys.forEach { str(o, it) }
+            o.writeBoolean(f.ignored)
+            o.writeBoolean(f.bugfix)
+            o.writeInt(f.issueKeys.size)
+            f.issueKeys.forEach { str(o, it) }
             nullable(o, f.conventionalType)
-            o.writeInt(f.coAuthors.size); f.coAuthors.forEach { identity(o, it) }
-            o.writeInt(f.subjectLength); o.writeBoolean(f.hasBody)
+            o.writeInt(f.coAuthors.size)
+            f.coAuthors.forEach { identity(o, it) }
+            o.writeInt(f.subjectLength)
+            o.writeBoolean(f.hasBody)
             o.writeInt(c.changes.size)
             for (ch in c.changes) {
-                str(o, ch.path); nullable(o, ch.oldPath); o.writeByte(ch.changeType.ordinal)
-                o.writeInt(ch.linesAdded); o.writeInt(ch.linesDeleted); o.writeBoolean(ch.isBinary)
+                str(o, ch.path)
+                nullable(o, ch.oldPath)
+                o.writeByte(ch.changeType.ordinal)
+                o.writeInt(ch.linesAdded)
+                o.writeInt(ch.linesDeleted)
+                o.writeBoolean(ch.isBinary)
             }
         }
     }
@@ -125,20 +146,34 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         if (i.readInt() != MAGIC) throw IOException("not a gitlens cache file")
         val version = i.readInt()
         if (version != CacheKey.FORMAT_VERSION) throw IOException("cache format $version")
-        val total = i.readInt(); val merges = i.readInt(); val shallow = i.readBoolean()
+        val total = i.readInt()
+        val merges = i.readInt()
+        val shallow = i.readBoolean()
         val n = i.readInt()
         val commits = ArrayList<HistoryCommit>(n)
         repeat(n) {
-            val sha = str(i); val author = identity(i)
-            val at = Instant.ofEpochSecond(i.readLong()); val offset = i.readInt(); val merge = i.readBoolean()
+            val sha = str(i)
+            val author = identity(i)
+            val at = Instant.ofEpochSecond(i.readLong())
+            val offset = i.readInt()
+            val merge = i.readBoolean()
             val message = nullable(i)
-            val ignored = i.readBoolean(); val bugfix = i.readBoolean()
+            val ignored = i.readBoolean()
+            val bugfix = i.readBoolean()
             val keys = List(i.readInt()) { str(i) }
             val type = nullable(i)
             val co = List(i.readInt()) { identity(i) }
-            val subject = i.readInt(); val body = i.readBoolean()
+            val subject = i.readInt()
+            val body = i.readBoolean()
             val changes = List(i.readInt()) {
-                FileChange(str(i), nullable(i), ChangeType.entries[i.readUnsignedByte()], i.readInt(), i.readInt(), i.readBoolean())
+                FileChange(
+                    str(i),
+                    nullable(i),
+                    ChangeType.entries[i.readUnsignedByte()],
+                    i.readInt(),
+                    i.readInt(),
+                    i.readBoolean()
+                )
             }
             commits += HistoryCommit(sha, author, at, offset, merge, message, MessageFeatures(ignored, bugfix, keys, type, co, subject, body), changes)
         }
@@ -146,11 +181,29 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         return CachedHistory(commits, total, merges, shallow)
     }
 
-    private fun str(o: DataOutputStream, s: String) { val b = s.toByteArray(StandardCharsets.UTF_8); o.writeInt(b.size); o.write(b) }
-    private fun str(i: DataInputStream): String { val b = ByteArray(i.readInt().also { require(it in 0..MAX_STRING) { "string length $it" } }); i.readFully(b); return String(b, StandardCharsets.UTF_8) }
-    private fun nullable(o: DataOutputStream, s: String?) { o.writeBoolean(s != null); if (s != null) str(o, s) }
+    private fun str(o: DataOutputStream, s: String) {
+        val b = s.toByteArray(
+            StandardCharsets.UTF_8
+        )
+        o.writeInt(b.size)
+        o.write(b)
+    }
+    private fun str(i: DataInputStream): String {
+        val b = ByteArray(
+            i.readInt().also { require(it in 0..MAX_STRING) { "string length $it" } }
+        )
+        i.readFully(b)
+        return String(b, StandardCharsets.UTF_8)
+    }
+    private fun nullable(o: DataOutputStream, s: String?) {
+        o.writeBoolean(s != null)
+        if (s != null) str(o, s)
+    }
     private fun nullable(i: DataInputStream): String? = if (i.readBoolean()) str(i) else null
-    private fun identity(o: DataOutputStream, id: Identity) { str(o, id.name); nullable(o, id.email) }
+    private fun identity(o: DataOutputStream, id: Identity) {
+        str(o, id.name)
+        nullable(o, id.email)
+    }
     private fun identity(i: DataInputStream): Identity = Identity(str(i), nullable(i))
 
     private companion object {

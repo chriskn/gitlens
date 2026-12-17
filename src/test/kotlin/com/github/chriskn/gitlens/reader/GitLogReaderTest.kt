@@ -1,9 +1,9 @@
 package com.github.chriskn.gitlens.reader
 
-import com.github.chriskn.gitlens.model.ReadWindow
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.ReadWindow
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -141,7 +141,15 @@ class GitLogReaderTest {
         val repo = TestRepo(dir)
         repo.write("a.txt", "x\n")
         repo.git("add", "-A")
-        repo.git("commit", "-q", "-m", "subject line", "-m", "second paragraph\nwith two lines", date = "2026-01-01T10:00:00Z")
+        repo.git(
+            "commit",
+            "-q",
+            "-m",
+            "subject line",
+            "-m",
+            "second paragraph\nwith two lines",
+            date = "2026-01-01T10:00:00Z"
+        )
         val message = read(repo).commits[0].message
         assertThat(message).startsWith("subject line")
         assertThat(message.contains("second paragraph\nwith two lines")).describedAs("%s", message).isTrue()
@@ -154,7 +162,15 @@ class GitLogReaderTest {
         repo.git("add", "-A")
         val msg = Files.createTempFile("msg", ".txt")
         Files.write(msg, "feat: Größe ändern\n".toByteArray(Charsets.ISO_8859_1))
-        repo.git("-c", "i18n.commitEncoding=ISO-8859-1", "commit", "-q", "-F", msg.toString(), date = "2026-01-01T10:00:00Z")
+        repo.git(
+            "-c",
+            "i18n.commitEncoding=ISO-8859-1",
+            "commit",
+            "-q",
+            "-F",
+            msg.toString(),
+            date = "2026-01-01T10:00:00Z"
+        )
         assertThat(read(repo).commits[0].message.trim()).isEqualTo("feat: Größe ändern")
     }
 
@@ -164,7 +180,17 @@ class GitLogReaderTest {
         repo.write("a.txt", "x\n")
         repo.git("add", "-A")
         val msg = Files.createTempFile("msg", ".txt")
-        Files.write(msg, byteArrayOf('o'.code.toByte(), 'k'.code.toByte(), ' '.code.toByte(), 0xFF.toByte(), 0xFE.toByte(), '\n'.code.toByte()))
+        Files.write(
+            msg,
+            byteArrayOf(
+                'o'.code.toByte(),
+                'k'.code.toByte(),
+                ' '.code.toByte(),
+                0xFF.toByte(),
+                0xFE.toByte(),
+                '\n'.code.toByte()
+            )
+        )
         repo.git("commit", "-q", "-F", msg.toString(), date = "2026-01-01T10:00:00Z")
         val message = read(repo).commits[0].message
         assertThat(message.startsWith("ok")).describedAs("%s", message).isTrue()
@@ -176,7 +202,13 @@ class GitLogReaderTest {
     fun `the mailmap maps author identities`(@TempDir dir: Path) {
         val repo = TestRepo(dir)
         repo.write(".mailmap", "Proper Name <proper@example.test> <old@example.test>\n")
-        repo.commit("work", mapOf("a.txt" to "x\n"), author = "Old Alias", email = "old@example.test", date = "2026-01-01T10:00:00Z")
+        repo.commit(
+            "work",
+            mapOf("a.txt" to "x\n"),
+            author = "Old Alias",
+            email = "old@example.test",
+            date = "2026-01-01T10:00:00Z"
+        )
         val c = read(repo).commits[0]
         assertThat(c.authorName).isEqualTo("Proper Name")
         assertThat(c.authorEmail).isEqualTo("proper@example.test")
@@ -187,8 +219,13 @@ class GitLogReaderTest {
         val repo = TestRepo(dir)
         repo.write(".mailmap", "Proper Name <proper@example.test> <old@example.test>\n")
         repo.commit("work", mapOf("a.txt" to "x\n"), date = "2026-01-01T10:00:00Z")
-        val mapped = GitCli.checkMailmap(repo.dir, listOf(Identity("Old Alias", "old@example.test"), Identity("Someone", "else@example.test")))
-        assertThat(mapped[Identity("Old Alias", "old@example.test")]).isEqualTo(Identity("Proper Name", "proper@example.test"))
+        val mapped = GitCli.checkMailmap(
+            repo.dir,
+            listOf(Identity("Old Alias", "old@example.test"), Identity("Someone", "else@example.test"))
+        )
+        assertThat(
+            mapped[Identity("Old Alias", "old@example.test")]
+        ).isEqualTo(Identity("Proper Name", "proper@example.test"))
         assertThat(mapped[Identity("Someone", "else@example.test")]).isEqualTo(Identity("Someone", "else@example.test"))
     }
 
@@ -269,7 +306,11 @@ class GitLogReaderTest {
     fun `the result does not depend on the number of processes`(@TempDir dir: Path) {
         val repo = TestRepo(dir)
         repeat(12) { i ->
-            repo.commit("commit $i", mapOf("f${i % 3}.txt" to "line $i\n".repeat(i + 1)), date = "2026-01-%02dT10:00:00Z".format(i + 1))
+            repo.commit(
+                "commit $i",
+                mapOf("f${i % 3}.txt" to "line $i\n".repeat(i + 1)),
+                date = "2026-01-%02dT10:00:00Z".format(i + 1)
+            )
         }
         val one = read(repo, processes = 1, minChunk = 100)
         val many = read(repo, processes = 6, minChunk = 1)
@@ -289,7 +330,15 @@ class GitLogReaderTest {
     fun `a shallow clone is detected`(@TempDir dir: Path, @TempDir other: Path) {
         val origin = TestRepo.twoCommits(dir)
         val clone = other.resolve("clone")
-        val p = ProcessBuilder("git", "clone", "-q", "--depth", "1", dir.toUri().toString(), clone.toString()).redirectErrorStream(true).start()
+        val p = ProcessBuilder(
+            "git",
+            "clone",
+            "-q",
+            "--depth",
+            "1",
+            dir.toUri().toString(),
+            clone.toString()
+        ).redirectErrorStream(true).start()
         p.inputStream.readAllBytes()
         assertThat(p.waitFor()).isEqualTo(0)
         val h = GitLogReader(clone, 1).read(origin.head(), none, true, 2)
@@ -355,10 +404,16 @@ class GitLogReaderTest {
     }
 
     @Test
-    fun `a clock that is behind hides the newer parent at a since cut, a limit of git that the plan documents`(@TempDir dir: Path) {
+    fun `a clock that is behind hides the newer parent at a since cut, a limit of git that the plan documents`(
+        @TempDir dir: Path
+    ) {
         val repo = TestRepo(dir)
         repo.commit("parent", mapOf("a.txt" to "1" + System.lineSeparator()), date = "2026-01-10T10:00:00Z")
-        repo.commit("child with a clock that is behind", mapOf("a.txt" to "2" + System.lineSeparator()), date = "2026-01-05T10:00:00Z")
+        repo.commit(
+            "child with a clock that is behind",
+            mapOf("a.txt" to "2" + System.lineSeparator()),
+            date = "2026-01-05T10:00:00Z"
+        )
         // Without a window both commits are read.
         assertThat(read(repo).commits.size).isEqualTo(2)
         // Git compares the committer date of every commit with since. The tip is dated before since, so the walk stops there

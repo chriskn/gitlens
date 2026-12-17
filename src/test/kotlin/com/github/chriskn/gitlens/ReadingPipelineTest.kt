@@ -4,8 +4,8 @@ import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.reader.SnapshotCache
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.assertj.core.api.Assertions.assertThat
@@ -51,34 +51,67 @@ class ReadingPipelineTest {
         System.setOut(PrintStream(out, true, Charsets.UTF_8))
         System.setErr(PrintStream(err, true, Charsets.UTF_8))
         try {
-            return Result(runCli(GitlensCommand(clock), args.toList()), out.toString(Charsets.UTF_8), err.toString(Charsets.UTF_8))
+            return Result(
+                runCli(GitlensCommand(clock), args.toList()),
+                out.toString(Charsets.UTF_8),
+                err.toString(Charsets.UTF_8)
+            )
         } finally {
             System.setOut(oldOut)
             System.setErr(oldErr)
         }
     }
 
-    private fun summary(out: Path): JsonObject = Json.parseToJsonElement(Files.readString(out.resolve("gitlens_summary.json"))).jsonObject
+    private fun summary(out: Path): JsonObject = Json.parseToJsonElement(
+        Files.readString(out.resolve("gitlens_summary.json"))
+    ).jsonObject
 
     private fun num(o: JsonObject, key: String) = o[key]!!.jsonPrimitive.content
 
     /** Five commits: two features with ticket keys, a fix, a merged branch and a commit that the ignore pattern drops. */
     private fun repoWithEverything(dir: Path): TestRepo {
         val repo = TestRepo(dir)
-        repo.commit("feat: add export PROJ-1", mapOf("src/main/java/A.java" to "class A {}\n"), author = "Zora Zebra", email = "zora.zebra@example.test", date = "2026-01-01T10:00:00Z")
-        repo.commit("fix: crash in export PROJ-2", mapOf("src/main/java/A.java" to "class A { int x; }\n"), author = "Bob Builder", email = "bob.builder@example.test", date = "2026-01-02T10:00:00Z")
+        repo.commit(
+            "feat: add export PROJ-1",
+            mapOf("src/main/java/A.java" to "class A {}\n"),
+            author = "Zora Zebra",
+            email = "zora.zebra@example.test",
+            date = "2026-01-01T10:00:00Z"
+        )
+        repo.commit(
+            "fix: crash in export PROJ-2",
+            mapOf("src/main/java/A.java" to "class A { int x; }\n"),
+            author = "Bob Builder",
+            email = "bob.builder@example.test",
+            date = "2026-01-02T10:00:00Z"
+        )
         repo.git("checkout", "-q", "-b", "feature")
-        repo.commit("work on the feature", mapOf("src/main/java/B.java" to "class B {}\n"), author = "Zora Zebra", email = "zora.zebra@example.test", date = "2026-01-03T10:00:00Z")
+        repo.commit(
+            "work on the feature",
+            mapOf("src/main/java/B.java" to "class B {}\n"),
+            author = "Zora Zebra",
+            email = "zora.zebra@example.test",
+            date = "2026-01-03T10:00:00Z"
+        )
         repo.git("checkout", "-q", "main")
         repo.git("merge", "-q", "--no-ff", "feature", "-m", "Merge branch feature", date = "2026-01-04T10:00:00Z")
-        repo.commit("Merge pull request #7 from org/other", mapOf("README.md" to "hi\n"), author = "Bob Builder", email = "bob.builder@example.test", date = "2026-01-05T10:00:00Z")
+        repo.commit(
+            "Merge pull request #7 from org/other",
+            mapOf("README.md" to "hi\n"),
+            author = "Bob Builder",
+            email = "bob.builder@example.test",
+            date = "2026-01-05T10:00:00Z"
+        )
         return repo
     }
 
     // ------------------------------------------------------------------ counters
 
     @Test
-    fun `the summary counts commits, merges, ignored commits, bug fixes and ticket keys`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `the summary counts commits, merges, ignored commits, bug fixes and ticket keys`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = repoWithEverything(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString()).exit).isEqualTo(0)
         val s = summary(out)
@@ -119,7 +152,16 @@ class ReadingPipelineTest {
     @Test
     fun `an empty period gives zero counters and no ratio`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
-        run("-i", repo.dir.toString(), "-o", out.toString(), "--until", "2025-01-01", "-b", repo.git("rev-list", "--max-parents=0", "HEAD").trim())
+        run(
+            "-i",
+            repo.dir.toString(),
+            "-o",
+            out.toString(),
+            "--until",
+            "2025-01-01",
+            "-b",
+            repo.git("rev-list", "--max-parents=0", "HEAD").trim()
+        )
         // The first commit is from 2026, so a period ending in 2025 is empty.
         val s = summary(out)
         assertThat(num(s, "total_commits_scanned")).isEqualTo("0")
@@ -139,7 +181,10 @@ class ReadingPipelineTest {
     }
 
     @Test
-    fun `the salt id is the same in every run and differs for another salt file`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `the salt id is the same in every run and differs for another salt file`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.resolve("a").toString())
         run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
@@ -160,7 +205,14 @@ class ReadingPipelineTest {
     @Test
     fun `a salt file inside the repository is refused with exit code 1`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
-        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "--anon-salt", repo.dir.resolve(".gitlens-salt").toString())
+        val r = run(
+            "-i",
+            repo.dir.toString(),
+            "-o",
+            out.toString(),
+            "--anon-salt",
+            repo.dir.resolve(".gitlens-salt").toString()
+        )
         assertThat(r.exit).isEqualTo(1)
         assertThat(r.err.contains("salt")).describedAs("%s", r.err).isTrue()
         assertThat(Files.exists(repo.dir.resolve(".gitlens-salt"))).isFalse()
@@ -176,7 +228,9 @@ class ReadingPipelineTest {
         val csv = Files.readAllLines(out.resolve("with/gitlens_anon_mapping.csv"))
         assertThat(csv[0]).isEqualTo("pseudonym,name,email")
         assertThat(csv.size - 1).isEqualTo(2)
-        assertThat(csv.any { it.contains("Zora Zebra,zora.zebra@example.test") }).describedAs("%s", csv.toString()).isTrue()
+        assertThat(
+            csv.any { it.contains("Zora Zebra,zora.zebra@example.test") }
+        ).describedAs("%s", csv.toString()).isTrue()
         assertThat(csv.all { it.startsWith("author-") || it.startsWith("pseudonym") }).isTrue()
     }
 
@@ -189,7 +243,16 @@ class ReadingPipelineTest {
 
     // ------------------------------------------------------------------ cache
 
-    private fun cacheFiles(): List<Path> = if (Files.isDirectory(home.resolve("cache"))) Files.list(home.resolve("cache")).use { s -> s.filter { it.toString().endsWith(".glc") }.toList() } else emptyList()
+    private fun cacheFiles(): List<Path> = if (Files.isDirectory(
+            home.resolve("cache")
+        )
+    ) {
+        Files.list(
+            home.resolve("cache")
+        ).use { s -> s.filter { it.toString().endsWith(".glc") }.toList() }
+    } else {
+        emptyList()
+    }
 
     private fun cacheText(): String = cacheFiles().joinToString("\n") { f ->
         GZIPInputStream(Files.newInputStream(f)).use { String(it.readAllBytes(), Charsets.ISO_8859_1) }
@@ -203,7 +266,10 @@ class ReadingPipelineTest {
         val key = file.fileName.toString().removeSuffix(".glc")
         val cache = SnapshotCache(home.resolve("cache"))
         val real = cache.load(key)!!
-        cache.store(key, CachedHistory(real.commits, totalCommits = 999, mergeCommits = real.mergeCommits, shallow = false))
+        cache.store(
+            key,
+            CachedHistory(real.commits, totalCommits = 999, mergeCommits = real.mergeCommits, shallow = false)
+        )
         run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
         assertThat(num(summary(out.resolve("b")), "total_commits_scanned")).isEqualTo("999")
         run("-i", repo.dir.toString(), "-o", out.resolve("c").toString(), "--no-cache")
@@ -242,7 +308,15 @@ class ReadingPipelineTest {
     fun `a shallow clone gives a warning, not an error`(@TempDir dir: Path, @TempDir other: Path, @TempDir out: Path) {
         val origin = repoWithEverything(dir)
         val clone = other.resolve("clone")
-        val p = ProcessBuilder("git", "clone", "-q", "--depth", "1", dir.toUri().toString(), clone.toString()).redirectErrorStream(true).start()
+        val p = ProcessBuilder(
+            "git",
+            "clone",
+            "-q",
+            "--depth",
+            "1",
+            dir.toUri().toString(),
+            clone.toString()
+        ).redirectErrorStream(true).start()
         p.inputStream.readAllBytes()
         assertThat(p.waitFor()).isEqualTo(0)
         val r = run("-i", clone.toString(), "-o", out.toString())
@@ -253,27 +327,44 @@ class ReadingPipelineTest {
 
     // ------------------------------------------------------------------ the leak test of PLAN-PRD 12.4
 
-    private val secrets = listOf("Zora", "Zebra", "zora.zebra", "example.test", "Bob", "Builder", "bob.builder", "export PROJ", "crash in export", "work on the feature", "from org/other")
+    private val secrets =
+        listOf("Zora", "Zebra", "zora.zebra", "example.test", "Bob", "Builder", "bob.builder", "export PROJ", "crash in export", "work on the feature", "from org/other")
 
     private fun allBytes(dir: Path): String = Files.walk(dir).use { s ->
-        s.filter { Files.isRegularFile(it) }.map { String(Files.readAllBytes(it), Charsets.ISO_8859_1) }.toList().joinToString("\n")
+        s.filter {
+            Files.isRegularFile(
+                it
+            )
+        }.map { String(Files.readAllBytes(it), Charsets.ISO_8859_1) }.toList().joinToString("\n")
     }
 
     @Test
-    fun `no name, e mail address or commit text reaches the output, the console or the cache`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `no name, e mail address or commit text reaches the output, the console or the cache`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = repoWithEverything(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json")
         assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
         val everything = allBytes(out) + "\n" + r.out + "\n" + r.err + "\n" + allBytes(home) + "\n" + cacheText()
-        secrets.forEach { assertThat(everything.contains(it)).describedAs("found '$it' in the output, the console, the salt or the cache").isFalse() }
+        secrets.forEach {
+            assertThat(
+                everything.contains(it)
+            ).describedAs("found '$it' in the output, the console, the salt or the cache").isFalse()
+        }
     }
 
     @Test
-    fun `counter probe - with anonymization off the same search finds the names in the cache`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `counter probe - with anonymization off the same search finds the names in the cache`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = repoWithEverything(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off").exit).isEqualTo(0)
         val text = cacheText()
-        assertThat(text.contains("Zora Zebra")).describedAs("the probe must be able to find names, or the leak test proves nothing").isTrue()
+        assertThat(
+            text.contains("Zora Zebra")
+        ).describedAs("the probe must be able to find names, or the leak test proves nothing").isTrue()
         assertThat(text).contains("crash in export")
     }
 
@@ -291,46 +382,77 @@ class ReadingPipelineTest {
     private fun allText(dir: Path): String = Files.walk(dir).use { s ->
         s.filter { Files.isRegularFile(it) }.map { f ->
             if (f.fileName.toString().endsWith(".xlsx")) {
-                java.util.zip.ZipFile(f.toFile()).use { zip -> zip.entries().asSequence().joinToString("\n") { e -> String(zip.getInputStream(e).readBytes(), Charsets.UTF_8) } }
-            } else String(Files.readAllBytes(f), Charsets.UTF_8)
+                java.util.zip.ZipFile(
+                    f.toFile()
+                ).use { zip ->
+                    zip.entries().asSequence().joinToString(
+                        "\n"
+                    ) { e -> String(zip.getInputStream(e).readBytes(), Charsets.UTF_8) }
+                }
+            } else {
+                String(Files.readAllBytes(f), Charsets.UTF_8)
+            }
         }.toList().joinToString("\n")
     }
 
     @Test
-    fun `no name or commit text reaches any format of a run with every insight and blame`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `no name or commit text reaches any format of a run with every insight and blame`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = repoWithEverything(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json,excel,html", "--blame")
         assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
         assertThat(out.resolve("gitlens_insight_ownership_doa.csv")).isRegularFile()
         assertThat(out.resolve("gitlens_report.xlsx")).isRegularFile()
         val everything = allText(out) + "\n" + r.out + "\n" + r.err + "\n" + allText(home) + "\n" + cacheText()
-        secrets.forEach { assertThat(everything.contains(it)).describedAs("found '$it' in a format, the console, the salt or the cache").isFalse() }
+        secrets.forEach {
+            assertThat(
+                everything.contains(it)
+            ).describedAs("found '$it' in a format, the console, the salt or the cache").isFalse()
+        }
     }
 
     @Test
-    fun `counter probe - with anonymization off the names are in the html and the workbook`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `counter probe - with anonymization off the names are in the html and the workbook`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = repoWithEverything(dir)
-        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "excel,html", "--blame").exit).isEqualTo(0)
+        assertThat(
+            run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "excel,html", "--blame").exit
+        ).isEqualTo(0)
         val html = Files.readString(out.resolve("gitlens_report.html"))
         assertThat(html).contains("Zora Zebra")
         assertThat(allText(out)).contains("Bob Builder")
     }
 
     @Test
-    fun `two runs give the same files, byte for byte, apart from the creation time inside a workbook`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `two runs give the same files, byte for byte, apart from the creation time inside a workbook`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = repoWithEverything(dir)
         val args = arrayOf("-i", repo.dir.toString(), "-f", "csv,json,html,excel", "--blame")
         assertThat(run(*args, "-o", out.resolve("a").toString()).exit).isEqualTo(0)
         assertThat(run(*args, "-o", out.resolve("b").toString()).exit).isEqualTo(0)
         val names = Files.list(out.resolve("a")).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
-        assertThat(Files.list(out.resolve("b")).use { s -> s.map { it.fileName.toString() }.sorted().toList() }).isEqualTo(names)
+        assertThat(
+            Files.list(out.resolve("b")).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
+        ).isEqualTo(names)
         assertThat(names).hasSizeGreaterThan(20)
         for (n in names) {
             val a = out.resolve("a").resolve(n)
             val b = out.resolve("b").resolve(n)
             if (n.endsWith(".xlsx")) {
                 // the workbook stores its creation time in docProps/core.xml; every other part must be equal
-                fun parts(f: Path) = java.util.zip.ZipFile(f.toFile()).use { zip -> zip.entries().asSequence().filter { it.name != "docProps/core.xml" }.associate { it.name to zip.getInputStream(it).readBytes().toList() } }
+                fun parts(f: Path) = java.util.zip.ZipFile(
+                    f.toFile()
+                ).use { zip ->
+                    zip.entries().asSequence().filter {
+                        it.name != "docProps/core.xml"
+                    }.associate { it.name to zip.getInputStream(it).readBytes().toList() }
+                }
                 assertThat(parts(b)).describedAs(n).isEqualTo(parts(a))
             } else {
                 assertThat(Files.readAllBytes(b).toList()).describedAs(n).isEqualTo(Files.readAllBytes(a).toList())
@@ -347,7 +469,10 @@ class ReadingPipelineTest {
     }
 
     @Test
-    fun `a cache miss, a cache hit and a run without cache give the same output and the same cache key`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `a cache miss, a cache hit and a run without cache give the same output and the same cache key`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
         val repo = repoWithEverything(dir)
         val args = arrayOf("-i", repo.dir.toString(), "-f", "csv,json", "--blame")
         assertThat(run(*args, "-o", out.resolve("miss").toString()).exit).isEqualTo(0)
@@ -357,10 +482,14 @@ class ReadingPipelineTest {
         assertThat(run(*args, "-o", out.resolve("hit").toString()).exit).isEqualTo(0)
         // the same key: no new file, and the snapshot is not written again
         assertThat(cacheState().keys).isEqualTo(afterMiss.keys)
-        assertThat(cacheState().filterKeys { it.endsWith(".glc") }).isEqualTo(afterMiss.filterKeys { it.endsWith(".glc") })
+        assertThat(
+            cacheState().filterKeys { it.endsWith(".glc") }
+        ).isEqualTo(afterMiss.filterKeys { it.endsWith(".glc") })
 
         assertThat(run(*args, "--no-cache", "-o", out.resolve("none").toString()).exit).isEqualTo(0)
         assertThat(files(out.resolve("hit"))).describedAs("hit against miss").isEqualTo(files(out.resolve("miss")))
-        assertThat(files(out.resolve("none"))).describedAs("no cache against miss").isEqualTo(files(out.resolve("miss")))
+        assertThat(
+            files(out.resolve("none"))
+        ).describedAs("no cache against miss").isEqualTo(files(out.resolve("miss")))
     }
 }

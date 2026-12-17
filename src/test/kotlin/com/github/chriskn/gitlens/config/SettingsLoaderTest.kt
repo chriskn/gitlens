@@ -36,7 +36,20 @@ class SettingsLoaderTest {
 
     @Test
     fun `the default set of insights is the standard set of the plan`() {
-        assertThat(SettingsLoader.defaults().insights.enabled).isEqualTo(listOf("churn_size", "repeat_offenders", "bugfix_storms", "commit_risk", "commit_messages", "features", "authors", "author_graphs"))
+        assertThat(
+            SettingsLoader.defaults().insights.enabled
+        ).isEqualTo(
+            listOf(
+                "churn_size",
+                "repeat_offenders",
+                "bugfix_storms",
+                "commit_risk",
+                "commit_messages",
+                "features",
+                "authors",
+                "author_graphs"
+            )
+        )
     }
 
     @Test
@@ -172,9 +185,15 @@ class SettingsLoaderTest {
     @Test
     fun `numbers out of range are errors`() {
         assertThat(errorsOf("filters:\n  maxFilesPerCommit: 0\n").single()).startsWith("filters.maxFilesPerCommit:")
-        assertThat(errorsOf("changeCoupling:\n  minCouplingDegree: 1.5\n").single()).startsWith("changeCoupling.minCouplingDegree:")
-        assertThat(errorsOf("insights:\n  ownership:\n    majorCutoff: 0\n").single()).startsWith("insights.ownership.majorCutoff:")
-        assertThat(errorsOf("insights:\n  commitRisk:\n    weights:\n      bigBang: -1.0\n").single()).startsWith("insights.commitRisk.weights.bigBang:")
+        assertThat(
+            errorsOf("changeCoupling:\n  minCouplingDegree: 1.5\n").single()
+        ).startsWith("changeCoupling.minCouplingDegree:")
+        assertThat(
+            errorsOf("insights:\n  ownership:\n    majorCutoff: 0\n").single()
+        ).startsWith("insights.ownership.majorCutoff:")
+        assertThat(
+            errorsOf("insights:\n  commitRisk:\n    weights:\n      bigBang: -1.0\n").single()
+        ).startsWith("insights.commitRisk.weights.bigBang:")
     }
 
     @Test

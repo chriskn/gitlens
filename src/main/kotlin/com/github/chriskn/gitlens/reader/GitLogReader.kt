@@ -83,16 +83,36 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
 
     private fun readChunk(shas: List<String>, ignoreMerges: Boolean): List<RawCommit> {
         val args = buildList {
-            addAll(listOf("log", "--stdin", "--no-walk=unsorted", "--encoding=UTF-8", "--no-color", "--no-ext-diff", "--no-textconv"))
+            addAll(
+                listOf(
+                    "log",
+                    "--stdin",
+                    "--no-walk=unsorted",
+                    "--encoding=UTF-8",
+                    "--no-color",
+                    "--no-ext-diff",
+                    "--no-textconv"
+                )
+            )
             addAll(listOf("-M60%", "--histogram", "--numstat", "--summary"))
             if (!ignoreMerges) add("--diff-merges=first-parent")
             add("--format=$FORMAT")
         }
         val running = GitCli.start(repo, args)
         val writer = Thread {
-            running.process.outputStream.use { it.write((shas.joinToString("\n") + "\n").toByteArray(StandardCharsets.US_ASCII)) }
-        }.apply { isDaemon = true; start() }
-        val commits = BufferedReader(InputStreamReader(running.process.inputStream, StandardCharsets.UTF_8), 1 shl 16).use { LogParser.parse(it) }
+            running.process.outputStream.use {
+                it.write(
+                    (shas.joinToString("\n") + "\n").toByteArray(StandardCharsets.US_ASCII)
+                )
+            }
+        }.apply {
+            isDaemon = true
+            start()
+        }
+        val commits = BufferedReader(
+            InputStreamReader(running.process.inputStream, StandardCharsets.UTF_8),
+            1 shl 16
+        ).use { LogParser.parse(it) }
         writer.join(5000)
         running.finish()
         return commits
@@ -132,7 +152,11 @@ object LogParser {
             if (line.isNotEmpty() && line[0] == '\u0001') {
                 flush()
                 val fields = line.substring(1).split('\u0000', limit = 7)
-                if (fields.size < 7) throw GitException("Unexpected git log output: a commit header has ${fields.size} fields.")
+                if (fields.size < 7) {
+                    throw GitException(
+                        "Unexpected git log output: a commit header has ${fields.size} fields."
+                    )
+                }
                 header = fields
                 message = StringBuilder()
                 numstat = ArrayList()
@@ -140,13 +164,30 @@ object LogParser {
                 deleted = HashSet()
                 val first = fields[6]
                 val end = first.indexOf('\u0002')
-                if (end >= 0) { message.append(first, 0, end); inMessage = false } else { message.append(first); inMessage = true }
+                if (end >= 0) {
+                    message.append(
+                        first,
+                        0,
+                        end
+                    )
+                    inMessage = false
+                } else {
+                    message.append(first)
+                    inMessage = true
+                }
                 continue
             }
             if (header == null) continue
             if (inMessage) {
                 val end = line.indexOf('\u0002')
-                if (end >= 0) { message.append('\n').append(line, 0, end); inMessage = false } else message.append('\n').append(line)
+                if (end >= 0) {
+                    message.append(
+                        '\n'
+                    ).append(line, 0, end)
+                    inMessage = false
+                } else {
+                    message.append('\n').append(line)
+                }
                 continue
             }
             if (line.isEmpty()) continue
@@ -228,19 +269,33 @@ object LogParser {
         while (i < end) {
             val c = path[i]
             if (c != '\\' || i + 1 >= end) {
-                out.write(c.toString().toByteArray(StandardCharsets.UTF_8)); i++; continue
+                out.write(c.toString().toByteArray(StandardCharsets.UTF_8))
+                i++
+                continue
             }
             val n = path[i + 1]
             when {
                 n in '0'..'7' -> {
                     var j = i + 1
                     var v = 0
-                    while (j < end && j < i + 4 && path[j] in '0'..'7') { v = v * 8 + (path[j] - '0'); j++ }
-                    out.write(v); i = j
+                    while (j < end && j < i + 4 && path[j] in '0'..'7') {
+                        v = v * 8 + (path[j] - '0')
+                        j++
+                    }
+                    out.write(v)
+                    i = j
                 }
                 else -> {
-                    val b = when (n) { 't' -> '\t'; 'n' -> '\n'; 'r' -> '\r'; 'a' -> '\u0007'; 'b' -> '\b'; 'f' -> '\u000c'; 'v' -> '\u000b'; else -> n }
-                    out.write(b.toString().toByteArray(StandardCharsets.UTF_8)); i += 2
+                    val b = when (n) { 't' -> '\t'
+                        'n' -> '\n'
+                        'r' -> '\r'
+                        'a' -> '\u0007'
+                        'b' -> '\b'
+                        'f' -> '\u000c'
+                        'v' -> '\u000b'
+                        else -> n }
+                    out.write(b.toString().toByteArray(StandardCharsets.UTF_8))
+                    i += 2
                 }
             }
         }

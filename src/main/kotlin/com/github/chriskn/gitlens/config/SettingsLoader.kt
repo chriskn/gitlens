@@ -27,7 +27,9 @@ object SettingsLoader {
     private val yaml = Yaml(configuration = YamlConfiguration(strictMode = true))
 
     fun defaultsText(): String =
-        SettingsLoader::class.java.classLoader.getResourceAsStream(DEFAULTS_RESOURCE)?.use { String(it.readAllBytes(), Charsets.UTF_8) }
+        SettingsLoader::class.java.classLoader.getResourceAsStream(DEFAULTS_RESOURCE)?.use {
+            String(it.readAllBytes(), Charsets.UTF_8)
+        }
             ?: throw ConfigException(listOf("Bundled $DEFAULTS_RESOURCE is missing from the jar."))
 
     /** The bundled defaults alone. */
@@ -47,12 +49,18 @@ object SettingsLoader {
     /** Testable core: [userYaml] is the content of `gitlens.yml` (null = none), [source] names it in messages. */
     fun load(userYaml: String?, source: String?): Settings {
         val base = parse(defaultsText(), DEFAULTS_RESOURCE)
-        val merged = if (userYaml == null || hasNoContent(userYaml)) base else {
+        val merged = if (userYaml == null || hasNoContent(userYaml)) {
+            base
+        } else {
             val user = parse(userYaml, source ?: "gitlens.yml")
             when (user) {
                 is YamlNull -> base
                 is YamlMap -> merge(base, user)
-                else -> throw ConfigException(listOf("${source ?: "gitlens.yml"}: the top level must be a map with the keys analysis, filters, changeCoupling, insights and anonymize."))
+                else -> throw ConfigException(
+                    listOf(
+                        "${source ?: "gitlens.yml"}: the top level must be a map with the keys analysis, filters, changeCoupling, insights and anonymize."
+                    )
+                )
             }
         }
         val settings = try {
@@ -171,10 +179,20 @@ object SettingsLoader {
             if (name !in KNOWN_INSIGHTS) errors += "insights.enabled[$idx]: unknown insight '$name'. Known: ${KNOWN_INSIGHTS.joinToString(", ")}."
         }
         patterns("insights.issueKeyPatterns", i.issueKeyPatterns)
-        if (i.conventionalCommits.types.any { it.isBlank() }) errors += "insights.conventionalCommits.types: a type must not be empty."
+        if (i.conventionalCommits.types.any {
+                it.isBlank()
+            }
+        ) {
+            errors += "insights.conventionalCommits.types: a type must not be empty."
+        }
         i.featureTags.forEach { (tag, words) ->
             if (tag.isBlank()) errors += "insights.featureTags: a tag name must not be empty."
-            if (words.isEmpty() || words.any { it.isBlank() }) errors += "insights.featureTags.$tag: needs at least one non-empty keyword."
+            if (words.isEmpty() || words.any {
+                    it.isBlank()
+                }
+            ) {
+                errors += "insights.featureTags.$tag: needs at least one non-empty keyword."
+            }
         }
         atLeast("insights.bigBang.maxFiles", i.bigBang.maxFiles, 1)
         atLeast("insights.bigBang.maxLines", i.bigBang.maxLines, 1)

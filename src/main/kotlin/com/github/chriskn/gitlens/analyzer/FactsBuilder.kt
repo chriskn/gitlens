@@ -35,7 +35,13 @@ object FactsBuilder {
                 authors = AuthorStats.of(packageCommits),
             )
         }
-        val commitFacts = CommitFacts(commits.size, commits.count { it.features.bugfix }, commits.count { it.features.issueKeys.isNotEmpty() })
+        val commitFacts = CommitFacts(
+            commits.size,
+            commits.count {
+                it.features.bugfix
+            },
+            commits.count { it.features.issueKeys.isNotEmpty() }
+        )
         return Facts(byPath, packages, commitFacts)
     }
 

@@ -19,7 +19,10 @@ class CommitFilter(settings: Settings) {
         var ignored = 0
         val kept = ArrayList<HistoryCommit>(commits.size)
         for (c in commits) {
-            if (c.features.ignored) { ignored++; continue }
+            if (c.features.ignored) {
+                ignored++
+                continue
+            }
             kept += c.copy(changes = c.changes.filter { paths.accepts(it.path) })
         }
         return FilterResult(kept, ignored)

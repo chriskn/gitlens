@@ -21,14 +21,36 @@ class CheckCommand : CliktCommand(name = "check") {
     override fun help(context: Context): String =
         "Check the numbers of a gitlens report directory against limits. Exit code 0 = no failure, 1 = limit violated, 2 = report unreadable. " +
             "Rules that need a run with --blame are skipped and named when the report has no ownership data."
-    private val input: Path by option("-i", "--input", help = "The report directory (the -o of an earlier run).").path().default(Path.of("out"))
+    private val input: Path by option(
+        "-i",
+        "--input",
+        help = "The report directory (the -o of an earlier run)."
+    ).path().default(Path.of("out"))
     private val strict by option("--strict", help = "Treat warnings like failures.").flag()
-    private val minTruckFactor by option("--min-truck-factor", help = "Fail below this Truck Factor.").int().default(CheckThresholds().minTruckFactor)
-    private val failInactive by option("--fail-inactive-ratio", help = "Fail above this share of files whose main author is inactive.").double().default(CheckThresholds().failInactiveRatio)
-    private val warnInactive by option("--warn-inactive-ratio", help = "Warn above this share.").double().default(CheckThresholds().warnInactiveRatio)
-    private val failRefactor by option("--fail-refactor-ratio", help = "Fail above this share of REFACTOR classes.").double().default(CheckThresholds().failRefactorRatio)
-    private val warnRefactor by option("--warn-refactor-ratio", help = "Warn above this share.").double().default(CheckThresholds().warnRefactorRatio)
-    private val warnSingleAuthor by option("--warn-single-author-ratio", help = "Warn above this share of single-author files.").double().default(CheckThresholds().warnSingleAuthorRatio)
+    private val minTruckFactor by option(
+        "--min-truck-factor",
+        help = "Fail below this Truck Factor."
+    ).int().default(CheckThresholds().minTruckFactor)
+    private val failInactive by option(
+        "--fail-inactive-ratio",
+        help = "Fail above this share of files whose main author is inactive."
+    ).double().default(CheckThresholds().failInactiveRatio)
+    private val warnInactive by option(
+        "--warn-inactive-ratio",
+        help = "Warn above this share."
+    ).double().default(CheckThresholds().warnInactiveRatio)
+    private val failRefactor by option(
+        "--fail-refactor-ratio",
+        help = "Fail above this share of REFACTOR classes."
+    ).double().default(CheckThresholds().failRefactorRatio)
+    private val warnRefactor by option(
+        "--warn-refactor-ratio",
+        help = "Warn above this share."
+    ).double().default(CheckThresholds().warnRefactorRatio)
+    private val warnSingleAuthor by option(
+        "--warn-single-author-ratio",
+        help = "Warn above this share of single-author files."
+    ).double().default(CheckThresholds().warnSingleAuthorRatio)
 
     override fun run() {
         val report = try {
@@ -37,12 +59,21 @@ class CheckCommand : CliktCommand(name = "check") {
             echo("Error: ${e.message}", err = true)
             throw ProgramResult(2)
         }
-        val limits = CheckThresholds(minTruckFactor, failInactive, warnInactive, failRefactor, warnRefactor, warnSingleAuthor)
+        val limits = CheckThresholds(
+            minTruckFactor,
+            failInactive,
+            warnInactive,
+            failRefactor,
+            warnRefactor,
+            warnSingleAuthor
+        )
         val result = ReportChecker(report, limits).check()
 
         result.skipped.forEach { echo("SKIP  $it") }
         if (result.violations.isEmpty()) echo("OK    All checked limits passed.")
-        for (v in result.violations) echo("${v.severity.name.padEnd(4)}  [${v.rule}]  ${v.message}  (actual=${v.actual}, limit=${v.threshold})")
+        for (v in result.violations) echo(
+            "${v.severity.name.padEnd(4)}  [${v.rule}]  ${v.message}  (actual=${v.actual}, limit=${v.threshold})"
+        )
 
         val fails = result.violations.count { it.severity == CheckSeverity.FAIL }
         val warns = result.violations.count { it.severity == CheckSeverity.WARN }

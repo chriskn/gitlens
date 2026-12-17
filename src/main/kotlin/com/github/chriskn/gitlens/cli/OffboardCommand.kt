@@ -29,10 +29,24 @@ class OffboardCommand : CliktCommand(name = "offboard") {
     override fun help(context: Context): String =
         "Simulate that authors leave: files left without an author and the new Truck Factor. " +
             "Needs a report from a run with --blame (gitlens_insight_ownership_doa.json)."
-    private val input: Path by option("-i", "--input", help = "The report directory (the -o of an earlier run).").path().default(Path.of("out"))
-    private val remove: List<String> by option("--remove", help = "Name or pseudonym of an author, or an e-mail address with --anon-salt. Repeat or separate with commas.").multiple(required = true)
-    private val anonSalt: Path? by option("--anon-salt", help = "The salt file of the run, to turn an e-mail address into its pseudonym.").path()
-    private val output: Path? by option("-o", "--output", help = "Directory for gitlens_offboarding.csv with the affected files.").path()
+    private val input: Path by option(
+        "-i",
+        "--input",
+        help = "The report directory (the -o of an earlier run)."
+    ).path().default(Path.of("out"))
+    private val remove: List<String> by option(
+        "--remove",
+        help = "Name or pseudonym of an author, or an e-mail address with --anon-salt. Repeat or separate with commas."
+    ).multiple(required = true)
+    private val anonSalt: Path? by option(
+        "--anon-salt",
+        help = "The salt file of the run, to turn an e-mail address into its pseudonym."
+    ).path()
+    private val output: Path? by option(
+        "-o",
+        "--output",
+        help = "Directory for gitlens_offboarding.csv with the affected files."
+    ).path()
 
     override fun run() {
         try {
@@ -40,7 +54,11 @@ class OffboardCommand : CliktCommand(name = "offboard") {
             val tokens = remove.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
             if (tokens.isEmpty()) throw OffboardException("--remove needs at least one author.")
             val known = Offboarding.knownAuthors(report)
-            if (known.isEmpty()) throw OffboardException("The report has no authors per file; run gitlens with --blame first.")
+            if (known.isEmpty()) {
+                throw OffboardException(
+                    "The report has no authors per file; run gitlens with --blame first."
+                )
+            }
             val removed = tokens.map { resolve(report, it, known) }.toSet()
             val result = Offboarding.simulate(report, removed)
 
@@ -76,15 +94,29 @@ class OffboardCommand : CliktCommand(name = "offboard") {
     private fun resolve(report: Report, token: String, known: Set<String>): String {
         if (token in known) return token
         if (!token.contains('@')) {
-            throw OffboardException("Unknown author '$token'. Use a name or pseudonym from the report, or an e-mail address together with --anon-salt.")
+            throw OffboardException(
+                "Unknown author '$token'. Use a name or pseudonym from the report, or an e-mail address together with --anon-salt."
+            )
         }
         val saltFile = anonSalt ?: throw OffboardException("'$token' is an e-mail address; give the salt file of the run with --anon-salt to find its pseudonym.")
-        if (report.summaryValue("anonymization_mode") != "pseudonymize") throw OffboardException("The report was not written with pseudonyms; use the name of the author.")
+        if (report.summaryValue("anonymization_mode") != "pseudonymize") {
+            throw OffboardException(
+                "The report was not written with pseudonyms; use the name of the author."
+            )
+        }
         val salt = SaltStore.load(saltFile.toString(), input, input).also {
-            if (SaltStore.id(it) != report.summaryValue("salt_id")) throw OffboardException("The salt file does not belong to this report (salt_id differs).")
+            if (SaltStore.id(it) != report.summaryValue("salt_id")) {
+                throw OffboardException(
+                    "The salt file does not belong to this report (salt_id differs)."
+                )
+            }
         }
         val pseudonym = Pseudonymizer("pseudonymize", salt).pseudonymFor(Identity("", token))
-        if (pseudonym !in known) throw OffboardException("The e-mail address '$token' gives the pseudonym $pseudonym, which has no file in this report.")
+        if (pseudonym !in known) {
+            throw OffboardException(
+                "The e-mail address '$token' gives the pseudonym $pseudonym, which has no file in this report."
+            )
+        }
         return pseudonym
     }
 

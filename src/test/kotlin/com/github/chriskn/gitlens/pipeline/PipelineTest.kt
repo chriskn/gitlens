@@ -26,7 +26,9 @@ class PipelineTest {
     @Test
     fun `steps run in order and later steps read earlier results`() {
         val describe = TestStep("describe", text, setOf(doubled)) { "value ${it[doubled]}" }
-        val run = PipelineRunner().run(Pipeline(listOf(Stage("a", listOf(doubling())), Stage("b", listOf(describe))), input()))
+        val run = PipelineRunner().run(
+            Pipeline(listOf(Stage("a", listOf(doubling())), Stage("b", listOf(describe))), input())
+        )
 
         val results = (run as PipelineRun.Completed).results
         assertThat(results[doubled]).isEqualTo(42)
@@ -36,7 +38,10 @@ class PipelineTest {
     @Test
     fun `a step that needs a result no earlier step produces is rejected before any step runs`() {
         var ran = false
-        val early = TestStep("early", text, setOf(doubled)) { ran = true; "x" }
+        val early = TestStep("early", text, setOf(doubled)) {
+            ran = true
+            "x"
+        }
 
         val error = assertThrows<IllegalArgumentException> {
             Pipeline(listOf(Stage("a", listOf(early, doubling()))), input())
@@ -49,7 +54,8 @@ class PipelineTest {
     fun `a key produced twice is rejected`() {
         val again = TestStep("again", doubled, setOf(seed)) { 0 }
 
-        val error = assertThrows<IllegalArgumentException> { Pipeline(listOf(Stage("a", listOf(doubling(), again))), input()) }
+        val error =
+            assertThrows<IllegalArgumentException> { Pipeline(listOf(Stage("a", listOf(doubling(), again))), input()) }
         assertThat(error.message).contains("'doubled', which is already produced")
     }
 
@@ -74,7 +80,10 @@ class PipelineTest {
     fun `a step failure stops the run and names the step`() {
         var laterRan = false
         val failing = TestStep("failing", text, setOf(doubled)) { throw StepFailure("no text today") }
-        val later = TestStep("later", ResultKey<Long>("later"), setOf(seed)) { laterRan = true; 1L }
+        val later = TestStep("later", ResultKey<Long>("later"), setOf(seed)) {
+            laterRan = true
+            1L
+        }
 
         val run = PipelineRunner().run(Pipeline(listOf(Stage("a", listOf(doubling(), failing, later))), input()))
 
@@ -86,7 +95,9 @@ class PipelineTest {
     fun `any other exception propagates unchanged`() {
         val broken = TestStep("broken", text, setOf(seed)) { error("boom") }
 
-        val thrown = assertThrows<IllegalStateException> { PipelineRunner().run(Pipeline(listOf(Stage("a", listOf(broken))), input())) }
+        val thrown = assertThrows<IllegalStateException> {
+            PipelineRunner().run(Pipeline(listOf(Stage("a", listOf(broken))), input()))
+        }
         assertThat(thrown.message).isEqualTo("boom")
     }
 }

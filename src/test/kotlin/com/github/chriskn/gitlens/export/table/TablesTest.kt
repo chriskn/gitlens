@@ -36,27 +36,43 @@ class TablesTest {
 
     @Test
     fun `the class table has the 19 columns of PRD 3_1 in order`() {
-        assertThat(Tables.classes.header).isEqualTo(listOf(
+        assertThat(Tables.classes.header).isEqualTo(
+            listOf(
                 "class_fqn", "package_name", "repo_path", "commit_count_total", "commit_count_window", "lines_added",
                 "lines_deleted", "lines_churned", "bugfix_commit_count", "bugfix_ratio", "days_since_first_commit",
                 "days_since_last_change", "distinct_authors_total", "distinct_authors_window", "main_author",
                 "ownership_ratio", "class_majority_authors", "active_authors_ratio", "fractal_value",
-            ))
+            )
+        )
     }
 
     @Test
     fun `the package table has the columns of PRD 3_3 in order`() {
-        assertThat(Tables.packages.header).isEqualTo(listOf(
-                "package_name", "class_count", "package_commit_count", "package_churn_lines", "package_bugfix_commits",
-                "package_distinct_authors", "package_majority_authors", "co_changed_packages_count",
-            ))
+        assertThat(Tables.packages.header).isEqualTo(
+            listOf(
+                "package_name",
+                "class_count",
+                "package_commit_count",
+                "package_churn_lines",
+                "package_bugfix_commits",
+                "package_distinct_authors",
+                "package_majority_authors",
+                "co_changed_packages_count",
+            )
+        )
     }
 
     @Test
     fun `both change coupling tables have the columns of PRD 3_4 in order`() {
         val expected = listOf(
-            "source_id", "target_id", "shared_commits", "source_commits", "target_commits",
-            "coupling_degree", "jaccard_index", "coupling_type",
+            "source_id",
+            "target_id",
+            "shared_commits",
+            "source_commits",
+            "target_commits",
+            "coupling_degree",
+            "jaccard_index",
+            "coupling_type",
         )
         assertThat(Tables.changeCouplingClasses.header).isEqualTo(expected)
         assertThat(Tables.changeCouplingPackages.header).isEqualTo(expected)
@@ -72,15 +88,21 @@ class TablesTest {
 
     @Test
     fun `no column carries a name from the old vocabulary`() {
-        val all = (Tables.classes.header + Tables.packages.header + Tables.changeCouplingClasses.header).joinToString(" ")
-        listOf("bus_factor", "temporal", "net_lines_changed", "age_days").forEach { assertThat(!all.contains(it)).describedAs("%s", it).isTrue() }
+        val all = (Tables.classes.header + Tables.packages.header + Tables.changeCouplingClasses.header).joinToString(
+            " "
+        )
+        listOf("bus_factor", "temporal", "net_lines_changed", "age_days").forEach {
+            assertThat(!all.contains(it)).describedAs("%s", it).isTrue()
+        }
     }
 
     // ------------------------------------------------------------------ CSV
 
     @Test
     fun `an empty table is just the header`() {
-        assertThat(CsvWriter.render(Tables.packages, emptyList())).isEqualTo(Tables.packages.header.joinToString(",") + "\n")
+        assertThat(
+            CsvWriter.render(Tables.packages, emptyList())
+        ).isEqualTo(Tables.packages.header.joinToString(",") + "\n")
     }
 
     @Test
@@ -94,7 +116,9 @@ class TablesTest {
 
     @Test
     fun `a missing value is an empty cell`() {
-        val row = classRow(ratio = null).copy(mainAuthor = null, classMajorityAuthors = null, daysSinceFirstCommit = null)
+        val row = classRow(
+            ratio = null
+        ).copy(mainAuthor = null, classMajorityAuthors = null, daysSinceFirstCommit = null)
         val cells = CsvWriter.render(Tables.classes, listOf(row)).lines()[1].split(",")
         assertThat(cells[Tables.classes.header.indexOf("bugfix_ratio")]).isEqualTo("")
         assertThat(cells[Tables.classes.header.indexOf("main_author")]).isEqualTo("")
@@ -107,7 +131,9 @@ class TablesTest {
         val a = classRow(fqn = "a.A", repoPath = "a/A.java")
         val b = classRow(fqn = "b.B", repoPath = "b/B.java")
         val c = classRow(fqn = "c.C", repoPath = "c/C.java")
-        assertThat(CsvWriter.render(Tables.classes, listOf(c, a, b))).isEqualTo(CsvWriter.render(Tables.classes, listOf(a, b, c)))
+        assertThat(
+            CsvWriter.render(Tables.classes, listOf(c, a, b))
+        ).isEqualTo(CsvWriter.render(Tables.classes, listOf(a, b, c)))
         assertThat(CsvWriter.render(Tables.classes, listOf(c, a, b)).lines()[1]).startsWith("a.A,")
     }
 
@@ -120,7 +146,11 @@ class TablesTest {
 
     @Test
     fun `non ascii text is written as UTF-8 without a byte order mark`(@TempDir dir: Path) {
-        val file = CsvWriter.write(dir, Tables.classes, listOf(classRow(fqn = "de.firma.Größe", repoPath = "src/Größe.java")))
+        val file = CsvWriter.write(
+            dir,
+            Tables.classes,
+            listOf(classRow(fqn = "de.firma.Größe", repoPath = "src/Größe.java"))
+        )
         val bytes = Files.readAllBytes(file)
         assertThat(String(bytes, Charsets.UTF_8)).contains("Größe")
         assertThat(!(bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte())).isTrue()
@@ -153,7 +183,11 @@ class TablesTest {
         val doc = parse(JsonTableWriter.render(Tables.packages, listOf(PackageRow("a.b", 3, 10, 500, 2, 4, 2, 1))))
         assertThat(doc["schema_version"]!!.jsonPrimitive.content.toInt()).isEqualTo(SCHEMA_VERSION)
         assertThat(doc["table"]!!.jsonPrimitive.content).isEqualTo("packages")
-        assertThat(doc["columns"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }).isEqualTo(Tables.packages.header)
+        assertThat(
+            doc["columns"]!!.jsonArray.map {
+                it.jsonObject["name"]!!.jsonPrimitive.content
+            }
+        ).isEqualTo(Tables.packages.header)
         assertThat(doc["rows"]!!.jsonArray.size).isEqualTo(1)
     }
 
@@ -184,7 +218,11 @@ class TablesTest {
         val row = classRow()
         val csv = CsvWriter.render(Tables.classes, listOf(row)).lines()[1].split(",")
         val json = parse(JsonTableWriter.render(Tables.classes, listOf(row)))["rows"]!!.jsonArray[0].jsonObject
-        Tables.classes.header.forEachIndexed { i, name -> assertThat(json[name]!!.jsonPrimitive.content).describedAs("%s", name).isEqualTo(csv[i]) }
+        Tables.classes.header.forEachIndexed { i, name ->
+            assertThat(
+                json[name]!!.jsonPrimitive.content
+            ).describedAs("%s", name).isEqualTo(csv[i])
+        }
     }
 
     // ------------------------------------------------------------------ text rules

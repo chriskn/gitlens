@@ -23,10 +23,23 @@ class WorkInsightsTest {
 
     private var counter = 0
     private fun commit(
-        author: Identity, utc: String, paths: List<String>, offset: Int = 0, keys: List<String> = emptyList(),
-        co: List<Identity> = emptyList(), type: String? = null, subject: Int = 30, body: Boolean = false, bugfix: Boolean = false,
+        author: Identity,
+        utc: String,
+        paths: List<String>,
+        offset: Int = 0,
+        keys: List<String> = emptyList(),
+        co: List<Identity> = emptyList(),
+        type: String? = null,
+        subject: Int = 30,
+        body: Boolean = false,
+        bugfix: Boolean = false,
     ) = HistoryCommit(
-        "sha${counter++}", author, Instant.parse(utc), offset, false, null,
+        "sha${counter++}",
+        author,
+        Instant.parse(utc),
+        offset,
+        false,
+        null,
         MessageFeatures(false, bugfix, keys, type, co, subject, body),
         paths.map { FileChange(it, null, ChangeType.MODIFIED, 1, 0, false) },
     )
@@ -35,7 +48,14 @@ class WorkInsightsTest {
 
     private fun ctx(commits: List<HistoryCommit>, files: List<SourceFile>, yaml: String? = null, extraPaths: List<String> = emptyList()): WorkContext {
         val settings = if (yaml == null) SettingsLoader.defaults() else SettingsLoader.load(yaml, "gitlens.yml")
-        val history = FactsBuilder.build(files, FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet() + extraPaths), 50)
+        val history = FactsBuilder.build(
+            files,
+            FileHistory.build(
+                commits.sortedByDescending { it.committedAt },
+                files.map { it.path }.toSet() + extraPaths
+            ),
+            50
+        )
         return WorkContext(settings, commits, files, history, end)
     }
 
@@ -48,11 +68,11 @@ class WorkInsightsTest {
         // window 0-4: 04:00 local is outside, 03:59 local is inside; 00:00 local at -08:00 is inside although it is 08:00 UTC
         val a = cls("A")
         val commits = listOf(
-            commit(ann, "2026-03-10T19:30:00Z", listOf(path("A")), offset = 9 * 3600),   // 04:30 local
-            commit(ann, "2026-03-10T19:00:00Z", listOf(path("A")), offset = 9 * 3600),   // 04:00 local
-            commit(ann, "2026-03-10T18:59:00Z", listOf(path("A")), offset = 9 * 3600),   // 03:59 local
-            commit(ann, "2026-03-10T08:00:00Z", listOf(path("A")), offset = -8 * 3600),  // 00:00 local
-            commit(ann, "2026-03-10T00:30:00Z", listOf(path("A"))),                       // 00:30 local at UTC
+            commit(ann, "2026-03-10T19:30:00Z", listOf(path("A")), offset = 9 * 3600), // 04:30 local
+            commit(ann, "2026-03-10T19:00:00Z", listOf(path("A")), offset = 9 * 3600), // 04:00 local
+            commit(ann, "2026-03-10T18:59:00Z", listOf(path("A")), offset = 9 * 3600), // 03:59 local
+            commit(ann, "2026-03-10T08:00:00Z", listOf(path("A")), offset = -8 * 3600), // 00:00 local
+            commit(ann, "2026-03-10T00:30:00Z", listOf(path("A"))), // 00:30 local at UTC
         )
         val row = AuthorGraphsInsight(ctx(commits, listOf(a)), emptyList()).lateNight().single()
         assertThat(row.commitCount).isEqualTo(5)
@@ -70,7 +90,9 @@ class WorkInsightsTest {
             commit(ann, "2026-03-10T21:59:00Z", listOf(path("A"))),
         )
         val yaml = "insights:\n  lateNightHours: '22-6'\n"
-        assertThat(AuthorGraphsInsight(ctx(commits, listOf(a), yaml), emptyList()).lateNight().single().lateNightCommits).isEqualTo(2)
+        assertThat(
+            AuthorGraphsInsight(ctx(commits, listOf(a), yaml), emptyList()).lateNight().single().lateNightCommits
+        ).isEqualTo(2)
     }
 
     @Test
@@ -83,7 +105,9 @@ class WorkInsightsTest {
             commit(ann, "2026-03-16T00:30:00Z", listOf(path("A")), offset = -2 * 3600),
             commit(ann, "2026-03-16T12:00:00Z", listOf(path("A"))),
         )
-        assertThat(AuthorGraphsInsight(ctx(commits, listOf(a)), emptyList()).lateNight().single().weekendCommits).isEqualTo(3)
+        assertThat(
+            AuthorGraphsInsight(ctx(commits, listOf(a)), emptyList()).lateNight().single().weekendCommits
+        ).isEqualTo(3)
     }
 
     // ------------------------------------------------------------------ commit_risk
@@ -104,7 +128,10 @@ class WorkInsightsTest {
         val a = cls("A")
         val first = commit(ann, "2026-03-09T12:00:00Z", listOf(path("A")), keys = listOf("ABC-1"))
         val second = commit(ann, "2026-03-10T12:00:00Z", listOf(path("A")), keys = listOf("ABC-1"))
-        val rows = CommitRiskInsight(ctx(listOf(first, second), listOf(a)), emptyList()).analyze().associateBy { it.commitSha }
+        val rows = CommitRiskInsight(
+            ctx(listOf(first, second), listOf(a)),
+            emptyList()
+        ).analyze().associateBy { it.commitSha }
         assertThat(rows.getValue(first.sha).newToModule).isTrue()
         assertThat(rows.getValue(first.sha).riskScore).isCloseTo(1.5, within(1e-9))
         assertThat(rows.getValue(second.sha).riskScore).isEqualTo(0.0)
@@ -122,9 +149,18 @@ class WorkInsightsTest {
     @Test
     fun `the risk of a class is the mean and the maximum over its commits`() {
         val a = cls("A")
-        val c1 = commit(ann, "2026-03-09T12:00:00Z", listOf(path("A")), keys = listOf("K-1"))   // new to module only: 1.5
-        val c2 = commit(ann, "2026-03-10T12:00:00Z", listOf(path("A")))                           // no issue key only: 1.5
-        val c3 = commit(ann, "2026-03-11T12:00:00Z", listOf(path("A")), keys = listOf("K-1"))   // 0
+        val c1 = commit(
+            ann,
+            "2026-03-09T12:00:00Z",
+            listOf(path("A")),
+            keys = listOf("K-1")
+        ) // new to module only: 1.5
+        val c2 = commit(
+            ann,
+            "2026-03-10T12:00:00Z",
+            listOf(path("A"))
+        ) // no issue key only: 1.5
+        val c3 = commit(ann, "2026-03-11T12:00:00Z", listOf(path("A")), keys = listOf("K-1")) // 0
         val context = ctx(listOf(c1, c2, c3), listOf(a))
         val risk = CommitRiskInsight(context, emptyList()).analyze()
         val churn = listOf(ChurnSizeRow("p.A", "p", 10, 3, 0, null, false, 1.0, 1))
@@ -138,7 +174,16 @@ class WorkInsightsTest {
     @Test
     fun `a message row shows type, ticket keys, length and big bang`() {
         val a = cls("A")
-        val c = commit(ann, "2026-03-10T12:00:00Z", listOf(path("A"), path("B")), keys = listOf("ABC-1", "ABC-2"), co = listOf(bob), type = "fix", subject = 5, body = true)
+        val c = commit(
+            ann,
+            "2026-03-10T12:00:00Z",
+            listOf(path("A"), path("B")),
+            keys = listOf("ABC-1", "ABC-2"),
+            co = listOf(bob),
+            type = "fix",
+            subject = 5,
+            body = true
+        )
         val yaml = "insights:\n  bigBang:\n    maxFiles: 1\n    maxLines: 1000\n"
         val row = CommitMessagesInsight(ctx(listOf(c), listOf(a), yaml)).analyze().single()
         assertThat(row.conventionalType).isEqualTo("fix")
@@ -176,14 +221,18 @@ class WorkInsightsTest {
         assertThat(f1.packageCount).isEqualTo(2)
         assertThat(f1.firstCommitDate).isEqualTo("2026-03-01")
         assertThat(f1.lastCommitDate).isEqualTo("2026-03-05")
-        assertThat(classes.filter { it.issueKey == "ABC-1" }.associate { it.classFqn to it.commitCount }).containsExactlyInAnyOrderEntriesOf(mapOf("p.A" to 2, "q.B" to 1))
+        assertThat(
+            classes.filter { it.issueKey == "ABC-1" }.associate { it.classFqn to it.commitCount }
+        ).containsExactlyInAnyOrderEntriesOf(mapOf("p.A" to 2, "q.B" to 1))
         assertThat(classes.filter { it.issueKey == "ABC-2" }.map { it.classFqn }).containsExactly("q.B")
     }
 
     @Test
     fun `commits without a ticket key make no feature`() {
         val a = cls("A")
-        val (features, classes) = FeaturesInsight(ctx(listOf(commit(ann, "2026-03-01T12:00:00Z", listOf(path("A")))), listOf(a))).analyze()
+        val (features, classes) = FeaturesInsight(
+            ctx(listOf(commit(ann, "2026-03-01T12:00:00Z", listOf(path("A")))), listOf(a))
+        ).analyze()
         assertThat(features).isEmpty()
         assertThat(classes).isEmpty()
     }
@@ -195,7 +244,8 @@ class WorkInsightsTest {
         val a = cls("A")
         val b = cls("B")
         val commits = listOf(
-            commit(ann, "2026-01-05T12:00:00Z", listOf(path("A"))), commit(ann, "2026-02-05T12:00:00Z", listOf(path("A"), path("B"))),
+            commit(ann, "2026-01-05T12:00:00Z", listOf(path("A"))),
+            commit(ann, "2026-02-05T12:00:00Z", listOf(path("A"), path("B"))),
             commit(bob, "2026-03-05T12:00:00Z", listOf(path("B"))),
         )
         val rows = AuthorsInsight(ctx(commits, listOf(a, b))).analyze().associateBy { it.author }
@@ -242,7 +292,8 @@ class WorkInsightsTest {
     fun `a change of a file whose main author is someone else is a cross owner change`() {
         val a = cls("A")
         val commits = listOf(
-            commit(ann, "2026-03-01T12:00:00Z", listOf(path("A"))), commit(ann, "2026-03-02T12:00:00Z", listOf(path("A"))),
+            commit(ann, "2026-03-01T12:00:00Z", listOf(path("A"))),
+            commit(ann, "2026-03-02T12:00:00Z", listOf(path("A"))),
             commit(bob, "2026-03-03T12:00:00Z", listOf(path("A"))),
         )
         val context = ctx(commits, listOf(a))

@@ -20,7 +20,9 @@ class MetricRegistryTest {
             if (name == "commits_filtered_out_by_reason") {
                 val inner = descriptor.getElementDescriptor(i)
                 listOf(name) + (0 until inner.elementsCount).map { inner.getElementName(it) }
-            } else listOf(name)
+            } else {
+                listOf(name)
+            }
         }
     }
 
@@ -28,18 +30,28 @@ class MetricRegistryTest {
     fun `every metric has a description that says more than its id and no two metrics share one`() {
         for (m in Metric.entries) {
             assertThat(m.description).describedAs(m.name).isNotBlank().isNotEqualTo(m.id)
-            assertThat(m.description.trim().split(Regex("""\s+""")).size).describedAs("${m.name} needs a sentence, not a label").isGreaterThanOrEqualTo(4)
+            assertThat(
+                m.description.trim().split(Regex("""\s+""")).size
+            ).describedAs("${m.name} needs a sentence, not a label").isGreaterThanOrEqualTo(4)
         }
         val shared = Metric.entries.groupBy { it.description }.filterValues { it.size > 1 }
-        assertThat(shared).describedAs("metrics with the same description, give each its own meaning or share one entry").isEmpty()
+        assertThat(
+            shared
+        ).describedAs("metrics with the same description, give each its own meaning or share one entry").isEmpty()
     }
 
     @Test
     fun `no description names an internal decision or a file the legend does not describe`() {
         val internal = Regex("""\(D\d+\)""")
         for (m in Metric.entries) {
-            assertThat(internal.containsMatchIn(m.description)).describedAs("${m.name} names an internal decision number, say the reason instead").isFalse()
-            assertThat(m.description).describedAs("${m.name} points at a table that the legend does not describe").doesNotContain("gitlens_offboarding")
+            assertThat(
+                internal.containsMatchIn(m.description)
+            ).describedAs("${m.name} names an internal decision number, say the reason instead").isFalse()
+            assertThat(
+                m.description
+            ).describedAs(
+                "${m.name} points at a table that the legend does not describe"
+            ).doesNotContain("gitlens_offboarding")
         }
     }
 
@@ -56,8 +68,12 @@ class MetricRegistryTest {
     fun `every metric appears in a table, in the summary or in the offboarding table`() {
         val inTables = Tables.all.flatMap { t -> t.columns.map { it.metric } }.toSet()
         val summary = summaryFields().toSet()
-        val unused = Metric.entries.filter { it !in inTables && it !in offboarding && !(it.level == MetricLevel.SUMMARY && it.id in summary) }
-        assertThat(unused).describedAs("metrics that no output writes; remove them or name the exception in this test").isEmpty()
+        val unused = Metric.entries.filter {
+            it !in inTables && it !in offboarding && !(it.level == MetricLevel.SUMMARY && it.id in summary)
+        }
+        assertThat(
+            unused
+        ).describedAs("metrics that no output writes; remove them or name the exception in this test").isEmpty()
     }
 
     @Test

@@ -38,11 +38,20 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
         val skipped = ArrayList<String>()
 
         val truck = report.table("insight_truck_factor")?.firstOrNull { it.text("scope") == "PROJECT" }
-        if (truck == null) skipped.add("truck-factor-min (needs a run with --blame)")
-        else {
+        if (truck == null) {
+            skipped.add("truck-factor-min (needs a run with --blame)")
+        } else {
             val tf = truck.int("truck_factor") ?: 0
             if (tf < limits.minTruckFactor) {
-                violations.add(CheckViolation("truck-factor-min", CheckSeverity.FAIL, "Truck Factor is too low", tf.toString(), ">= ${limits.minTruckFactor}"))
+                violations.add(
+                    CheckViolation(
+                        "truck-factor-min",
+                        CheckSeverity.FAIL,
+                        "Truck Factor is too low",
+                        tf.toString(),
+                        ">= ${limits.minTruckFactor}"
+                    )
+                )
             }
         }
 
@@ -51,25 +60,60 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
             skipped.add("inactive-main-author-ratio (needs a run with --blame)")
             skipped.add("single-author-file-ratio (needs a run with --blame)")
         } else if (owners.isNotEmpty()) {
-            ratioRule("inactive-main-author-ratio", "of the files have a main author without recent commits", owners.count { it.flag("main_author_inactive") }.toDouble() / owners.size,
-                limits.warnInactiveRatio, limits.failInactiveRatio, violations)
-            ratioRule("single-author-file-ratio", "of the files were changed by one author only", owners.count { it.flag("single_author_file") }.toDouble() / owners.size,
-                limits.warnSingleAuthorRatio, null, violations)
+            ratioRule(
+                "inactive-main-author-ratio",
+                "of the files have a main author without recent commits",
+                owners.count { it.flag("main_author_inactive") }.toDouble() / owners.size,
+                limits.warnInactiveRatio,
+                limits.failInactiveRatio,
+                violations
+            )
+            ratioRule(
+                "single-author-file-ratio",
+                "of the files were changed by one author only",
+                owners.count { it.flag("single_author_file") }.toDouble() / owners.size,
+                limits.warnSingleAuthorRatio,
+                null,
+                violations
+            )
         }
 
         val risk = report.table("insight_history_risk_score")
-        if (risk == null) skipped.add("history-risk-refactor-ratio (needs a run with --blame)")
-        else if (risk.isNotEmpty()) {
-            ratioRule("history-risk-refactor-ratio", "of the classes have a history risk class REFACTOR", risk.count { it.text("history_risk_class") == "REFACTOR" }.toDouble() / risk.size,
-                limits.warnRefactorRatio, limits.failRefactorRatio, violations)
+        if (risk == null) {
+            skipped.add("history-risk-refactor-ratio (needs a run with --blame)")
+        } else if (risk.isNotEmpty()) {
+            ratioRule(
+                "history-risk-refactor-ratio",
+                "of the classes have a history risk class REFACTOR",
+                risk.count { it.text("history_risk_class") == "REFACTOR" }.toDouble() / risk.size,
+                limits.warnRefactorRatio,
+                limits.failRefactorRatio,
+                violations
+            )
         }
         return CheckResult(violations, skipped)
     }
 
     private fun ratioRule(rule: String, what: String, ratio: Double, warn: Double, fail: Double?, out: MutableList<CheckViolation>) {
         when {
-            fail != null && ratio > fail -> out.add(CheckViolation(rule, CheckSeverity.FAIL, "More than ${MetricText.percent(fail)} $what", MetricText.percent(ratio), "<= ${MetricText.percent(fail)}"))
-            ratio > warn -> out.add(CheckViolation(rule, CheckSeverity.WARN, "More than ${MetricText.percent(warn)} $what", MetricText.percent(ratio), "<= ${MetricText.percent(warn)}"))
+            fail != null && ratio > fail -> out.add(
+                CheckViolation(
+                    rule,
+                    CheckSeverity.FAIL,
+                    "More than ${MetricText.percent(fail)} $what",
+                    MetricText.percent(ratio),
+                    "<= ${MetricText.percent(fail)}"
+                )
+            )
+            ratio > warn -> out.add(
+                CheckViolation(
+                    rule,
+                    CheckSeverity.WARN,
+                    "More than ${MetricText.percent(warn)} $what",
+                    MetricText.percent(ratio),
+                    "<= ${MetricText.percent(warn)}"
+                )
+            )
         }
     }
 }
@@ -101,25 +145,49 @@ class ReportDiff(private val a: Report, private val b: Report) {
 
     fun diff(): ReportDelta {
         val notes = ArrayList<String>()
-        if (a.summaryValue("window_start_date") != b.summaryValue("window_start_date")) notes.add("The periods start on different days; churn values are not directly comparable.")
+        if (a.summaryValue("window_start_date") != b.summaryValue("window_start_date")) {
+            notes.add(
+                "The periods start on different days; churn values are not directly comparable."
+            )
+        }
         val classesA = a.table("classes").orEmpty().associateBy { it.text("class_fqn")!! }
         val classesB = b.table("classes").orEmpty().associateBy { it.text("class_fqn")!! }
 
-        fun truckFactor(r: Report) = r.table("insight_truck_factor")?.firstOrNull { it.text("scope") == "PROJECT" }?.int("truck_factor")
-        fun risk(r: Report) = r.table("insight_history_risk_score")?.associate { it.text("class_fqn")!! to it.text("history_risk_class") }
-        fun inactive(r: Report) = r.table("insight_ownership_doa")?.filter { it.flag("main_author_inactive") }?.map { it.text("class_fqn")!! }?.toSet()
+        fun truckFactor(r: Report) = r.table(
+            "insight_truck_factor"
+        )?.firstOrNull { it.text("scope") == "PROJECT" }?.int("truck_factor")
+        fun risk(
+            r: Report
+        ) = r.table("insight_history_risk_score")?.associate { it.text("class_fqn")!! to it.text("history_risk_class") }
+        fun inactive(
+            r: Report
+        ) = r.table(
+            "insight_ownership_doa"
+        )?.filter { it.flag("main_author_inactive") }?.map { it.text("class_fqn")!! }?.toSet()
         val riskA = risk(a)
         val riskB = risk(b)
         val inactiveA = inactive(a)
         val inactiveB = inactive(b)
-        if (riskA == null || riskB == null) notes.add("History risk is not in both reports; REFACTOR counts and risk changes are left out.")
-        if (inactiveA == null || inactiveB == null) notes.add("Ownership is not in both reports; inactive main authors are left out.")
+        if (riskA == null || riskB == null) {
+            notes.add(
+                "History risk is not in both reports; REFACTOR counts and risk changes are left out."
+            )
+        }
+        if (inactiveA == null || inactiveB == null) {
+            notes.add(
+                "Ownership is not in both reports; inactive main authors are left out."
+            )
+        }
 
         val newRisk = sortedSetOf<String>()
         val resolved = sortedSetOf<String>()
         if (riskA != null && riskB != null) {
             for ((cls, c) in riskB) if (c == "REFACTOR" && riskA[cls] != "REFACTOR") newRisk.add(cls)
-            for ((cls, c) in riskA) if (c == "REFACTOR" && riskB[cls] != null && riskB[cls] != "REFACTOR") resolved.add(cls)
+            for ((cls, c) in riskA) if (c == "REFACTOR" && riskB[cls] != null && riskB[cls] != "REFACTOR") {
+                resolved.add(
+                    cls
+                )
+            }
         }
         if (inactiveA != null && inactiveB != null) {
             for (cls in inactiveB) if (cls !in inactiveA) newRisk.add(cls)
@@ -141,7 +209,12 @@ class ReportDiff(private val a: Report, private val b: Report) {
 }
 
 /** One file of the offboarding simulation. */
-class OffboardRow(val classFqn: String, val repoPath: String, val ownersBefore: List<String>, val ownersAfter: List<String>) {
+class OffboardRow(
+    val classFqn: String,
+    val repoPath: String,
+    val ownersBefore: List<String>,
+    val ownersAfter: List<String>
+) {
     val orphaned: Boolean get() = ownersBefore.isNotEmpty() && ownersAfter.isEmpty()
 }
 
@@ -161,16 +234,31 @@ object Offboarding {
         val ids = owners.keys.sorted()
         val coverage = report.summaryValue("config.insights.truckFactor.coverage")?.toDoubleOrNull() ?: 0.5
         val before = TruckFactorCalculator.count(ids, owners, coverage, naturalOrder())
-        val after = TruckFactorCalculator.count(ids, owners.mapValues { (_, o) -> o - removed }, coverage, naturalOrder())
+        val after = TruckFactorCalculator.count(
+            ids,
+            owners.mapValues { (_, o) -> o - removed },
+            coverage,
+            naturalOrder()
+        )
         val rows = withHistory.filter { authorsOf(it).any { a -> a in removed } }
-            .map { OffboardRow(it.text("class_fqn")!!, it.text("repo_path").orEmpty(), authorsOf(it), authorsOf(it).filter { a -> a !in removed }) }
+            .map {
+                OffboardRow(
+                    it.text("class_fqn")!!,
+                    it.text("repo_path").orEmpty(),
+                    authorsOf(it),
+                    authorsOf(it).filter { a -> a !in removed }
+                )
+            }
             .sortedBy { it.classFqn }
         return OffboardResult(removed, rows, before, after, withHistory.size)
     }
 
     /** The names of the authors of every file, or an empty set for a report without them. */
-    fun knownAuthors(report: Report): Set<String> = report.table("insight_ownership_doa").orEmpty().flatMap { authorsOf(it) }.toSet()
+    fun knownAuthors(
+        report: Report
+    ): Set<String> = report.table("insight_ownership_doa").orEmpty().flatMap { authorsOf(it) }.toSet()
 
-    private fun authorsOf(row: JsonObject): List<String> = row.text("doa_authors")?.split(';')?.filter { it.isNotEmpty() }.orEmpty()
+    private fun authorsOf(row: JsonObject): List<String> = row.text(
+        "doa_authors"
+    )?.split(';')?.filter { it.isNotEmpty() }.orEmpty()
 }
-

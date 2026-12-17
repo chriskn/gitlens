@@ -17,9 +17,17 @@ class ScanCommand : CliktCommand(name = "scan") {
     override fun help(context: Context): String =
         "Print a summary of the history (commits, authors, files, time range) without running analyzers. " +
             "The authors are shown as they appear in the repository, not as pseudonyms."
-    private val input: Path by option("-i", "--input", help = "The Git repository.").path(mustExist = true, canBeFile = false).default(Path.of("."))
+    private val input: Path by option(
+        "-i",
+        "--input",
+        help = "The Git repository."
+    ).path(mustExist = true, canBeFile = false).default(Path.of("."))
     private val branch: String by option("-b", "--branch", help = "Branch, tag or commit.").default("HEAD")
-    private val since: String? by option("-s", "--since", help = "Start of the read period: a duration such as 90t, 20w, 6m, 2j, or a date.")
+    private val since: String? by option(
+        "-s",
+        "--since",
+        help = "Start of the read period: a duration such as 90t, 20w, 6m, 2j, or a date."
+    )
     private val until: String? by option("--until", help = "End of the read period.")
 
     override fun run() {

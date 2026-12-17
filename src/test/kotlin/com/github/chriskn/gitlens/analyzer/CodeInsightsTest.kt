@@ -25,13 +25,22 @@ class CodeInsightsTest {
 
     private var counter = 0
     private fun commit(file: String, date: LocalDate, bugfix: Boolean = false) = HistoryCommit(
-        "sha${counter++}", ann, Instant.parse("${date}T10:00:00Z"), 0, false, null,
+        "sha${counter++}",
+        ann,
+        Instant.parse("${date}T10:00:00Z"),
+        0,
+        false,
+        null,
         MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false),
         listOf(FileChange("$file.java", null, ChangeType.MODIFIED, 1, 0, false)),
     )
 
     private fun history(files: List<SourceFile>, commits: List<HistoryCommit>) =
-        FactsBuilder.build(files, FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet()), 50)
+        FactsBuilder.build(
+            files,
+            FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet()),
+            50
+        )
 
     // ------------------------------------------------------------------ churn_size
 
@@ -53,7 +62,10 @@ class CodeInsightsTest {
         val a = file("A", loc = 9)
         val empty = file("E", loc = 0)
         val commits = listOf(commit("A", end), commit("A", end.minusDays(1)), commit("E", end))
-        val rows = ChurnSizeInsight(settings, end).analyze(listOf(a, empty), history(listOf(a, empty), commits)).associateBy { it.classFqn }
+        val rows = ChurnSizeInsight(
+            settings,
+            end
+        ).analyze(listOf(a, empty), history(listOf(a, empty), commits)).associateBy { it.classFqn }
         assertThat(rows.getValue("p.A").churnSizeScore).isCloseTo(2 * ln(10.0), within(1e-9))
         assertThat(rows.getValue("p.E").churnSizeScore).isEqualTo(0.0)
     }
@@ -62,8 +74,16 @@ class CodeInsightsTest {
     fun `the mean gap decides stable and a single commit has no mean`() {
         val slow = file("Slow")
         val once = file("Once")
-        val commits = listOf(commit("Slow", end.minusDays(400)), commit("Slow", end.minusDays(200)), commit("Once", end.minusDays(5)))
-        val rows = ChurnSizeInsight(settings, end).analyze(listOf(slow, once), history(listOf(slow, once), commits)).associateBy { it.classFqn }
+        val commits =
+            listOf(
+                commit("Slow", end.minusDays(400)),
+                commit("Slow", end.minusDays(200)),
+                commit("Once", end.minusDays(5))
+            )
+        val rows = ChurnSizeInsight(
+            settings,
+            end
+        ).analyze(listOf(slow, once), history(listOf(slow, once), commits)).associateBy { it.classFqn }
         assertThat(rows.getValue("p.Slow").meanDaysBetweenChanges).isEqualTo(200.0)
         assertThat(rows.getValue("p.Slow").stable).isTrue()
         assertThat(rows.getValue("p.Once").meanDaysBetweenChanges).isNull()
@@ -85,7 +105,10 @@ class CodeInsightsTest {
         val b = file("B")
         val c = file("C")
         val commits = listOf(commit("A", end), commit("B", end), commit("B", end.minusDays(1)), commit("C", end))
-        val rows = ChurnSizeInsight(settings, end).analyze(listOf(a, b, c), history(listOf(a, b, c), commits)).associateBy { it.classFqn }
+        val rows = ChurnSizeInsight(
+            settings,
+            end
+        ).analyze(listOf(a, b, c), history(listOf(a, b, c), commits)).associateBy { it.classFqn }
         assertThat(rows.getValue("p.B").churnSizeRank).isEqualTo(1)
         assertThat(rows.getValue("p.A").churnSizeRank).isEqualTo(2)
         assertThat(rows.getValue("p.C").churnSizeRank).isEqualTo(3)
@@ -100,12 +123,29 @@ class CodeInsightsTest {
         val c = file("C")
         val d = file("D")
         val commits = listOf(
-            commit("A", end.minusDays(4), bugfix = true), commit("A", end.minusDays(3), bugfix = true), commit("A", end.minusDays(2)), commit("A", end.minusDays(1)),
+            commit(
+                "A",
+                end.minusDays(4),
+                bugfix = true
+            ),
+            commit(
+                "A",
+                end.minusDays(3),
+                bugfix = true
+            ),
+            commit("A", end.minusDays(2)), commit("A", end.minusDays(1)),
             commit("B", end.minusDays(4), bugfix = true), commit("B", end.minusDays(3), bugfix = true),
             commit("C", end.minusDays(4)), commit("C", end.minusDays(3)), commit("C", end.minusDays(2)),
-            commit("D", end.minusDays(4), bugfix = true), commit("D", end.minusDays(3), bugfix = true), commit("D", end.minusDays(2), bugfix = true),
+            commit(
+                "D",
+                end.minusDays(4),
+                bugfix = true
+            ),
+            commit("D", end.minusDays(3), bugfix = true), commit("D", end.minusDays(2), bugfix = true),
         )
-        val rows = RepeatOffendersInsight(settings).analyze(listOf(a, b, c, d), history(listOf(a, b, c, d), commits)).associateBy { it.classFqn }
+        val rows = RepeatOffendersInsight(
+            settings
+        ).analyze(listOf(a, b, c, d), history(listOf(a, b, c, d), commits)).associateBy { it.classFqn }
         assertThat(rows.keys).containsExactlyInAnyOrder("p.A", "p.D")
         assertThat(rows.getValue("p.D").repeatOffenderRank).isEqualTo(1)
         assertThat(rows.getValue("p.D").bugfixRatio).isEqualTo(1.0)
@@ -119,7 +159,9 @@ class CodeInsightsTest {
         val a = file("A")
         val commits = listOf(commit("A", end.minusDays(2), bugfix = true), commit("A", end.minusDays(1), bugfix = true))
         val yaml = "insights:\n  repeatOffenders:\n    minCommits: 2\n"
-        val rows = RepeatOffendersInsight(SettingsLoader.load(yaml, "gitlens.yml")).analyze(listOf(a), history(listOf(a), commits))
+        val rows = RepeatOffendersInsight(
+            SettingsLoader.load(yaml, "gitlens.yml")
+        ).analyze(listOf(a), history(listOf(a), commits))
         assertThat(rows).hasSize(1)
     }
 

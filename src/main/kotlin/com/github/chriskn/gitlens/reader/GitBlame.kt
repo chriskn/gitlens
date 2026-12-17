@@ -64,7 +64,10 @@ object GitBlame {
         for (line in text.lineSequence()) {
             val m = hunkHeader.matchEntire(line)
             when {
-                m != null -> { current = m.groupValues[1]; count = m.groupValues[2].toInt() }
+                m != null -> {
+                    current = m.groupValues[1]
+                    count = m.groupValues[2].toInt()
+                }
                 line == "boundary" -> current?.let { boundary.add(it) }
                 line.startsWith("filename ") -> {
                     val sha = current

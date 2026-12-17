@@ -67,7 +67,12 @@ class MessageFeatureExtractorTest {
 
     @Test
     fun `ticket keys are found, upper cased and listed once in order of appearance`() {
-        assertThat(features("PROJ-12: add PROJ-7 and proj-12 again", "insights:\n  issueKeyPatterns:\n    - '(?i)[a-z]+-\\d+'\n").issueKeys).isEqualTo(listOf("PROJ-12", "PROJ-7"))
+        assertThat(
+            features(
+                "PROJ-12: add PROJ-7 and proj-12 again",
+                "insights:\n  issueKeyPatterns:\n    - '(?i)[a-z]+-\\d+'\n"
+            ).issueKeys
+        ).isEqualTo(listOf("PROJ-12", "PROJ-7"))
     }
 
     @Test
@@ -126,7 +131,9 @@ class MessageFeatureExtractorTest {
     @Test
     fun `co authors are read from trailers, once each`() {
         val msg = "feat: x\n\nCo-authored-by: Ann Example <ann@example.test>\nco-authored-by: Bob <bob@example.test>\nCo-authored-by: Ann Example <ann@example.test>\n"
-        assertThat(features(msg).coAuthors).isEqualTo(listOf(Identity("Ann Example", "ann@example.test"), Identity("Bob", "bob@example.test")))
+        assertThat(
+            features(msg).coAuthors
+        ).isEqualTo(listOf(Identity("Ann Example", "ann@example.test"), Identity("Bob", "bob@example.test")))
     }
 
     @Test

@@ -31,7 +31,13 @@ class ResolveWindowStep : Step<AnalysisWindow> {
         // D25: a since date counts from 00:00 UTC, an until date up to and including 23:59:59 UTC.
         val window = ReadWindow(
             since = start?.atStartOfDay(ZoneOffset.UTC)?.toInstant(),
-            until = if (analysis.until != null) end.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().minusSeconds(1) else null,
+            until = if (analysis.until != null) {
+                end.plusDays(
+                    1
+                ).atStartOfDay(ZoneOffset.UTC).toInstant().minusSeconds(1)
+            } else {
+                null
+            },
         )
         return AnalysisWindow(sha, start, end, window)
     }

@@ -20,7 +20,10 @@ class OwnershipInsightResult(
 )
 
 /** The blame lines per author of every blamed file, from the lines per commit. A commit that is not in [commits] is left out. */
-fun blameByAuthor(linesByCommit: Map<String, Map<String, Int>>, commits: List<HistoryCommit>): Map<String, Map<Identity, Int>> {
+fun blameByAuthor(
+    linesByCommit: Map<String, Map<String, Int>>,
+    commits: List<HistoryCommit>
+): Map<String, Map<Identity, Int>> {
     val author = commits.associate { it.sha to it.author }
     return linesByCommit.mapValues { (_, bySha) ->
         val byAuthor = HashMap<Identity, Int>()
@@ -44,8 +47,12 @@ fun blameByAuthor(linesByCommit: Map<String, Map<String, Int>>, commits: List<Hi
  */
 class OwnershipInsight(private val settings: Settings, commits: List<HistoryCommit>, private val windowEnd: LocalDate) {
 
-    private val lastCommitOf: Map<Identity, LocalDate> = commits.groupBy { it.author }.mapValues { (_, c) -> c.maxOf { it.utcDate() } }
-    private val inactiveBefore: LocalDate = com.github.chriskn.gitlens.config.DurationParser.parseDuration(settings.insights.mainAuthorInactivePeriod).before(windowEnd)
+    private val lastCommitOf: Map<Identity, LocalDate> = commits.groupBy {
+        it.author
+    }.mapValues { (_, c) -> c.maxOf { it.utcDate() } }
+    private val inactiveBefore: LocalDate = com.github.chriskn.gitlens.config.DurationParser.parseDuration(
+        settings.insights.mainAuthorInactivePeriod
+    ).before(windowEnd)
 
     private class Doa(val author: Identity, val value: Double)
 
@@ -59,7 +66,13 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
             val doa = doas(commits)
             val max = doa.maxOfOrNull { it.value }
             val main = doa.minWithOrNull(compareBy({ -it.value }, { it.author.name }, { it.author.email.orEmpty() }))
-            val ownerSet = if (max == null) emptySet() else doa.filter { it.value / max > 0.75 && it.value >= BASE }.map { it.author }.toSet()
+            val ownerSet = if (max == null) {
+                emptySet()
+            } else {
+                doa.filter {
+                    it.value / max > 0.75 && it.value >= BASE
+                }.map { it.author }.toSet()
+            }
             owners[e.id] = ownerSet
             if (commits.isNotEmpty()) withHistory.add(e.id)
             val lines = blame?.get(e.path)
@@ -72,7 +85,13 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
                     doaAuthors = ownerSet.map { it.name }.sorted().joinToString(";"),
                     mainAuthorInactive = main?.let { (lastCommitOf[it.author] ?: LocalDate.MIN).isBefore(inactiveBefore) } ?: false,
                     singleAuthorFile = f.authors.distinctAuthors == 1,
-                    minorContributorsBlame = if (lines == null || total == null || total == 0) null else lines.values.count { it < settings.insights.ownership.majorCutoff * total },
+                    minorContributorsBlame = if (lines == null || total == null || total == 0) {
+                        null
+                    } else {
+                        lines.values.count {
+                            it < settings.insights.ownership.majorCutoff * total
+                        }
+                    },
                     blameLines = total,
                 ),
             )
@@ -81,7 +100,11 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
         val truck = ArrayList<TruckFactorRow>()
         val all = withHistory.toList()
         truck.add(truckFactor("PROJECT", "(project)", all, owners))
-        for ((pkg, ids) in all.groupBy { byId.getValue(it).packageName }.toSortedMap()) truck.add(truckFactor("PACKAGE", pkg, ids, owners))
+        for ((pkg, ids) in all.groupBy {
+            byId.getValue(
+                it
+            ).packageName
+        }.toSortedMap()) truck.add(truckFactor("PACKAGE", pkg, ids, owners))
         return OwnershipInsightResult(rows, truck, owners)
     }
 
@@ -97,7 +120,12 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
 
     private fun truckFactor(scope: String, name: String, ids: List<String>, owners: Map<String, Set<Identity>>): TruckFactorRow {
         val authors = ids.flatMap { owners[it].orEmpty() }.toSet()
-        val count = TruckFactorCalculator.count(ids, owners, settings.insights.truckFactor.coverage, compareBy<Identity>({ it.name }, { it.email.orEmpty() }))
+        val count = TruckFactorCalculator.count(
+            ids,
+            owners,
+            settings.insights.truckFactor.coverage,
+            compareBy<Identity>({ it.name }, { it.email.orEmpty() })
+        )
         return TruckFactorRow(scope, name, ids.size, count, authors.size)
     }
 

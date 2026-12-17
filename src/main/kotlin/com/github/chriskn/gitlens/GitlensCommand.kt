@@ -46,34 +46,84 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
 
     override val invokeWithoutSubcommand = true
 
-    private val input by option("-i", "--input", help = "Path to the Git repository.").path(mustExist = true, canBeFile = false)
-    private val output by option("-o", "--output", help = "Output directory (created if missing).").path(canBeFile = false)
-    private val config by option("-c", "--config", help = "Configuration file. Default: <input>/gitlens.yml if present.").path(mustExist = true, canBeDir = false)
+    private val input by option(
+        "-i",
+        "--input",
+        help = "Path to the Git repository."
+    ).path(mustExist = true, canBeFile = false)
+    private val output by option(
+        "-o",
+        "--output",
+        help = "Output directory (created if missing)."
+    ).path(canBeFile = false)
+    private val config by option(
+        "-c",
+        "--config",
+        help = "Configuration file. Default: <input>/gitlens.yml if present."
+    ).path(mustExist = true, canBeDir = false)
 
-    private val since by option("-s", "--since", help = "Start of the read period: a duration before the analysed commit (90t, 20w, 6m, 2j) or a date (2025-01-01). Default: full history.")
+    private val since by option(
+        "-s",
+        "--since",
+        help = "Start of the read period: a duration before the analysed commit (90t, 20w, 6m, 2j) or a date (2025-01-01). Default: full history."
+    )
         .convert { spec(it) }
-    private val until by option("--until", help = "End of the read period: a duration before the analysed commit or a date. Default: the analysed commit.")
+    private val until by option(
+        "--until",
+        help = "End of the read period: a duration before the analysed commit or a date. Default: the analysed commit."
+    )
         .convert { spec(it) }
     private val branch by option("-b", "--branch", help = "Branch, tag or commit to analyse. Default: HEAD.")
 
-    private val formats by option("-f", "--formats", help = "Comma-separated output formats: csv, json, excel, html. Default: csv,json.")
-        .convert { text -> text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { name -> guard { OutputFormat.parse(name) } }.toSet() }
+    private val formats by option(
+        "-f",
+        "--formats",
+        help = "Comma-separated output formats: csv, json, excel, html. Default: csv,json."
+    )
+        .convert { text ->
+            text.split(',').map {
+                it.trim()
+            }.filter { it.isNotEmpty() }.map { name -> guard { OutputFormat.parse(name) } }.toSet()
+        }
         .default(setOf(OutputFormat.CSV, OutputFormat.JSON), defaultForHelp = "csv,json")
 
-    private val insights by option("--insights", help = "Comma-separated insights that replace the standard set, or 'none'.")
+    private val insights by option(
+        "--insights",
+        help = "Comma-separated insights that replace the standard set, or 'none'."
+    )
         .convert { text ->
-            if (text.trim() == "none") emptyList() else text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.also { names ->
-                names.firstOrNull { it !in KNOWN_INSIGHTS }?.let { fail("Unknown insight '$it'. Known: ${KNOWN_INSIGHTS.joinToString(", ")}, or 'none'.") }
+            if (text.trim() == "none") {
+                emptyList()
+            } else {
+                text.split(
+                    ','
+                ).map { it.trim() }.filter { it.isNotEmpty() }.also { names ->
+                    names.firstOrNull {
+                        it !in KNOWN_INSIGHTS
+                    }?.let { fail("Unknown insight '$it'. Known: ${KNOWN_INSIGHTS.joinToString(", ")}, or 'none'.") }
+                }
             }
         }
-    private val blame by option("--blame", help = "Add the insights that need blame (ownership_doa, history_risk_score).").flag()
+    private val blame by option(
+        "--blame",
+        help = "Add the insights that need blame (ownership_doa, history_risk_score)."
+    ).flag()
     private val anonymize by option("--anonymize", help = "Anonymization mode.").choice(*ANONYMIZE_MODES.toTypedArray())
     private val anonSalt by option("--anon-salt", help = "File with the salt for pseudonyms.")
-    private val writeMapping by option("--write-mapping", help = "Write gitlens_anon_mapping.csv (pseudonym to name).").flag()
+    private val writeMapping by option(
+        "--write-mapping",
+        help = "Write gitlens_anon_mapping.csv (pseudonym to name)."
+    ).flag()
     private val noCache by option("--no-cache", help = "Do not use the snapshot cache.").flag()
-    private val bugfixPatterns by option("--bugfix-pattern", help = "Regular expression for bug fix commits; replaces filters.bugfixPatterns. Repeatable.")
+    private val bugfixPatterns by option(
+        "--bugfix-pattern",
+        help = "Regular expression for bug fix commits; replaces filters.bugfixPatterns. Repeatable."
+    )
         .convert { pattern(it) }.multiple()
-    private val issueKeyPatterns by option("--issue-key-pattern", help = "Regular expression for ticket keys; replaces insights.issueKeyPatterns. Repeatable.")
+    private val issueKeyPatterns by option(
+        "--issue-key-pattern",
+        help = "Regular expression for ticket keys; replaces insights.issueKeyPatterns. Repeatable."
+    )
         .convert { pattern(it) }.multiple()
 
     init {
@@ -119,7 +169,10 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
         }
     }
 
-    private fun spec(text: String): String = guard { DurationParser.parseSpec(text); text }
+    private fun spec(text: String): String = guard {
+        DurationParser.parseSpec(text)
+        text
+    }
 
     private fun pattern(text: String): String = guard {
         try {

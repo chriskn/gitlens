@@ -27,8 +27,12 @@ class HistoryRiskInsight(private val settings: Settings) {
             val fileFacts = facts[f.path]
             val own = ownership[f.classFqn]
             Raw(
-                f, fileFacts.linesChurned.toDouble() / max(1, f.loc), own?.minorContributorsBlame ?: 0, own?.doaAuthorCount ?: 0,
-                fileFacts.authors.fractalValue ?: 0.0, own?.mainAuthorInactive ?: false,
+                f,
+                fileFacts.linesChurned.toDouble() / max(1, f.loc),
+                own?.minorContributorsBlame ?: 0,
+                own?.doaAuthorCount ?: 0,
+                fileFacts.authors.fractalValue ?: 0.0,
+                own?.mainAuthorInactive ?: false,
             )
         }
         if (raws.isEmpty()) return emptyList()

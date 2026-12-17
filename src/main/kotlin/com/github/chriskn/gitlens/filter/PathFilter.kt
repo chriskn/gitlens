@@ -42,29 +42,61 @@ class GlobPattern(val pattern: String) {
             while (i < p.length) {
                 val c = p[i]
                 when {
-                    c == '\\' && i + 1 < p.length -> { sb.append(Regex.escape(p[i + 1].toString())); i += 2 }
+                    c == '\\' && i + 1 < p.length -> {
+                        sb.append(Regex.escape(p[i + 1].toString()))
+                        i += 2
+                    }
                     c == '*' && p.startsWith("**", i) -> {
                         val atStart = i == 0 || p[i - 1] == '/'
                         val after = i + 2
                         when {
-                            atStart && after < p.length && p[after] == '/' -> { sb.append("(?:.*/)?"); i = after + 1 }
-                            atStart && after == p.length -> { sb.append(".*"); i = after }
-                            else -> { sb.append("[^/]*"); i = after }
+                            atStart && after < p.length && p[after] == '/' -> {
+                                sb.append("(?:.*/)?")
+                                i = after + 1
+                            }
+                            atStart && after == p.length -> {
+                                sb.append(".*")
+                                i = after
+                            }
+                            else -> {
+                                sb.append("[^/]*")
+                                i = after
+                            }
                         }
                     }
-                    c == '*' -> { sb.append("[^/]*"); i++ }
-                    c == '?' -> { sb.append("[^/]"); i++ }
+                    c == '*' -> {
+                        sb.append("[^/]*")
+                        i++
+                    }
+                    c == '?' -> {
+                        sb.append("[^/]")
+                        i++
+                    }
                     c == '[' -> {
                         val close = p.indexOf(']', i + 2)
-                        if (close < 0) throw InvalidValueException("Unclosed '[' in path pattern '${pattern.take(60)}'.")
+                        if (close < 0) {
+                            throw InvalidValueException(
+                                "Unclosed '[' in path pattern '${pattern.take(60)}'."
+                            )
+                        }
                         var body = p.substring(i + 1, close)
                         val negate = body.startsWith("!") || body.startsWith("^")
                         if (negate) body = body.substring(1)
-                        sb.append('[').append(if (negate) "^" else "").append(body.replace("\\", "\\\\").replace("[", "\\[")).append(']')
+                        sb.append(
+                            '['
+                        ).append(
+                            if (negate) "^" else ""
+                        ).append(body.replace("\\", "\\\\").replace("[", "\\[")).append(']')
                         i = close + 1
                     }
-                    c in SPECIAL -> { sb.append('\\').append(c); i++ }
-                    else -> { sb.append(c); i++ }
+                    c in SPECIAL -> {
+                        sb.append('\\').append(c)
+                        i++
+                    }
+                    else -> {
+                        sb.append(c)
+                        i++
+                    }
                 }
             }
             return sb.toString()

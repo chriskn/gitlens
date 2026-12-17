@@ -26,7 +26,12 @@ class OwnershipInsightTest {
 
     private var counter = 0
     private fun commit(path: String, author: Identity, date: String, lines: Int = 1) = HistoryCommit(
-        "sha${counter++}", author, Instant.parse("${date}T10:00:00Z"), 0, false, null,
+        "sha${counter++}",
+        author,
+        Instant.parse("${date}T10:00:00Z"),
+        0,
+        false,
+        null,
         MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false),
         listOf(FileChange(path, null, ChangeType.MODIFIED, lines, 0, false)),
     )
@@ -35,7 +40,16 @@ class OwnershipInsightTest {
 
     private fun run(commits: List<HistoryCommit>, elements: List<OwnershipElement>, blame: Map<String, Map<Identity, Int>>? = null, yaml: String? = null): OwnershipInsightResult {
         val s = if (yaml == null) settings else SettingsLoader.load(yaml, "gitlens.yml")
-        val history = FactsBuilder.build(emptyList(), FileHistory.build(commits.sortedByDescending { it.committedAt }, elements.map { it.path }.toSet()), 50)
+        val history = FactsBuilder.build(
+            emptyList(),
+            FileHistory.build(
+                commits.sortedByDescending {
+                    it.committedAt
+                },
+                elements.map { it.path }.toSet()
+            ),
+            50
+        )
         return OwnershipInsight(s, commits, end).analyze(elements, history, blame)
     }
 
@@ -53,7 +67,12 @@ class OwnershipInsightTest {
 
     @Test
     fun `an author with less than three quarters of the highest DoA is no author of the file`() {
-        val commits = listOf(commit("A.java", ann, "2026-01-01"), commit("A.java", ann, "2026-01-02"), commit("A.java", bob, "2026-01-03"))
+        val commits =
+            listOf(
+                commit("A.java", ann, "2026-01-01"),
+                commit("A.java", ann, "2026-01-02"),
+                commit("A.java", bob, "2026-01-03")
+            )
         val row = run(commits, listOf(el("A.java"))).rows.single()
         // Ann: 3.293 + 1.098 + 2 * 0.164 - 0.321 * ln(2); Bob: 3.293 + 0.164 - 0.321 * ln(3) is below 0.75 * Ann
         assertThat(row.doaMainValue).isCloseTo(3.293 + 1.098 + 0.328 - 0.321 * ln(2.0), within(1e-9))
@@ -100,8 +119,10 @@ class OwnershipInsightTest {
     @Test
     fun `two authors with two files each have a Truck Factor of 2`() {
         val commits = listOf(
-            commit("F1.java", ann, "2026-01-01"), commit("F2.java", ann, "2026-01-02"),
-            commit("F3.java", bob, "2026-01-03"), commit("F4.java", bob, "2026-01-04"),
+            commit("F1.java", ann, "2026-01-01"),
+            commit("F2.java", ann, "2026-01-02"),
+            commit("F3.java", bob, "2026-01-03"),
+            commit("F4.java", bob, "2026-01-04"),
         )
         val r = run(commits, listOf("F1", "F2", "F3", "F4").map { el("$it.java") })
         val project = r.truckFactors.single { it.scope == "PROJECT" }
@@ -114,7 +135,9 @@ class OwnershipInsightTest {
     @Test
     fun `one author with most of the files gives a Truck Factor of 1`() {
         val commits = listOf(
-            commit("F1.java", ann, "2026-01-01"), commit("F2.java", ann, "2026-01-02"), commit("F3.java", ann, "2026-01-03"),
+            commit("F1.java", ann, "2026-01-01"),
+            commit("F2.java", ann, "2026-01-02"),
+            commit("F3.java", ann, "2026-01-03"),
             commit("F4.java", bob, "2026-01-04"),
         )
         val r = run(commits, listOf("F1", "F2", "F3", "F4").map { el("$it.java") })
@@ -125,7 +148,11 @@ class OwnershipInsightTest {
     fun `the Truck Factor is also given per package`() {
         val commits = listOf(commit("a/X.java", ann, "2026-01-01"), commit("b/Y.java", bob, "2026-01-02"))
         val r = run(commits, listOf(el("a/X.java", "a"), el("b/Y.java", "b")))
-        assertThat(r.truckFactors.map { it.scope to it.name }).containsExactly("PROJECT" to "(project)", "PACKAGE" to "a", "PACKAGE" to "b")
+        assertThat(
+            r.truckFactors.map {
+                it.scope to it.name
+            }
+        ).containsExactly("PROJECT" to "(project)", "PACKAGE" to "a", "PACKAGE" to "b")
         assertThat(r.truckFactors.single { it.name == "a" }.truckFactor).isEqualTo(1)
     }
 
@@ -141,7 +168,10 @@ class OwnershipInsightTest {
         val cutoff = LocalDate.parse("2026-03-31").minusMonths(12)
         val onBorder = run(listOf(commit("A.java", ann, cutoff.toString())), listOf(el("A.java"))).rows.single()
         assertThat(onBorder.mainAuthorInactive).isFalse()
-        val before = run(listOf(commit("A.java", ann, cutoff.minusDays(1).toString())), listOf(el("A.java"))).rows.single()
+        val before = run(
+            listOf(commit("A.java", ann, cutoff.minusDays(1).toString())),
+            listOf(el("A.java"))
+        ).rows.single()
         assertThat(before.mainAuthorInactive).isTrue()
     }
 
@@ -156,7 +186,11 @@ class OwnershipInsightTest {
     @Test
     fun `the period is read from the configuration`() {
         val c = commit("A.java", ann, "2026-02-01")
-        val row = run(listOf(c), listOf(el("A.java")), yaml = "insights:\n  mainAuthorInactivePeriod: 30t\n").rows.single()
+        val row = run(
+            listOf(c),
+            listOf(el("A.java")),
+            yaml = "insights:\n  mainAuthorInactivePeriod: 30t\n"
+        ).rows.single()
         assertThat(row.mainAuthorInactive).isTrue()
     }
 
@@ -201,11 +235,34 @@ class OwnershipInsightTest {
     fun `the class with all risk components high gets the lowest score and the calm one the highest`() {
         val risky = file("Risky", 10)
         val calm = file("Calm", 1000)
-        val commits = (1..6).map { commit("Risky.java", if (it % 2 == 0) ann else bob, "2026-01-0$it", lines = 20) } + commit("Calm.java", ann, "2026-02-01")
+        val commits = (1..6).map {
+            commit("Risky.java", if (it % 2 == 0) ann else bob, "2026-01-0$it", lines = 20)
+        } + commit("Calm.java", ann, "2026-02-01")
         val files = listOf(risky, calm)
-        val history = FactsBuilder.build(files, FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet()), 50)
-        val ownership = OwnershipInsight(settings, commits, end).analyze(files.map { OwnershipElement(it.classFqn, "p", it.path) }, history, mapOf("Risky.java" to mapOf(ann to 5, bob to 5, cy to 1)))
-        val rows = HistoryRiskInsight(settings).analyze(files, history, ownership.rows.associateBy { it.classFqn }).associateBy { it.classFqn }
+        val history = FactsBuilder.build(
+            files,
+            FileHistory.build(
+                commits.sortedByDescending {
+                    it.committedAt
+                },
+                files.map { it.path }.toSet()
+            ),
+            50
+        )
+        val ownership = OwnershipInsight(settings, commits, end).analyze(
+            files.map {
+                OwnershipElement(it.classFqn, "p", it.path)
+            },
+            history,
+            mapOf("Risky.java" to mapOf(ann to 5, bob to 5, cy to 1))
+        )
+        val rows = HistoryRiskInsight(settings).analyze(
+            files,
+            history,
+            ownership.rows.associateBy {
+                it.classFqn
+            }
+        ).associateBy { it.classFqn }
         assertThat(rows.getValue("p.Risky").historyRiskScore).isCloseTo(0.0, within(1e-9))
         assertThat(rows.getValue("p.Risky").historyRiskClass).isEqualTo(HistoryRiskClass.REFACTOR)
         assertThat(rows.getValue("p.Calm").historyRiskScore).isCloseTo(10.0, within(1e-9))
@@ -224,6 +281,10 @@ class OwnershipInsightTest {
 
     @Test
     fun `no classes give no rows`() {
-        assertThat(HistoryRiskInsight(settings).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), 50), emptyMap())).isEmpty()
+        assertThat(
+            HistoryRiskInsight(
+                settings
+            ).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), 50), emptyMap())
+        ).isEmpty()
     }
 }

@@ -1,8 +1,11 @@
 package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.model.AuthorEdgeRow
+import com.github.chriskn.gitlens.model.AuthorRow
 import com.github.chriskn.gitlens.model.BugfixStormRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
+import com.github.chriskn.gitlens.model.CommitMessageRow
+import com.github.chriskn.gitlens.model.CommitRiskRow
 import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.FeatureClassRow
 import com.github.chriskn.gitlens.model.FeatureRow
@@ -10,22 +13,24 @@ import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
-import com.github.chriskn.gitlens.model.AuthorRow
-import com.github.chriskn.gitlens.model.CommitMessageRow
-import com.github.chriskn.gitlens.model.CommitRiskRow
 import com.github.chriskn.gitlens.pipeline.ResultKey
 
 /** The two tables `features` writes. */
 class FeatureRows(val features: List<FeatureRow>, val classes: List<FeatureClassRow>)
 
 /** The three tables `author_graphs` writes. */
-class AuthorGraphRows(val edges: List<AuthorEdgeRow>, val crossOwner: List<CrossOwnerRow>, val lateNight: List<LateNightRow>)
+class AuthorGraphRows(
+    val edges: List<AuthorEdgeRow>,
+    val crossOwner: List<CrossOwnerRow>,
+    val lateNight: List<LateNightRow>
+)
 
 /** The keys of the insight results. They live here, not in a step class, so no step knows another one (D37). */
 object InsightStage {
     val OWNERSHIP = ResultKey<OwnershipInsightResult>("ownership")
     val HISTORY_RISK = ResultKey<List<HistoryRiskRow>>("historyRisk")
     val WORK_CONTEXT = ResultKey<WorkContext>("workContext")
+
     /** The churn and size rows before the commit risk aggregates are added; also the input of `commit_risk`. */
     val CHURN_BASE = ResultKey<List<ChurnSizeRow>>("churnBase")
     val CHURN_SIZE = ResultKey<List<ChurnSizeRow>>("churnSize")

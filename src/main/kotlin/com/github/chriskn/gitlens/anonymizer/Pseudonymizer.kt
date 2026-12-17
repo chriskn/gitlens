@@ -2,8 +2,8 @@ package com.github.chriskn.gitlens.anonymizer
 
 import com.github.chriskn.gitlens.config.ConfigException
 import com.github.chriskn.gitlens.model.HistoryCommit
-import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.MappingRow
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -44,7 +44,11 @@ object SaltStore {
         val file = GitlensHome.expand(saltPath).toAbsolutePath().normalize()
         for ((label, dir) in listOf("repository" to repo, "output directory" to output)) {
             if (file.startsWith(dir.toAbsolutePath().normalize())) {
-                throw ConfigException(listOf("anonymize.saltFile: the salt file $file must not be inside the $label ($dir); the salt must not be published with a report."))
+                throw ConfigException(
+                    listOf(
+                        "anonymize.saltFile: the salt file $file must not be inside the $label ($dir); the salt must not be published with a report."
+                    )
+                )
             }
         }
         return if (Files.isRegularFile(file)) {
@@ -61,7 +65,9 @@ object SaltStore {
     }
 
     /** The first 8 hex characters of SHA-256 of the salt. It tells `diff` whether two reports are comparable. */
-    fun id(salt: ByteArray): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(salt)).take(8)
+    fun id(
+        salt: ByteArray
+    ): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(salt)).take(8)
 }
 
 /**
@@ -92,7 +98,9 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
                     while (owners[hash.take(length)].let { it != null && it != key }) length += 2
                     owners[hash.take(length)] = key
                     "author-" + hash.take(length)
-                } else roles.getOrPut(key) { "author-${roles.size + 1}" }
+                } else {
+                    roles.getOrPut(key) { "author-${roles.size + 1}" }
+                }
             }
             mapping.putIfAbsent(pseudonym, MappingRow(pseudonym, id.name, id.email.orEmpty()))
             return Identity(pseudonym, null)

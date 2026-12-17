@@ -1,27 +1,27 @@
 package com.github.chriskn.gitlens.export.table
 
 import com.github.chriskn.gitlens.model.AnalysisResult
-import com.github.chriskn.gitlens.model.BugfixStormRow
-import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.AuthorEdgeRow
 import com.github.chriskn.gitlens.model.AuthorRow
+import com.github.chriskn.gitlens.model.BugfixStormRow
+import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.ColumnType
-import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.CommitMessageRow
 import com.github.chriskn.gitlens.model.CommitRiskRow
+import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.FeatureClassRow
 import com.github.chriskn.gitlens.model.FeatureRow
+import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.LegendRow
+import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.MetricLevel
-import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.OwnershipRow
-import com.github.chriskn.gitlens.model.TruckFactorRow
-import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.PackageRow
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
+import com.github.chriskn.gitlens.model.TruckFactorRow
 
 /** A column is a [Metric] with the function that reads its value from a row; name and type come from the registry. [value] returns null for an empty cell. */
 class Column<R>(val metric: Metric, val value: (R) -> Any?) {
@@ -102,8 +102,16 @@ object Tables {
 
     private val couplingOrder = compareBy<CouplingRow> { it.sourceId }.thenBy { it.targetId }
 
-    val changeCouplingClasses = TableDef("gitlens_change_coupling_classes", couplingColumns(packages = false), couplingOrder)
-    val changeCouplingPackages = TableDef("gitlens_change_coupling_packages", couplingColumns(packages = true), couplingOrder)
+    val changeCouplingClasses = TableDef(
+        "gitlens_change_coupling_classes",
+        couplingColumns(packages = false),
+        couplingOrder
+    )
+    val changeCouplingPackages = TableDef(
+        "gitlens_change_coupling_packages",
+        couplingColumns(packages = true),
+        couplingOrder
+    )
 
     // ---- Insights (PLAN-PRD section 6): files gitlens_insight_<name>, the first key is class_fqn
 

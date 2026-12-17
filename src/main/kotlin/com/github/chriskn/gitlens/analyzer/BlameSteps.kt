@@ -38,5 +38,9 @@ class BlameByAuthorStep : Step<BlameByAuthor> {
     override val needs: Set<ResultKey<*>> = setOf(BlameStage.BLAME_SCAN, FilterStage.FILTERED)
 
     override fun run(results: Results): BlameByAuthor =
-        BlameByAuthor(results[BlameStage.BLAME_SCAN].scan?.let { blameByAuthor(it.linesByCommit, results[FilterStage.FILTERED].commits) })
+        BlameByAuthor(
+            results[BlameStage.BLAME_SCAN].scan?.let {
+                blameByAuthor(it.linesByCommit, results[FilterStage.FILTERED].commits)
+            }
+        )
 }

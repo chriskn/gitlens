@@ -3,7 +3,6 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.HistoryCommit
-import com.github.chriskn.gitlens.model.Identity
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -23,7 +22,10 @@ object FileHistory {
     fun build(commitsNewestFirst: List<HistoryCommit>, tipPaths: Set<String>): Map<String, List<Touch>> {
         val idByPath = HashMap<String, Int>()
         val touches = ArrayList<MutableList<Touch>>()
-        fun newId(): Int { touches.add(ArrayList()); return touches.size - 1 }
+        fun newId(): Int {
+            touches.add(ArrayList())
+            return touches.size - 1
+        }
 
         for (commit in commitsNewestFirst.asReversed()) {
             for (change in commit.changes) {

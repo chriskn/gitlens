@@ -2,9 +2,9 @@ package com.github.chriskn.gitlens.export.table
 
 import com.github.chriskn.gitlens.model.ColumnType
 import com.github.chriskn.gitlens.model.Summary
-import org.apache.poi.xssf.usermodel.XSSFCellStyle
 import org.apache.poi.ss.usermodel.FillPatternType
 import org.apache.poi.ss.usermodel.IndexedColors
+import org.apache.poi.xssf.usermodel.XSSFCellStyle
 import org.apache.poi.xssf.usermodel.XSSFSheet
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.nio.file.Files
@@ -46,7 +46,10 @@ object ExcelWriter {
     init {
         // POI brings only log4j-api. Without a factory it prints "could not find a logging implementation" on every run.
         if (System.getProperty("log4j2.loggerContextFactory") == null) {
-            System.setProperty("log4j2.loggerContextFactory", "org.apache.logging.log4j.simple.SimpleLoggerContextFactory")
+            System.setProperty(
+                "log4j2.loggerContextFactory",
+                "org.apache.logging.log4j.simple.SimpleLoggerContextFactory"
+            )
         }
     }
 
@@ -62,8 +65,14 @@ object ExcelWriter {
 
             val sheet = wb.createSheet("summary")
             val header = sheet.createRow(0)
-            header.createCell(0).apply { setCellValue("key"); cellStyle = head }
-            header.createCell(1).apply { setCellValue("value"); cellStyle = head }
+            header.createCell(0).apply {
+                setCellValue("key")
+                cellStyle = head
+            }
+            header.createCell(1).apply {
+                setCellValue("value")
+                cellStyle = head
+            }
             SummaryText.pairs(summary).forEachIndexed { i, (k, v) ->
                 val row = sheet.createRow(i + 1)
                 row.createCell(0).setCellValue(k)
@@ -85,22 +94,38 @@ object ExcelWriter {
         val sheet: XSSFSheet = wb.createSheet(table.fileBase.removePrefix("gitlens_"))
         val header = sheet.createRow(0)
         table.columns.forEachIndexed { c, col ->
-            header.createCell(c).apply { setCellValue(col.name); cellStyle = head }
-            sheet.setColumnWidth(c, (maxOf(col.name.length, if (col.type == ColumnType.TEXT) 40 else 10) + 2).coerceAtMost(80) * 256)
+            header.createCell(c).apply {
+                setCellValue(col.name)
+                cellStyle = head
+            }
+            sheet.setColumnWidth(
+                c,
+                (maxOf(col.name.length, if (col.type == ColumnType.TEXT) 40 else 10) + 2).coerceAtMost(80) * 256
+            )
         }
         rows.sortedWith(table.order).forEachIndexed { r, row ->
             val excel = sheet.createRow(r + 1)
             table.columns.forEachIndexed { c, col ->
                 when (val v = col.value(row)) {
                     null -> {}
-                    is Double -> excel.createCell(c).apply { setCellValue(MetricText.rounded(v)); cellStyle = decimal }
-                    is Float -> excel.createCell(c).apply { setCellValue(MetricText.rounded(v.toDouble())); cellStyle = decimal }
+                    is Double -> excel.createCell(c).apply {
+                        setCellValue(MetricText.rounded(v))
+                        cellStyle = decimal
+                    }
+                    is Float -> excel.createCell(c).apply {
+                        setCellValue(MetricText.rounded(v.toDouble()))
+                        cellStyle = decimal
+                    }
                     is Number -> excel.createCell(c).setCellValue(v.toDouble())
                     else -> excel.createCell(c).setCellValue(MetricText.cell(v))
                 }
             }
         }
         sheet.createFreezePane(0, 1)
-        if (table.columns.isNotEmpty()) sheet.setAutoFilter(org.apache.poi.ss.util.CellRangeAddress(0, maxOf(rows.size, 1), 0, table.columns.size - 1))
+        if (table.columns.isNotEmpty()) {
+            sheet.setAutoFilter(
+                org.apache.poi.ss.util.CellRangeAddress(0, maxOf(rows.size, 1), 0, table.columns.size - 1)
+            )
+        }
     }
 }

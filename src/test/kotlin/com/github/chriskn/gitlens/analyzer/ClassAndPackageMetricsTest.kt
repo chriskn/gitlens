@@ -1,7 +1,7 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.HistoryCommit
@@ -22,23 +22,61 @@ class ClassAndPackageMetricsTest {
     private val settings = SettingsLoader.defaults()
 
     private fun added(path: String, lines: Int = 10) = FileChange(path, null, ChangeType.ADDED, lines, 0, false)
-    private fun modified(path: String, add: Int = 1, del: Int = 0) = FileChange(path, null, ChangeType.MODIFIED, add, del, false)
-    private fun renamed(from: String, to: String, add: Int = 0, del: Int = 0) = FileChange(to, from, ChangeType.RENAMED, add, del, false)
+    private fun modified(path: String, add: Int = 1, del: Int = 0) = FileChange(
+        path,
+        null,
+        ChangeType.MODIFIED,
+        add,
+        del,
+        false
+    )
+    private fun renamed(from: String, to: String, add: Int = 0, del: Int = 0) = FileChange(
+        to,
+        from,
+        ChangeType.RENAMED,
+        add,
+        del,
+        false
+    )
     private fun deleted(path: String, del: Int = 5) = FileChange(path, null, ChangeType.DELETED, 0, del, false)
 
     private fun commit(sha: String, date: String, author: Identity, vararg changes: FileChange, bugfix: Boolean = false) = HistoryCommit(
-        sha, author, Instant.parse("${date}T10:00:00Z"), 0, false, null,
-        MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false), changes.toList(),
+        sha,
+        author,
+        Instant.parse("${date}T10:00:00Z"),
+        0,
+        false,
+        null,
+        MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false),
+        changes.toList(),
     )
 
-    private fun file(path: String, pkg: String = "p") = SourceFile(path, pkg, "$pkg.${path.substringAfterLast('/').substringBeforeLast('.')}", 10)
+    private fun file(path: String, pkg: String = "p") = SourceFile(
+        path,
+        pkg,
+        "$pkg.${path.substringAfterLast('/').substringBeforeLast('.')}",
+        10
+    )
 
     private fun facts(commits: List<HistoryCommit>, files: List<SourceFile>) =
-        FactsBuilder.build(files, FileHistory.build(commits, files.map { it.path }.toSet()), settings.filters.maxFilesPerCommit)
+        FactsBuilder.build(
+            files,
+            FileHistory.build(commits, files.map { it.path }.toSet()),
+            settings.filters.maxFilesPerCommit
+        )
 
     /** Newest first, like the reader delivers them. */
-    private fun classes(commits: List<HistoryCommit>, files: List<SourceFile>, end: String = "2026-03-31", yaml: String? = null) =
-        ClassMetricsAnalyzer(SettingsLoader.load(yaml, "gitlens.yml"), commits, LocalDate.parse(end)).analyze(files, facts(commits, files))
+    private fun classes(
+        commits: List<HistoryCommit>,
+        files: List<SourceFile>,
+        end: String = "2026-03-31",
+        yaml: String? = null
+    ) =
+        ClassMetricsAnalyzer(
+            SettingsLoader.load(yaml, "gitlens.yml"),
+            commits,
+            LocalDate.parse(end)
+        ).analyze(files, facts(commits, files))
 
     private fun packages(commits: List<HistoryCommit>, files: List<SourceFile>) =
         PackageMetricsAnalyzer().analyze(facts(commits, files))
@@ -177,9 +215,12 @@ class ClassAndPackageMetricsTest {
     @Test
     fun `the statistics do not depend on the order of the commits`() {
         val list = listOf(
-            commit("c1", "2026-03-01", ann, modified("A.java")), commit("c2", "2026-03-02", bob, modified("A.java")),
-            commit("c3", "2026-03-03", cy, modified("A.java")), commit("c4", "2026-03-04", bob, modified("A.java")),
-            commit("c5", "2026-03-05", ann, modified("A.java")), commit("c6", "2026-03-06", cy, modified("A.java")),
+            commit("c1", "2026-03-01", ann, modified("A.java")),
+            commit("c2", "2026-03-02", bob, modified("A.java")),
+            commit("c3", "2026-03-03", cy, modified("A.java")),
+            commit("c4", "2026-03-04", bob, modified("A.java")),
+            commit("c5", "2026-03-05", ann, modified("A.java")),
+            commit("c6", "2026-03-06", cy, modified("A.java")),
         )
         val base = AuthorStats.of(list)
         repeat(5) { seed ->
@@ -197,8 +238,15 @@ class ClassAndPackageMetricsTest {
             var n = 0
             val authors = listOf(ann, bob, cy)
             val commits = ArrayList<HistoryCommit>()
-            counts.forEachIndexed { i, c -> repeat(c) { commits += commit("c${n++}", "2026-03-%02d".format(n), authors[i], modified("A.java")) } }
-            return classes(commits.sortedByDescending { it.committedAt }, listOf(file("A.java"))).single().classMajorityAuthors
+            counts.forEachIndexed { i, c ->
+                repeat(c) {
+                    commits += commit("c${n++}", "2026-03-%02d".format(n), authors[i], modified("A.java"))
+                }
+            }
+            return classes(
+                commits.sortedByDescending { it.committedAt },
+                listOf(file("A.java"))
+            ).single().classMajorityAuthors
         }
         assertThat(majority(3, 1, 1)).isEqualTo(1)
         assertThat(majority(2, 2, 1)).isEqualTo(2)
@@ -213,7 +261,11 @@ class ClassAndPackageMetricsTest {
             var n = 0
             val authors = listOf(ann, bob, cy)
             val commits = ArrayList<HistoryCommit>()
-            counts.forEachIndexed { i, c -> repeat(c) { commits += commit("c${n++}", "2026-03-%02d".format(n), authors[i], modified("A.java")) } }
+            counts.forEachIndexed { i, c ->
+                repeat(c) {
+                    commits += commit("c${n++}", "2026-03-%02d".format(n), authors[i], modified("A.java"))
+                }
+            }
             return classes(commits.sortedByDescending { it.committedAt }, listOf(file("A.java"))).single().fractalValue
         }
         assertThat(fractal(4)!!).isCloseTo(0.0, within(1e-9))
@@ -242,7 +294,9 @@ class ClassAndPackageMetricsTest {
             commit("c1", "2026-01-30", ann, added("A.java")),
         )
         // 2m before 2026-03-31 is 2026-01-31: Bob is active, Ann (one day earlier) is not.
-        assertThat(classes(commits, listOf(file("A.java")), end = "2026-03-31").single().activeAuthorsRatio!!).isCloseTo(0.5, within(1e-9))
+        assertThat(
+            classes(commits, listOf(file("A.java")), end = "2026-03-31").single().activeAuthorsRatio!!
+        ).isCloseTo(0.5, within(1e-9))
     }
 
     @Test
@@ -252,7 +306,12 @@ class ClassAndPackageMetricsTest {
             commit("c1", "2026-03-01", ann, added("A.java")),
         )
         val end = "2026-03-31"
-        fun ratio(period: String) = classes(commits, listOf(file("A.java")), end, "analysis:\n  activeAuthorPeriod: $period\n").single().activeAuthorsRatio!!
+        fun ratio(period: String) = classes(
+            commits,
+            listOf(file("A.java")),
+            end,
+            "analysis:\n  activeAuthorPeriod: $period\n"
+        ).single().activeAuthorsRatio!!
         assertThat(ratio("20t")).isCloseTo(0.5, within(1e-9))
         assertThat(ratio("5w")).isCloseTo(1.0, within(1e-9))
         assertThat(ratio("1m")).isCloseTo(1.0, within(1e-9))
@@ -263,9 +322,13 @@ class ClassAndPackageMetricsTest {
     @Test
     fun `nobody active gives zero, everybody active gives one`() {
         val old = listOf(commit("c1", "2020-01-01", ann, added("A.java")))
-        assertThat(classes(old, listOf(file("A.java")), end = "2026-03-31").single().activeAuthorsRatio!!).isCloseTo(0.0, within(1e-9))
+        assertThat(
+            classes(old, listOf(file("A.java")), end = "2026-03-31").single().activeAuthorsRatio!!
+        ).isCloseTo(0.0, within(1e-9))
         val recent = listOf(commit("c1", "2026-03-30", ann, added("A.java")))
-        assertThat(classes(recent, listOf(file("A.java")), end = "2026-03-31").single().activeAuthorsRatio!!).isCloseTo(1.0, within(1e-9))
+        assertThat(
+            classes(recent, listOf(file("A.java")), end = "2026-03-31").single().activeAuthorsRatio!!
+        ).isCloseTo(1.0, within(1e-9))
     }
 
     // ------------------------------------------------------------------ packages
@@ -294,7 +357,9 @@ class ClassAndPackageMetricsTest {
             commit("c2", "2026-03-02", bob, modified("B.java")),
             commit("c1", "2026-03-01", ann, added("A.java"), added("B.java"), added("C.java")),
         )
-        assertThat(packages(commits, listOf(file("A.java"), file("B.java"), file("C.java"))).single().packageMajorityAuthors).isEqualTo(1)
+        assertThat(
+            packages(commits, listOf(file("A.java"), file("B.java"), file("C.java"))).single().packageMajorityAuthors
+        ).isEqualTo(1)
     }
 
     @Test

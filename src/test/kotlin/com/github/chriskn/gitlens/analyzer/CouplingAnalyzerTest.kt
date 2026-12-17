@@ -26,15 +26,37 @@ class CouplingAnalyzerTest {
     private fun renamed(from: String, to: String) = FileChange(to, from, ChangeType.RENAMED, 0, 0, false)
 
     private fun commit(sha: String, vararg changes: FileChange) = HistoryCommit(
-        sha, ann, Instant.parse("2026-03-01T10:00:00Z"), 0, false, null,
-        MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false), changes.toList(),
+        sha,
+        ann,
+        Instant.parse("2026-03-01T10:00:00Z"),
+        0,
+        false,
+        null,
+        MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false),
+        changes.toList(),
     )
 
-    private fun file(path: String, pkg: String) = SourceFile(path, pkg, "$pkg.${path.substringAfterLast('/').substringBeforeLast('.')}", 10)
+    private fun file(path: String, pkg: String) = SourceFile(
+        path,
+        pkg,
+        "$pkg.${path.substringAfterLast('/').substringBeforeLast('.')}",
+        10
+    )
 
     private fun run(commits: List<HistoryCommit>, files: List<SourceFile>, other: List<String> = emptyList(), yaml: String = twoShared): CouplingResult {
         val settings = SettingsLoader.load(yaml, "gitlens.yml")
-        val facts = FactsBuilder.build(files, FileHistory.build(commits, (files.map { it.path } + other).toSet()), settings.filters.maxFilesPerCommit)
+        val facts = FactsBuilder.build(
+            files,
+            FileHistory.build(
+                commits,
+                (
+                    files.map {
+                        it.path
+                    } + other
+                    ).toSet()
+            ),
+            settings.filters.maxFilesPerCommit
+        )
         return CouplingAnalyzer(settings).analyze(commits, files, other, facts)
     }
 
@@ -110,7 +132,12 @@ class CouplingAnalyzerTest {
             commit("c1", mod("A.java"), mod("B.java")),
         )
         val yaml = "filters:\n  maxFilesPerCommit: 3\nchangeCoupling:\n  minSharedCommits: 3\n  minCouplingDegree: 0.3\n"
-        val r = run(commits, listOf(file("A.java", "p"), file("B.java", "p"), file("C.java", "q")), listOf("db/s.sql"), yaml)
+        val r = run(
+            commits,
+            listOf(file("A.java", "p"), file("B.java", "p"), file("C.java", "q")),
+            listOf("db/s.sql"),
+            yaml
+        )
         val row = r.classes.single()
         assertThat(row.sharedCommits).isEqualTo(3)
         assertThat(row.sourceCommits).isEqualTo(3)

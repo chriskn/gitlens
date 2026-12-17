@@ -17,7 +17,13 @@ object SummaryWriter {
 
     const val FILE_NAME = "gitlens_summary.json"
 
-    private val json = Json { prettyPrint = true; prettyPrintIndent = "  "; explicitNulls = true; encodeDefaults = true }
+    private val json =
+        Json {
+            prettyPrint = true
+            prettyPrintIndent = "  "
+            explicitNulls = true
+            encodeDefaults = true
+        }
 
     @OptIn(ExperimentalSerializationApi::class)
     fun render(summary: Summary): String {

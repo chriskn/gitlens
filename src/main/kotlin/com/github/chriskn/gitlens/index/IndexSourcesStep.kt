@@ -18,19 +18,40 @@ import com.github.chriskn.gitlens.reader.GitCli
 class IndexSourcesStep : Step<SourceSet> {
     override val name = "IndexSources"
     override val produces: ResultKey<SourceSet> = IndexStage.SOURCES
-    override val needs: Set<ResultKey<*>> = setOf(RunInput.SETTINGS, RunInput.PARAMETERS, RunInput.WARNINGS, WindowStage.WINDOW)
+    override val needs: Set<ResultKey<*>> =
+        setOf(RunInput.SETTINGS, RunInput.PARAMETERS, RunInput.WARNINGS, WindowStage.WINDOW)
 
     override fun run(results: Results): SourceSet {
         val settings = results[RunInput.SETTINGS]
         val input = results[RunInput.PARAMETERS].input
         val warnings = results[RunInput.WARNINGS]
         val window = results[WindowStage.WINDOW]
-        val analysed = if (window.readWindow.until == null) window.sha else GitCli.lastCommitUntil(input, window.sha, window.readWindow.until)
+        val analysed = if (window.readWindow.until == null) {
+            window.sha
+        } else {
+            GitCli.lastCommitUntil(
+                input,
+                window.sha,
+                window.readWindow.until
+            )
+        }
         val paths = PathFilter(settings.analysis.includePaths, settings.analysis.excludePaths)
-        val scan = if (analysed == null) null else BlobReader.readFiles(input, analysed, { SourceIndex.isSource(it) && paths.accepts(it) }, { path, text -> SourceIndex.entry(path, text) })
+        val scan = if (analysed == null) {
+            null
+        } else {
+            BlobReader.readFiles(input, analysed, {
+                SourceIndex.isSource(it) && paths.accepts(it)
+            }, { path, text -> SourceIndex.entry(path, text) })
+        }
         val files = scan?.items.orEmpty().sortedBy { it.path }
         if (scan != null && scan.skipped.isNotEmpty()) warnings += "${scan.skipped.size} source files could not be read and are left out, for example ${scan.skipped.first()}."
-        val otherPaths = if (analysed == null) emptyList() else BlobReader.listPaths(input, analysed) { !SourceIndex.isSource(it) && paths.accepts(it) }
+        val otherPaths = if (analysed == null) {
+            emptyList()
+        } else {
+            BlobReader.listPaths(input, analysed) {
+                !SourceIndex.isSource(it) && paths.accepts(it)
+            }
+        }
         return SourceSet(analysed, files, otherPaths)
     }
 }

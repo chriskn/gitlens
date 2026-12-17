@@ -18,18 +18,41 @@ class FactsBuilderTest {
     private val bob = Identity("Bob", null)
 
     private fun added(path: String, lines: Int = 10) = FileChange(path, null, ChangeType.ADDED, lines, 0, false)
-    private fun modified(path: String, add: Int = 1, del: Int = 0) = FileChange(path, null, ChangeType.MODIFIED, add, del, false)
+    private fun modified(path: String, add: Int = 1, del: Int = 0) = FileChange(
+        path,
+        null,
+        ChangeType.MODIFIED,
+        add,
+        del,
+        false
+    )
     private fun renamed(from: String, to: String) = FileChange(to, from, ChangeType.RENAMED, 0, 0, false)
 
     private fun commit(sha: String, date: String, author: Identity, vararg changes: FileChange, bugfix: Boolean = false, merge: Boolean = false) = HistoryCommit(
-        sha, author, Instant.parse("${date}T10:00:00Z"), 0, merge, null,
-        MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false), changes.toList(),
+        sha,
+        author,
+        Instant.parse("${date}T10:00:00Z"),
+        0,
+        merge,
+        null,
+        MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false),
+        changes.toList(),
     )
 
-    private fun file(path: String, pkg: String) = SourceFile(path, pkg, "$pkg.${path.substringAfterLast('/').substringBeforeLast('.')}", 10)
+    private fun file(path: String, pkg: String) = SourceFile(
+        path,
+        pkg,
+        "$pkg.${path.substringAfterLast('/').substringBeforeLast('.')}",
+        10
+    )
 
     /** Newest first, like the reader delivers them. */
-    private fun facts(commits: List<HistoryCommit>, files: List<SourceFile>, limit: Int = 50, others: Set<String> = emptySet()) =
+    private fun facts(
+        commits: List<HistoryCommit>,
+        files: List<SourceFile>,
+        limit: Int = 50,
+        others: Set<String> = emptySet()
+    ) =
         FactsBuilder.build(files, FileHistory.build(commits, files.map { it.path }.toSet() + others), limit)
 
     @Test
@@ -50,7 +73,14 @@ class FactsBuilderTest {
         assertThat(f.bugfixCommits).isEqualTo(1)
         assertThat(f.firstChange).isEqualTo(LocalDate.parse("2026-03-01"))
         assertThat(f.lastChange).isEqualTo(LocalDate.parse("2026-03-04"))
-        assertThat(f.changeDates).containsExactly(LocalDate.parse("2026-03-01"), LocalDate.parse("2026-03-02"), LocalDate.parse("2026-03-03"), LocalDate.parse("2026-03-04"))
+        assertThat(
+            f.changeDates
+        ).containsExactly(
+            LocalDate.parse("2026-03-01"),
+            LocalDate.parse("2026-03-02"),
+            LocalDate.parse("2026-03-03"),
+            LocalDate.parse("2026-03-04")
+        )
         assertThat(f.authors.mainAuthor).isEqualTo(ann)
         assertThat(f.authors.distinctAuthors).isEqualTo(2)
         assertThat(f.authors.ownershipRatio).isEqualTo(0.75)

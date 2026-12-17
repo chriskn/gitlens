@@ -1,6 +1,5 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.config.LateNightWindow
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.AuthorEdgeRow
@@ -9,6 +8,7 @@ import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.CommitMessageRow
 import com.github.chriskn.gitlens.model.CommitRiskRow
 import com.github.chriskn.gitlens.model.CrossOwnerRow
+import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.FeatureClassRow
 import com.github.chriskn.gitlens.model.FeatureRow
 import com.github.chriskn.gitlens.model.HistoryCommit
@@ -44,7 +44,9 @@ class WorkContext(
 
     fun bigBang(c: HistoryCommit): Boolean = c.changes.size > settings.insights.bigBang.maxFiles || linesOf(c) > settings.insights.bigBang.maxLines
 
-    fun lateNight(c: HistoryCommit): Boolean = LateNightWindow.parse(settings.insights.lateNightHours).contains(local(c).hour)
+    fun lateNight(c: HistoryCommit): Boolean = LateNightWindow.parse(
+        settings.insights.lateNightHours
+    ).contains(local(c).hour)
 }
 
 /** `commit_messages`: Conventional Commits, hygiene and big-bang commits per commit. */
@@ -87,7 +89,9 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
             val noKey = c.features.issueKeys.isEmpty()
             val score = (if (big) w.bigBang else 0.0) + (if (late) w.lateNight else 0.0) + (if (touch) w.churnSizeTouch else 0.0) +
                 (if (noKey) w.noIssueKey else 0.0) + (if (newToModule) w.newToModule else 0.0)
-            rows.add(CommitRiskRow(c.sha, c.author.name, c.utcDate().toString(), score, big, late, touch, noKey, newToModule))
+            rows.add(
+                CommitRiskRow(c.sha, c.author.name, c.utcDate().toString(), score, big, late, touch, noKey, newToModule)
+            )
         }
         return rows
     }
@@ -101,8 +105,16 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
 fun withRiskAggregates(ctx: WorkContext, churn: List<ChurnSizeRow>, risk: List<CommitRiskRow>): List<ChurnSizeRow> {
     val score = risk.associate { it.commitSha to it.riskScore }
     val byClass = HashMap<String, MutableList<Double>>()
-    for ((sha, classes) in ctx.commitClasses) for (cls in classes) score[sha]?.let { byClass.getOrPut(cls.classFqn) { ArrayList() }.add(it) }
-    return churn.map { row -> byClass[row.classFqn]?.let { row.copy(avgRiskScore = it.average(), maxRiskScore = it.max()) } ?: row }
+    for ((sha, classes) in ctx.commitClasses) for (cls in classes) score[sha]?.let {
+        byClass.getOrPut(
+            cls.classFqn
+        ) { ArrayList() }.add(it)
+    }
+    return churn.map { row ->
+        byClass[row.classFqn]?.let {
+            row.copy(avgRiskScore = it.average(), maxRiskScore = it.max())
+        } ?: row
+    }
 }
 
 /** `features` and `feature_classes`: the commits with the same ticket key and the classes they changed (PLAN-PRD 2.5, point 8). */
@@ -115,12 +127,21 @@ class FeaturesInsight(private val ctx: WorkContext) {
         val classRows = ArrayList<FeatureClassRow>()
         for ((key, commits) in byKey) {
             val counts = HashMap<SourceFile, Int>()
-            for (c in commits) for (cls in ctx.commitClasses[c.sha].orEmpty().distinct()) counts.merge(cls, 1, Int::plus)
+            for (c in commits) for (cls in ctx.commitClasses[c.sha].orEmpty().distinct()) counts.merge(
+                cls,
+                1,
+                Int::plus
+            )
             val dates = commits.map { it.utcDate() }
             features.add(
                 FeatureRow(
-                    key, commits.size, commits.map { it.author }.toSet().size, counts.size, counts.keys.map { it.packageName }.toSet().size,
-                    dates.min().toString(), dates.max().toString(),
+                    key,
+                    commits.size,
+                    commits.map { it.author }.toSet().size,
+                    counts.size,
+                    counts.keys.map { it.packageName }.toSet().size,
+                    dates.min().toString(),
+                    dates.max().toString(),
                 ),
             )
             for ((cls, n) in counts) classRows.add(FeatureClassRow(key, cls.classFqn, cls.packageName, n))
@@ -151,7 +172,11 @@ class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Colle
         val shared = HashMap<Pair<String, String>, Int>()
         for (path in paths) {
             val authors = ctx.facts[path].commits.map { it.author.name }.toSortedSet().toList()
-            for (i in authors.indices) for (j in i + 1 until authors.size) shared.merge(authors[i] to authors[j], 1, Int::plus)
+            for (i in authors.indices) for (j in i + 1 until authors.size) shared.merge(
+                authors[i] to authors[j],
+                1,
+                Int::plus
+            )
         }
         val together = HashMap<Pair<String, String>, Int>()
         for (c in ctx.commits) for (co in c.features.coAuthors) {
@@ -162,7 +187,17 @@ class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Colle
         return shared.mapNotNull { (pair, files) ->
             val co = together[pair] ?: 0
             val ratio = files.toDouble() / maxOf(1, co)
-            if (files >= MIN_SHARED && ratio >= MIN_RATIO) AuthorEdgeRow(pair.first, pair.second, files, co, ratio) else null
+            if (files >= MIN_SHARED && ratio >= MIN_RATIO) {
+                AuthorEdgeRow(
+                    pair.first,
+                    pair.second,
+                    files,
+                    co,
+                    ratio
+                )
+            } else {
+                null
+            }
         }
     }
 
@@ -171,14 +206,22 @@ class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Colle
         val counted = HashMap<Pair<String, String>, MutableSet<String>>()
         for (path in paths) {
             val o = owner[path] ?: continue
-            for (c in ctx.facts[path].commits) if (c.author.name != o) counted.getOrPut(c.author.name to o) { HashSet() }.add(c.sha)
+            for (c in ctx.facts[path].commits) if (c.author.name != o) {
+                counted.getOrPut(
+                    c.author.name to o
+                ) { HashSet() }.add(c.sha)
+            }
         }
         return counted.map { (pair, shas) -> CrossOwnerRow(pair.first, pair.second, shas.size) }
     }
 
     fun lateNight(): List<LateNightRow> = ctx.commits.groupBy { it.author.name }.map { (name, commits) ->
         val late = commits.count { ctx.lateNight(it) }
-        val weekend = commits.count { ctx.local(it).dayOfWeek.let { d -> d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY } }
+        val weekend = commits.count {
+            ctx.local(
+                it
+            ).dayOfWeek.let { d -> d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY }
+        }
         LateNightRow(name, commits.size, late, late.toDouble() / commits.size, weekend)
     }
 

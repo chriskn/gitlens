@@ -29,12 +29,24 @@ class DiffCommand : CliktCommand(name = "diff") {
         delta.notes.forEach { echo("  Note: $it") }
         echo("")
         echo("Summary")
-        echo("  Classes:        ${delta.classesBefore} -> ${delta.classesAfter} (${signed(delta.classesAfter - delta.classesBefore)})")
+        echo(
+            "  Classes:        ${delta.classesBefore} -> ${delta.classesAfter} (${signed(
+                delta.classesAfter - delta.classesBefore
+            )})"
+        )
         if (delta.truckFactorBefore != null && delta.truckFactorAfter != null) {
-            echo("  Truck Factor:   ${delta.truckFactorBefore} -> ${delta.truckFactorAfter} (${signed(delta.truckFactorAfter - delta.truckFactorBefore)})")
+            echo(
+                "  Truck Factor:   ${delta.truckFactorBefore} -> ${delta.truckFactorAfter} (${signed(
+                    delta.truckFactorAfter - delta.truckFactorBefore
+                )})"
+            )
         }
         if (delta.refactorBefore != null && delta.refactorAfter != null) {
-            echo("  REFACTOR:       ${delta.refactorBefore} -> ${delta.refactorAfter} (${signed(delta.refactorAfter - delta.refactorBefore)})")
+            echo(
+                "  REFACTOR:       ${delta.refactorBefore} -> ${delta.refactorAfter} (${signed(
+                    delta.refactorAfter - delta.refactorBefore
+                )})"
+            )
         }
         if (delta.newRisk.isNotEmpty()) {
             echo("")
@@ -49,7 +61,11 @@ class DiffCommand : CliktCommand(name = "diff") {
         if (delta.churnGainers.isNotEmpty()) {
             echo("")
             echo("Biggest churn gainers (lines_churned)")
-            delta.churnGainers.forEach { (cls, before, after) -> echo("  $cls  $before -> $after (+${after - before})") }
+            delta.churnGainers.forEach { (cls, before, after) ->
+                echo(
+                    "  $cls  $before -> $after (+${after - before})"
+                )
+            }
         }
     }
 

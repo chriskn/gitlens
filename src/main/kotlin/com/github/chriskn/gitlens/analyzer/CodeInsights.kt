@@ -58,13 +58,25 @@ class RepeatOffendersInsight(private val settings: Settings) {
     fun analyze(files: List<SourceFile>, facts: Facts): List<RepeatOffenderRow> {
         val candidates = files.mapNotNull { file ->
             val f = facts[file.path]
-            if (f.commitCount < settings.insights.repeatOffenders.minCommits || f.bugfixCommits == 0) null
-            else Triple(file, f.commitCount, f.bugfixCommits)
+            if (f.commitCount < settings.insights.repeatOffenders.minCommits || f.bugfixCommits == 0) {
+                null
+            } else {
+                Triple(file, f.commitCount, f.bugfixCommits)
+            }
         }
-        val order = candidates.sortedWith(compareBy({ -it.third }, { -it.third.toDouble() / it.second }, { it.first.classFqn }))
+        val order = candidates.sortedWith(
+            compareBy({ -it.third }, { -it.third.toDouble() / it.second }, { it.first.classFqn })
+        )
         val rank = order.withIndex().associate { (i, t) -> t.first.path to i + 1 }
         return candidates.map { (file, total, fixes) ->
-            RepeatOffenderRow(file.classFqn, file.packageName, total, fixes, fixes.toDouble() / total, rank.getValue(file.path))
+            RepeatOffenderRow(
+                file.classFqn,
+                file.packageName,
+                total,
+                fixes,
+                fixes.toDouble() / total,
+                rank.getValue(file.path)
+            )
         }
     }
 }
@@ -87,14 +99,25 @@ class BugfixStormsInsight(private val settings: Settings, private val windowEnd:
                 val limit = fixes[i].plusSeconds(windowDays * 86_400)
                 var j = i
                 while (j < fixes.size && !fixes[j].isAfter(limit)) j++
-                if (j - i >= minFixes) { storms.add(fixes[i] to fixes[j - 1]); i = j } else i++
+                if (j - i >= minFixes) {
+                    storms.add(fixes[i] to fixes[j - 1])
+                    i = j
+                } else {
+                    i++
+                }
             }
-            if (storms.isEmpty()) null
-            else BugfixStormRow(
-                file.classFqn, file.packageName, storms.size, fixes.size,
-                storms.first().first.atOffset(java.time.ZoneOffset.UTC).toLocalDate().toString(),
-                storms.last().second.atOffset(java.time.ZoneOffset.UTC).toLocalDate().toString(),
-            )
+            if (storms.isEmpty()) {
+                null
+            } else {
+                BugfixStormRow(
+                    file.classFqn,
+                    file.packageName,
+                    storms.size,
+                    fixes.size,
+                    storms.first().first.atOffset(java.time.ZoneOffset.UTC).toLocalDate().toString(),
+                    storms.last().second.atOffset(java.time.ZoneOffset.UTC).toLocalDate().toString(),
+                )
+            }
         }
     }
 }

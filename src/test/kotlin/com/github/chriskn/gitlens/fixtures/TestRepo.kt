@@ -30,7 +30,9 @@ class TestRepo(val dir: Path) {
     }
 
     fun git(vararg args: String, author: String = "Test Author", email: String = "test@example.test", date: String? = null): String {
-        val pb = ProcessBuilder(listOf("git", "-C", dir.toString(), "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args))
+        val pb = ProcessBuilder(
+            listOf("git", "-C", dir.toString(), "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args)
+        )
         env(pb, author, email, date)
         val p = pb.start()
         val err = p.errorStream.readAllBytes()
@@ -52,7 +54,13 @@ class TestRepo(val dir: Path) {
     }
 
     /** Commits what is staged (`git add -A` first) with the given identity and ISO date (for example `2026-03-31T10:00:00Z`). */
-    fun commitAll(message: String, author: String = "Test Author", email: String = "test@example.test", date: String, allowEmpty: Boolean = false): String {
+    fun commitAll(
+        message: String,
+        author: String = "Test Author",
+        email: String = "test@example.test",
+        date: String,
+        allowEmpty: Boolean = false
+    ): String {
         git("add", "-A", author = author, email = email, date = date)
         val args = mutableListOf("commit", "-q", "-m", message)
         if (allowEmpty) args += "--allow-empty"
@@ -61,7 +69,13 @@ class TestRepo(val dir: Path) {
     }
 
     /** Writes [files] (path to content) and commits them. */
-    fun commit(message: String, files: Map<String, String>, author: String = "Test Author", email: String = "test@example.test", date: String): String {
+    fun commit(
+        message: String,
+        files: Map<String, String>,
+        author: String = "Test Author",
+        email: String = "test@example.test",
+        date: String
+    ): String {
         files.forEach { (path, content) -> write(path, content) }
         return commitAll(message, author, email, date)
     }
@@ -72,8 +86,18 @@ class TestRepo(val dir: Path) {
         /** Two commits: 2025-03-31 and 2026-03-31 (tip). */
         fun twoCommits(dir: Path): TestRepo {
             val repo = TestRepo(dir)
-            repo.commit("feat: add invoice service", mapOf("src/main/java/a/Invoice.java" to "package a;\nclass Invoice {}\n"), date = "2025-03-31T12:00:00Z")
-            repo.commit("fix: handle empty invoice", mapOf("src/main/java/a/Invoice.java" to "package a;\nclass Invoice { int x; }\n"), author = "Other Author", email = "other@example.test", date = "2026-03-31T10:00:00Z")
+            repo.commit(
+                "feat: add invoice service",
+                mapOf("src/main/java/a/Invoice.java" to "package a;\nclass Invoice {}\n"),
+                date = "2025-03-31T12:00:00Z"
+            )
+            repo.commit(
+                "fix: handle empty invoice",
+                mapOf("src/main/java/a/Invoice.java" to "package a;\nclass Invoice { int x; }\n"),
+                author = "Other Author",
+                email = "other@example.test",
+                date = "2026-03-31T10:00:00Z"
+            )
             return repo
         }
     }

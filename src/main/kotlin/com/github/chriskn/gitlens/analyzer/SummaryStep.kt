@@ -30,8 +30,14 @@ class SummaryStep(
     override val name = "BuildSummary"
     override val produces: ResultKey<Summary> = SummaryStage.SUMMARY
     override val needs: Set<ResultKey<*>> = setOf(
-        RunInput.SETTINGS, RunInput.PARAMETERS, WindowStage.WINDOW, HistoryStage.LOADED, FilterStage.FILTERED,
-        MetricsStage.FACTS, MetricsStage.COUPLING, InsightStage.INSIGHTS,
+        RunInput.SETTINGS,
+        RunInput.PARAMETERS,
+        WindowStage.WINDOW,
+        HistoryStage.LOADED,
+        FilterStage.FILTERED,
+        MetricsStage.FACTS,
+        MetricsStage.COUPLING,
+        InsightStage.INSIGHTS,
     )
 
     override fun run(results: Results): Summary {

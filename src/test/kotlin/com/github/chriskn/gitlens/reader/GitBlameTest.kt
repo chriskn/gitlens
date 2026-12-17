@@ -42,7 +42,9 @@ class GitBlameTest {
             $a 3 4 3
             filename F.java
         """.trimIndent()
-        assertThat(GitBlame.parseIncremental(out, skipBoundary = true)).containsExactlyInAnyOrderEntriesOf(mapOf(b to 1))
+        assertThat(
+            GitBlame.parseIncremental(out, skipBoundary = true)
+        ).containsExactlyInAnyOrderEntriesOf(mapOf(b to 1))
         assertThat(GitBlame.parseIncremental(out)).containsExactlyInAnyOrderEntriesOf(mapOf(a to 5, b to 1))
     }
 
@@ -54,24 +56,56 @@ class GitBlameTest {
     @Test
     fun `blame of a real file counts every line once, after a rename too`(@TempDir dir: Path) {
         val repo = TestRepo(dir)
-        repo.commit("one", mapOf("A.java" to "l1\nl2\nl3\n"), author = "Ann", email = "ann@example.test", date = "2026-01-01T10:00:00Z")
+        repo.commit(
+            "one",
+            mapOf("A.java" to "l1\nl2\nl3\n"),
+            author = "Ann",
+            email = "ann@example.test",
+            date = "2026-01-01T10:00:00Z"
+        )
         val first = repo.head()
-        repo.commit("two", mapOf("A.java" to "l1\nl2 changed\nl3\nl4\n"), author = "Bob", email = "bob@example.test", date = "2026-02-01T10:00:00Z")
+        repo.commit(
+            "two",
+            mapOf("A.java" to "l1\nl2 changed\nl3\nl4\n"),
+            author = "Bob",
+            email = "bob@example.test",
+            date = "2026-02-01T10:00:00Z"
+        )
         val second = repo.head()
         repo.git("mv", "A.java", "B.java")
         repo.commitAll("move", author = "Ann", email = "ann@example.test", date = "2026-03-01T10:00:00Z")
         val scan = GitBlame.blameFiles(repo.dir, repo.head(), listOf("B.java"), null, 2)
         assertThat(scan.failed).isEmpty()
-        assertThat(scan.linesByCommit.getValue("B.java")).containsExactlyInAnyOrderEntriesOf(mapOf(first to 2, second to 2))
+        assertThat(
+            scan.linesByCommit.getValue("B.java")
+        ).containsExactlyInAnyOrderEntriesOf(mapOf(first to 2, second to 2))
     }
 
     @Test
     fun `since leaves out the lines from before the period`(@TempDir dir: Path) {
         val repo = TestRepo(dir)
-        repo.commit("one", mapOf("A.java" to "l1\nl2\nl3\n"), author = "Ann", email = "ann@example.test", date = "2026-01-01T10:00:00Z")
-        repo.commit("two", mapOf("A.java" to "l1\nl2 changed\nl3\nl4\n"), author = "Bob", email = "bob@example.test", date = "2026-02-01T10:00:00Z")
+        repo.commit(
+            "one",
+            mapOf("A.java" to "l1\nl2\nl3\n"),
+            author = "Ann",
+            email = "ann@example.test",
+            date = "2026-01-01T10:00:00Z"
+        )
+        repo.commit(
+            "two",
+            mapOf("A.java" to "l1\nl2 changed\nl3\nl4\n"),
+            author = "Bob",
+            email = "bob@example.test",
+            date = "2026-02-01T10:00:00Z"
+        )
         val second = repo.head()
-        val scan = GitBlame.blameFiles(repo.dir, repo.head(), listOf("A.java"), Instant.parse("2026-01-15T00:00:00Z"), 1)
+        val scan = GitBlame.blameFiles(
+            repo.dir,
+            repo.head(),
+            listOf("A.java"),
+            Instant.parse("2026-01-15T00:00:00Z"),
+            1
+        )
         assertThat(scan.linesByCommit.getValue("A.java")).containsExactlyInAnyOrderEntriesOf(mapOf(second to 2))
     }
 

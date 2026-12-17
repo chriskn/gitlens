@@ -51,13 +51,18 @@ object HtmlReportWriter {
             }
             body {
                 h1 { +"Gitlens report" }
-                p("meta") { +"Commit ${summary.gitCommitSha.take(10)} on ${summary.branch}, window ${summary.windowStartDate ?: "start of history"} to ${summary.windowEndDate}." }
+                p("meta") {
+                    +"Commit ${summary.gitCommitSha.take(10)} on ${summary.branch}, window ${summary.windowStartDate ?: "start of history"} to ${summary.windowEndDate}."
+                }
                 section {
                     h2 { +"Overview" }
                     div("scroll") {
                         table("summary") {
                             tbody {
-                                for ((k, v) in SummaryText.pairs(summary)) tr { th { +k }; td { +v } }
+                                for ((k, v) in SummaryText.pairs(summary)) tr {
+                                    th { +k }
+                                    td { +v }
+                                }
                             }
                         }
                     }
@@ -82,7 +87,12 @@ object HtmlReportWriter {
         section {
             id = name
             h2 { +name }
-            input(classes = "filter") { attributes["placeholder"] = "filter $name"; attributes["data-target"] = "t-$name" }
+            input(
+                classes = "filter"
+            ) {
+                attributes["placeholder"] = "filter $name"
+                attributes["data-target"] = "t-$name"
+            }
             div("scroll") {
                 table("data") {
                     id = "t-$name"
@@ -95,14 +105,19 @@ object HtmlReportWriter {
     private fun TABLE.fillTable(table: TableDef<Any?>, rows: List<Any?>) {
         thead {
             tr {
-                for (c in table.columns) th { attributes["data-type"] = if (c.type == ColumnType.INTEGER || c.type == ColumnType.DECIMAL) "num" else "text"; +c.name }
+                for (c in table.columns) th {
+                    attributes["data-type"] = if (c.type == ColumnType.INTEGER || c.type == ColumnType.DECIMAL) "num" else "text"
+                    +c.name
+                }
             }
         }
         tbody {
             for (row in rows.sortedWith(table.order)) {
                 tr {
                     for (c in table.columns) {
-                        td(if (c.type == ColumnType.INTEGER || c.type == ColumnType.DECIMAL) "num" else null) { +MetricText.cell(c.value(row)) }
+                        td(
+                            if (c.type == ColumnType.INTEGER || c.type == ColumnType.DECIMAL) "num" else null
+                        ) { +MetricText.cell(c.value(row)) }
                     }
                 }
             }

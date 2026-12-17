@@ -9,7 +9,12 @@ import java.time.LocalDate
 data class ReadWindow(val since: Instant?, val until: Instant?)
 
 /** What the cache keeps: the history after `Read → Message features → Mailmap → Anonymize`, before the filters (D26). */
-data class CachedHistory(val commits: List<HistoryCommit>, val totalCommits: Int, val mergeCommits: Int, val shallow: Boolean)
+data class CachedHistory(
+    val commits: List<HistoryCommit>,
+    val totalCommits: Int,
+    val mergeCommits: Int,
+    val shallow: Boolean
+)
 
 /** What the filter did, so the summary can say it (PLAN-PRD §2.3, point 6). */
 data class FilterResult(val commits: List<HistoryCommit>, val ignoredMessages: Int)
@@ -27,7 +32,12 @@ data class LoadedHistory(val history: CachedHistory, val mapping: List<MappingRo
 data class SourceSet(val analysed: String?, val files: List<SourceFile>, val otherPaths: List<String>)
 
 /** What `GitBlame.blameCached` did: the lines per commit of every file, how many came from the cache, and the failures. */
-class CachedBlameScan(val linesByCommit: Map<String, Map<String, Int>>, val fromCache: Int, val blamed: Int, val failed: List<String>)
+class CachedBlameScan(
+    val linesByCommit: Map<String, Map<String, Int>>,
+    val fromCache: Int,
+    val blamed: Int,
+    val failed: List<String>
+)
 
 /** The blame of a run; [scan] is null when the period has no analysed commit. */
 class BlameScanResult(val scan: CachedBlameScan?)

@@ -24,15 +24,25 @@ class DurationParserTest {
 
     @Test
     fun `month end uses the last day of the target month`() {
-        assertThat(DurationParser.parseDuration("1m").before(LocalDate.of(2025, 3, 31))).isEqualTo(LocalDate.of(2025, 2, 28))
-        assertThat(DurationParser.parseDuration("1m").before(LocalDate.of(2024, 3, 31))).isEqualTo(LocalDate.of(2024, 2, 29))
-        assertThat(DurationParser.parseDuration("1m").before(LocalDate.of(2025, 12, 31))).isEqualTo(LocalDate.of(2025, 11, 30))
+        assertThat(
+            DurationParser.parseDuration("1m").before(LocalDate.of(2025, 3, 31))
+        ).isEqualTo(LocalDate.of(2025, 2, 28))
+        assertThat(
+            DurationParser.parseDuration("1m").before(LocalDate.of(2024, 3, 31))
+        ).isEqualTo(LocalDate.of(2024, 2, 29))
+        assertThat(
+            DurationParser.parseDuration("1m").before(LocalDate.of(2025, 12, 31))
+        ).isEqualTo(LocalDate.of(2025, 11, 30))
     }
 
     @Test
     fun `leap day minus a year is the last day of February`() {
-        assertThat(DurationParser.parseDuration("1j").before(LocalDate.of(2024, 2, 29))).isEqualTo(LocalDate.of(2023, 2, 28))
-        assertThat(DurationParser.parseDuration("4j").before(LocalDate.of(2024, 2, 29))).isEqualTo(LocalDate.of(2020, 2, 29))
+        assertThat(
+            DurationParser.parseDuration("1j").before(LocalDate.of(2024, 2, 29))
+        ).isEqualTo(LocalDate.of(2023, 2, 28))
+        assertThat(
+            DurationParser.parseDuration("4j").before(LocalDate.of(2024, 2, 29))
+        ).isEqualTo(LocalDate.of(2020, 2, 29))
     }
 
     @Test
@@ -74,7 +84,9 @@ class DurationParserTest {
     @Test
     fun `an ISO date is accepted as a time spec`() {
         assertThat(DurationParser.parseSpec("2025-01-01")).isEqualTo(TimeSpec.Absolute(LocalDate.of(2025, 1, 1)))
-        assertThat(DurationParser.parseSpec("2025-01-01").resolve(LocalDate.of(2030, 6, 1))).isEqualTo(LocalDate.of(2025, 1, 1))
+        assertThat(
+            DurationParser.parseSpec("2025-01-01").resolve(LocalDate.of(2030, 6, 1))
+        ).isEqualTo(LocalDate.of(2025, 1, 1))
     }
 
     @Test
@@ -94,6 +106,8 @@ class DurationParserTest {
     @Test
     fun `toString round trips`() {
         assertThat(DurationParser.parseDuration("90t").toString()).isEqualTo("90t")
-        assertThat(DurationParser.parseDuration(DurationParser.parseDuration("2j").toString())).isEqualTo(DurationParser.parseDuration("2j"))
+        assertThat(
+            DurationParser.parseDuration(DurationParser.parseDuration("2j").toString())
+        ).isEqualTo(DurationParser.parseDuration("2j"))
     }
 }

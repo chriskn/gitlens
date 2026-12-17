@@ -63,12 +63,19 @@ data class InsightSettings(
 )
 
 @Serializable data class ConventionalCommitSettings(val types: List<String>)
+
 @Serializable data class BigBangSettings(val maxFiles: Int, val maxLines: Int)
+
 @Serializable data class CommitMessageSettings(val shortMessageLength: Int)
+
 @Serializable data class OwnershipSettings(val majorCutoff: Double)
+
 @Serializable data class TruckFactorSettings(val coverage: Double)
+
 @Serializable data class ChurnSizeSettings(val halfLife: String)
+
 @Serializable data class RepeatOffenderSettings(val minCommits: Int)
+
 @Serializable data class BugfixStormSettings(val minFixes: Int, val window: String)
 
 @Serializable
@@ -126,7 +133,11 @@ data class LateNightWindow(val from: Int, val to: Int) {
             val from = m.groupValues[1].toInt()
             val to = m.groupValues[2].toInt()
             if (from > 24 || to > 24) throw InvalidValueException("Hours in '$text' must be between 0 and 24.")
-            if (from == to) throw InvalidValueException("The hour window '$text' is empty or covers the whole day; use different start and end hours.")
+            if (from == to) {
+                throw InvalidValueException(
+                    "The hour window '$text' is empty or covers the whole day; use different start and end hours."
+                )
+            }
             return LateNightWindow(from, to)
         }
     }

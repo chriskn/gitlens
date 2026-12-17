@@ -27,7 +27,11 @@ object CsvWriter {
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun writeAny(dir: Path, table: TableDef<*>, rows: List<*>): Path = write(dir, table as TableDef<Any?>, rows as List<Any?>)
+    fun writeAny(dir: Path, table: TableDef<*>, rows: List<*>): Path = write(
+        dir,
+        table as TableDef<Any?>,
+        rows as List<Any?>
+    )
 
     fun <R> write(dir: Path, table: TableDef<R>, rows: List<R>): Path {
         val file = dir.resolve(table.fileBase + ".csv")
@@ -42,7 +46,10 @@ object CsvWriter {
 /** JSON with the same columns, the same order and the same rounding as the CSV. */
 object JsonTableWriter {
 
-    private val json = Json { prettyPrint = true; prettyPrintIndent = "  " }
+    private val json = Json {
+        prettyPrint = true
+        prettyPrintIndent = "  "
+    }
 
     fun <R> render(table: TableDef<R>, rows: List<R>): String {
         val doc = JsonObject(
@@ -65,7 +72,11 @@ object JsonTableWriter {
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun writeAny(dir: Path, table: TableDef<*>, rows: List<*>): Path = write(dir, table as TableDef<Any?>, rows as List<Any?>)
+    fun writeAny(dir: Path, table: TableDef<*>, rows: List<*>): Path = write(
+        dir,
+        table as TableDef<Any?>,
+        rows as List<Any?>
+    )
 
     fun <R> write(dir: Path, table: TableDef<R>, rows: List<R>): Path {
         val file = dir.resolve(table.fileBase + ".json")

@@ -11,7 +11,15 @@ object TruckFactorCalculator {
         val authors = ids.flatMap { owners[it].orEmpty() }.toSet()
         val removed = HashSet<A>()
         var count = 0
-        fun covered() = if (ids.isEmpty()) 0.0 else ids.count { id -> owners[id].orEmpty().any { it !in removed } }.toDouble() / ids.size
+        fun covered() = if (ids.isEmpty()) {
+            0.0
+        } else {
+            ids.count { id ->
+                owners[id].orEmpty().any {
+                    it !in removed
+                }
+            }.toDouble() / ids.size
+        }
         while (covered() >= coverage) {
             val next = authors.filter { it !in removed }
                 .minWithOrNull(compareBy<A> { a -> -ids.count { a in owners[it].orEmpty() } }.then(order)) ?: break
