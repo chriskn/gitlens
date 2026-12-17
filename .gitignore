@@ -20,6 +20,10 @@ out/
 # Claude Code (contains API tokens — never commit)
 .claude/
 
+# Internal planning notes and agent instructions stay local
+.planning/
+CLAUDE.md
+
 # OS
 .DS_Store
 Thumbs.db
