@@ -1,4 +1,5 @@
 import com.adarshr.gradle.testlogger.theme.ThemeType
+import io.gitlab.arturbosch.detekt.Detekt
 
 // The plugins {} block cannot read variables of this script, so the plugin versions are literals here.
 plugins {
@@ -6,6 +7,7 @@ plugins {
     kotlin("plugin.serialization") version "2.5.0"
     id("com.gradleup.shadow") version "9.6.1"
     id("com.adarshr.test-logger") version "4.0.0"
+    id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
     application
 }
 
@@ -20,6 +22,7 @@ val slf4jVersion = "2.0.20"
 val junitVersion = "6.1.3"
 val archunitVersion = "1.5.1"
 val assertjVersion = "3.27.7"
+val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
 
 group = "com.github.chriskn"
 version = "0.3.1"
@@ -56,6 +59,9 @@ dependencies {
     // Logging
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
     implementation("org.slf4j:slf4j-simple:$slf4jVersion")
+
+    // Code style
+    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:$detektVersion")
 
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter:$junitVersion")
@@ -109,4 +115,28 @@ tasks.test {
     testLogging { showStandardStreams = System.getProperty("gitlens.blame.bench") != null }
     // Tests must never touch the real ~/.gitlens (salt and cache).
     systemProperty("gitlens.home", layout.buildDirectory.dir("test-home").get().asFile.absolutePath)
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = false
+    // Locally detekt fixes formatting; on CI (the CI variable is set) it only reports, so the build fails instead of fixing silently
+    autoCorrect = System.getenv("CI") == null
+    config.setFrom(files("$projectDir/config/detekt.yml"))
+    source.setFrom("src/main/kotlin", "src/test/kotlin")
+}
+
+tasks.withType<Detekt>().configureEach {
+    // detekt 1.23 knows no JVM target above 22; it only parses the sources, so the target of the build does not matter
+    jvmTarget = "21"
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+        txt.required.set(true)
+    }
+}
+
+// detekt-formatting must match the detekt plugin; the plugins {} block cannot read detektVersion, so this checks it.
+check(detekt.toolVersion == detektVersion) {
+    "detektVersion ($detektVersion) differs from the detekt plugin version (${detekt.toolVersion}): change both"
 }
