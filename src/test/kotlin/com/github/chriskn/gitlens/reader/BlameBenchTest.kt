@@ -15,7 +15,7 @@ import java.time.temporal.ChronoUnit
  * The measurement of Phase 14b (PLAN-PRD, Phase 8, D3, point 7): how long native parallel `git blame` takes on the
  * production sources of a real repository, with and without `since`, and how far it deviates from JGit's `BlameCommand`
  * on a sample. Opt-in, one repository per run:
- * `gradlew test -Dgitlens.blame.bench=C:/workspace/examples/checkstyle --tests "*BlameBenchTest*"`.
+ * `gradlew test -Dgitlens.blame.bench=<path of the repository> --tests "*BlameBenchTest*"`.
  */
 class BlameBenchTest {
 

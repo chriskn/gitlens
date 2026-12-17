@@ -99,8 +99,10 @@ tasks.named("assemble") {
 }
 
 tasks.test {
-    // Opt-in acceptance tests on real repositories: gradlew test -Dgitlens.equivalence=true
+    // Opt-in acceptance tests on real repositories: gradlew test -Dgitlens.equivalence=true -Dgitlens.equivalence.checkstyle=<path> -Dgitlens.equivalence.beam=<path>
     systemProperty("gitlens.equivalence", System.getProperty("gitlens.equivalence") ?: "false")
+    systemProperty("gitlens.equivalence.checkstyle", System.getProperty("gitlens.equivalence.checkstyle") ?: "")
+    systemProperty("gitlens.equivalence.beam", System.getProperty("gitlens.equivalence.beam") ?: "")
     // Opt-in blame measurement on a real repository: gradlew test -Dgitlens.blame.bench=<repo path> --tests "*BlameBenchTest*"
     systemProperty("gitlens.blame.bench", System.getProperty("gitlens.blame.bench") ?: "")
     systemProperty("gitlens.blame.scope", System.getProperty("gitlens.blame.scope") ?: "all")
