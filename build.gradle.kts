@@ -1,9 +1,25 @@
+import com.adarshr.gradle.testlogger.theme.ThemeType
+
+// The plugins {} block cannot read variables of this script, so the plugin versions are literals here.
 plugins {
     kotlin("jvm") version "2.3.0"
     kotlin("plugin.serialization") version "2.3.0"
     id("com.gradleup.shadow") version "8.3.6"
+    id("com.adarshr.test-logger") version "4.0.0"
     application
 }
+
+// Versions of the dependencies: the only place where they are written down.
+val jgitVersion = "7.1.0.202411261347-r"
+val cliktVersion = "4.4.0"
+val kotlinxSerializationVersion = "1.8.1"
+val kamlVersion = "0.83.0"
+val poiVersion = "5.2.5"
+val kotlinxHtmlVersion = "0.11.0"
+val slf4jVersion = "2.0.16"
+val junitVersion = "5.11.3"
+val archunitVersion = "1.5.1"
+val assertjVersion = "3.27.6"
 
 group = "com.github.chriskn"
 version = "0.3.1"
@@ -20,31 +36,31 @@ repositories {
 
 dependencies {
     // Git access
-    implementation("org.eclipse.jgit:org.eclipse.jgit:7.1.0.202411261347-r")
+    implementation("org.eclipse.jgit:org.eclipse.jgit:$jgitVersion")
 
     // CLI
-    implementation("com.github.ajalt.clikt:clikt:4.4.0")
+    implementation("com.github.ajalt.clikt:clikt:$cliktVersion")
 
     // JSON
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
 
-    // YAML config (same library and version as jarlens)
-    implementation("com.charleskorn.kaml:kaml:0.83.0")
+    // YAML config
+    implementation("com.charleskorn.kaml:kaml:$kamlVersion")
 
-    // Excel export (same version as jarlens)
-    implementation("org.apache.poi:poi-ooxml:5.2.5")
+    // Excel export
+    implementation("org.apache.poi:poi-ooxml:$poiVersion")
 
     // HTML report
-    implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:0.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:$kotlinxHtmlVersion")
 
     // Logging
-    implementation("org.slf4j:slf4j-api:2.0.16")
-    implementation("org.slf4j:slf4j-simple:2.0.16")
+    implementation("org.slf4j:slf4j-api:$slf4jVersion")
+    implementation("org.slf4j:slf4j-simple:$slf4jVersion")
 
     // Test
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
-    testImplementation("com.tngtech.archunit:archunit:1.5.1")
-    testImplementation("org.assertj:assertj-core:3.27.6")
+    testImplementation("org.junit.jupiter:junit-jupiter:$junitVersion")
+    testImplementation("com.tngtech.archunit:archunit:$archunitVersion")
+    testImplementation("org.assertj:assertj-core:$assertjVersion")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -67,7 +83,13 @@ tasks.named<Test>("test") {
     useJUnitPlatform()
 }
 
-// Make 'run' task also build the fat jar
+testlogger {
+    theme = if (System.getenv("CI") != null) ThemeType.PLAIN else ThemeType.STANDARD
+    showSummary = true
+    slowThreshold = 5000
+    showFullStackTraces = false
+}
+
 tasks.named("assemble") {
     dependsOn(tasks.named("shadowJar"))
 }
