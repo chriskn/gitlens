@@ -13,10 +13,11 @@ import java.util.concurrent.Executors
 class BlameScan(val linesByCommit: Map<String, Map<String, Int>>, val failed: List<String>)
 
 /**
- * Blame by the `git blame --incremental` subprocess, one process per file, [processes] of them at the same time (D32: no
- * own algorithm and no extra dependency). `git blame` follows the renames of a file by itself. With [since] the blame is
- * limited to that period: lines that are older belong to the boundary commit and are not counted, so every counted
- * line is attributed to a commit inside the period. Without [since] the root commit is the only boundary and it counts.
+ * Blame by the `git blame --incremental` subprocess, one process per file, [processes] of them at the same time (D32:
+ * no own algorithm and no extra dependency). `git blame` follows the renames of a file by itself. With [since] the
+ * blame is limited to that period: lines that are older belong to the boundary commit and are not counted, so every
+ * counted line is attributed to a commit inside the period. Without [since] the root commit is the only boundary and it
+ * counts.
  */
 object GitBlame {
 
@@ -51,10 +52,11 @@ object GitBlame {
     private val hunkHeader = Regex("^([0-9a-f]{40}) \\d+ \\d+ (\\d+)$")
 
     /**
-     * The lines per commit from the output of `git blame --incremental`. A hunk starts with `<sha> <old line> <new line>
+     * The lines per commit from the output of `git blame --incremental`. A hunk starts with `<sha> <old line> <new
+     * line>
      * <count>` and ends with `filename <path>`; the header lines (`author …`, `boundary`) appear only the first time a
-     * commit shows up. With [skipBoundary] the lines of a boundary commit are left out; git marks the root commit as boundary
-     * too, so without a period they must be counted.
+     * commit shows up. With [skipBoundary] the lines of a boundary commit are left out; git marks the root commit as
+     * boundary too, so without a period they must be counted.
      */
     fun parseIncremental(text: String, skipBoundary: Boolean = false): Map<String, Int> {
         val lines = LinkedHashMap<String, Int>()

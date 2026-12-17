@@ -20,8 +20,9 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 /**
- * What the work insights share: the commits of the run (after the filters), the classes of the analysed commit, the history
- * of every file along its renames, and for every commit the classes it touched. The key of a class is its `class_fqn`.
+ * What the work insights share: the commits of the run (after the filters), the classes of the analysed commit, the
+ * history of every file along its renames, and for every commit the classes it touched. The key of a class is its
+ * `class_fqn`.
  */
 class WorkContext(
     val settings: Settings,
@@ -65,11 +66,11 @@ class CommitMessagesInsight(private val ctx: WorkContext) {
 }
 
 /**
- * `commit_risk`: a heuristic score from 0 to 10, the sum of the weights of the flags that apply (`insights.commitRisk.weights`,
- * default 3, 2, 2, 1.5 and 1.5). Not validated. `big_bang` by `insights.bigBang.*`, `late_night` by `insights.lateNightHours`
- * in the committer's local time, `churn_size_touch` for a commit that changes one of the 50 classes with the best
- * `churn_size_rank`, `no_issue_key` without a ticket key, `new_to_module` when the author made no earlier commit in a
- * directory the commit touches (the directory of a file is its module).
+ * `commit_risk`: a heuristic score from 0 to 10, the sum of the weights of the flags that apply
+ * (`insights.commitRisk.weights`, default 3, 2, 2, 1.5 and 1.5). Not validated. `big_bang` by `insights.bigBang.*`,
+ * `late_night` by `insights.lateNightHours` in the committer's local time, `churn_size_touch` for a commit that changes
+ * one of the 50 classes with the best `churn_size_rank`, `no_issue_key` without a ticket key, `new_to_module` when the
+ * author made no earlier commit in a directory the commit touches (the directory of a file is its module).
  */
 class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: List<ChurnSizeRow>) {
 
@@ -117,7 +118,10 @@ fun withRiskAggregates(ctx: WorkContext, churn: List<ChurnSizeRow>, risk: List<C
     }
 }
 
-/** `features` and `feature_classes`: the commits with the same ticket key and the classes they changed (PLAN-PRD 2.5, point 8). */
+/**
+ * `features` and `feature_classes`: the commits with the same ticket key and the classes they changed (PLAN-PRD 2.5,
+ * point 8).
+ */
 class FeaturesInsight(private val ctx: WorkContext) {
 
     fun analyze(): Pair<List<FeatureRow>, List<FeatureClassRow>> {
@@ -160,11 +164,11 @@ class AuthorsInsight(private val ctx: WorkContext) {
 }
 
 /**
- * `author_graphs`: the edges `shared_files` (files two authors both changed, Code Maat `communication`) and `co_commits`
- * (commits with `Co-Authored-By`), `coordination_gap_ratio = shared_files / max(1, co_commits)` for edges with at least 3
- * shared files and a ratio of at least 2, `cross_owner_changes` (commits of an author on files whose commit-based main
- * author is someone else) and `late_night_commits` (Eyolfson et al. 2011). The ratio approximates the Socio-Technical
- * Congruence of Cataldo et al.: need for coordination against joint work, no measure of communication.
+ * `author_graphs`: the edges `shared_files` (files two authors both changed, Code Maat `communication`) and
+ * `co_commits` (commits with `Co-Authored-By`), `coordination_gap_ratio = shared_files / max(1, co_commits)` for edges
+ * with at least 3 shared files and a ratio of at least 2, `cross_owner_changes` (commits of an author on files whose
+ * commit-based main author is someone else) and `late_night_commits` (Eyolfson et al. 2011). The ratio approximates the
+ * Socio-Technical Congruence of Cataldo et al.: need for coordination against joint work, no measure of communication.
  */
 class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Collection<String>) {
 

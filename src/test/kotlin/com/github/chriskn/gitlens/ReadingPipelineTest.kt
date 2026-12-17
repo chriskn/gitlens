@@ -22,7 +22,10 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.zip.GZIPInputStream
 
-/** The reading side of the pipeline from the command line: counters, cache, pseudonyms and the leak test of PLAN-PRD §12.4. */
+/**
+ * The reading side of the pipeline from the command line: counters, cache, pseudonyms and the leak test of PLAN-PRD
+ * §12.4.
+ */
 class ReadingPipelineTest {
 
     private val clock = Clock.fixed(Instant.parse("2026-11-26T12:00:00Z"), ZoneOffset.UTC)
@@ -68,7 +71,9 @@ class ReadingPipelineTest {
 
     private fun num(o: JsonObject, key: String) = o[key]!!.jsonPrimitive.content
 
-    /** Five commits: two features with ticket keys, a fix, a merged branch and a commit that the ignore pattern drops. */
+    /**
+     * Five commits: two features with ticket keys, a fix, a merged branch and a commit that the ignore pattern drops.
+     */
     private fun repoWithEverything(dir: Path): TestRepo {
         val repo = TestRepo(dir)
         repo.commit(
@@ -376,7 +381,8 @@ class ReadingPipelineTest {
         secrets.forEach { assertThat(everything.contains(it)).describedAs("found '$it'").isFalse() }
     }
 
-    // ------------------------------------------------------------------ all formats, all insights, blame (PLAN-PRD phase 15)
+    // ------------------------------------------------------------------ all formats, all insights, blame (PLAN-PRD
+    // phase 15)
 
     /** Every file of [dir] as text; a workbook is unzipped, because its text is compressed. */
     private fun allText(dir: Path): String = Files.walk(dir).use { s ->

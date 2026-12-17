@@ -85,7 +85,10 @@ object SettingsLoader {
         return local?.takeIf { Files.isRegularFile(it) }
     }
 
-    /** A file with only blank lines and comments (for example the template with everything commented out) changes nothing. */
+    /**
+     * A file with only blank lines and comments (for example the template with everything commented out) changes
+     * nothing.
+     */
     private fun hasNoContent(text: String): Boolean =
         text.lineSequence().all { it.isBlank() || it.trimStart().startsWith("#") || it.trim() == "---" }
 

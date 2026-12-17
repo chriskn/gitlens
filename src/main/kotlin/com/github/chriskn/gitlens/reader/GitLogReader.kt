@@ -26,8 +26,8 @@ data class RawCommit(
 )
 
 /**
- * [commits] are in the order of `git rev-list` (newest committer date first). [totalCommits] and [mergeCommits] count the
- * whole window, merges included, so the summary can say what was left out.
+ * [commits] are in the order of `git rev-list` (newest committer date first). [totalCommits] and [mergeCommits] count
+ * the whole window, merges included, so the summary can say what was left out.
  */
 data class RawHistory(val commits: List<RawCommit>, val totalCommits: Int, val mergeCommits: Int, val shallow: Boolean)
 
@@ -45,7 +45,8 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         val merges = GitCli.run(repo, "rev-list", "--merges", "--count", *windowArgs.toTypedArray(), tip).trim().toInt()
         val listArgs = buildList {
             add("rev-list")
-            // Children before parents, otherwise newest committer date first: the rename chain of Phase 11 needs a parent before its child.
+            // Children before parents, otherwise newest committer date first: the rename chain of Phase 11 needs a
+            // parent before its child.
             add("--date-order")
             if (ignoreMerges) add("--no-merges")
             addAll(windowArgs)
@@ -119,7 +120,10 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
     }
 
     companion object {
-        /** Commits per process at least: small repositories are read by one process, a process start costs more than it saves. */
+        /**
+         * Commits per process at least: small repositories are read by one process, a process start costs more than it
+         * saves.
+         */
         const val MIN_CHUNK = 300
 
         /** Record start, then fields separated by NUL, the message, and an end marker before the file lines. */
@@ -240,7 +244,10 @@ object LogParser {
         )
     }
 
-    /** `old => new`, `dir/{old => new}/file` and `{ => sub}/file` as written by `--numstat`; null if the path is no rename. */
+    /**
+     * `old => new`, `dir/{old => new}/file` and `{ => sub}/file` as written by `--numstat`; null if the path is no
+     * rename.
+     */
     fun parseRename(raw: String): Pair<String, String>? {
         if (!raw.contains(" => ")) return null
         val open = raw.indexOf('{')

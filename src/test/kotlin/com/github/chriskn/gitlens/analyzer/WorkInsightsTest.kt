@@ -65,7 +65,8 @@ class WorkInsightsTest {
 
     @Test
     fun `late night uses the local time of the committer, not utc`() {
-        // window 0-4: 04:00 local is outside, 03:59 local is inside; 00:00 local at -08:00 is inside although it is 08:00 UTC
+        // window 0-4: 04:00 local is outside, 03:59 local is inside; 00:00 local at -08:00 is inside although it is
+        // 08:00 UTC
         val a = cls("A")
         val commits = listOf(
             commit(ann, "2026-03-10T19:30:00Z", listOf(path("A")), offset = 9 * 3600), // 04:30 local
@@ -98,7 +99,8 @@ class WorkInsightsTest {
     @Test
     fun `the weekend is counted in local time`() {
         val a = cls("A")
-        // Friday 23:30 UTC is Saturday 01:30 at +02:00; Sunday 23:30 UTC at -02:00 is still Sunday 21:30; Monday 00:30 UTC at -02:00 is Sunday
+        // Friday 23:30 UTC is Saturday 01:30 at +02:00; Sunday 23:30 UTC at -02:00 is still Sunday 21:30; Monday 00:30
+        // UTC at -02:00 is Sunday
         val commits = listOf(
             commit(ann, "2026-03-13T23:30:00Z", listOf(path("A")), offset = 2 * 3600),
             commit(ann, "2026-03-15T23:30:00Z", listOf(path("A")), offset = -2 * 3600),

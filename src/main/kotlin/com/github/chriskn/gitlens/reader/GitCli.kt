@@ -7,7 +7,10 @@ import java.nio.file.Path
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-/** `git` is missing or too old, the path is not a repository, or a git call failed. Reported with exit code 1 (PLAN-PRD §5, D3). */
+/**
+ * `git` is missing or too old, the path is not a repository, or a git call failed. Reported with exit code 1 (PLAN-PRD
+ * §5, D3).
+ */
 class GitException(message: String) : RuntimeException(message)
 
 /**
@@ -117,8 +120,8 @@ object GitCli {
         run(repo, "rev-list", "-1", "--until=${until.epochSecond}", tip).trim().ifEmpty { null }
 
     /**
-     * The paths of the text files of the tree of [sha]: `git grep -I` skips binary files, `-e ''` matches every non-empty
-     * file. An empty file has no lines and no blame, so it is not listed. Submodules are not searched.
+     * The paths of the text files of the tree of [sha]: `git grep -I` skips binary files, `-e ''` matches every
+     * non-empty file. An empty file has no lines and no blame, so it is not listed. Submodules are not searched.
      */
     fun textFiles(repo: Path, sha: String): List<String> {
         val running = start(repo, listOf("grep", "-I", "-l", "-z", "--no-color", "-e", "", sha, "--"))
@@ -142,7 +145,9 @@ object GitCli {
 
     fun isShallow(repo: Path): Boolean = run(repo, "rev-parse", "--is-shallow-repository").trim() == "true"
 
-    /** The identities as `.mailmap` maps them (`git check-mailmap`), in one call. Unknown identities map to themselves. */
+    /**
+     * The identities as `.mailmap` maps them (`git check-mailmap`), in one call. Unknown identities map to themselves.
+     */
     fun checkMailmap(repo: Path, identities: Collection<Identity>): Map<Identity, Identity> {
         val distinct = identities.filter { it.email != null }.toSet().toList()
         if (distinct.isEmpty()) return emptyMap()

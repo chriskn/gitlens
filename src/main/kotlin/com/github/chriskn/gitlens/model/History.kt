@@ -5,9 +5,15 @@ import java.time.Instant
 /** A person as it appears in the history. [email] is null once the identity has been pseudonymized (PLAN-PRD §12). */
 data class Identity(val name: String, val email: String?)
 
-/** What the patterns of `gitlens.yml` say about one commit message (PLAN-PRD §2.5). Derived before the raw text can be dropped. */
+/**
+ * What the patterns of `gitlens.yml` say about one commit message (PLAN-PRD §2.5). Derived before the raw text can be
+ * dropped.
+ */
 data class MessageFeatures(
-    /** Matches `filters.ignoreCommitMessages`: the commit is dropped by the filter and counts neither as commit nor as fix. */
+    /**
+     * Matches `filters.ignoreCommitMessages`: the commit is dropped by the filter and counts neither as commit nor as
+     * fix.
+     */
     val ignored: Boolean,
     /** Matches `filters.bugfixPatterns`. Always false for an ignored commit. */
     val bugfix: Boolean,
@@ -20,7 +26,9 @@ data class MessageFeatures(
     val hasBody: Boolean,
 )
 
-/** One commit as read from Git, with the identities after `.mailmap` and, in an anonymized run, after pseudonymization. */
+/**
+ * One commit as read from Git, with the identities after `.mailmap` and, in an anonymized run, after pseudonymization.
+ */
 data class HistoryCommit(
     val sha: String,
     val author: Identity,
@@ -34,5 +42,7 @@ data class HistoryCommit(
     val changes: List<FileChange>,
 )
 
-/** One line of `gitlens_anon_mapping.csv`: the pseudonym and the person behind it. Written only with `--write-mapping`. */
+/**
+ * One line of `gitlens_anon_mapping.csv`: the pseudonym and the person behind it. Written only with `--write-mapping`.
+ */
 data class MappingRow(val pseudonym: String, val name: String, val email: String)

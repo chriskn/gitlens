@@ -7,7 +7,9 @@ import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.SourceFile
 
-/** The Change Coupling tables of PRD 3.4 and the number of coupled packages per package (`co_changed_packages_count`). */
+/**
+ * The Change Coupling tables of PRD 3.4 and the number of coupled packages per package (`co_changed_packages_count`).
+ */
 class CouplingResult(
     val classes: List<CouplingRow>,
     val packages: List<CouplingRow>,
@@ -17,12 +19,12 @@ class CouplingResult(
 )
 
 /**
- * Change Coupling after Code Maat (Tornhill): two elements are coupled by the commits that change both. `shared_commits`,
- * `source_commits` and `target_commits` are counted in the same set of commits, those with at most `maxFilesPerCommit`
- * files (D24). `coupling_degree = shared / average(source_commits, target_commits)` (D8), `jaccard_index = shared /
- * (source + target - shared)`. An element is a class (`class_fqn`) or, for a file without a JVM class, the `repo_path`;
- * only files of the analysed commit take part, along their renames. A pair is listed once, `source_id < target_id`.
- * A pair of packages is counted in commits, not derived from pairs of files.
+ * Change Coupling after Code Maat (Tornhill): two elements are coupled by the commits that change both.
+ * `shared_commits`, `source_commits` and `target_commits` are counted in the same set of commits, those with at most
+ * `maxFilesPerCommit` files (D24). `coupling_degree = shared / average(source_commits, target_commits)` (D8),
+ * `jaccard_index = shared / (source + target - shared)`. An element is a class (`class_fqn`) or, for a file without a
+ * JVM class, the `repo_path`; only files of the analysed commit take part, along their renames. A pair is listed once,
+ * `source_id < target_id`. A pair of packages is counted in commits, not derived from pairs of files.
  *
  * `coupling_type`: both elements are classes of one package: INTRA_PACKAGE; classes of two packages: CROSS_PACKAGE;
  * anything else (a file without a JVM class on either side, for example SQL, YAML or XML): CROSS_TECH.
@@ -107,7 +109,9 @@ class CouplingAnalyzer(private val settings: Settings) {
         return rows
     }
 
-    /** `changeCoupling.maxPairs`: keeps the pairs with the highest degree (then most shared commits), in id order again. */
+    /**
+     * `changeCoupling.maxPairs`: keeps the pairs with the highest degree (then most shared commits), in id order again.
+     */
     private fun cap(rows: List<CouplingRow>): List<CouplingRow> {
         val max = settings.changeCoupling.maxPairs ?: return rows
         if (rows.size <= max) return rows

@@ -74,7 +74,9 @@ class ArchitectureTest {
         assertThat(offenders).describedAs("files that call distinctBy outside the FactsBuilder").isEmpty()
     }
 
-    /** R2: one formatting rule per type and unit. No other file formats a number; hex of a hash (`%02x`) is no number. */
+    /**
+     * R2: one formatting rule per type and unit. No other file formats a number; hex of a hash (`%02x`) is no number.
+     */
     @Test
     fun `numbers are formatted only in MetricText`() {
         val formatting = Regex("""String\.format|DecimalFormat|setScale|"%[-0-9.]*[fdeEgG]"""")
@@ -154,8 +156,8 @@ class ArchitectureTest {
 
     /**
      * Writers only write (rule 8): no sum, mean, maximum or grouping of values in the export. The two `maxOf` of the
-     * Excel layout (column width, filter range) are the only released lines (the call may stand in the two lines before);
-     * they size cells, they compute no metric.
+     * Excel layout (column width, filter range) are the only released lines (the call may stand in the two lines
+     * before); they size cells, they compute no metric.
      */
     @Test
     fun `the export computes no metric`() {

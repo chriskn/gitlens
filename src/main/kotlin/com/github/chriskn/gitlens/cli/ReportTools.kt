@@ -28,8 +28,8 @@ class CheckResult(val violations: List<CheckViolation>, val skipped: List<String
 
 /**
  * `gitlens check`: limits on the numbers of a report. `truck-factor-min` and the inactive and single-author ratios need
- * `ownership_doa` (a run with `--blame`), `history-risk-refactor-ratio` needs `history_risk_score`. A rule whose insight is not
- * in the report is skipped and named, it is not passed silently.
+ * `ownership_doa` (a run with `--blame`), `history-risk-refactor-ratio` needs `history_risk_score`. A rule whose
+ * insight is not in the report is skipped and named, it is not passed silently.
  */
 class ReportChecker(private val report: Report, private val limits: CheckThresholds) {
 
@@ -135,9 +135,10 @@ class ReportDelta(
 )
 
 /**
- * `gitlens diff`: compares two report directories. A class is a new risk when it is REFACTOR in B but was not in A (or did not
- * exist) or when its main author is inactive in B but was not in A; resolved is the opposite. The biggest churn gainers are the
- * classes with the largest rise of `lines_churned`. Reports of different periods are compared as they are and the note says so.
+ * `gitlens diff`: compares two report directories. A class is a new risk when it is REFACTOR in B but was not in A (or
+ * did not exist) or when its main author is inactive in B but was not in A; resolved is the opposite. The biggest churn
+ * gainers are the classes with the largest rise of `lines_churned`. Reports of different periods are compared as they
+ * are and the note says so.
  */
 class ReportDiff(private val a: Report, private val b: Report) {
 
@@ -221,9 +222,9 @@ class OffboardRow(
 class OffboardResult(val removed: Set<String>, val rows: List<OffboardRow>, val truckFactorBefore: Int, val truckFactorAfter: Int, val files: Int)
 
 /**
- * `gitlens offboard`: what if these authors left? Works on the authors by Avelino et al. of every file (`doa_authors` of
- * `gitlens_insight_ownership_doa`). A file is orphaned when all its authors are in the removed set. The Truck Factor is computed
- * again with the same greedy procedure as the insight and the coverage from the summary of the report.
+ * `gitlens offboard`: what if these authors left? Works on the authors by Avelino et al. of every file (`doa_authors`
+ * of `gitlens_insight_ownership_doa`). A file is orphaned when all its authors are in the removed set. The Truck Factor
+ * is computed again with the same greedy procedure as the insight and the coverage from the summary of the report.
  */
 object Offboarding {
 

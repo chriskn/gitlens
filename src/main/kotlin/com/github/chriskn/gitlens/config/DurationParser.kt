@@ -16,7 +16,10 @@ enum class DurationUnit(val symbol: Char) {
 /** `<n><unit>` such as `90t`, `20w`, `6m` or `2j` (PLAN-PRD §2.6). */
 data class GitDuration(val amount: Int, val unit: DurationUnit) {
 
-    /** The date this duration before [reference]. Months and years are calendar units; a missing day becomes the last day of the month. */
+    /**
+     * The date this duration before [reference]. Months and years are calendar units; a missing day becomes the last
+     * day of the month.
+     */
     fun before(reference: LocalDate): LocalDate = when (unit) {
         DurationUnit.DAYS -> reference.minusDays(amount.toLong())
         DurationUnit.WEEKS -> reference.minusWeeks(amount.toLong())

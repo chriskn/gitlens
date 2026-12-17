@@ -35,7 +35,8 @@ class MessageFeatureExtractor(settings: Settings) {
         val found = LinkedHashSet<String>()
         for (pattern in issueKeys) {
             for (m in pattern.findAll(message)) {
-                // A capture group names the key (a pattern with a group around PROJ-1 gives PROJ-1); without one the whole match is the key.
+                // A capture group names the key (a pattern with a group around PROJ-1 gives PROJ-1); without one the
+                // whole match is the key.
                 val raw = if (m.groups.size > 1) m.groups[1]?.value ?: m.value else m.value
                 found += raw.uppercase()
             }

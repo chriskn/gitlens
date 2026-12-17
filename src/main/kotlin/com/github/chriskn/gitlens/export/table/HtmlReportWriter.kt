@@ -32,9 +32,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * One self-contained HTML page: an overview with the summary and one section per table, from the same column definitions
- * as the other formats. Every value is escaped by the HTML builder. Tables can be filtered and sorted in the browser.
- * Light theme only, no external resources.
+ * One self-contained HTML page: an overview with the summary and one section per table, from the same column
+ * definitions as the other formats. Every value is escaped by the HTML builder. Tables can be filtered and sorted in
+ * the browser. Light theme only, no external resources.
  */
 object HtmlReportWriter {
 

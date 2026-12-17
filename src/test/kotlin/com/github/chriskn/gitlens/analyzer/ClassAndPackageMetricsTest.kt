@@ -123,7 +123,8 @@ class ClassAndPackageMetricsTest {
             commit("c2", "2026-03-02", bob, added("A.java")),
             commit("c1", "2026-03-01", cy, added("A.java")),
         )
-        // c1 added it, c2 added it again without a delete in between (a new file); only c2 and c3 belong to the file at the tip.
+        // c1 added it, c2 added it again without a delete in between (a new file); only c2 and c3 belong to the file at
+        // the tip.
         val row = classes(commits, listOf(file("A.java"))).single()
         assertThat(row.commitCountTotal).isEqualTo(2)
         assertThat(row.mainAuthor).isEqualTo("Ann")
@@ -282,7 +283,8 @@ class ClassAndPackageMetricsTest {
             commit("c3", "2026-02-01", bob, modified("A.java")),
             commit("c2", "2025-06-01", ann, added("A.java")),
         )
-        // Period 2m from 2026-03-31: since 2026-01-31. Bob committed on 2026-02-01 (active), Ann in 2025 (not), Cy is no author of A.
+        // Period 2m from 2026-03-31: since 2026-01-31. Bob committed on 2026-02-01 (active), Ann in 2025 (not), Cy is
+        // no author of A.
         val row = classes(commits, listOf(file("A.java")), end = "2026-03-31").single()
         assertThat(row.activeAuthorsRatio!!).isCloseTo(0.5, within(1e-9))
     }
@@ -351,7 +353,8 @@ class ClassAndPackageMetricsTest {
 
     @Test
     fun `package majority authors count commits, not files`() {
-        // Ann has one commit that touches three classes, Bob has two commits that touch one class each: Bob has more commits.
+        // Ann has one commit that touches three classes, Bob has two commits that touch one class each: Bob has more
+        // commits.
         val commits = listOf(
             commit("c3", "2026-03-03", bob, modified("A.java")),
             commit("c2", "2026-03-02", bob, modified("B.java")),

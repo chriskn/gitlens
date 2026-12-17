@@ -71,11 +71,11 @@ object SaltStore {
 }
 
 /**
- * Replaces every name and e-mail address by a pseudonym and removes the raw message text. It runs once, after `.mailmap`
- * and before the filters, so analyzers and writers only ever see pseudonyms (PLAN-PRD §12.2, points 1 to 5).
+ * Replaces every name and e-mail address by a pseudonym and removes the raw message text. It runs once, after
+ * `.mailmap` and before the filters, so analyzers and writers only ever see pseudonyms (PLAN-PRD §12.2, points 1 to 5).
  *
- * - `pseudonymize`: `author-` plus the first 8 hex characters of HMAC-SHA256(salt, canonical identity). The same salt gives the
- *   same pseudonym in every run, file and insight.
+ * - `pseudonymize`: `author-` plus the first 8 hex characters of HMAC-SHA256(salt, canonical identity). The same salt
+ *   gives the same pseudonym in every run, file and insight.
  * - `role-only`: `author-1`, `author-2` … in the order of the first appearance in time. Not stable across runs.
  * - `off`: nothing changes.
  */
@@ -117,7 +117,10 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
         return Anonymized(commits.map { byCommit.getValue(it.sha) }, mapping.values.sortedBy { it.pseudonym })
     }
 
-    /** The pseudonym `pseudonymize` gives an identity (8 hex characters; a collision lengthening is not reproduced), for `gitlens offboard`. */
+    /**
+     * The pseudonym `pseudonymize` gives an identity (8 hex characters; a collision lengthening is not reproduced), for
+     * `gitlens offboard`.
+     */
     fun pseudonymFor(id: Identity): String = "author-" + hmac(canonical(id)).take(8)
 
     private fun canonical(id: Identity): String = (id.email?.takeIf { it.isNotBlank() } ?: id.name).trim().lowercase()

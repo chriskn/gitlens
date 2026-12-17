@@ -38,7 +38,10 @@ data class BugfixStormRow(
     val lastStormEnd: String,
 )
 
-/** One line of `gitlens_metrics_legend`: one column of a table or one summary field. [position] keeps the order of the lines. */
+/**
+ * One line of `gitlens_metrics_legend`: one column of a table or one summary field. [position] keeps the order of the
+ * lines.
+ */
 data class LegendRow(
     val position: Int,
     val table: String,
@@ -78,7 +81,10 @@ data class OwnershipRow(
     val blameLines: Int?,
 )
 
-/** One row of `gitlens_insight_truck_factor`: the Truck Factor of the project and of every package (Avelino et al. 2016). */
+/**
+ * One row of `gitlens_insight_truck_factor`: the Truck Factor of the project and of every package (Avelino et al.
+ * 2016).
+ */
 data class TruckFactorRow(
     val scope: String,
     val name: String,

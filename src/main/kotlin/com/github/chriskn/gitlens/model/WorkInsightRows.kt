@@ -32,7 +32,10 @@ data class CommitRiskRow(
     val newToModule: Boolean,
 )
 
-/** One row of `gitlens_insight_features`: a feature is the set of commits with the same ticket key (PLAN-PRD 2.5, point 8). */
+/**
+ * One row of `gitlens_insight_features`: a feature is the set of commits with the same ticket key (PLAN-PRD 2.5, point
+ * 8).
+ */
 data class FeatureRow(
     val issueKey: String,
     val commitCount: Int,
@@ -69,14 +72,19 @@ data class AuthorEdgeRow(
     val coordinationGapRatio: Double,
 )
 
-/** One row of `gitlens_insight_cross_owner_changes`: commits of an author on files whose main author is someone else. */
+/**
+ * One row of `gitlens_insight_cross_owner_changes`: commits of an author on files whose main author is someone else.
+ */
 data class CrossOwnerRow(
     val author: String,
     val owner: String,
     val commitCount: Int,
 )
 
-/** One row of `gitlens_insight_late_night_commits`: commits in the late-night window and at the weekend, in the committer's local time. */
+/**
+ * One row of `gitlens_insight_late_night_commits`: commits in the late-night window and at the weekend, in the
+ * committer's local time.
+ */
 data class LateNightRow(
     val author: String,
     val commitCount: Int,

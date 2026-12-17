@@ -16,9 +16,9 @@ import java.nio.file.Path
 class BlobScan<T>(val items: List<T>, val skipped: List<String>)
 
 /**
- * Reads files from the Git objects of a commit, without a checkout (PLAN-PRD §5, Phase 8, D3: JGit is only used for blobs
- * and blame). Submodules (gitlinks, whose object is not in this repository) and symbolic links are skipped. A text that is
- * not valid UTF-8 is decoded with replacement characters.
+ * Reads files from the Git objects of a commit, without a checkout (PLAN-PRD §5, Phase 8, D3: JGit is only used for
+ * blobs and blame). Submodules (gitlinks, whose object is not in this repository) and symbolic links are skipped. A
+ * text that is not valid UTF-8 is decoded with replacement characters.
  */
 object BlobReader {
 
@@ -54,7 +54,10 @@ object BlobReader {
         return BlobScan(items, skipped)
     }
 
-    /** The paths of the tree of [sha] that [accept] takes, without reading any blob. Submodules and symbolic links are skipped. */
+    /**
+     * The paths of the tree of [sha] that [accept] takes, without reading any blob. Submodules and symbolic links are
+     * skipped.
+     */
     fun listPaths(repo: Path, sha: String, accept: (String) -> Boolean): List<String> {
         val paths = ArrayList<String>()
         open(repo).use { r ->

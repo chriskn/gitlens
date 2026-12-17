@@ -14,9 +14,9 @@ import java.util.zip.GZIPOutputStream
 
 /**
  * The blame of a file only changes when a commit touches the file, so the result is kept per file under the key (path,
- * the last commit that touches the file) and the period (PLAN-PRD §5, Phase 8, D3 point 7 (d)). A later run blames only the
- * files whose key changed. The cache holds paths, commit ids and line counts, no names, and lives in the user's directory,
- * never in the output (§12.2, point 10).
+ * the last commit that touches the file) and the period (PLAN-PRD §5, Phase 8, D3 point 7 (d)). A later run blames only
+ * the files whose key changed. The cache holds paths, commit ids and line counts, no names, and lives in the user's
+ * directory, never in the output (§12.2, point 10).
  */
 class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {}) {
 
@@ -85,8 +85,8 @@ class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {})
 }
 
 /**
- * Blames the files whose key is new or changed and takes the others from [cache]. [keys] maps a path to the last commit that
- * touches it (null for no key: always blame). The cache then holds exactly the files of this run.
+ * Blames the files whose key is new or changed and takes the others from [cache]. [keys] maps a path to the last commit
+ * that touches it (null for no key: always blame). The cache then holds exactly the files of this run.
  */
 fun GitBlame.blameCached(
     repo: Path,

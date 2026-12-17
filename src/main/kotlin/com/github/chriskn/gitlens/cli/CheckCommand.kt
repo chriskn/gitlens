@@ -14,8 +14,9 @@ import com.github.chriskn.gitlens.export.table.ReportException
 import java.nio.file.Path
 
 /**
- * Applies limits to the numbers of a report directory written by an earlier run (PLAN-PRD, D4). Exit code 0: no failure,
- * 1: a limit is violated, 2: the report cannot be read. A warning alone is exit code 0 unless `--strict` is set.
+ * Applies limits to the numbers of a report directory written by an earlier run (PLAN-PRD, D4). Exit code 0: no
+ * failure, 1: a limit is violated, 2: the report cannot be read. A warning alone is exit code 0 unless `--strict` is
+ * set.
  */
 class CheckCommand : CliktCommand(name = "check") {
     override fun help(context: Context): String =

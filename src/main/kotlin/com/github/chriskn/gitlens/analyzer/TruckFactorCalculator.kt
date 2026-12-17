@@ -1,9 +1,9 @@
 package com.github.chriskn.gitlens.analyzer
 
 /**
- * The Truck Factor after Avelino et al. (2016), greedy: while at least [coverage] of the files still have an author, the author
- * with the most files is removed and counted. One implementation for the insight and for `gitlens offboard`, so both give the
- * same number for the same data. Ties are decided by [order].
+ * The Truck Factor after Avelino et al. (2016), greedy: while at least [coverage] of the files still have an author,
+ * the author with the most files is removed and counted. One implementation for the insight and for `gitlens offboard`,
+ * so both give the same number for the same data. Ties are decided by [order].
  */
 object TruckFactorCalculator {
 

@@ -9,7 +9,10 @@ import com.github.chriskn.gitlens.export.table.Report
 import com.github.chriskn.gitlens.export.table.ReportException
 import java.nio.file.Path
 
-/** Compares two report directories of the same repository (PLAN-PRD, D4). Exit code 0, or 2 when a report cannot be read. */
+/**
+ * Compares two report directories of the same repository (PLAN-PRD, D4). Exit code 0, or 2 when a report cannot be
+ * read.
+ */
 class DiffCommand : CliktCommand(name = "diff") {
     override fun help(context: Context): String =
         "Compare two gitlens report directories: new and resolved risk classes, Truck Factor and the biggest churn gainers."

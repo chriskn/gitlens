@@ -19,7 +19,10 @@ class OwnershipInsightResult(
     val owners: Map<String, Set<Identity>>,
 )
 
-/** The blame lines per author of every blamed file, from the lines per commit. A commit that is not in [commits] is left out. */
+/**
+ * The blame lines per author of every blamed file, from the lines per commit. A commit that is not in [commits] is left
+ * out.
+ */
 fun blameByAuthor(
     linesByCommit: Map<String, Map<String, Int>>,
     commits: List<HistoryCommit>
@@ -41,9 +44,9 @@ fun blameByAuthor(
  * author, the author with the most files is removed and counted.
  *
  * `main_author_inactive`: the author with the highest DoA made no commit anywhere in the repository within
- * `insights.mainAuthorInactivePeriod` before the end of the period. `single_author_file`: one author changed the file in
- * the read period. `minor_contributors_blame`: authors with less than `insights.ownership.majorCutoff` of the blame lines
- * (Bird et al. count commits, hence the suffix); only given for a blamed file.
+ * `insights.mainAuthorInactivePeriod` before the end of the period. `single_author_file`: one author changed the file
+ * in the read period. `minor_contributors_blame`: authors with less than `insights.ownership.majorCutoff` of the blame
+ * lines (Bird et al. count commits, hence the suffix); only given for a blamed file.
  */
 class OwnershipInsight(private val settings: Settings, commits: List<HistoryCommit>, private val windowEnd: LocalDate) {
 

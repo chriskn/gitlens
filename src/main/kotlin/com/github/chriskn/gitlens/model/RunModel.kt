@@ -8,7 +8,9 @@ import java.time.LocalDate
 /** The part of the history to read: committer dates from [since] to [until], both inclusive and both optional (D25). */
 data class ReadWindow(val since: Instant?, val until: Instant?)
 
-/** What the cache keeps: the history after `Read → Message features → Mailmap → Anonymize`, before the filters (D26). */
+/**
+ * What the cache keeps: the history after `Read → Message features → Mailmap → Anonymize`, before the filters (D26).
+ */
 data class CachedHistory(
     val commits: List<HistoryCommit>,
     val totalCommits: Int,
@@ -31,7 +33,9 @@ data class LoadedHistory(val history: CachedHistory, val mapping: List<MappingRo
  */
 data class SourceSet(val analysed: String?, val files: List<SourceFile>, val otherPaths: List<String>)
 
-/** What `GitBlame.blameCached` did: the lines per commit of every file, how many came from the cache, and the failures. */
+/**
+ * What `GitBlame.blameCached` did: the lines per commit of every file, how many came from the cache, and the failures.
+ */
 class CachedBlameScan(
     val linesByCommit: Map<String, Map<String, Int>>,
     val fromCache: Int,

@@ -19,16 +19,24 @@ object MetricText {
         return (if (rounded.signum() == 0) BigDecimal.ZERO.setScale(DECIMALS) else rounded).toPlainString()
     }
 
-    /** A share in a message for people (`check`): whole percent, `0.333` becomes `33%`. The tables use [decimal] for the same unit. */
+    /**
+     * A share in a message for people (`check`): whole percent, `0.333` becomes `33%`. The tables use [decimal] for the
+     * same unit.
+     */
     fun percent(value: Double): String {
         require(value.isFinite()) { "A share must be a finite number, was $value." }
         return String.format(Locale.ROOT, "%.0f%%", value * 100)
     }
 
-    /** The number of [decimal] as a value, for a spreadsheet cell: the same rounding, so the cell shows what the CSV says. */
+    /**
+     * The number of [decimal] as a value, for a spreadsheet cell: the same rounding, so the cell shows what the CSV
+     * says.
+     */
     fun rounded(value: Double): Double = BigDecimal(decimal(value)).toDouble()
 
-    /** The JSON literal of a decimal number: it keeps all three decimals, which the generic encoder would drop (`0.5`). */
+    /**
+     * The JSON literal of a decimal number: it keeps all three decimals, which the generic encoder would drop (`0.5`).
+     */
     @OptIn(ExperimentalSerializationApi::class)
     fun jsonDecimal(value: Double): JsonElement = JsonUnquotedLiteral(decimal(value))
 

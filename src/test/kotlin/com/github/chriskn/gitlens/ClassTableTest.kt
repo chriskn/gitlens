@@ -16,8 +16,8 @@ import java.time.ZoneOffset
 
 /**
  * `gitlens_classes` and `gitlens_packages` from the command line, on a small shop repository whose expected values were
- * worked out by hand: a rename with a package change, a Kotlin file, the default package and a test file that the default
- * path filter leaves out.
+ * worked out by hand: a rename with a package change, a Kotlin file, the default package and a test file that the
+ * default path filter leaves out.
  */
 class ClassTableTest {
 

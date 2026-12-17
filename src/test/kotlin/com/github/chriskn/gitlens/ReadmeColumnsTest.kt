@@ -7,8 +7,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * D39: the column table of the README is written by hand; this test keeps it and the registry in step. It reads the Key and
- * Columns cells of the table under "Output files" and compares the names in backticks with the ids of [Metric].
+ * D39: the column table of the README is written by hand; this test keeps it and the registry in step. It reads the Key
+ * and Columns cells of the table under "Output files" and compares the names in backticks with the ids of [Metric].
  */
 class ReadmeColumnsTest {
 

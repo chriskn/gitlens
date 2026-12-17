@@ -16,8 +16,8 @@ enum class MetricCategory { CHANGE, FIXES, AUTHORSHIP, COUPLING, OWNERSHIP, RISK
  * entries may have the same id when the same name means something else in another table (`commit_count` of a ticket and
  * of an author); the legend then gives the description of the table's own entry.
  *
- * The description says what the value measures, its formula or definition, its unit and, where there is one, its source:
- * a paper or "own choice" as in `research/METRICS-VERIFICATION.md`. It has no default on purpose.
+ * The description says what the value measures, its formula or definition, its unit and, where there is one, its
+ * source: a paper or "own choice" as in `research/METRICS-VERIFICATION.md`. It has no default on purpose.
  */
 enum class Metric(
     val id: String,

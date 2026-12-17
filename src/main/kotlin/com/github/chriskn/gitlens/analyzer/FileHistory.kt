@@ -10,10 +10,10 @@ import java.time.ZoneOffset
 class Touch(val commit: HistoryCommit, val change: FileChange)
 
 /**
- * The history of the files of the analysed commit along their renames (PLAN-PRD §4: "Metriken laufen über die Rename-Kette
- * der Datei"). The commits are replayed from the oldest to the newest; a rename moves the identity of the file from the old
- * path to the new one, a deletion ends it, and a path that is added again is a new file. The chain ends at the start of
- * the read period: a rename before `since` is not seen (PLAN-PRD §2.3, point 5).
+ * The history of the files of the analysed commit along their renames (PLAN-PRD §4: "Metriken laufen über die
+ * Rename-Kette der Datei"). The commits are replayed from the oldest to the newest; a rename moves the identity of the
+ * file from the old path to the new one, a deletion ends it, and a path that is added again is a new file. The chain
+ * ends at the start of the read period: a rename before `since` is not seen (PLAN-PRD §2.3, point 5).
  *
  * [commitsNewestFirst] must list a parent after its children (`git rev-list --date-order`, Phase 10).
  */

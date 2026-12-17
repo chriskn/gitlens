@@ -19,8 +19,9 @@ import java.nio.file.Path
 object MailmapSuggester {
 
     /**
-     * Lines of the form `Proper Name <proper@address> Other Name <other@address>`. [commits] are the commits as `git log`
-     * reports them, so identities the `.mailmap` already merges do not appear. The most frequent form is the proper one.
+     * Lines of the form `Proper Name <proper@address> Other Name <other@address>`. [commits] are the commits as `git
+     * log` reports them, so identities the `.mailmap` already merges do not appear. The most frequent form is the
+     * proper one.
      */
     fun suggest(commits: List<HistoryCommit>): List<String> {
         val counts = commits.groupingBy { it.author }.eachCount()

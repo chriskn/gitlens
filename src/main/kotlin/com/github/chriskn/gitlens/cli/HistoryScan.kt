@@ -11,12 +11,18 @@ import com.github.chriskn.gitlens.reader.HistoryBuilder
 import java.nio.file.Path
 import java.time.ZoneOffset
 
-/** What `scan` and `suggest-mailmap` share: the history of a repository read with the defaults, without analyzers and without pseudonyms. */
+/**
+ * What `scan` and `suggest-mailmap` share: the history of a repository read with the defaults, without analyzers and
+ * without pseudonyms.
+ */
 object HistoryScan {
 
     class Result(val sha: String, val commits: List<HistoryCommit>, val totalCommits: Int, val mergeCommits: Int, val shallow: Boolean)
 
-    /** [since] and [until] are durations or dates like the options of the analysis (PLAN-PRD 2.6); null reads everything. */
+    /**
+     * [since] and [until] are durations or dates like the options of the analysis (PLAN-PRD 2.6); null reads
+     * everything.
+     */
     fun read(repo: Path, ref: String, since: String?, until: String?): Result {
         GitCli.requireVersion()
         val settings = SettingsLoader.defaults()

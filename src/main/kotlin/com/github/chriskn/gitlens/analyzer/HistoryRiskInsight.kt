@@ -11,12 +11,12 @@ import kotlin.math.sqrt
 
 /**
  * `history_risk_score` (beta): a weighted score from the history of a class, 10 is calm and 0 is critical. It is called
- * history risk because it says nothing about the quality of the code (CodeScene uses "Code Health" for that). Components:
- * relative churn after Nagappan and Ball (`lines_churned / loc`), `minor_contributors_blame`, the inverse of the number of
- * authors by Avelino et al., the Fractal Value and `main_author_inactive`. Each component is turned into a Z-score over all
- * classes, summed with `insights.historyRisk.weights` and scaled to 0 to 10 between the worst and the best class. A score
- * below `refactorBelow` is REFACTOR, below `superviseBelow` SUPERVISE, else OK. The weights are own choices without a
- * source and the calibration is open (PLAN-PRD §6).
+ * history risk because it says nothing about the quality of the code (CodeScene uses "Code Health" for that).
+ * Components: relative churn after Nagappan and Ball (`lines_churned / loc`), `minor_contributors_blame`, the inverse
+ * of the number of authors by Avelino et al., the Fractal Value and `main_author_inactive`. Each component is turned
+ * into a Z-score over all classes, summed with `insights.historyRisk.weights` and scaled to 0 to 10 between the worst
+ * and the best class. A score below `refactorBelow` is REFACTOR, below `superviseBelow` SUPERVISE, else OK. The weights
+ * are own choices without a source and the calibration is open (PLAN-PRD §6).
  */
 class HistoryRiskInsight(private val settings: Settings) {
 

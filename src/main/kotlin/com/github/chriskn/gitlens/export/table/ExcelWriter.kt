@@ -44,7 +44,8 @@ object ExcelWriter {
     const val FILE_NAME = "gitlens_report.xlsx"
 
     init {
-        // POI brings only log4j-api. Without a factory it prints "could not find a logging implementation" on every run.
+        // POI brings only log4j-api. Without a factory it prints "could not find a logging implementation" on every
+        // run.
         if (System.getProperty("log4j2.loggerContextFactory") == null) {
             System.setProperty(
                 "log4j2.loggerContextFactory",

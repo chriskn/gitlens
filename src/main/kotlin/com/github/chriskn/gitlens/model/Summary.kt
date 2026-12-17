@@ -10,7 +10,10 @@ data class FilteredByReason(
     @SerialName("ignored_messages") val ignoredMessages: Int,
 )
 
-/** `gitlens_summary.json` (PLAN-PRD §2.9). The field order is the order in the file; [config] is the resolved configuration as a JSON tree. */
+/**
+ * `gitlens_summary.json` (PLAN-PRD §2.9). The field order is the order in the file; [config] is the resolved
+ * configuration as a JSON tree.
+ */
 @Serializable
 data class Summary(
     @SerialName("schema_version") val schemaVersion: Int,

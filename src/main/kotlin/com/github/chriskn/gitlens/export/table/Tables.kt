@@ -23,7 +23,10 @@ import com.github.chriskn.gitlens.model.PackageRow
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
 import com.github.chriskn.gitlens.model.TruckFactorRow
 
-/** A column is a [Metric] with the function that reads its value from a row; name and type come from the registry. [value] returns null for an empty cell. */
+/**
+ * A column is a [Metric] with the function that reads its value from a row; name and type come from the registry.
+ * [value] returns null for an empty cell.
+ */
 class Column<R>(val metric: Metric, val value: (R) -> Any?) {
     val name: String get() = metric.id
     val type: ColumnType get() = metric.type
@@ -45,7 +48,10 @@ private fun <R> dec(metric: Metric, f: (R) -> Double?) = column(metric, ColumnTy
 private fun <R> enum(metric: Metric, f: (R) -> Enum<*>?) = column(metric, ColumnType.ENUM, f)
 private fun <R> bool(metric: Metric, f: (R) -> Boolean?) = column(metric, ColumnType.BOOLEAN, f)
 
-/** The tables of the output contract (PRD 3.1, 3.3, 3.4). Column names and order must not change without a new schema version. */
+/**
+ * The tables of the output contract (PRD 3.1, 3.3, 3.4). Column names and order must not change without a new schema
+ * version.
+ */
 object Tables {
 
     val classes = TableDef<ClassRow>(
@@ -315,7 +321,10 @@ object Tables {
         order = compareBy { it.author },
     )
 
-    /** The legend of D40: every column of the tables of the run and every summary field, with the text of its registry entry. */
+    /**
+     * The legend of D40: every column of the tables of the run and every summary field, with the text of its registry
+     * entry.
+     */
     val legend = TableDef<LegendRow>(
         fileBase = "gitlens_metrics_legend",
         columns = listOf(
@@ -346,7 +355,9 @@ object Tables {
         lateNightCommits, legend,
     )
 
-    /** Every table of a run in file order: the four of the contract, the insights that ran and the legend of them all. */
+    /**
+     * Every table of a run in file order: the four of the contract, the insights that ran and the legend of them all.
+     */
     fun of(result: AnalysisResult.Success): List<Pair<TableDef<*>, List<*>>> = buildList {
         add(classes to result.classes)
         add(packages to result.packages)

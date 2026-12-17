@@ -84,7 +84,8 @@ class OwnershipInsightTest {
     fun `two authors with similar DoA are both authors of the file`() {
         val commits = listOf(commit("A.java", ann, "2026-01-01")) + (2..5).map { commit("A.java", bob, "2026-01-0$it") }
         val row = run(commits, listOf(el("A.java"))).rows.single()
-        // Ann 3.293 + 1.098 + 0.164 - 0.321 * ln(5) = 4.0384; Bob 3.293 + 4 * 0.164 - 0.321 * ln(2) = 3.7265, which is 0.92 of Ann
+        // Ann 3.293 + 1.098 + 0.164 - 0.321 * ln(5) = 4.0384; Bob 3.293 + 4 * 0.164 - 0.321 * ln(2) = 3.7265, which is
+        // 0.92 of Ann
         assertThat(row.doaAuthorCount).isEqualTo(2)
         assertThat(row.doaAuthors).isEqualTo("Ann;Bob")
         assertThat(row.doaMainAuthor).isEqualTo("Ann")

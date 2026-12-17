@@ -14,7 +14,9 @@ import java.nio.file.Path
 /** Version of the output contract, written into every JSON file and the summary (PLAN-PRD §2.1). */
 const val SCHEMA_VERSION = 1
 
-/** CSV as the contract wants it: UTF-8 without BOM, comma, dot as decimal separator, `\n`, rows sorted by the join key. */
+/**
+ * CSV as the contract wants it: UTF-8 without BOM, comma, dot as decimal separator, `\n`, rows sorted by the join key.
+ */
 object CsvWriter {
 
     fun <R> render(table: TableDef<R>, rows: List<R>): String {

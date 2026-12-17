@@ -53,7 +53,10 @@ class TestRepo(val dir: Path) {
         Files.write(file, content)
     }
 
-    /** Commits what is staged (`git add -A` first) with the given identity and ISO date (for example `2026-03-31T10:00:00Z`). */
+    /**
+     * Commits what is staged (`git add -A` first) with the given identity and ISO date (for example
+     * `2026-03-31T10:00:00Z`).
+     */
     fun commitAll(
         message: String,
         author: String = "Test Author",
