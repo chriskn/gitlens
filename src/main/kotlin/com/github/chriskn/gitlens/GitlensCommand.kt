@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.subcommands
@@ -37,13 +38,14 @@ import java.time.Clock
  * `gitlens -i <repo> -o <out> [options]`. Exit codes (PRD 5): 0 success, 1 technical or configuration error,
  * 2 invalid command line arguments.
  */
-class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktCommand(
-    name = "gitlens",
-    help = "Analyze the Git history of a locally checked-out branch.\n\n" +
-        "Without a subcommand it writes gitlens_summary.json and the class, package and change coupling tables " +
-        "(CSV and JSON) to the output directory.",
-    invokeWithoutSubcommand = true,
-) {
+class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktCommand(name = "gitlens") {
+    override fun help(context: Context): String =
+        "Analyze the Git history of a locally checked-out branch.\n\n" +
+            "Without a subcommand it writes gitlens_summary.json and the class, package and change coupling tables " +
+            "(CSV and JSON) to the output directory."
+
+    override val invokeWithoutSubcommand = true
+
     private val input by option("-i", "--input", help = "Path to the Git repository.").path(mustExist = true, canBeFile = false)
     private val output by option("-o", "--output", help = "Output directory (created if missing).").path(canBeFile = false)
     private val config by option("-c", "--config", help = "Configuration file. Default: <input>/gitlens.yml if present.").path(mustExist = true, canBeDir = false)

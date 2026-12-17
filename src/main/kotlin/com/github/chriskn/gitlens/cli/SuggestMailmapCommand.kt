@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.parameters.options.default
@@ -44,11 +45,10 @@ object MailmapSuggester {
     }
 }
 
-class SuggestMailmapCommand : CliktCommand(
-    name = "suggest-mailmap",
-    help = "Print suggested .mailmap lines for people who appear under several names or addresses. " +
-        "The output has the real names and addresses of the repository; it is meant to be reviewed and added to .mailmap by hand.",
-) {
+class SuggestMailmapCommand : CliktCommand(name = "suggest-mailmap") {
+    override fun help(context: Context): String =
+        "Print suggested .mailmap lines for people who appear under several names or addresses. " +
+            "The output has the real names and addresses of the repository; it is meant to be reviewed and added to .mailmap by hand."
     private val input: Path by option("-i", "--input", help = "The Git repository.").path(mustExist = true, canBeFile = false).default(Path.of("."))
     private val branch: String by option("-b", "--branch", help = "Branch, tag or commit.").default("HEAD")
 

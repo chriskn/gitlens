@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.multiple
@@ -24,11 +25,10 @@ import java.nio.file.Path
  * is given as a name or pseudonym from the report, or as an e-mail address together with the salt file of the run, from which
  * the pseudonym is computed; there is no mapping file.
  */
-class OffboardCommand : CliktCommand(
-    name = "offboard",
-    help = "Simulate that authors leave: files left without an author and the new Truck Factor. " +
-        "Needs a report from a run with --blame (gitlens_insight_ownership_doa.json).",
-) {
+class OffboardCommand : CliktCommand(name = "offboard") {
+    override fun help(context: Context): String =
+        "Simulate that authors leave: files left without an author and the new Truck Factor. " +
+            "Needs a report from a run with --blame (gitlens_insight_ownership_doa.json)."
     private val input: Path by option("-i", "--input", help = "The report directory (the -o of an earlier run).").path().default(Path.of("out"))
     private val remove: List<String> by option("--remove", help = "Name or pseudonym of an author, or an e-mail address with --anon-salt. Repeat or separate with commas.").multiple(required = true)
     private val anonSalt: Path? by option("--anon-salt", help = "The salt file of the run, to turn an e-mail address into its pseudonym.").path()

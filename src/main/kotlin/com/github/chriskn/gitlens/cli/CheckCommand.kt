@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
@@ -16,11 +17,10 @@ import java.nio.file.Path
  * Applies limits to the numbers of a report directory written by an earlier run (PLAN-PRD, D4). Exit code 0: no failure,
  * 1: a limit is violated, 2: the report cannot be read. A warning alone is exit code 0 unless `--strict` is set.
  */
-class CheckCommand : CliktCommand(
-    name = "check",
-    help = "Check the numbers of a gitlens report directory against limits. Exit code 0 = no failure, 1 = limit violated, 2 = report unreadable. " +
-        "Rules that need a run with --blame are skipped and named when the report has no ownership data.",
-) {
+class CheckCommand : CliktCommand(name = "check") {
+    override fun help(context: Context): String =
+        "Check the numbers of a gitlens report directory against limits. Exit code 0 = no failure, 1 = limit violated, 2 = report unreadable. " +
+            "Rules that need a run with --blame are skipped and named when the report has no ownership data."
     private val input: Path by option("-i", "--input", help = "The report directory (the -o of an earlier run).").path().default(Path.of("out"))
     private val strict by option("--strict", help = "Treat warnings like failures.").flag()
     private val minTruckFactor by option("--min-truck-factor", help = "Fail below this Truck Factor.").int().default(CheckThresholds().minTruckFactor)
