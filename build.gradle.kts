@@ -9,6 +9,7 @@ plugins {
     id("com.adarshr.test-logger") version "4.0.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
     application
+    jacoco
 }
 
 // Versions of the dependencies: the only place where they are written down.
@@ -105,6 +106,7 @@ tasks.named("assemble") {
 }
 
 tasks.test {
+    finalizedBy(tasks.jacocoTestReport)
     // Opt-in acceptance tests on real repositories: gradlew test -Dgitlens.equivalence=true -Dgitlens.equivalence.checkstyle=<path> -Dgitlens.equivalence.beam=<path>
     systemProperty("gitlens.equivalence", System.getProperty("gitlens.equivalence") ?: "false")
     systemProperty("gitlens.equivalence.checkstyle", System.getProperty("gitlens.equivalence.checkstyle") ?: "")
@@ -139,4 +141,59 @@ tasks.withType<Detekt>().configureEach {
 // detekt-formatting must match the detekt plugin; the plugins {} block cannot read detektVersion, so this checks it.
 check(detekt.toolVersion == detektVersion) {
     "detektVersion ($detektVersion) differs from the detekt plugin version (${detekt.toolVersion}): change both"
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        csv.required.set(false)
+    }
+}
+
+// The gates belong to check, so a single spec (test --tests <fully qualified name>) passes without them
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification)
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.test)
+    violationRules {
+        // Coverage must not drop below these values, the measured percentages floored to one decimal.
+        // Raise them only when coverage improves.
+        rule {
+            limit {
+                counter = "INSTRUCTION"
+                value = "COVEREDRATIO"
+                minimum = "0.946".toBigDecimal()
+            }
+        }
+        rule {
+            limit {
+                counter = "BRANCH"
+                value = "COVEREDRATIO"
+                minimum = "0.827".toBigDecimal()
+            }
+        }
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.976".toBigDecimal()
+            }
+        }
+
+        // Every package has at least this share of its instructions covered, so a new or renamed package is checked
+        // too; the root package (Main.kt) is left out
+        rule {
+            element = "PACKAGE"
+            excludes = listOf("com.github.chriskn.gitlens")
+            limit {
+                counter = "INSTRUCTION"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
 }
