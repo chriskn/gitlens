@@ -96,6 +96,41 @@ tasks.named<Test>("test") {
     useJUnitPlatform()
 }
 
+// The smoke test starts the built fat JAR as a process. It is a source set of its own because it needs the packaged
+// JAR and does not count for coverage; it reuses the helpers of the test source set.
+sourceSets {
+    create("smokeTest") {
+        compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+        runtimeClasspath += output + compileClasspath
+    }
+}
+
+configurations["smokeTestImplementation"].extendsFrom(configurations.testImplementation.get())
+configurations["smokeTestRuntimeOnly"].extendsFrom(configurations.testRuntimeOnly.get())
+
+kotlin.target.compilations.getByName("smokeTest").associateWith(kotlin.target.compilations.getByName("test"))
+
+val smokeTest = tasks.register<Test>("smokeTest") {
+    description = "Runs the built fat JAR as a process"
+    group = "verification"
+    testClassesDirs = sourceSets["smokeTest"].output.classesDirs
+    classpath = sourceSets["smokeTest"].runtimeClasspath
+    val fatJar = tasks.shadowJar.flatMap { it.archiveFile }
+    dependsOn(tasks.shadowJar)
+    shouldRunAfter(tasks.test)
+    useJUnitPlatform()
+    // Tests must never touch the real ~/.gitlens (salt and cache).
+    systemProperty("gitlens.home", layout.buildDirectory.dir("smoke-home").get().asFile.absolutePath)
+    doFirst {
+        systemProperty("gitlens.fatJar", fatJar.get().asFile.absolutePath)
+        systemProperty("gitlens.version", project.version.toString())
+    }
+}
+
+tasks.check {
+    dependsOn(smokeTest)
+}
+
 testlogger {
     theme = if (System.getenv("CI") != null) ThemeType.PLAIN else ThemeType.STANDARD
     showSummary = true
@@ -127,7 +162,7 @@ detekt {
     // Locally detekt fixes formatting; on CI (the CI variable is set) it only reports, so the build fails instead of fixing silently
     autoCorrect = System.getenv("CI") == null
     config.setFrom(files("$projectDir/config/detekt.yml"))
-    source.setFrom("src/main/kotlin", "src/test/kotlin")
+    source.setFrom("src/main/kotlin", "src/test/kotlin", "src/smokeTest/kotlin")
 }
 
 tasks.withType<Detekt>().configureEach {
