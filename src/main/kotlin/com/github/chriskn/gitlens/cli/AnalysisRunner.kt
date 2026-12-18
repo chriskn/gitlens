@@ -70,57 +70,59 @@ class RunOptions(
  */
 object AnalysisRunner {
 
-    fun run(settings: Settings, options: RunOptions, clock: Clock): AnalysisResult {
+    fun run(settings: Settings, options: RunOptions, clock: Clock): AnalysisResult = try {
+        execute(settings, options, clock)
+    } catch (e: GitException) {
+        AnalysisResult.Failure(e.message ?: "git failed.", 1)
+    }
+
+    private fun execute(settings: Settings, options: RunOptions, clock: Clock): AnalysisResult {
         val warnings = Warnings()
-        try {
-            val input = PipelineInput.Builder()
-                .with(RunInput.SETTINGS, settings)
-                .with(
-                    RunInput.PARAMETERS,
-                    RunParameters(
-                        options.input,
-                        options.output,
-                        options.noCache,
-                        options.writeMapping,
-                        options.cacheDir,
-                        clock
-                    )
+        val input = PipelineInput.Builder()
+            .with(RunInput.SETTINGS, settings)
+            .with(
+                RunInput.PARAMETERS,
+                RunParameters(
+                    options.input,
+                    options.output,
+                    options.noCache,
+                    options.writeMapping,
+                    options.cacheDir,
+                    clock
                 )
-                .with(RunInput.WARNINGS, warnings)
-                .build()
-            val enabled = settings.insights.enabled.toSet()
-            val needsBlame = InsightSteps.needsBlame(enabled)
-            val stages = listOfNotNull(
-                Stage("Window", listOf(ResolveWindowStep())),
-                Stage("History", listOf(LoadHistoryStep(ToolVersion.current(), SCHEMA_VERSION))),
-                Stage("Filter", listOf(FilterCommitsStep())),
-                Stage("Index", listOf(IndexSourcesStep())),
-                Stage("Metrics", listOf(FactsStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
-                Stage(
-                    "Blame",
-                    listOf(TextFilesStep(), BlameKeysStep(), BlameStep(), BlameByAuthorStep())
-                ).takeIf { needsBlame },
-                Stage("Insights", InsightSteps.of(enabled)),
-                Stage("Summary", listOf(SummaryStep(ToolVersion.current(), SCHEMA_VERSION, SummaryWriter::timestamp))),
             )
-            val completed = when (val run = PipelineRunner().run(Pipeline(stages, input))) {
-                is PipelineRun.Failed -> return AnalysisResult.Failure(run.message, 1)
-                is PipelineRun.Completed -> run.results
-            }
-            return AnalysisResult.Success(
-                summary = completed[SummaryStage.SUMMARY],
-                classes = completed[MetricsStage.CLASS_ROWS],
-                packages = completed[MetricsStage.PACKAGE_ROWS],
-                changeCouplingClasses = completed[MetricsStage.COUPLING].classes,
-                changeCouplingPackages = completed[MetricsStage.COUPLING].packages,
-                insights = completed[InsightStage.INSIGHTS],
-                commits = completed[FilterStage.FILTERED].commits,
-                mapping = completed[HistoryStage.LOADED].mapping,
-                warnings = warnings.all,
-            )
-        } catch (e: GitException) {
-            return AnalysisResult.Failure(e.message ?: "git failed.", 1)
+            .with(RunInput.WARNINGS, warnings)
+            .build()
+        val enabled = settings.insights.enabled.toSet()
+        val needsBlame = InsightSteps.needsBlame(enabled)
+        val stages = listOfNotNull(
+            Stage("Window", listOf(ResolveWindowStep())),
+            Stage("History", listOf(LoadHistoryStep(ToolVersion.current(), SCHEMA_VERSION))),
+            Stage("Filter", listOf(FilterCommitsStep())),
+            Stage("Index", listOf(IndexSourcesStep())),
+            Stage("Metrics", listOf(FactsStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
+            Stage(
+                "Blame",
+                listOf(TextFilesStep(), BlameKeysStep(), BlameStep(), BlameByAuthorStep())
+            ).takeIf { needsBlame },
+            Stage("Insights", InsightSteps.of(enabled)),
+            Stage("Summary", listOf(SummaryStep(ToolVersion.current(), SCHEMA_VERSION, SummaryWriter::timestamp))),
+        )
+        val completed = when (val run = PipelineRunner().run(Pipeline(stages, input))) {
+            is PipelineRun.Failed -> return AnalysisResult.Failure(run.message, 1)
+            is PipelineRun.Completed -> run.results
         }
+        return AnalysisResult.Success(
+            summary = completed[SummaryStage.SUMMARY],
+            classes = completed[MetricsStage.CLASS_ROWS],
+            packages = completed[MetricsStage.PACKAGE_ROWS],
+            changeCouplingClasses = completed[MetricsStage.COUPLING].classes,
+            changeCouplingPackages = completed[MetricsStage.COUPLING].packages,
+            insights = completed[InsightStage.INSIGHTS],
+            commits = completed[FilterStage.FILTERED].commits,
+            mapping = completed[HistoryStage.LOADED].mapping,
+            warnings = warnings.all,
+        )
     }
 
     fun write(result: AnalysisResult.Success, options: RunOptions): List<Path> {
@@ -157,12 +159,7 @@ object AnalysisRunner {
 
     private fun writeMapping(dir: Path, rows: List<MappingRow>): Path {
         val file = dir.resolve("gitlens_anon_mapping.csv")
-        fun q(s: String) =
-            if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
-                "\"" + s.replace("\"", "\"\"") + "\""
-            } else {
-                s
-            }
+        val q = CsvWriter::quote
         val text = "pseudonym,name,email\n" +
             rows.joinToString("") { "${q(it.pseudonym)},${q(it.name)},${q(it.email)}\n" }
         Files.writeString(file, text, StandardCharsets.UTF_8)

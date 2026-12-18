@@ -121,8 +121,8 @@ class CouplingAnalyzer(private val settings: Settings) {
      * `changeCoupling.maxPairs`: keeps the pairs with the highest degree (then most shared commits), in id order again.
      */
     private fun cap(rows: List<CouplingRow>): List<CouplingRow> {
-        val max = settings.changeCoupling.maxPairs ?: return rows
-        if (rows.size <= max) return rows
+        val max = settings.changeCoupling.maxPairs
+        if (max == null || rows.size <= max) return rows
         return rows.sortedWith(
             compareBy<CouplingRow>({ -it.couplingDegree }, { -it.sharedCommits }, { it.sourceId }, { it.targetId })
         )

@@ -184,11 +184,14 @@ object GitCli {
         ).lines().filter { it.isNotEmpty() }
         writer.join(WRITER_JOIN_MILLIS)
         running.finish()
-        if (lines.size != distinct.size) return emptyMap()
         val parsed = Regex("""^(.*?)\s*<([^>]*)>$""")
-        return distinct.indices.associate { i ->
-            val m = parsed.matchEntire(lines[i])
-            distinct[i] to (if (m == null) distinct[i] else Identity(m.groupValues[1], m.groupValues[2]))
+        return if (lines.size != distinct.size) {
+            emptyMap()
+        } else {
+            distinct.indices.associate { i ->
+                val m = parsed.matchEntire(lines[i])
+                distinct[i] to (if (m == null) distinct[i] else Identity(m.groupValues[1], m.groupValues[2]))
+            }
         }
     }
 }

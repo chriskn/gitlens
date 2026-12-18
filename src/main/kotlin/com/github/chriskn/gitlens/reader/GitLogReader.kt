@@ -196,7 +196,7 @@ object LogParser {
             }
             if (line.isEmpty()) continue
             val tab = line.split('\t', limit = 3)
-            if (tab.size == NUMSTAT_FIELDS && (tab[0] == "-" || tab[0].all { it.isDigit() }) && tab[0].isNotEmpty()) {
+            if (tab.size == NUMSTAT_FIELDS && isCount(tab[0])) {
                 numstat += NumstatLine(tab[0], tab[1], tab[2])
                 continue
             }
@@ -255,20 +255,27 @@ object LogParser {
      * rename.
      */
     fun parseRename(raw: String): Pair<String, String>? {
-        if (!raw.contains(" => ")) return null
+        if (!raw.contains(RENAME_ARROW)) return null
+        return parseBraceRename(raw) ?: run {
+            val arrow = raw.indexOf(RENAME_ARROW)
+            unquote(raw.substring(0, arrow)) to unquote(raw.substring(arrow + RENAME_ARROW.length))
+        }
+    }
+
+    /** A numstat count: digits, or `-` for a binary file. */
+    private fun isCount(text: String): Boolean = text == "-" || (text.isNotEmpty() && text.all { it.isDigit() })
+
+    private fun parseBraceRename(raw: String): Pair<String, String>? {
         val open = raw.indexOf('{')
         val close = raw.indexOf('}', open + 1)
-        if (open >= 0 && close > open && raw.indexOf(" => ", open) in open..close) {
-            val prefix = raw.substring(0, open)
-            val suffix = raw.substring(close + 1)
-            val inner = raw.substring(open + 1, close)
-            val arrow = inner.indexOf(RENAME_ARROW)
-            val a = inner.substring(0, arrow)
-            val b = inner.substring(arrow + RENAME_ARROW.length)
-            return normalize(prefix + a + suffix) to normalize(prefix + b + suffix)
-        }
-        val arrow = raw.indexOf(RENAME_ARROW)
-        return unquote(raw.substring(0, arrow)) to unquote(raw.substring(arrow + RENAME_ARROW.length))
+        if (open < 0 || close <= open || raw.indexOf(RENAME_ARROW, open) !in open..close) return null
+        val prefix = raw.substring(0, open)
+        val suffix = raw.substring(close + 1)
+        val inner = raw.substring(open + 1, close)
+        val arrow = inner.indexOf(RENAME_ARROW)
+        val a = inner.substring(0, arrow)
+        val b = inner.substring(arrow + RENAME_ARROW.length)
+        return normalize(prefix + a + suffix) to normalize(prefix + b + suffix)
     }
 
     private fun normalize(path: String): String = unquote(path.replace("//", "/").trimStart('/'))

@@ -41,16 +41,12 @@ object CsvWriter {
         return file
     }
 
-    private fun quote(text: String): String =
-        if (text.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
-            "\"" + text.replace(
-                "\"",
-                "\"\""
-            ) + "\""
-        } else {
-            text
-        }
+    /** A field in double quotes, with inner quotes doubled, when it holds a comma, a quote or a line break. */
+    fun quote(text: String): String =
+        if (text.any { it in CSV_SPECIAL }) "\"" + text.replace("\"", "\"\"") + "\"" else text
 }
+
+private const val CSV_SPECIAL = ",\"\n\r"
 
 /** JSON with the same columns, the same order and the same rounding as the CSV. */
 object JsonTableWriter {

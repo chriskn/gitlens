@@ -75,8 +75,11 @@ object DurationParser {
     }
 
     /** A duration or an ISO date (`2025-01-01`). */
+    private fun looksLikeDate(text: String): Boolean =
+        text.length >= MIN_DATE_LENGTH && text[0].isDigit() && text.contains('-')
+
     fun parseSpec(text: String): TimeSpec {
-        if (text.isNotEmpty() && text[0].isDigit() && text.length >= MIN_DATE_LENGTH && text.contains('-')) {
+        if (looksLikeDate(text)) {
             return try {
                 TimeSpec.Absolute(LocalDate.parse(text))
             } catch (e: DateTimeException) {
