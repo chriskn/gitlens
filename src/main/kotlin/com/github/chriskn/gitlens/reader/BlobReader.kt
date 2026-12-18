@@ -4,6 +4,7 @@ import org.eclipse.jgit.errors.LargeObjectException
 import org.eclipse.jgit.lib.FileMode
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.revwalk.RevTree
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import org.eclipse.jgit.treewalk.TreeWalk
@@ -57,16 +58,17 @@ object BlobReader {
     /** Calls [visit] for every entry of the tree of [sha] except submodules and symbolic links. */
     private fun walkTree(repo: Path, sha: String, visit: (Repository, TreeWalk) -> Unit) {
         open(repo).use { r ->
-            RevWalk(r).use { walk ->
-                val tree = walk.parseCommit(ObjectId.fromString(sha)).tree
-                TreeWalk(r).use { tw ->
-                    tw.addTree(tree)
-                    tw.isRecursive = true
-                    while (tw.next()) {
-                        val mode = tw.getFileMode(0)
-                        if (mode != FileMode.GITLINK && mode != FileMode.SYMLINK) visit(r, tw)
-                    }
-                }
+            RevWalk(r).use { walk -> visitEntries(r, walk.parseCommit(ObjectId.fromString(sha)).tree, visit) }
+        }
+    }
+
+    private fun visitEntries(r: Repository, tree: RevTree, visit: (Repository, TreeWalk) -> Unit) {
+        TreeWalk(r).use { tw ->
+            tw.addTree(tree)
+            tw.isRecursive = true
+            while (tw.next()) {
+                val mode = tw.getFileMode(0)
+                if (mode != FileMode.GITLINK && mode != FileMode.SYMLINK) visit(r, tw)
             }
         }
     }

@@ -28,22 +28,23 @@ object FileHistory {
         }
 
         for (commit in commitsNewestFirst.asReversed()) {
-            for (change in commit.changes) {
-                val id = when (change.changeType) {
-                    ChangeType.ADDED, ChangeType.COPIED -> newId().also { idByPath[change.path] = it }
-                    ChangeType.RENAMED -> {
-                        val id = change.oldPath?.let { idByPath.remove(it) } ?: newId()
-                        idByPath[change.path] = id
-                        id
-                    }
-                    ChangeType.DELETED -> idByPath.remove(change.path) ?: newId()
-                    ChangeType.MODIFIED -> idByPath.getOrPut(change.path) { newId() }
-                }
-                touches[id].add(Touch(commit, change))
-            }
+            for (change in commit.changes) touches[idOf(change, idByPath, ::newId)].add(Touch(commit, change))
         }
         return tipPaths.associateWith { path -> idByPath[path]?.let { touches[it] } ?: emptyList() }
     }
+
+    /** The id of the file a change belongs to; a rename keeps the id of the old path. */
+    private fun idOf(change: FileChange, idByPath: MutableMap<String, Int>, newId: () -> Int): Int =
+        when (change.changeType) {
+            ChangeType.ADDED, ChangeType.COPIED -> newId().also { idByPath[change.path] = it }
+            ChangeType.RENAMED -> {
+                val id = change.oldPath?.let { idByPath.remove(it) } ?: newId()
+                idByPath[change.path] = id
+                id
+            }
+            ChangeType.DELETED -> idByPath.remove(change.path) ?: newId()
+            ChangeType.MODIFIED -> idByPath.getOrPut(change.path) { newId() }
+        }
 }
 
 fun HistoryCommit.utcDate(): LocalDate = committedAt.atOffset(ZoneOffset.UTC).toLocalDate()

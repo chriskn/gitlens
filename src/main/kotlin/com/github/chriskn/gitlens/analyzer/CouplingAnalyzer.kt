@@ -85,17 +85,43 @@ class CouplingAnalyzer(private val settings: Settings) {
             val i = index[id] ?: continue
             for (sha in shas) byCommit.getOrPut(sha) { ArrayList() }.add(i)
         }
-        var keys = LongArray(INITIAL_PAIR_CAPACITY)
-        var n = 0
+        val keys = pairKeys(byCommit)
+        return rowsOf(keys.keys, keys.size, ids, touchedBy, type)
+    }
+
+    /** The sorted keys (smaller id in the high bits, larger id in the low bits) of every pair that changed together. */
+    private fun pairKeys(byCommit: Map<String, MutableList<Int>>): PairKeys {
+        val keys = PairKeys()
         for (members in byCommit.values) {
             if (members.size < 2) continue
             members.sort()
             for (a in 0 until members.size) for (b in a + 1 until members.size) {
-                if (n == keys.size) keys = keys.copyOf(n * 2)
-                keys[n++] = (members[a].toLong() shl ID_BITS) or members[b].toLong()
+                keys.add((members[a].toLong() shl ID_BITS) or members[b].toLong())
             }
         }
-        java.util.Arrays.sort(keys, 0, n)
+        java.util.Arrays.sort(keys.keys, 0, keys.size)
+        return keys
+    }
+
+    /** A growing array of primitive longs: the pair keys are too many to box. */
+    private class PairKeys {
+        var keys = LongArray(INITIAL_PAIR_CAPACITY)
+        var size = 0
+
+        fun add(key: Long) {
+            if (size == keys.size) keys = keys.copyOf(size * 2)
+            keys[size++] = key
+        }
+    }
+
+    /** The rows for the sorted pair keys: a run of equal keys is the number of commits the pair shares. */
+    private fun rowsOf(
+        keys: LongArray,
+        n: Int,
+        ids: List<String>,
+        touchedBy: Map<String, Set<String>>,
+        type: (String, String) -> CouplingType,
+    ): List<CouplingRow> {
         val rows = ArrayList<CouplingRow>()
         var i = 0
         while (i < n) {
