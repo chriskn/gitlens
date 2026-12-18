@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.Identity
 import java.io.IOException
 import java.nio.charset.StandardCharsets
@@ -196,7 +197,11 @@ object GitCli {
     }
 }
 
-internal const val MAX_READ_PROCESSES = 8
+/** The number of parallel `git log` processes: the setting, or the processors up to [MAX_READ_PROCESSES]. */
+internal fun Settings.readProcessCount(): Int =
+    analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), MAX_READ_PROCESSES)
+
+private const val MAX_READ_PROCESSES = 8
 internal const val WRITER_JOIN_MILLIS = 5000L
 private const val SHOWN_VERSION_LENGTH = 80
 private const val FINISH_TIMEOUT_FACTOR = 30

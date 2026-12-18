@@ -28,26 +28,16 @@ object BlobReader {
     fun <T> readFiles(repo: Path, sha: String, accept: (String) -> Boolean, scan: (String, String) -> T): BlobScan<T> {
         val items = ArrayList<T>()
         val skipped = ArrayList<String>()
-        open(repo).use { r ->
-            RevWalk(r).use { walk ->
-                val tree = walk.parseCommit(ObjectId.fromString(sha)).tree
-                TreeWalk(r).use { tw ->
-                    tw.addTree(tree)
-                    tw.isRecursive = true
-                    while (tw.next()) {
-                        val mode = tw.getFileMode(0)
-                        if (mode == FileMode.GITLINK || mode == FileMode.SYMLINK) continue
-                        val path = tw.pathString
-                        if (!accept(path)) continue
-                        try {
-                            val bytes = r.open(tw.getObjectId(0)).getCachedBytes(MAX_BYTES)
-                            items += scan(path, decode(bytes))
-                        } catch (ignored: LargeObjectException) {
-                            skipped += path
-                        } catch (ignored: IOException) {
-                            skipped += path
-                        }
-                    }
+        walkTree(repo, sha) { r, tw ->
+            val path = tw.pathString
+            if (accept(path)) {
+                try {
+                    val bytes = r.open(tw.getObjectId(0)).getCachedBytes(MAX_BYTES)
+                    items += scan(path, decode(bytes))
+                } catch (ignored: LargeObjectException) {
+                    skipped += path
+                } catch (ignored: IOException) {
+                    skipped += path
                 }
             }
         }
@@ -60,6 +50,12 @@ object BlobReader {
      */
     fun listPaths(repo: Path, sha: String, accept: (String) -> Boolean): List<String> {
         val paths = ArrayList<String>()
+        walkTree(repo, sha) { _, tw -> if (accept(tw.pathString)) paths.add(tw.pathString) }
+        return paths
+    }
+
+    /** Calls [visit] for every entry of the tree of [sha] except submodules and symbolic links. */
+    private fun walkTree(repo: Path, sha: String, visit: (Repository, TreeWalk) -> Unit) {
         open(repo).use { r ->
             RevWalk(r).use { walk ->
                 val tree = walk.parseCommit(ObjectId.fromString(sha)).tree
@@ -68,13 +64,11 @@ object BlobReader {
                     tw.isRecursive = true
                     while (tw.next()) {
                         val mode = tw.getFileMode(0)
-                        if (mode == FileMode.GITLINK || mode == FileMode.SYMLINK) continue
-                        if (accept(tw.pathString)) paths.add(tw.pathString)
+                        if (mode != FileMode.GITLINK && mode != FileMode.SYMLINK) visit(r, tw)
                     }
                 }
             }
         }
-        return paths
     }
 
     private fun open(repo: Path): Repository =

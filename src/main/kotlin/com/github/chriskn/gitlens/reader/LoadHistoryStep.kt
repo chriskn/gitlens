@@ -2,9 +2,12 @@ package com.github.chriskn.gitlens.reader
 
 import com.github.chriskn.gitlens.anonymizer.Pseudonymizer
 import com.github.chriskn.gitlens.anonymizer.SaltStore
+import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.model.LoadedHistory
 import com.github.chriskn.gitlens.model.MappingRow
+import com.github.chriskn.gitlens.model.RunParameters
+import com.github.chriskn.gitlens.model.Warnings
 import com.github.chriskn.gitlens.pipeline.HistoryStage
 import com.github.chriskn.gitlens.pipeline.ResultKey
 import com.github.chriskn.gitlens.pipeline.Results
@@ -34,17 +37,8 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
         val window = results[WindowStage.WINDOW].readWindow
 
         val mode = settings.anonymize.mode
-        val salt = if (mode == "off") {
-            null
-        } else {
-            SaltStore.load(
-                settings.anonymize.saltFile,
-                options.input,
-                options.output
-            )
-        }
+        val salt = loadSalt(settings, options, warnings)
         val saltId = salt?.let { SaltStore.id(it) }
-        if (options.writeMapping && mode == "off") warnings += "--write-mapping has no effect with --anonymize off."
 
         val key = CacheKey.of(
             toolVersion,
@@ -61,7 +55,7 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
         val cached = if (options.noCache || (options.writeMapping && mode != "off")) null else cache.load(key)
         var mapping: List<MappingRow> = emptyList()
         val history = cached ?: run {
-            val processes = settings.analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), MAX_READ_PROCESSES)
+            val processes = settings.readProcessCount()
             val raw = GitLogReader(options.input).read(sha, window, settings.filters.ignoreMergeCommits, processes)
             val commits = HistoryBuilder(options.input, settings).build(raw.commits)
             val anonymized = if (salt == null) null else Pseudonymizer(mode, salt).apply(commits)
@@ -74,5 +68,16 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
                 "missing."
         }
         return LoadedHistory(history, mapping, saltId)
+    }
+
+    /** The salt of the pseudonyms, or null when the names stay as they are. */
+    private fun loadSalt(settings: Settings, options: RunParameters, warnings: Warnings): ByteArray? {
+        val mode = settings.anonymize.mode
+        if (options.writeMapping && mode == "off") warnings += "--write-mapping has no effect with --anonymize off."
+        return if (mode == "off") {
+            null
+        } else {
+            SaltStore.load(settings.anonymize.saltFile, options.input, options.output)
+        }
     }
 }

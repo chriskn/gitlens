@@ -14,6 +14,7 @@ import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.FeatureClassRow
 import com.github.chriskn.gitlens.model.FeatureRow
 import com.github.chriskn.gitlens.model.HistoryRiskRow
+import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.LegendRow
 import com.github.chriskn.gitlens.model.Metric
@@ -22,6 +23,7 @@ import com.github.chriskn.gitlens.model.OwnershipRow
 import com.github.chriskn.gitlens.model.PackageRow
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
 import com.github.chriskn.gitlens.model.TruckFactorRow
+import com.github.chriskn.gitlens.model.WorkInsightResults
 
 /**
  * A column is a [Metric] with the function that reads its value from a row; name and type come from the registry.
@@ -392,13 +394,21 @@ object Tables {
         add(packages to result.packages)
         add(changeCouplingClasses to result.changeCouplingClasses)
         add(changeCouplingPackages to result.changeCouplingPackages)
-        result.insights.churnSize?.let { add(churnSize to it) }
-        result.insights.repeatOffenders?.let { add(repeatOffenders to it) }
-        result.insights.bugfixStorms?.let { add(bugfixStorms to it) }
-        result.insights.ownershipDoa?.let { add(ownershipDoa to it) }
-        result.insights.truckFactor?.let { add(truckFactor to it) }
-        result.insights.historyRisk?.let { add(historyRisk to it) }
-        val w = result.insights.work
+        addInsightTables(result.insights)
+        addWorkTables(result.insights.work)
+        add(legend to legendRows(map { it.first } + legend))
+    }
+
+    private fun MutableList<Pair<TableDef<*>, List<*>>>.addInsightTables(insights: InsightResults) {
+        insights.churnSize?.let { add(churnSize to it) }
+        insights.repeatOffenders?.let { add(repeatOffenders to it) }
+        insights.bugfixStorms?.let { add(bugfixStorms to it) }
+        insights.ownershipDoa?.let { add(ownershipDoa to it) }
+        insights.truckFactor?.let { add(truckFactor to it) }
+        insights.historyRisk?.let { add(historyRisk to it) }
+    }
+
+    private fun MutableList<Pair<TableDef<*>, List<*>>>.addWorkTables(w: WorkInsightResults) {
         w.commitMessages?.let { add(commitMessages to it) }
         w.commitRisk?.let { add(commitRisk to it) }
         w.features?.let { add(features to it) }
@@ -407,6 +417,5 @@ object Tables {
         w.authorEdges?.let { add(authorGraph to it) }
         w.crossOwnerChanges?.let { add(crossOwnerChanges to it) }
         w.lateNight?.let { add(lateNightCommits to it) }
-        add(legend to legendRows(map { it.first } + legend))
     }
 }

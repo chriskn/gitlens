@@ -155,73 +155,77 @@ class ReportDelta(
  */
 class ReportDiff(private val a: Report, private val b: Report) {
 
-    private fun label(r: Report) = "${r.summaryValue(
-        "git_commit_sha"
-    )?.take(SHORT_SHA_LENGTH)} (${r.summaryValue("window_end_date")})"
+    private fun label(r: Report) =
+        "${r.summaryValue("git_commit_sha")?.take(SHORT_SHA_LENGTH)} (${r.summaryValue("window_end_date")})"
+
+    private fun classesOf(r: Report): Map<String, JsonObject> =
+        r.table("classes").orEmpty().associateBy { it.text("class_fqn")!! }
+
+    private fun truckFactor(r: Report) =
+        r.table("insight_truck_factor")?.firstOrNull { it.text("scope") == "PROJECT" }?.int("truck_factor")
+
+    private fun risk(r: Report) =
+        r.table("insight_history_risk_score")?.associate { it.text("class_fqn")!! to it.text("history_risk_class") }
+
+    private fun inactive(r: Report) = r.table("insight_ownership_doa")
+        ?.filter { it.flag("main_author_inactive") }?.map { it.text("class_fqn")!! }?.toSet()
 
     fun diff(): ReportDelta {
-        val notes = ArrayList<String>()
-        if (a.summaryValue("window_start_date") != b.summaryValue("window_start_date")) {
-            notes.add(
-                "The periods start on different days; churn values are not directly comparable."
-            )
-        }
-        val classesA = a.table("classes").orEmpty().associateBy { it.text("class_fqn")!! }
-        val classesB = b.table("classes").orEmpty().associateBy { it.text("class_fqn")!! }
-
-        fun truckFactor(r: Report) = r.table(
-            "insight_truck_factor"
-        )?.firstOrNull { it.text("scope") == "PROJECT" }?.int("truck_factor")
-        fun risk(
-            r: Report
-        ) = r.table("insight_history_risk_score")?.associate { it.text("class_fqn")!! to it.text("history_risk_class") }
-        fun inactive(
-            r: Report
-        ) = r.table(
-            "insight_ownership_doa"
-        )?.filter { it.flag("main_author_inactive") }?.map { it.text("class_fqn")!! }?.toSet()
+        val classesA = classesOf(a)
+        val classesB = classesOf(b)
         val riskA = risk(a)
         val riskB = risk(b)
         val inactiveA = inactive(a)
         val inactiveB = inactive(b)
-        if (riskA == null || riskB == null) {
-            notes.add(
-                "History risk is not in both reports; REFACTOR counts and risk changes are left out."
-            )
-        }
-        if (inactiveA == null || inactiveB == null) {
-            notes.add(
-                "Ownership is not in both reports; inactive main authors are left out."
-            )
-        }
+        val notes = notes(riskA == null || riskB == null, inactiveA == null || inactiveB == null)
 
         val newRisk = sortedSetOf<String>()
         val resolved = sortedSetOf<String>()
-        if (riskA != null && riskB != null) {
-            for ((cls, c) in riskB) if (c == "REFACTOR" && riskA[cls] != "REFACTOR") newRisk.add(cls)
-            for ((cls, c) in riskA) if (c == "REFACTOR" && riskB[cls] != null && riskB[cls] != "REFACTOR") {
-                resolved.add(
-                    cls
-                )
-            }
-        }
+        if (riskA != null && riskB != null) refactorMovements(riskA, riskB, newRisk, resolved)
         if (inactiveA != null && inactiveB != null) {
             for (cls in inactiveB) if (cls !in inactiveA) newRisk.add(cls)
             for (cls in inactiveA) if (cls !in inactiveB && cls in classesB) resolved.add(cls)
         }
 
-        val gainers = classesB.mapNotNull { (cls, row) ->
-            val after = row.number("lines_churned")?.toLong() ?: return@mapNotNull null
-            val before = classesA[cls]?.number("lines_churned")?.toLong() ?: 0L
-            if (after > before) Triple(cls, before, after) else null
-        }.sortedWith(compareBy({ -(it.third - it.second) }, { it.first })).take(LISTED_GAINERS)
-
         return ReportDelta(
             label(a), label(b), notes, classesA.size, classesB.size, truckFactor(a), truckFactor(b),
             riskA?.values?.count { it == "REFACTOR" }, riskB?.values?.count { it == "REFACTOR" },
-            newRisk.toList(), resolved.toList(), gainers,
+            newRisk.toList(), resolved.toList(), gainers(classesA, classesB),
         )
     }
+
+    private fun notes(riskMissing: Boolean, ownershipMissing: Boolean): List<String> {
+        val notes = ArrayList<String>()
+        if (a.summaryValue("window_start_date") != b.summaryValue("window_start_date")) {
+            notes.add("The periods start on different days; churn values are not directly comparable.")
+        }
+        if (riskMissing) {
+            notes.add("History risk is not in both reports; REFACTOR counts and risk changes are left out.")
+        }
+        if (ownershipMissing) {
+            notes.add("Ownership is not in both reports; inactive main authors are left out.")
+        }
+        return notes
+    }
+
+    private fun refactorMovements(
+        riskA: Map<String, String?>,
+        riskB: Map<String, String?>,
+        newRisk: MutableSet<String>,
+        resolved: MutableSet<String>,
+    ) {
+        for ((cls, c) in riskB) if (c == "REFACTOR" && riskA[cls] != "REFACTOR") newRisk.add(cls)
+        for ((cls, c) in riskA) if (c == "REFACTOR" && riskB[cls] != null && riskB[cls] != "REFACTOR") resolved.add(cls)
+    }
+
+    private fun gainers(
+        classesA: Map<String, JsonObject>,
+        classesB: Map<String, JsonObject>,
+    ): List<Triple<String, Long, Long>> = classesB.mapNotNull { (cls, row) ->
+        val after = row.number("lines_churned")?.toLong() ?: return@mapNotNull null
+        val before = classesA[cls]?.number("lines_churned")?.toLong() ?: 0L
+        if (after > before) Triple(cls, before, after) else null
+    }.sortedWith(compareBy({ -(it.third - it.second) }, { it.first })).take(LISTED_GAINERS)
 }
 
 /** One file of the offboarding simulation. */

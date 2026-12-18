@@ -8,7 +8,7 @@ import com.github.chriskn.gitlens.model.ReadWindow
 import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitLogReader
 import com.github.chriskn.gitlens.reader.HistoryBuilder
-import com.github.chriskn.gitlens.reader.MAX_READ_PROCESSES
+import com.github.chriskn.gitlens.reader.readProcessCount
 import java.nio.file.Path
 import java.time.ZoneOffset
 
@@ -53,7 +53,7 @@ object HistoryScan {
                 null
             },
         )
-        val processes = settings.analysis.readProcesses ?: minOf(Runtime.getRuntime().availableProcessors(), MAX_READ_PROCESSES)
+        val processes = settings.readProcessCount()
         val raw = GitLogReader(repo).read(sha, window, true, processes)
         return Result(
             sha,

@@ -183,41 +183,45 @@ object InsightSteps {
         AuthorGraphRows(graphs.edges(), graphs.crossOwner(), graphs.lateNight())
     }
 
+    /** The insight names that [collect] gathers, with the stage that produces each, in the order of the contract. */
+    private val COLLECTED: Map<String, ResultKey<*>> = linkedMapOf(
+        "ownership_doa" to InsightStage.OWNERSHIP,
+        "history_risk_score" to InsightStage.HISTORY_RISK,
+        "churn_size" to InsightStage.CHURN_SIZE,
+        "repeat_offenders" to InsightStage.REPEAT_OFFENDERS,
+        "bugfix_storms" to InsightStage.BUGFIX_STORMS,
+        "commit_risk" to InsightStage.COMMIT_RISK,
+        "commit_messages" to InsightStage.COMMIT_MESSAGES,
+        "features" to InsightStage.FEATURES,
+        "authors" to InsightStage.AUTHORS,
+        "author_graphs" to InsightStage.AUTHOR_GRAPHS,
+    )
+
     /** Collects the rows of the enabled insights; the others stay null, which keeps them out of `insights_run`. */
     private fun collect(enabled: Set<String>): Step<InsightResults> {
-        val needs = buildSet<ResultKey<*>> {
-            if ("ownership_doa" in enabled) add(InsightStage.OWNERSHIP)
-            if ("history_risk_score" in enabled) add(InsightStage.HISTORY_RISK)
-            if ("churn_size" in enabled) add(InsightStage.CHURN_SIZE)
-            if ("repeat_offenders" in enabled) add(InsightStage.REPEAT_OFFENDERS)
-            if ("bugfix_storms" in enabled) add(InsightStage.BUGFIX_STORMS)
-            if ("commit_risk" in enabled) add(InsightStage.COMMIT_RISK)
-            if ("commit_messages" in enabled) add(InsightStage.COMMIT_MESSAGES)
-            if ("features" in enabled) add(InsightStage.FEATURES)
-            if ("authors" in enabled) add(InsightStage.AUTHORS)
-            if ("author_graphs" in enabled) add(InsightStage.AUTHOR_GRAPHS)
-        }
+        val needs = COLLECTED.filterKeys { it in enabled }.values.toSet()
         return InsightStep("CollectInsights", InsightStage.INSIGHTS, needs) { r ->
-            val features = if ("features" in enabled) r[InsightStage.FEATURES] else null
-            val graphs = if ("author_graphs" in enabled) r[InsightStage.AUTHOR_GRAPHS] else null
-            val ownership = if ("ownership_doa" in enabled) r[InsightStage.OWNERSHIP] else null
+            fun <T : Any> pick(name: String, key: ResultKey<T>): T? = if (name in enabled) r[key] else null
+            val features = pick("features", InsightStage.FEATURES)
+            val graphs = pick("author_graphs", InsightStage.AUTHOR_GRAPHS)
+            val ownership = pick("ownership_doa", InsightStage.OWNERSHIP)
             InsightResults(
                 work = WorkInsightResults(
-                    commitMessages = if ("commit_messages" in enabled) r[InsightStage.COMMIT_MESSAGES] else null,
-                    commitRisk = if ("commit_risk" in enabled) r[InsightStage.COMMIT_RISK] else null,
+                    commitMessages = pick("commit_messages", InsightStage.COMMIT_MESSAGES),
+                    commitRisk = pick("commit_risk", InsightStage.COMMIT_RISK),
                     features = features?.features,
                     featureClasses = features?.classes,
-                    authors = if ("authors" in enabled) r[InsightStage.AUTHORS] else null,
+                    authors = pick("authors", InsightStage.AUTHORS),
                     authorEdges = graphs?.edges,
                     crossOwnerChanges = graphs?.crossOwner,
                     lateNight = graphs?.lateNight,
                 ),
                 ownershipDoa = ownership?.rows,
                 truckFactor = ownership?.truckFactors,
-                historyRisk = if ("history_risk_score" in enabled) r[InsightStage.HISTORY_RISK] else null,
-                churnSize = if ("churn_size" in enabled) r[InsightStage.CHURN_SIZE] else null,
-                repeatOffenders = if ("repeat_offenders" in enabled) r[InsightStage.REPEAT_OFFENDERS] else null,
-                bugfixStorms = if ("bugfix_storms" in enabled) r[InsightStage.BUGFIX_STORMS] else null,
+                historyRisk = pick("history_risk_score", InsightStage.HISTORY_RISK),
+                churnSize = pick("churn_size", InsightStage.CHURN_SIZE),
+                repeatOffenders = pick("repeat_offenders", InsightStage.REPEAT_OFFENDERS),
+                bugfixStorms = pick("bugfix_storms", InsightStage.BUGFIX_STORMS),
             )
         }
     }
