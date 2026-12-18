@@ -127,6 +127,8 @@ data class LateNightWindow(val from: Int, val to: Int) {
     companion object {
         private val SHAPE = Regex("""([0-9]{1,2})-([0-9]{1,2})""")
 
+        // one throw per way the input can be invalid, each with its own message
+        @Suppress("ThrowsCount")
         fun parse(text: String): LateNightWindow {
             val m = SHAPE.matchEntire(text)
                 ?: throw InvalidValueException(

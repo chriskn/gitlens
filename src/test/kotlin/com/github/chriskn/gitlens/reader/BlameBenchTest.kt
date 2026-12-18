@@ -21,6 +21,8 @@ class BlameBenchTest {
     private val repoProperty = System.getProperty("gitlens.blame.bench").orEmpty()
 
     @Test
+    // an opt-in measurement kept in one piece
+    @Suppress("LongMethod")
     fun `measure native blame on the production sources`() {
         assumeTrue(repoProperty.isNotEmpty(), "set -Dgitlens.blame.bench=<repo> to run")
         val repo = Path.of(repoProperty)

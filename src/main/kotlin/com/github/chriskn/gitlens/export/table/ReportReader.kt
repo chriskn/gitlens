@@ -39,6 +39,8 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
+        // one throw per way the input can be invalid, each with its own message
+        @Suppress("ThrowsCount")
         fun load(dir: Path): Report {
             if (!Files.isDirectory(dir)) throw ReportException("The report directory $dir does not exist.")
             val summaryFile = dir.resolve(SummaryWriter.FILE_NAME)

@@ -11,6 +11,8 @@ import com.github.chriskn.gitlens.model.SourceFile
 object HeaderScanner {
 
     /** The declared package, or null for the default package. */
+    // a character scanner that reads the package header without a parser; each branch is one kind of character
+    @Suppress("ReturnCount")
     fun packageOf(text: String, kotlin: Boolean): String? {
         var i = 0
         val n = text.length
@@ -31,6 +33,8 @@ object HeaderScanner {
         return null
     }
 
+    // a character scanner that reads the package header without a parser; each branch is one kind of character
+    @Suppress("ComplexCondition", "CyclomaticComplexMethod", "NestedBlockDepth")
     private fun skipBlanksAndComments(t: String, start: Int, kotlin: Boolean): Int {
         var i = start
         val n = t.length
@@ -61,6 +65,8 @@ object HeaderScanner {
     }
 
     /** `@Name`, `@file:Name` and `@Name(arguments)` with balanced parentheses and simple strings. */
+    // a character scanner that reads the package header without a parser; each branch is one kind of character
+    @Suppress("ComplexCondition", "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount")
     private fun skipAnnotation(t: String, start: Int): Int {
         var i = start
         val n = t.length
@@ -96,6 +102,8 @@ object HeaderScanner {
         return i
     }
 
+    // a character scanner that reads the package header without a parser; each branch is one kind of character
+    @Suppress("LoopWithTooManyJumpStatements")
     private fun readName(t: String, start: Int, kotlin: Boolean): String? {
         val sb = StringBuilder()
         var i = skipBlanksAndComments(t, start, kotlin)

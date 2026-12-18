@@ -91,6 +91,8 @@ class OffboardCommand : CliktCommand(name = "offboard") {
         }
     }
 
+    // one throw per way the input can be invalid, each with its own message
+    @Suppress("ThrowsCount")
     private fun resolve(report: Report, token: String, known: Set<String>): String {
         if (token in known) return token
         if (!token.contains('@')) {

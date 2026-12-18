@@ -48,6 +48,8 @@ object SettingsLoader {
     }
 
     /** Testable core: [userYaml] is the content of `gitlens.yml` (null = none), [source] names it in messages. */
+    // one throw per way the input can be invalid, each with its own message
+    @Suppress("ThrowsCount")
     fun load(userYaml: String?, source: String?): Settings {
         val base = parse(defaultsText(), DEFAULTS_RESOURCE)
         val merged = if (userYaml == null || hasNoContent(userYaml)) {
@@ -121,6 +123,8 @@ object SettingsLoader {
     // ------------------------------------------------------------------ validation
 
     /** Semantic checks. One message per problem, starting with the key (`filters.bugfixPatterns[2]`). */
+    // one check per setting; splitting the list would scatter the rules of the configuration
+    @Suppress("CyclomaticComplexMethod", "LongMethod")
     fun validate(s: Settings): List<String> {
         val errors = mutableListOf<String>()
 

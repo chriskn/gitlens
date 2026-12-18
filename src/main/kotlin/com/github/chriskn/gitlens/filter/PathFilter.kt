@@ -34,6 +34,8 @@ class GlobPattern(val pattern: String) {
     companion object {
         private const val SPECIAL = "\\.[]{}()+-^$|"
 
+        // a glob translated character by character; every case is one rule of the pattern language
+        @Suppress("CyclomaticComplexMethod", "LongMethod")
         fun translate(pattern: String): String {
             if (pattern.isBlank()) throw InvalidValueException("A path pattern must not be empty.")
             val p = pattern.trimEnd('/').ifEmpty { "/" }

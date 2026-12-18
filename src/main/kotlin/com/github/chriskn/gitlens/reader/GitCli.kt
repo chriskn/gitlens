@@ -18,6 +18,8 @@ class GitException(message: String, cause: Throwable? = null) : RuntimeException
  * The calls to the `git` executable (D3). Options that a user's `~/.gitconfig` could change are set explicitly by the
  * callers, so the same repository gives the same numbers on every machine.
  */
+// one function per git call
+@Suppress("TooManyFunctions")
 object GitCli {
 
     private const val TIMEOUT_SECONDS = 120L
@@ -41,6 +43,8 @@ object GitCli {
     }
 
     /** Fails with a clear message when `git` is missing or older than [MIN_VERSION]. */
+    // one throw per way the input can be invalid, each with its own message
+    @Suppress("ThrowsCount")
     fun requireVersion() {
         val text = try {
             val p = ProcessBuilder(executable, "--version").redirectErrorStream(true).start()

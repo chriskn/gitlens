@@ -137,6 +137,8 @@ object LogParser {
 
     private val CREATE_DELETE = Regex("""^ (create|delete) mode \d+ (.+)$""")
 
+    // a state machine over the lines of the git log format; each branch is one kind of line
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "LoopWithTooManyJumpStatements")
     fun parse(reader: BufferedReader): List<RawCommit> {
         val commits = ArrayList<RawCommit>()
         var header: List<String>? = null
@@ -282,6 +284,8 @@ object LogParser {
     private fun normalize(path: String): String = unquote(path.replace("//", "/").trimStart('/'))
 
     /** Git writes a path with a quote, backslash or control character in double quotes with C escapes. */
+    // the escapes of a C-quoted git path, one case per escape
+    @Suppress("CyclomaticComplexMethod")
     fun unquote(path: String): String {
         if (path.length < 2 || path[0] != '"' || path.last() != '"') return path
         val out = java.io.ByteArrayOutputStream()

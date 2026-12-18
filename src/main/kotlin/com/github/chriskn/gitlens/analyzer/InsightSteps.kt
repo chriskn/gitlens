@@ -27,6 +27,8 @@ private class InsightStep<T : Any>(
  * is not computed. The order of the list is the order in which the steps run; the needs of a step are checked by the
  * pipeline, so `history_risk_score` after `ownership_doa` follows from its inputs and not from a hand-made chain.
  */
+// one factory function per insight; the list is the catalogue of the insights
+@Suppress("TooManyFunctions")
 object InsightSteps {
 
     private val WORK = setOf("commit_risk", "commit_messages", "features", "authors", "author_graphs")

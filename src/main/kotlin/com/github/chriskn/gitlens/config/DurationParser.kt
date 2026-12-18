@@ -47,6 +47,8 @@ object DurationParser {
     private val UNITS = DurationUnit.entries.associateBy { it.symbol }
     private val SHAPE = Regex("""[0-9]+[a-zA-Z]""")
 
+    // one throw per way the input can be invalid, each with its own message
+    @Suppress("ThrowsCount")
     fun parseDuration(text: String): GitDuration {
         val trimmedForMessage = text.take(SHOWN_TEXT_LENGTH)
         if (text.isEmpty()) {

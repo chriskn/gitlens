@@ -100,6 +100,8 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
         return CheckResult(violations, skipped)
     }
 
+    // the parameters are the two limits and the labels of one rule
+    @Suppress("LongParameterList")
     private fun ratioRule(
         rule: String,
         what: String,
@@ -132,6 +134,8 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
 }
 
 /** What changed between two reports of the same repository (`gitlens diff`). */
+// a plain carrier of the numbers that diff prints
+@Suppress("LongParameterList")
 class ReportDelta(
     val labelA: String,
     val labelB: String,

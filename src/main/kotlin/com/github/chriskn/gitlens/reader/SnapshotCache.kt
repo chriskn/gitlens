@@ -31,6 +31,8 @@ object CacheKey {
 
     const val FORMAT_VERSION = 1
 
+    // the parameters are the parts of the cache key
+    @Suppress("LongParameterList")
     fun of(
         toolVersion: String,
         schemaVersion: Int,
@@ -145,6 +147,8 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         }
     }
 
+    // one throw per way a cache file can be damaged, each with its own message
+    @Suppress("ThrowsCount")
     private fun read(i: DataInputStream): CachedHistory {
         if (i.readInt() != MAGIC) throw IOException("not a gitlens cache file")
         val version = i.readInt()

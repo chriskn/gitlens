@@ -88,6 +88,8 @@ class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {})
  * Blames the files whose key is new or changed and takes the others from [cache]. [keys] maps a path to the last commit
  * that touches it (null for no key: always blame). The cache then holds exactly the files of this run.
  */
+// the parameters are the parts of the cache key
+@Suppress("LongParameterList")
 fun GitBlame.blameCached(
     repo: Path,
     sha: String,
