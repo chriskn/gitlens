@@ -83,6 +83,8 @@ tasks.named("shadowJar") {
     jar.manifest {
         attributes["Main-Class"] = "com.github.chriskn.gitlens.MainKt"
         attributes["Implementation-Version"] = version
+        // JNA, loaded by the terminal library of Clikt, calls a restricted method; without this entry every run prints four warning lines to stderr
+        attributes["Enable-Native-Access"] = "ALL-UNNAMED"
     }
 }
 
