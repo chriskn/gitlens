@@ -102,27 +102,27 @@ object HeaderScanner {
         return i
     }
 
-    // a character scanner that reads the package header without a parser; each branch is one kind of character
-    @Suppress("LoopWithTooManyJumpStatements")
+    /** Where the name goes on after the blanks at [from], or null when it ends: after a dot or before a dot. */
+    private fun nameContinuesAt(t: String, from: Int, kotlin: Boolean, last: Char?): Int? {
+        val next = skipBlanksAndComments(t, from, kotlin)
+        return next.takeIf { it < t.length && (t[it] == '.' || last == '.') }
+    }
+
     private fun readName(t: String, start: Int, kotlin: Boolean): String? {
         val sb = StringBuilder()
         var i = skipBlanksAndComments(t, start, kotlin)
         while (i < t.length) {
             val c = t[i]
-            when {
-                c == '`' -> {}
-                c.isJavaIdentifierPart() || c == '.' -> sb.append(c)
-                c.isWhitespace() -> {
-                    val next = skipBlanksAndComments(t, i, kotlin)
-                    if (next < t.length && (t[next] == '.' || sb.lastOrNull() == '.')) {
-                        i = next
-                        continue
-                    }
-                    break
+            val next = when {
+                c == '`' -> i + 1
+                c.isJavaIdentifierPart() || c == '.' -> {
+                    sb.append(c)
+                    i + 1
                 }
-                else -> break
+                c.isWhitespace() -> nameContinuesAt(t, i, kotlin, sb.lastOrNull())
+                else -> null
             }
-            i++
+            i = next ?: break
         }
         return sb.toString().trim('.').ifEmpty { null }
     }
