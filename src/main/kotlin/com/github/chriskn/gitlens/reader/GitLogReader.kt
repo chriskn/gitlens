@@ -137,79 +137,71 @@ object LogParser {
 
     private val CREATE_DELETE = Regex("""^ (create|delete) mode \d+ (.+)$""")
 
-    // a state machine over the lines of the git log format; each branch is one kind of line
-    @Suppress("CyclomaticComplexMethod", "LongMethod", "LoopWithTooManyJumpStatements")
     fun parse(reader: BufferedReader): List<RawCommit> {
         val commits = ArrayList<RawCommit>()
-        var header: List<String>? = null
-        var message = StringBuilder()
-        var inMessage = false
-        var numstat = ArrayList<NumstatLine>()
-        var created = HashSet<String>()
-        var deleted = HashSet<String>()
-
-        fun flush() {
-            val h = header ?: return
-            commits += toCommit(h, message.toString(), numstat, created, deleted)
-            header = null
-        }
-
+        var current: CommitBuilder? = null
         while (true) {
             val line = reader.readLine() ?: break
             if (line.isNotEmpty() && line[0] == '\u0001') {
-                flush()
-                val fields = line.substring(1).split('\u0000', limit = 7)
-                if (fields.size < HEADER_FIELDS) {
-                    throw GitException(
-                        "Unexpected git log output: a commit header has ${fields.size} fields."
-                    )
-                }
-                header = fields
-                message = StringBuilder()
-                numstat = ArrayList()
-                created = HashSet()
-                deleted = HashSet()
-                val first = fields[MESSAGE_INDEX]
-                val end = first.indexOf('\u0002')
-                if (end >= 0) {
-                    message.append(
-                        first,
-                        0,
-                        end
-                    )
-                    inMessage = false
-                } else {
-                    message.append(first)
-                    inMessage = true
-                }
-                continue
+                current?.let { commits += it.build() }
+                current = CommitBuilder(headerOf(line))
+            } else {
+                current?.accept(line)
             }
-            if (header == null) continue
-            if (inMessage) {
-                val end = line.indexOf('\u0002')
-                if (end >= 0) {
-                    message.append(
-                        '\n'
-                    ).append(line, 0, end)
-                    inMessage = false
-                } else {
-                    message.append('\n').append(line)
-                }
-                continue
-            }
-            if (line.isEmpty()) continue
+        }
+        current?.let { commits += it.build() }
+        return commits
+    }
+
+    private fun headerOf(line: String): List<String> {
+        val fields = line.substring(1).split('\u0000', limit = 7)
+        if (fields.size < HEADER_FIELDS) {
+            throw GitException("Unexpected git log output: a commit header has ${fields.size} fields.")
+        }
+        return fields
+    }
+
+    /** The lines of one commit: its header, then the message up to the end marker, then numstat and summary lines. */
+    private class CommitBuilder(private val header: List<String>) {
+        private val message = StringBuilder()
+        private var inMessage = true
+        private val numstat = ArrayList<NumstatLine>()
+        private val created = HashSet<String>()
+        private val deleted = HashSet<String>()
+
+        init {
+            addMessagePart(header[MESSAGE_INDEX], "")
+        }
+
+        fun accept(line: String) {
+            if (inMessage) addMessagePart(line, "\n") else if (line.isNotEmpty()) acceptFileLine(line)
+        }
+
+        private fun acceptFileLine(line: String) {
             val tab = line.split('\t', limit = 3)
             if (tab.size == NUMSTAT_FIELDS && isCount(tab[0])) {
                 numstat += NumstatLine(tab[0], tab[1], tab[2])
-                continue
-            }
-            CREATE_DELETE.matchEntire(line)?.let {
-                val path = unquote(it.groupValues[2])
-                if (it.groupValues[1] == "create") created += path else deleted += path
+            } else {
+                CREATE_DELETE.matchEntire(line)?.let {
+                    val path = unquote(it.groupValues[2])
+                    if (it.groupValues[1] == "create") created += path else deleted += path
+                }
             }
         }
-        flush()
-        return commits
+
+        fun build(): RawCommit = toCommit(header, message.toString(), numstat, created, deleted)
+
+        /** Appends [text] up to the end marker of the message; after the marker the message is complete. */
+        private fun addMessagePart(text: String, separator: String) {
+            message.append(separator)
+            val end = text.indexOf('\u0002')
+            if (end >= 0) {
+                message.append(text, 0, end)
+                inMessage = false
+            } else {
+                message.append(text)
+            }
+        }
     }
 
     private class NumstatLine(val added: String, val deleted: String, val path: String)
@@ -284,8 +276,6 @@ object LogParser {
     private fun normalize(path: String): String = unquote(path.replace("//", "/").trimStart('/'))
 
     /** Git writes a path with a quote, backslash or control character in double quotes with C escapes. */
-    // the escapes of a C-quoted git path, one case per escape
-    @Suppress("CyclomaticComplexMethod")
     fun unquote(path: String): String {
         if (path.length < 2 || path[0] != '"' || path.last() != '"') return path
         val out = java.io.ByteArrayOutputStream()
@@ -296,35 +286,38 @@ object LogParser {
             if (c != '\\' || i + 1 >= end) {
                 out.write(c.toString().toByteArray(StandardCharsets.UTF_8))
                 i++
-                continue
-            }
-            val n = path[i + 1]
-            when {
-                n in '0'..'7' -> {
-                    var j = i + 1
-                    var v = 0
-                    while (j < end && j < i + OCTAL_ESCAPE_LENGTH && path[j] in '0'..'7') {
-                        v = v * OCTAL_BASE + (path[j] - '0')
-                        j++
-                    }
-                    out.write(v)
-                    i = j
-                }
-                else -> {
-                    val b = when (n) { 't' -> '\t'
-                        'n' -> '\n'
-                        'r' -> '\r'
-                        'a' -> '\u0007'
-                        'b' -> '\b'
-                        'f' -> '\u000c'
-                        'v' -> '\u000b'
-                        else -> n }
-                    out.write(b.toString().toByteArray(StandardCharsets.UTF_8))
-                    i += 2
-                }
+            } else if (path[i + 1] in '0'..'7') {
+                i = writeOctal(path, i + 1, end, out)
+            } else {
+                out.write(escaped(path[i + 1]).toString().toByteArray(StandardCharsets.UTF_8))
+                i += 2
             }
         }
         return String(out.toByteArray(), StandardCharsets.UTF_8)
+    }
+
+    /** Writes the byte of the octal escape that starts at [start] and returns the index after it. */
+    private fun writeOctal(path: String, start: Int, end: Int, out: java.io.ByteArrayOutputStream): Int {
+        var j = start
+        var v = 0
+        while (j < end && j < start + OCTAL_ESCAPE_LENGTH - 1 && path[j] in '0'..'7') {
+            v = v * OCTAL_BASE + (path[j] - '0')
+            j++
+        }
+        out.write(v)
+        return j
+    }
+
+    /** The character a C escape such as `\t` stands for; an unknown escape stands for the character itself. */
+    private fun escaped(n: Char): Char = when (n) {
+        't' -> '\t'
+        'n' -> '\n'
+        'r' -> '\r'
+        'a' -> '\u0007'
+        'b' -> '\b'
+        'f' -> '\u000c'
+        'v' -> '\u000b'
+        else -> n
     }
 }
 
