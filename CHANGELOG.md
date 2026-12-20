@@ -16,6 +16,8 @@ walk for blame if very large repositories stay too slow.
 - **Native access warning:** every run printed four `WARNING: A restricted method ...` lines to stderr (JNA, loaded by the terminal library of the command line). The manifest of the fat JAR now carries `Enable-Native-Access: ALL-UNNAMED`; stderr stays empty on a successful run.
 - **Unusual paths:** a renamed file whose path contains braces, and a path with a tab, a line break, a backslash, the arrow ` => ` or a character outside the Basic Multilingual Plane (an emoji) are read as they are. The history is read with `git log -z --raw --numstat`, which writes every path verbatim and unquoted; before, such a path got a wrong name and a renamed one lost its history.
 
+- **Rename chain across branches:** a file renamed on a branch keeps its history when the old path is changed or deleted by a commit on another branch after the rename. Before, that change started a second, unrelated file, so the renamed file showed too few commits and authors.
+
 ### Changed
 
 - **Build:** the fat JAR is named `gitlens-<version>.jar` (it was `gitlens-<version>-all.jar`). Dependencies: Gradle 9.9.4, Kotlin 2.5.0, Shadow 9.6.1, Clikt 5.2.1, kotlinx-serialization 1.13.0, kaml 0.104.0, Apache POI 6.0.1, kotlinx-html 0.12.0, JGit 8.0.0, SLF4J 2.0.20, JUnit 6.1.3, AssertJ 3.27.7. Java 25 or newer is required (JGit 8 is built for it). The output is unchanged.
