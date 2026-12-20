@@ -77,6 +77,62 @@ class FatJarSmokeTest {
     }
 
     @Test
+    fun `a run with every format and the blame writes every file and prints nothing to stderr`() {
+        val repo = TestRepo.twoCommits(work.resolve("repo").also { it.toFile().mkdirs() })
+        val out = work.resolve("out")
+
+        val result = runFatJar(
+            listOf("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json,excel,html", "--blame")
+        )
+
+        assertThat(result.exitCode).isEqualTo(ExitCode.OK)
+        assertThat(result.stderr).isEmpty()
+        val files = out.toFile().listFiles().orEmpty().associateBy { it.name }
+        assertThat(files.keys).contains(
+            "gitlens_classes.csv", "gitlens_classes.json", "gitlens_packages.csv", "gitlens_summary.json",
+            "gitlens_metrics_legend.csv", "gitlens_insight_ownership_doa.csv", "gitlens_insight_churn_size.json",
+            "gitlens_report.xlsx", "gitlens_report.html"
+        )
+        assertThat(files.values.filter { it.length() == 0L }).isEmpty()
+        assertThat(
+            files.getValue("gitlens_report.xlsx").readBytes().take(2)
+        ).containsExactly('P'.code.toByte(), 'K'.code.toByte())
+        assertThat(files.getValue("gitlens_report.html").readText()).contains("<html")
+    }
+
+    @Test
+    fun `scan prints the numbers of the history`() {
+        val repo = TestRepo.twoCommits(work.resolve("repo").also { it.toFile().mkdirs() })
+
+        val result = runFatJar(listOf("scan", "-i", repo.dir.toString()))
+
+        assertThat(result.exitCode).isEqualTo(ExitCode.OK)
+        assertThat(result.stdout).contains("Commits    : 2", "Authors    : 2")
+        assertThat(result.stderr).isEmpty()
+    }
+
+    @Test
+    fun `diff compares two reports and check gives a verdict on one`() {
+        val repo = TestRepo.twoCommits(work.resolve("repo").also { it.toFile().mkdirs() })
+        val first = work.resolve("first")
+        val second = work.resolve("second")
+        for (out in listOf(first, second)) {
+            val written = runFatJar(listOf("-i", repo.dir.toString(), "-o", out.toString(), "--blame"))
+            assertThat(written.exitCode).isEqualTo(ExitCode.OK)
+        }
+
+        val diff = runFatJar(listOf("diff", first.toString(), second.toString()))
+        val check = runFatJar(listOf("check", "-i", second.toString()))
+
+        assertThat(diff.exitCode).isEqualTo(ExitCode.OK)
+        assertThat(diff.stdout).contains("gitlens diff", "Classes:")
+        assertThat(diff.stderr).isEmpty()
+        assertThat(check.exitCode).isIn(ExitCode.OK, ExitCode.ERROR)
+        assertThat(check.stdout).containsAnyOf("All checked limits passed", "failure(s)")
+        assertThat(check.stderr).isEmpty()
+    }
+
+    @Test
     fun `a missing repository is a usage error and names the path`() {
         val missing = work.resolve("missing").toString()
 
