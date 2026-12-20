@@ -28,39 +28,39 @@ class DiffCommand : CliktCommand(name = "diff") {
             throw ProgramResult(2)
         }
         echo("gitlens diff")
-        echo("  A: ${delta.labelA}")
-        echo("  B: ${delta.labelB}")
+        echo("  A: ${delta.labels.before}")
+        echo("  B: ${delta.labels.after}")
         delta.notes.forEach { echo("  Note: $it") }
         echo("")
         echo("Summary")
         echo(
-            "  Classes:        ${delta.classesBefore} -> ${delta.classesAfter} (${signed(
-                delta.classesAfter - delta.classesBefore
+            "  Classes:        ${delta.summary.classes.before} -> ${delta.summary.classes.after} (${signed(
+                delta.summary.classes.after - delta.summary.classes.before
             )})"
         )
-        if (delta.truckFactorBefore != null && delta.truckFactorAfter != null) {
+        if (delta.summary.truckFactor.before != null && delta.summary.truckFactor.after != null) {
             echo(
-                "  Truck Factor:   ${delta.truckFactorBefore} -> ${delta.truckFactorAfter} (${signed(
-                    delta.truckFactorAfter - delta.truckFactorBefore
+                "  Truck Factor:   ${delta.summary.truckFactor.before} -> ${delta.summary.truckFactor.after} (${signed(
+                    delta.summary.truckFactor.after - delta.summary.truckFactor.before
                 )})"
             )
         }
-        if (delta.refactorBefore != null && delta.refactorAfter != null) {
+        if (delta.summary.refactor.before != null && delta.summary.refactor.after != null) {
             echo(
-                "  REFACTOR:       ${delta.refactorBefore} -> ${delta.refactorAfter} (${signed(
-                    delta.refactorAfter - delta.refactorBefore
+                "  REFACTOR:       ${delta.summary.refactor.before} -> ${delta.summary.refactor.after} (${signed(
+                    delta.summary.refactor.after - delta.summary.refactor.before
                 )})"
             )
         }
-        if (delta.newRisk.isNotEmpty()) {
+        if (delta.risk.new.isNotEmpty()) {
             echo("")
-            echo("New risk classes (${delta.newRisk.size})")
-            printCapped("+", delta.newRisk)
+            echo("New risk classes (${delta.risk.new.size})")
+            printCapped("+", delta.risk.new)
         }
-        if (delta.resolvedRisk.isNotEmpty()) {
+        if (delta.risk.resolved.isNotEmpty()) {
             echo("")
-            echo("Resolved risk classes (${delta.resolvedRisk.size})")
-            printCapped("-", delta.resolvedRisk)
+            echo("Resolved risk classes (${delta.risk.resolved.size})")
+            printCapped("-", delta.risk.resolved)
         }
         if (delta.churnGainers.isNotEmpty()) {
             echo("")

@@ -41,11 +41,8 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
         val saltId = salt?.let { SaltStore.id(it) }
 
         val key = CacheKey.of(
-            toolVersion,
-            schemaVersion,
-            options.input,
-            sha,
-            window,
+            ToolVersion(toolVersion, schemaVersion),
+            HistorySource(options.input, sha, window),
             settings,
             CacheKey.mailmapHash(options.input),
             saltId

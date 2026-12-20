@@ -22,6 +22,12 @@ import java.util.HexFormat
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
+/** The version of the tool and of the output schema that wrote a snapshot. */
+data class ToolVersion(val tool: String, val schema: Int)
+
+/** What a snapshot was read from: the commit [sha] of [repo] within [window]. */
+data class HistorySource(val repo: Path, val sha: String, val window: ReadWindow)
+
 /**
  * The key is a SHA-256 over everything that influences the cached state: repository, commit, period, merge handling,
  * path filter, the patterns, `.mailmap`, anonymization mode, salt id, and the versions of tool and cache format (D26,
@@ -31,21 +37,17 @@ object CacheKey {
 
     const val FORMAT_VERSION = 1
 
-    // the parameters are the parts of the cache key
-    @Suppress("LongParameterList")
     fun of(
-        toolVersion: String,
-        schemaVersion: Int,
-        repo: Path,
-        sha: String,
-        window: ReadWindow,
+        version: ToolVersion,
+        source: HistorySource,
         settings: Settings,
         mailmapHash: String,
         saltId: String?,
     ): String {
         val s = settings
+        val (repo, sha, window) = source
         val parts = listOf(
-            "cache-format=$FORMAT_VERSION", "tool=$toolVersion", "schema=$schemaVersion",
+            "cache-format=$FORMAT_VERSION", "tool=${version.tool}", "schema=${version.schema}",
             "repo=${repo.toAbsolutePath().normalize()}", "sha=$sha",
             "since=${window.since?.epochSecond}", "until=${window.until?.epochSecond}",
             "ignoreMerges=${s.filters.ignoreMergeCommits}",

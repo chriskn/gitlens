@@ -66,88 +66,76 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
             skipped.add("inactive-main-author-ratio (needs a run with --blame)")
             skipped.add("single-author-file-ratio (needs a run with --blame)")
         } else if (owners.isNotEmpty()) {
-            ratioRule(
+            val inactive = RatioRule(
                 "inactive-main-author-ratio",
                 "of the files have a main author without recent commits",
-                owners.count { it.flag("main_author_inactive") }.toDouble() / owners.size,
                 limits.warnInactiveRatio,
-                limits.failInactiveRatio,
-                violations
+                limits.failInactiveRatio
             )
-            ratioRule(
+            violations.addAll(
+                inactive.violation(owners.count { it.flag("main_author_inactive") }.toDouble() / owners.size)
+            )
+            val single = RatioRule(
                 "single-author-file-ratio",
                 "of the files were changed by one author only",
-                owners.count { it.flag("single_author_file") }.toDouble() / owners.size,
                 limits.warnSingleAuthorRatio,
-                null,
-                violations
+                null
             )
+            violations.addAll(single.violation(owners.count { it.flag("single_author_file") }.toDouble() / owners.size))
         }
 
         val risk = report.table("insight_history_risk_score")
         if (risk == null) {
             skipped.add("history-risk-refactor-ratio (needs a run with --blame)")
         } else if (risk.isNotEmpty()) {
-            ratioRule(
+            val refactor = RatioRule(
                 "history-risk-refactor-ratio",
                 "of the classes have a history risk class REFACTOR",
-                risk.count { it.text("history_risk_class") == "REFACTOR" }.toDouble() / risk.size,
                 limits.warnRefactorRatio,
-                limits.failRefactorRatio,
-                violations
+                limits.failRefactorRatio
+            )
+            violations.addAll(
+                refactor.violation(risk.count { it.text("history_risk_class") == "REFACTOR" }.toDouble() / risk.size)
             )
         }
         return CheckResult(violations, skipped)
     }
 
-    // the parameters are the two limits and the labels of one rule
-    @Suppress("LongParameterList")
-    private fun ratioRule(
-        rule: String,
-        what: String,
-        ratio: Double,
-        warn: Double,
-        fail: Double?,
-        out: MutableList<CheckViolation>
-    ) {
-        when {
-            fail != null && ratio > fail -> out.add(
-                CheckViolation(
-                    rule,
-                    CheckSeverity.FAIL,
-                    "More than ${MetricText.percent(fail)} $what",
-                    MetricText.percent(ratio),
-                    "<= ${MetricText.percent(fail)}"
-                )
-            )
-            ratio > warn -> out.add(
-                CheckViolation(
-                    rule,
-                    CheckSeverity.WARN,
-                    "More than ${MetricText.percent(warn)} $what",
-                    MetricText.percent(ratio),
-                    "<= ${MetricText.percent(warn)}"
-                )
-            )
+    /** A ratio that warns above [warn] and, when [fail] is given, fails above it; [what] finishes the message. */
+    private class RatioRule(val rule: String, val what: String, val warn: Double, val fail: Double?) {
+
+        /** The violation of [ratio], or none. */
+        fun violation(ratio: Double): List<CheckViolation> = when {
+            fail != null && ratio > fail -> listOf(of(CheckSeverity.FAIL, fail, ratio))
+            ratio > warn -> listOf(of(CheckSeverity.WARN, warn, ratio))
+            else -> emptyList()
         }
+
+        private fun of(severity: CheckSeverity, limit: Double, ratio: Double) = CheckViolation(
+            rule,
+            severity,
+            "More than ${MetricText.percent(limit)} $what",
+            MetricText.percent(ratio),
+            "<= ${MetricText.percent(limit)}"
+        )
     }
 }
 
+/** A value in report A and in report B. */
+class Change<T>(val before: T, val after: T)
+
+/** The classes that became a risk in report B and the classes that stopped being one. */
+class RiskMovement(val new: List<String>, val resolved: List<String>)
+
+/** The numbers of the summary of `gitlens diff`, each in report A and in report B. */
+class SummaryChange(val classes: Change<Int>, val truckFactor: Change<Int?>, val refactor: Change<Int?>)
+
 /** What changed between two reports of the same repository (`gitlens diff`). */
-// a plain carrier of the numbers that diff prints
-@Suppress("LongParameterList")
 class ReportDelta(
-    val labelA: String,
-    val labelB: String,
+    val labels: Change<String>,
     val notes: List<String>,
-    val classesBefore: Int,
-    val classesAfter: Int,
-    val truckFactorBefore: Int?,
-    val truckFactorAfter: Int?,
-    val refactorBefore: Int?,
-    val refactorAfter: Int?,
-    val newRisk: List<String>,
-    val resolvedRisk: List<String>,
+    val summary: SummaryChange,
+    val risk: RiskMovement,
     val churnGainers: List<Triple<String, Long, Long>>,
 )
 
@@ -192,9 +180,15 @@ class ReportDiff(private val a: Report, private val b: Report) {
         }
 
         return ReportDelta(
-            label(a), label(b), notes, classesA.size, classesB.size, truckFactor(a), truckFactor(b),
-            riskA?.values?.count { it == "REFACTOR" }, riskB?.values?.count { it == "REFACTOR" },
-            newRisk.toList(), resolved.toList(), gainers(classesA, classesB),
+            labels = Change(label(a), label(b)),
+            notes = notes,
+            summary = SummaryChange(
+                classes = Change(classesA.size, classesB.size),
+                truckFactor = Change(truckFactor(a), truckFactor(b)),
+                refactor = Change(riskA?.values?.count { it == "REFACTOR" }, riskB?.values?.count { it == "REFACTOR" }),
+            ),
+            risk = RiskMovement(newRisk.toList(), resolved.toList()),
+            churnGainers = gainers(classesA, classesB),
         )
     }
 

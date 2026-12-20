@@ -30,7 +30,7 @@ class SnapshotCacheTest {
         w: ReadWindow = window,
         mailmap: String = "none",
         salt: String? = "12345678",
-    ) = CacheKey.of(tool, schema, repoPath, sha, w, settings, mailmap, salt)
+    ) = CacheKey.of(ToolVersion(tool, schema), HistorySource(repoPath, sha, w), settings, mailmap, salt)
 
     private fun yaml(text: String) = SettingsLoader.load(text, "gitlens.yml")
 
