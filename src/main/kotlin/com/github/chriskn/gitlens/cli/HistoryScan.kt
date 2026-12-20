@@ -1,15 +1,14 @@
 package com.github.chriskn.gitlens.cli
 
-import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.HistoryCommit
-import com.github.chriskn.gitlens.model.ReadWindow
 import com.github.chriskn.gitlens.model.utcDate
-import com.github.chriskn.gitlens.model.utcStart
+import com.github.chriskn.gitlens.reader.EmptyReadPeriodException
 import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitLogReader
 import com.github.chriskn.gitlens.reader.HistoryBuilder
+import com.github.chriskn.gitlens.reader.ReadPeriod
 import com.github.chriskn.gitlens.reader.readProcessCount
 import java.nio.file.Path
 
@@ -36,26 +35,13 @@ object HistoryScan {
         val settings = SettingsLoader.defaults()
         val sha = GitCli.resolveCommit(repo, ref)
         val tip = GitCli.committerDate(repo, sha).utcDate()
-        val start = since?.let { DurationParser.parseSpec(it).resolve(tip) }
-        val untilDate = until?.let { DurationParser.parseSpec(it).resolve(tip) }
-        val end = if (untilDate != null && untilDate.isBefore(tip)) untilDate else tip
-        if (start != null && start.isAfter(end)) {
-            throw InvalidValueException(
-                "The read period is empty: since ($start) is after the end of the period ($end)."
-            )
+        val period = try {
+            ReadPeriod.resolve(tip, since, until)
+        } catch (e: EmptyReadPeriodException) {
+            throw InvalidValueException(e.message.orEmpty(), e)
         }
-        val window = ReadWindow(
-            since = start?.utcStart(),
-            until = if (until != null) {
-                end.plusDays(
-                    1
-                ).utcStart().minusSeconds(1)
-            } else {
-                null
-            },
-        )
         val processes = settings.readProcessCount()
-        val raw = GitLogReader(repo).read(sha, window, true, processes)
+        val raw = GitLogReader(repo).read(sha, period.window, true, processes)
         return Result(
             sha,
             HistoryBuilder(repo, settings).build(raw.commits),

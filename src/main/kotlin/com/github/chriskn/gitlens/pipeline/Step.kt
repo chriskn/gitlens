@@ -24,4 +24,4 @@ interface Step<T : Any> {
 }
 
 /** Thrown by a step that cannot produce its result. It stops the run, which fails with [message]. */
-class StepFailure(override val message: String) : RuntimeException(message)
+class StepFailure(override val message: String, cause: Throwable? = null) : RuntimeException(message, cause)

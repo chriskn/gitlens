@@ -1,10 +1,7 @@
 package com.github.chriskn.gitlens.reader
 
-import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.model.AnalysisWindow
-import com.github.chriskn.gitlens.model.ReadWindow
 import com.github.chriskn.gitlens.model.utcDate
-import com.github.chriskn.gitlens.model.utcStart
 import com.github.chriskn.gitlens.pipeline.ResultKey
 import com.github.chriskn.gitlens.pipeline.Results
 import com.github.chriskn.gitlens.pipeline.RunInput
@@ -23,23 +20,11 @@ class ResolveWindowStep : Step<AnalysisWindow> {
         val input = results[RunInput.PARAMETERS].input
         val sha = GitCli.resolveCommit(input, analysis.branch)
         val tip = GitCli.committerDate(input, sha).utcDate()
-        val start = analysis.since?.let { DurationParser.parseSpec(it).resolve(tip) }
-        val untilDate = analysis.until?.let { DurationParser.parseSpec(it).resolve(tip) }
-        val end = if (untilDate != null && untilDate.isBefore(tip)) untilDate else tip
-        if (start != null && start.isAfter(end)) {
-            throw StepFailure("The read period is empty: since ($start) is after the end of the period ($end).")
+        val period = try {
+            ReadPeriod.resolve(tip, analysis.since, analysis.until)
+        } catch (e: EmptyReadPeriodException) {
+            throw StepFailure(e.message.orEmpty(), e)
         }
-        // D25: a since date counts from 00:00 UTC, an until date up to and including 23:59:59 UTC.
-        val window = ReadWindow(
-            since = start?.utcStart(),
-            until = if (analysis.until != null) {
-                end.plusDays(
-                    1
-                ).utcStart().minusSeconds(1)
-            } else {
-                null
-            },
-        )
-        return AnalysisWindow(sha, start, end, window)
+        return AnalysisWindow(sha, period.start, period.end, period.window)
     }
 }
