@@ -27,7 +27,7 @@ class ChurnSizeInsight(private val settings: Settings, private val windowEnd: Lo
         val unranked = files.map { file ->
             val f = facts[file.path]
             val dates = f.changeDates
-            val d = f.lastChange?.let { ChronoUnit.DAYS.between(it, windowEnd) }
+            val d = f.lastChange?.let { daysBefore(it, windowEnd).toLong() }
             val mean = if (dates.size < 2) {
                 null
             } else {

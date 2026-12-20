@@ -8,7 +8,6 @@ import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.SourceFile
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 /**
  * The people who committed in the last `analysis.activeAuthorPeriod` before the end of the period (PLAN-PRD §2.7, D6).
@@ -18,10 +17,7 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
 
     init {
         val from = settings.typed.activeAuthorPeriod.before(windowEnd)
-        active = commits.filter {
-            val d = it.utcDate()
-            !d.isBefore(from) && !d.isAfter(windowEnd)
-        }.map { it.author }.toSet()
+        active = commits.filter { !it.utcDate().isBefore(from) }.map { it.author }.toSet()
     }
 
     fun ratio(authors: Collection<Identity>): Double? =
@@ -57,8 +53,8 @@ class ClassMetricsAnalyzer(
             linesChurned = f.linesChurned,
             bugfixCommitCount = f.bugfixCommits,
             bugfixRatio = if (f.commitCount == 0) null else f.bugfixCommits.toDouble() / f.commitCount,
-            daysSinceFirstCommit = f.firstChange?.let { ChronoUnit.DAYS.between(it, windowEnd).toInt() },
-            daysSinceLastChange = f.lastChange?.let { ChronoUnit.DAYS.between(it, windowEnd).toInt() },
+            daysSinceFirstCommit = f.firstChange?.let { daysBefore(it, windowEnd) },
+            daysSinceLastChange = f.lastChange?.let { daysBefore(it, windowEnd) },
             distinctAuthorsTotal = stats.distinctAuthors,
             distinctAuthorsWindow = stats.distinctAuthors,
             mainAuthor = stats.mainAuthor?.name,

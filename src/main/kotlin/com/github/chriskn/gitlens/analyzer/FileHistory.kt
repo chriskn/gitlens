@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.HistoryCommit
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /** One change of one file in one commit. */
 class Touch(val commit: HistoryCommit, val change: FileChange)
@@ -71,3 +72,6 @@ object FileHistory {
 }
 
 fun HistoryCommit.utcDate(): LocalDate = committed.utcDate()
+
+/** The whole days from [date] to [end]; a date after [end] (a commit with a clock that is ahead) counts as 0. */
+fun daysBefore(date: LocalDate, end: LocalDate): Int = ChronoUnit.DAYS.between(date, end).toInt().coerceAtLeast(0)

@@ -67,7 +67,7 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
         val withHistory = HashSet<String>()
         for (e in elements) {
             val f = facts[e.path]
-            val commits = f.commitsChronological
+            val commits = f.commits
             val doa = doas(commits)
             val max = doa.maxOfOrNull { it.value }
             val main = doa.minWithOrNull(compareBy({ -it.value }, { it.author.name }, { it.author.email.orEmpty() }))
@@ -117,7 +117,7 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
 
     private fun doas(commits: List<HistoryCommit>): List<Doa> {
         if (commits.isEmpty()) return emptyList()
-        val creator = commits.first().author
+        val creator = commits.first().author // the first change in history, whatever its clock said
         val own = commits.groupingBy { it.author }.eachCount()
         return own.map { (author, dl) ->
             val ac = commits.size - dl
