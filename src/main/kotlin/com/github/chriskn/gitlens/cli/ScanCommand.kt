@@ -7,9 +7,9 @@ import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
 import com.github.chriskn.gitlens.config.InvalidValueException
+import com.github.chriskn.gitlens.model.utcDate
 import com.github.chriskn.gitlens.reader.GitException
 import java.nio.file.Path
-import java.time.ZoneOffset
 
 /** A short look at a repository without running any analyzer: commits, authors, files and the time range. */
 class ScanCommand : CliktCommand(name = "scan") {
@@ -39,8 +39,8 @@ class ScanCommand : CliktCommand(name = "scan") {
             throw ProgramResult(1)
         }
         val commits = scan.commits
-        val first = commits.minOfOrNull { it.committedAt }?.atOffset(ZoneOffset.UTC)?.toLocalDate()
-        val last = commits.maxOfOrNull { it.committedAt }?.atOffset(ZoneOffset.UTC)?.toLocalDate()
+        val first = commits.minOfOrNull { it.committed.instant }?.utcDate()
+        val last = commits.maxOfOrNull { it.committed.instant }?.utcDate()
         echo("Repository : $input")
         echo("Branch     : $branch")
         echo("Commit     : ${scan.sha.take(SHA_LENGTH)}")

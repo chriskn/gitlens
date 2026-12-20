@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -91,8 +92,7 @@ class SnapshotCacheTest {
             HistoryCommit(
                 "c1",
                 Identity("author-1a2b3c4d", null),
-                Instant.parse("2026-03-31T10:00:00Z"),
-                32400,
+                GitTime(Instant.parse("2026-03-31T10:00:00Z"), 32400),
                 false,
                 long,
                 MessageFeatures(
@@ -113,8 +113,7 @@ class SnapshotCacheTest {
             HistoryCommit(
                 "c2",
                 Identity("Ann", "ann@x.test"),
-                Instant.parse("2025-01-01T00:00:00Z"),
-                -28800,
+                GitTime(Instant.parse("2025-01-01T00:00:00Z"), -28800),
                 true,
                 null,
                 MessageFeatures(true, false, emptyList(), null, emptyList(), 0, false),

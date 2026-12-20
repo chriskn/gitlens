@@ -2,6 +2,7 @@ package com.github.chriskn.gitlens.reader
 
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.ReadWindow
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -18,8 +19,7 @@ data class RawCommit(
     val sha: String,
     val authorName: String,
     val authorEmail: String,
-    val committedAt: Instant,
-    val zoneOffsetSeconds: Int,
+    val committed: GitTime,
     val isMerge: Boolean,
     val message: String,
     val changes: List<FileChange>,
@@ -237,8 +237,7 @@ object LogParser {
             sha = h[0],
             authorName = h[1],
             authorEmail = h[2],
-            committedAt = Instant.ofEpochSecond(h[EPOCH_INDEX].toLong()),
-            zoneOffsetSeconds = committed.offset.totalSeconds,
+            committed = GitTime(Instant.ofEpochSecond(h[EPOCH_INDEX].toLong()), committed.offset.totalSeconds),
             isMerge = h[5].trim().split(' ').count { it.isNotEmpty() } > 1,
             message = message,
             changes = changes,

@@ -23,8 +23,7 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
             HistoryCommit(
                 sha = c.sha,
                 author = Identity(c.authorName, c.authorEmail),
-                committedAt = c.committedAt,
-                zoneOffsetSeconds = c.zoneOffsetSeconds,
+                committed = c.committed,
                 isMerge = c.isMerge,
                 message = c.message,
                 features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),

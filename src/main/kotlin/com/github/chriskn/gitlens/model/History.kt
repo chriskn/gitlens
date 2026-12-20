@@ -1,7 +1,5 @@
 package com.github.chriskn.gitlens.model
 
-import java.time.Instant
-
 /** A person as it appears in the history. [email] is null once the identity has been pseudonymized (PLAN-PRD §12). */
 data class Identity(val name: String, val email: String?)
 
@@ -32,9 +30,8 @@ data class MessageFeatures(
 data class HistoryCommit(
     val sha: String,
     val author: Identity,
-    /** The committer date (D25) and the committer's UTC offset in seconds, for the local time of late-night commits. */
-    val committedAt: Instant,
-    val zoneOffsetSeconds: Int,
+    /** The committer date (D25) and the committer's UTC offset, for the local time of late-night commits. */
+    val committed: GitTime,
     val isMerge: Boolean,
     /** The full message; null in an anonymized run, because free text cannot be cleaned reliably (§12.2, point 5). */
     val message: String?,

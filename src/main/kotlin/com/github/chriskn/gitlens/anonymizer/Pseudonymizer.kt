@@ -108,7 +108,13 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
         }
 
         // role-only numbers by first appearance in time, so the walk goes from the oldest commit to the newest.
-        val order = if (mode == "role-only") commits.sortedWith(compareBy({ it.committedAt }, { it.sha })) else commits
+        val order = if (mode == "role-only") {
+            commits.sortedWith(
+                compareBy({ it.committed.instant }, { it.sha })
+            )
+        } else {
+            commits
+        }
         val byCommit = HashMap<String, HistoryCommit>(commits.size * 2)
         for (c in order) {
             val author = alias(c.author)

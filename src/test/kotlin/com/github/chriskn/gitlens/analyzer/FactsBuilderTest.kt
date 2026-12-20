@@ -2,6 +2,7 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -38,8 +39,7 @@ class FactsBuilderTest {
     ) = HistoryCommit(
         sha,
         author,
-        Instant.parse("${date}T10:00:00Z"),
-        0,
+        GitTime(Instant.parse("${date}T10:00:00Z"), 0),
         merge,
         null,
         MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false),

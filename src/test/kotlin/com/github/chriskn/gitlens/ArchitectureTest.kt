@@ -84,6 +84,18 @@ class ArchitectureTest {
         assertThat(offenders).describedAs("files that call distinctBy outside the FactsBuilder").isEmpty()
     }
 
+    /** Every UTC date and every start of a UTC day comes from the time file of the model, never inline. */
+    @Test
+    fun `the UTC zone is named only in the time file of the model`() {
+        val utc = Regex("""ZoneOffset\.UTC|ZoneId\.of|ZoneOffset\.of""")
+        val offenders = Files.walk(Path.of("src/main/kotlin")).use { paths ->
+            paths.filter { it.toString().endsWith(".kt") && it.fileName.toString() != "GitTime.kt" }
+                .filter { utc.containsMatchIn(Files.readString(it)) }
+                .map { it.toString() }.toList()
+        }
+        assertThat(offenders).describedAs("files that name a time zone outside GitTime.kt").isEmpty()
+    }
+
     /**
      * R2: one formatting rule per type and unit. No other file formats a number; hex of a hash (`%02x`) is no number.
      */

@@ -5,12 +5,13 @@ import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.ReadWindow
+import com.github.chriskn.gitlens.model.utcDate
+import com.github.chriskn.gitlens.model.utcStart
 import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitLogReader
 import com.github.chriskn.gitlens.reader.HistoryBuilder
 import com.github.chriskn.gitlens.reader.readProcessCount
 import java.nio.file.Path
-import java.time.ZoneOffset
 
 /**
  * What `scan` and `suggest-mailmap` share: the history of a repository read with the defaults, without analyzers and
@@ -34,7 +35,7 @@ object HistoryScan {
         GitCli.requireVersion()
         val settings = SettingsLoader.defaults()
         val sha = GitCli.resolveCommit(repo, ref)
-        val tip = GitCli.committerDate(repo, sha).atOffset(ZoneOffset.UTC).toLocalDate()
+        val tip = GitCli.committerDate(repo, sha).utcDate()
         val start = since?.let { DurationParser.parseSpec(it).resolve(tip) }
         val untilDate = until?.let { DurationParser.parseSpec(it).resolve(tip) }
         val end = if (untilDate != null && untilDate.isBefore(tip)) untilDate else tip
@@ -44,11 +45,11 @@ object HistoryScan {
             )
         }
         val window = ReadWindow(
-            since = start?.atStartOfDay(ZoneOffset.UTC)?.toInstant(),
+            since = start?.utcStart(),
             until = if (until != null) {
                 end.plusDays(
                     1
-                ).atStartOfDay(ZoneOffset.UTC).toInstant().minusSeconds(1)
+                ).utcStart().minusSeconds(1)
             } else {
                 null
             },

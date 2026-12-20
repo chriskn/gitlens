@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -49,8 +50,7 @@ class ClassAndPackageMetricsTest {
     ) = HistoryCommit(
         sha,
         author,
-        Instant.parse("${date}T10:00:00Z"),
-        0,
+        GitTime(Instant.parse("${date}T10:00:00Z"), 0),
         false,
         null,
         MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false),
@@ -251,7 +251,7 @@ class ClassAndPackageMetricsTest {
                 }
             }
             return classes(
-                commits.sortedByDescending { it.committedAt },
+                commits.sortedByDescending { it.committed.instant },
                 listOf(file("A.java"))
             ).single().classMajorityAuthors
         }
@@ -273,7 +273,10 @@ class ClassAndPackageMetricsTest {
                     commits += commit("c${n++}", "2026-03-%02d".format(n), authors[i], modified("A.java"))
                 }
             }
-            return classes(commits.sortedByDescending { it.committedAt }, listOf(file("A.java"))).single().fractalValue
+            return classes(
+                commits.sortedByDescending { it.committed.instant },
+                listOf(file("A.java"))
+            ).single().fractalValue
         }
         assertThat(fractal(4)!!).isCloseTo(0.0, within(1e-9))
         assertThat(fractal(2, 2)!!).isCloseTo(0.5, within(1e-9))

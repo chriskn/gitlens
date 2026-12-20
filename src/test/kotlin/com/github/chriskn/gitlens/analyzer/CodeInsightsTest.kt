@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -27,8 +28,7 @@ class CodeInsightsTest {
     private fun commit(file: String, date: LocalDate, bugfix: Boolean = false) = HistoryCommit(
         "sha${counter++}",
         ann,
-        Instant.parse("${date}T10:00:00Z"),
-        0,
+        GitTime(Instant.parse("${date}T10:00:00Z"), 0),
         false,
         null,
         MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false),
@@ -38,7 +38,7 @@ class CodeInsightsTest {
     private fun history(files: List<SourceFile>, commits: List<HistoryCommit>) =
         FactsBuilder.build(
             files,
-            FileHistory.build(commits.sortedByDescending { it.committedAt }, files.map { it.path }.toSet()),
+            FileHistory.build(commits.sortedByDescending { it.committed.instant }, files.map { it.path }.toSet()),
             50
         )
 

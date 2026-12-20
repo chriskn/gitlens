@@ -17,7 +17,6 @@ import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.SourceFile
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 /**
  * What the work insights share: the commits of the run (after the filters), the classes of the analysed commit, the
@@ -39,7 +38,7 @@ class WorkContext(
     }
 
     /** A commit's local date and hour, from the committer's UTC offset (PLAN-PRD section 2.7, point 4). */
-    fun local(c: HistoryCommit) = c.committedAt.atOffset(ZoneOffset.ofTotalSeconds(c.zoneOffsetSeconds))
+    fun local(c: HistoryCommit) = c.committed.local()
 
     fun linesOf(c: HistoryCommit): Long = c.changes.sumOf { it.linesAdded.toLong() + it.linesDeleted }
 
@@ -80,7 +79,7 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
         val top = churnSize.filter { it.churnSizeRank <= TOP }.map { it.classFqn }.toSet()
         val seen = HashMap<Identity, MutableSet<String>>()
         val rows = ArrayList<CommitRiskRow>()
-        for (c in ctx.commits.sortedWith(compareBy({ it.committedAt }, { it.sha }))) {
+        for (c in ctx.commits.sortedWith(compareBy({ it.committed.instant }, { it.sha }))) {
             val dirs = c.changes.map { it.path.substringBeforeLast('/', "") }.toSet()
             val known = seen.getOrPut(c.author) { HashSet() }
             val newToModule = dirs.any { it !in known }

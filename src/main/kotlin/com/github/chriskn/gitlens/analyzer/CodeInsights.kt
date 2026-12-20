@@ -8,6 +8,7 @@ import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
 import com.github.chriskn.gitlens.model.SourceFile
+import com.github.chriskn.gitlens.model.utcDate
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.ln
@@ -102,7 +103,7 @@ class BugfixStormsInsight(private val settings: Settings, private val windowEnd:
         val windowDays = days(settings.insights.bugfixStorm.window, windowEnd)
         val minFixes = settings.insights.bugfixStorm.minFixes
         return files.mapNotNull { file ->
-            val fixes = facts[file.path].commitsChronological.filter { it.features.bugfix }.map { it.committedAt }
+            val fixes = facts[file.path].commitsChronological.filter { it.features.bugfix }.map { it.committed.instant }
             val storms = ArrayList<Pair<java.time.Instant, java.time.Instant>>()
             var i = 0
             while (i < fixes.size) {
@@ -124,8 +125,8 @@ class BugfixStormsInsight(private val settings: Settings, private val windowEnd:
                     file.packageName,
                     storms.size,
                     fixes.size,
-                    storms.first().first.atOffset(java.time.ZoneOffset.UTC).toLocalDate().toString(),
-                    storms.last().second.atOffset(java.time.ZoneOffset.UTC).toLocalDate().toString(),
+                    storms.first().first.utcDate().toString(),
+                    storms.last().second.utcDate().toString(),
                 )
             }
         }

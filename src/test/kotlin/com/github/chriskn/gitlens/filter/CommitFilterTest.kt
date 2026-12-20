@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.filter
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -17,8 +18,7 @@ class CommitFilterTest {
     private fun commit(sha: String, ignored: Boolean, vararg paths: String) = HistoryCommit(
         sha,
         Identity("a", null),
-        Instant.parse("2026-01-01T00:00:00Z"),
-        0,
+        GitTime(Instant.parse("2026-01-01T00:00:00Z"), 0),
         false,
         null,
         MessageFeatures(ignored, false, emptyList(), null, emptyList(), 3, false),

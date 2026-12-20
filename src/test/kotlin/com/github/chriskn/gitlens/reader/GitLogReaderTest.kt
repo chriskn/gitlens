@@ -37,7 +37,7 @@ class GitLogReaderTest {
         assertThat(h.commits[0].message.trim()).isEqualTo("fix: handle empty invoice")
         assertThat(h.commits[0].authorName).isEqualTo("Other Author")
         assertThat(h.commits[0].authorEmail).isEqualTo("other@example.test")
-        assertThat(h.commits[0].committedAt).isEqualTo(Instant.parse("2026-03-31T10:00:00Z"))
+        assertThat(h.commits[0].committed.instant).isEqualTo(Instant.parse("2026-03-31T10:00:00Z"))
         assertThat(h.commits[1].message.trim()).isEqualTo("feat: add invoice service")
         assertThat(h.totalCommits).isEqualTo(2)
         assertThat(h.mergeCommits).isEqualTo(0)
@@ -241,10 +241,10 @@ class GitLogReaderTest {
         repo.commit("tokyo", mapOf("a.txt" to "x\n"), date = "2026-03-31T10:00:00+0900")
         repo.commit("la", mapOf("a.txt" to "y\n"), date = "2026-04-01T10:00:00-0800")
         val h = read(repo)
-        assertThat(h.commits[0].zoneOffsetSeconds).isEqualTo(-8 * 3600)
-        assertThat(h.commits[0].committedAt).isEqualTo(Instant.parse("2026-04-01T18:00:00Z"))
-        assertThat(h.commits[1].zoneOffsetSeconds).isEqualTo(9 * 3600)
-        assertThat(h.commits[1].committedAt).isEqualTo(Instant.parse("2026-03-31T01:00:00Z"))
+        assertThat(h.commits[0].committed.offsetSeconds).isEqualTo(-8 * 3600)
+        assertThat(h.commits[0].committed.instant).isEqualTo(Instant.parse("2026-04-01T18:00:00Z"))
+        assertThat(h.commits[1].committed.offsetSeconds).isEqualTo(9 * 3600)
+        assertThat(h.commits[1].committed.instant).isEqualTo(Instant.parse("2026-03-31T01:00:00Z"))
     }
 
     // ------------------------------------------------------------------ the window
@@ -462,7 +462,7 @@ class GitLogReaderTest {
         val c = LogParser.parse(BufferedReader(StringReader(out))).single()
         assertThat(c.sha).isEqualTo("abc")
         assertThat(c.message).isEqualTo("subject\n\nbody")
-        assertThat(c.zoneOffsetSeconds).isEqualTo(3600)
+        assertThat(c.committed.offsetSeconds).isEqualTo(3600)
         assertThat(c.changes[0].changeType).isEqualTo(ChangeType.ADDED)
         assertThat(c.changes[1].isBinary).isTrue()
         assertThat(c.isMerge).isFalse()

@@ -4,7 +4,6 @@ import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.HistoryCommit
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 /** One change of one file in one commit. */
 class Touch(val commit: HistoryCommit, val change: FileChange)
@@ -47,4 +46,4 @@ object FileHistory {
         }
 }
 
-fun HistoryCommit.utcDate(): LocalDate = committedAt.atOffset(ZoneOffset.UTC).toLocalDate()
+fun HistoryCommit.utcDate(): LocalDate = committed.utcDate()

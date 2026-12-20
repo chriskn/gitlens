@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.HistoryRiskClass
 import com.github.chriskn.gitlens.model.Identity
@@ -28,8 +29,7 @@ class OwnershipInsightTest {
     private fun commit(path: String, author: Identity, date: String, lines: Int = 1) = HistoryCommit(
         "sha${counter++}",
         author,
-        Instant.parse("${date}T10:00:00Z"),
-        0,
+        GitTime(Instant.parse("${date}T10:00:00Z"), 0),
         false,
         null,
         MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false),
@@ -49,7 +49,7 @@ class OwnershipInsightTest {
             emptyList(),
             FileHistory.build(
                 commits.sortedByDescending {
-                    it.committedAt
+                    it.committed.instant
                 },
                 elements.map { it.path }.toSet()
             ),
@@ -253,7 +253,7 @@ class OwnershipInsightTest {
             files,
             FileHistory.build(
                 commits.sortedByDescending {
-                    it.committedAt
+                    it.committed.instant
                 },
                 files.map { it.path }.toSet()
             ),

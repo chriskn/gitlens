@@ -67,7 +67,7 @@ object FactsBuilder {
         return FileFacts(
             path = path,
             commits = commits,
-            commitsChronological = commits.sortedWith(compareBy({ it.committedAt }, { it.sha })),
+            commitsChronological = commits.sortedWith(compareBy({ it.committed.instant }, { it.sha })),
             changeDates = dates,
             commitCount = commits.size,
             linesAdded = added,

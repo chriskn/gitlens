@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.GitlensCommand
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -44,8 +45,7 @@ class ScanAndMailmapTest {
     private fun commit(name: String, email: String) = HistoryCommit(
         "sha-$name-$email",
         Identity(name, email),
-        Instant.parse("2026-01-01T10:00:00Z"),
-        0,
+        GitTime(Instant.parse("2026-01-01T10:00:00Z"), 0),
         false,
         null,
         MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false),

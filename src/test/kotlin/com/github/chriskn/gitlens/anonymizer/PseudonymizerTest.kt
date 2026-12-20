@@ -2,6 +2,7 @@ package com.github.chriskn.gitlens.anonymizer
 
 import com.github.chriskn.gitlens.config.ConfigException
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -28,8 +29,7 @@ class PseudonymizerTest {
         HistoryCommit(
             sha = sha,
             author = Identity(name, email),
-            committedAt = Instant.parse("2026-01-%02dT10:00:00Z".format(day)),
-            zoneOffsetSeconds = 0,
+            committed = GitTime(Instant.parse("2026-01-%02dT10:00:00Z".format(day)), 0),
             isMerge = false,
             message = message,
             features = MessageFeatures(false, false, emptyList(), null, co, 5, false),

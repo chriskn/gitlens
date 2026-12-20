@@ -5,6 +5,7 @@ import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CouplingType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -28,8 +29,7 @@ class CouplingAnalyzerTest {
     private fun commit(sha: String, vararg changes: FileChange) = HistoryCommit(
         sha,
         ann,
-        Instant.parse("2026-03-01T10:00:00Z"),
-        0,
+        GitTime(Instant.parse("2026-03-01T10:00:00Z"), 0),
         false,
         null,
         MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false),

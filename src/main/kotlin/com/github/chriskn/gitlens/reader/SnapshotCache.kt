@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -123,8 +124,8 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         for (c in h.commits) {
             str(o, c.sha)
             identity(o, c.author)
-            o.writeLong(c.committedAt.epochSecond)
-            o.writeInt(c.zoneOffsetSeconds)
+            o.writeLong(c.committed.instant.epochSecond)
+            o.writeInt(c.committed.offsetSeconds)
             o.writeBoolean(c.isMerge)
             nullable(o, c.message)
             val f = c.features
@@ -159,8 +160,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         repeat(n) {
             val sha = str(i)
             val author = identity(i)
-            val at = Instant.ofEpochSecond(i.readLong())
-            val offset = i.readInt()
+            val committed = GitTime(Instant.ofEpochSecond(i.readLong()), i.readInt())
             val merge = i.readBoolean()
             val message = nullable(i)
             val ignored = i.readBoolean()
@@ -183,8 +183,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             commits += HistoryCommit(
                 sha,
                 author,
-                at,
-                offset,
+                committed,
                 merge,
                 message,
                 MessageFeatures(ignored, bugfix, keys, type, co, subject, body),

@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.FileChange
+import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
@@ -36,8 +37,7 @@ class WorkInsightsTest {
     ) = HistoryCommit(
         "sha${counter++}",
         author,
-        Instant.parse(utc),
-        offset,
+        GitTime(Instant.parse(utc), offset),
         false,
         null,
         MessageFeatures(false, bugfix, keys, type, co, subject, body),
@@ -56,7 +56,7 @@ class WorkInsightsTest {
         val history = FactsBuilder.build(
             files,
             FileHistory.build(
-                commits.sortedByDescending { it.committedAt },
+                commits.sortedByDescending { it.committed.instant },
                 files.map { it.path }.toSet() + extraPaths
             ),
             50
