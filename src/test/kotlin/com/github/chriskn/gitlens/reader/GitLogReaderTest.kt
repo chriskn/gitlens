@@ -247,6 +247,35 @@ class GitLogReaderTest {
         assertThat(h.commits[1].committed.instant).isEqualTo(Instant.parse("2026-03-31T01:00:00Z"))
     }
 
+    @Test
+    fun `the committer date and offset are read, not the author's`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit(
+            "rebased",
+            mapOf("a.txt" to "x"),
+            date = "2026-01-10T10:00:00+0100",
+            committer = TestRepo.Committer(date = "2026-03-02T10:00:00-0500")
+        )
+        val c = read(repo).commits.single()
+        assertThat(c.committed.instant).isEqualTo(Instant.parse("2026-03-02T15:00:00Z"))
+        assertThat(c.committed.offsetSeconds).isEqualTo(-5 * 3600)
+    }
+
+    @Test
+    fun `the window follows the committer date, not the author date`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit(
+            "rebased",
+            mapOf("a.txt" to "x"),
+            date = "2026-01-10T10:00:00Z",
+            committer = TestRepo.Committer(date = "2026-03-02T10:00:00Z")
+        )
+        val march = ReadWindow(Instant.parse("2026-03-01T00:00:00Z"), null)
+        val january = ReadWindow(null, Instant.parse("2026-01-31T23:59:59Z"))
+        assertThat(read(repo, march).commits).hasSize(1)
+        assertThat(read(repo, january).commits).isEmpty()
+    }
+
     // ------------------------------------------------------------------ the window
 
     @Test

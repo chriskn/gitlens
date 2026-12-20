@@ -15,30 +15,36 @@ class TestRepo(val dir: Path) {
         git("init", "-q", "-b", "main")
     }
 
-    private fun env(pb: ProcessBuilder, author: String, email: String, date: String?) {
+    /** The committer is the author unless [committer] says otherwise; a date counts for both unless [committerDate]. */
+    private fun env(pb: ProcessBuilder, author: Person, date: String?, committer: Committer) {
         val e = pb.environment()
         e["GIT_CONFIG_NOSYSTEM"] = "1"
         e["GIT_CONFIG_GLOBAL"] = emptyConfig.toString()
-        e["GIT_AUTHOR_NAME"] = author
-        e["GIT_AUTHOR_EMAIL"] = email
-        e["GIT_COMMITTER_NAME"] = author
-        e["GIT_COMMITTER_EMAIL"] = email
-        if (date != null) {
-            e["GIT_AUTHOR_DATE"] = date
-            e["GIT_COMMITTER_DATE"] = date
-        }
+        e["GIT_AUTHOR_NAME"] = author.name
+        e["GIT_AUTHOR_EMAIL"] = author.email
+        e["GIT_COMMITTER_NAME"] = committer.name ?: author.name
+        e["GIT_COMMITTER_EMAIL"] = committer.email ?: author.email
+        if (date != null) e["GIT_AUTHOR_DATE"] = date
+        val committed = committer.date ?: date
+        if (committed != null) e["GIT_COMMITTER_DATE"] = committed
     }
+
+    private class Person(val name: String, val email: String)
+
+    /** What differs from the author; a null field takes the author's value. */
+    class Committer(val name: String? = null, val email: String? = null, val date: String? = null)
 
     fun git(
         vararg args: String,
         author: String = "Test Author",
         email: String = "test@example.test",
-        date: String? = null
+        date: String? = null,
+        committer: Committer = Committer()
     ): String {
         val pb = ProcessBuilder(
             listOf("git", "-C", dir.toString(), "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args)
         )
-        env(pb, author, email, date)
+        env(pb, Person(author, email), date, committer)
         val p = pb.start()
         val err = p.errorStream.readAllBytes()
         val out = String(p.inputStream.readAllBytes(), Charsets.UTF_8)
@@ -60,19 +66,20 @@ class TestRepo(val dir: Path) {
 
     /**
      * Commits what is staged (`git add -A` first) with the given identity and ISO date (for example
-     * `2026-03-31T10:00:00Z`).
+     * `2026-03-31T10:00:00Z`); [committer] gives the committer and the committer date when they differ from the author.
      */
     fun commitAll(
         message: String,
         author: String = "Test Author",
         email: String = "test@example.test",
         date: String,
-        allowEmpty: Boolean = false
+        allowEmpty: Boolean = false,
+        committer: Committer = Committer()
     ): String {
         git("add", "-A", author = author, email = email, date = date)
         val args = mutableListOf("commit", "-q", "-m", message)
         if (allowEmpty) args += "--allow-empty"
-        git(*args.toTypedArray(), author = author, email = email, date = date)
+        git(*args.toTypedArray(), author = author, email = email, date = date, committer = committer)
         return head()
     }
 
@@ -82,10 +89,11 @@ class TestRepo(val dir: Path) {
         files: Map<String, String>,
         author: String = "Test Author",
         email: String = "test@example.test",
-        date: String
+        date: String,
+        committer: Committer = Committer()
     ): String {
         files.forEach { (path, content) -> write(path, content) }
-        return commitAll(message, author, email, date)
+        return commitAll(message, author, email, date, committer = committer)
     }
 
     fun head(): String = git("rev-parse", "HEAD").trim()
