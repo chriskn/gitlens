@@ -178,8 +178,8 @@ class ArchitectureTest {
 
     /**
      * Writers only write (rule 8): no sum, mean, maximum or grouping of values in the export. The two `maxOf` of the
-     * Excel layout (column width, filter range) are the only released lines (the call may stand in the two lines
-     * before); they size cells, they compute no metric.
+     * Excel layout (column width, filter range) are the only released statements; they size cells, they compute no
+     * metric. A statement is the lines from its first line to the line that closes its last open parenthesis.
      */
     @Test
     fun `the export computes no metric`() {
@@ -190,16 +190,37 @@ class ArchitectureTest {
         val released = listOf("setColumnWidth(", "setAutoFilter(")
         val offenders = Files.walk(Path.of("src/main/kotlin/com/github/chriskn/gitlens/export")).use { paths ->
             paths.filter { it.toString().endsWith(".kt") }.flatMap { file ->
-                val lines = Files.readAllLines(file)
-                lines.withIndex()
-                    .filter { (_, line) -> !line.trim().startsWith("//") && !line.trim().startsWith("*") }
-                    .filter { (n, line) ->
-                        val call = line + lines.getOrElse(n - 1) { "" } + lines.getOrElse(n - 2) { "" }
-                        calculating.containsMatchIn(line) && released.none { it in call }
-                    }
-                    .map { (n, line) -> "${file.fileName}:${n + 1}: ${line.trim()}" }.stream()
+                statements(Files.readAllLines(file)).filter { calculating.containsMatchIn(it.text) }
+                    .filter { st -> released.none { it in st.text } }
+                    .map { "${file.fileName}:${it.firstLine}: ${it.text.trim()}" }.stream()
             }.toList()
         }
-        assertThat(offenders).describedAs("lines in the export that compute a value").isEmpty()
+        assertThat(offenders).describedAs("statements in the export that compute a value").isEmpty()
+    }
+
+    private class Statement(val firstLine: Int, val text: String)
+
+    /** Code lines without comments, joined while a parenthesis is open; a string is not read for parentheses. */
+    private fun statements(lines: List<String>): List<Statement> {
+        val string = Regex(""""[^"]*"""")
+        val result = ArrayList<Statement>()
+        var open = 0
+        var first = 0
+        val text = StringBuilder()
+        lines.forEachIndexed { n, line ->
+            val code = line.trim()
+            val comment = code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")
+            if (open > 0 || !comment) {
+                if (open == 0) {
+                    first = n + 1
+                    text.setLength(0)
+                }
+                text.append(line).append('\n')
+                val bare = line.replace(string, "")
+                open = maxOf(0, open + bare.count { it == '(' } - bare.count { it == ')' })
+                if (open == 0) result.add(Statement(first, text.toString()))
+            }
+        }
+        return result
     }
 }
