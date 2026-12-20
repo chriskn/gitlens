@@ -130,13 +130,13 @@ object AnalysisRunner {
         val written = mutableListOf(SummaryWriter.write(options.output, result.summary))
         val tables = Tables.of(result)
         if (OutputFormat.CSV in options.formats) {
-            for ((table, rows) in tables) written.add(
-                CsvWriter.writeAny(options.output, table, rows)
+            for (data in tables) written.add(
+                CsvWriter.write(options.output, data)
             )
         }
         if (OutputFormat.JSON in options.formats) {
-            for ((table, rows) in tables) written.add(
-                JsonTableWriter.writeAny(options.output, table, rows)
+            for (data in tables) written.add(
+                JsonTableWriter.write(options.output, data)
             )
         }
         if (OutputFormat.EXCEL in options.formats) {

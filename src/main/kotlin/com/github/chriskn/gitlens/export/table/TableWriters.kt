@@ -28,12 +28,7 @@ object CsvWriter {
         return sb.toString()
     }
 
-    @Suppress("UNCHECKED_CAST")
-    fun writeAny(dir: Path, table: TableDef<*>, rows: List<*>): Path = write(
-        dir,
-        table as TableDef<Any?>,
-        rows as List<Any?>
-    )
+    fun <R> write(dir: Path, data: TableData<R>): Path = write(dir, data.table, data.rows)
 
     fun <R> write(dir: Path, table: TableDef<R>, rows: List<R>): Path {
         val file = dir.resolve(table.fileBase + ".csv")
@@ -85,12 +80,7 @@ object JsonTableWriter {
         return json.encodeToString(JsonElement.serializer(), doc) + "\n"
     }
 
-    @Suppress("UNCHECKED_CAST")
-    fun writeAny(dir: Path, table: TableDef<*>, rows: List<*>): Path = write(
-        dir,
-        table as TableDef<Any?>,
-        rows as List<Any?>
-    )
+    fun <R> write(dir: Path, data: TableData<R>): Path = write(dir, data.table, data.rows)
 
     fun <R> write(dir: Path, table: TableDef<R>, rows: List<R>): Path {
         val file = dir.resolve(table.fileBase + ".json")

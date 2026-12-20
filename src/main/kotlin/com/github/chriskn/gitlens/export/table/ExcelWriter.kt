@@ -54,7 +54,7 @@ object ExcelWriter {
         }
     }
 
-    fun write(dir: Path, summary: Summary, tables: List<Pair<TableDef<*>, List<*>>>): Path {
+    fun write(dir: Path, summary: Summary, tables: List<TableData<*>>): Path {
         val file = dir.resolve(FILE_NAME)
         XSSFWorkbook().use { wb ->
             val head = wb.createCellStyle().apply {
@@ -82,19 +82,16 @@ object ExcelWriter {
             sheet.setColumnWidth(0, KEY_COLUMN_CHARS * CHAR_WIDTH)
             sheet.setColumnWidth(1, VALUE_COLUMN_CHARS * CHAR_WIDTH)
 
-            for ((table, rows) in tables) {
-                @Suppress("UNCHECKED_CAST")
-                sheet(wb, table as TableDef<Any?>, rows as List<Any?>, head, decimal)
-            }
+            for (data in tables) sheet(wb, data.table, data.rows, head, decimal)
             Files.newOutputStream(file).use { wb.write(it) }
         }
         return file
     }
 
-    private fun sheet(
+    private fun <R> sheet(
         wb: XSSFWorkbook,
-        table: TableDef<Any?>,
-        rows: List<Any?>,
+        table: TableDef<R>,
+        rows: List<R>,
         head: XSSFCellStyle,
         decimal: XSSFCellStyle
     ) {

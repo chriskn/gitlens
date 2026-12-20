@@ -34,6 +34,9 @@ class Column<R>(val metric: Metric, val value: (R) -> Any?) {
     val type: ColumnType get() = metric.type
 }
 
+/** The rows of a table, kept together with its definition so a writer needs no cast to read one through the other. */
+class TableData<R>(val table: TableDef<R>, val rows: List<R>)
+
 /** A table with its columns in contract order, a file name without extension and a deterministic row order. */
 class TableDef<R>(val fileBase: String, val columns: List<Column<R>>, val order: Comparator<R>) {
     val header: List<String> get() = columns.map { it.name }
@@ -389,33 +392,33 @@ object Tables {
     /**
      * Every table of a run in file order: the four of the contract, the insights that ran and the legend of them all.
      */
-    fun of(result: AnalysisResult.Success): List<Pair<TableDef<*>, List<*>>> = buildList {
-        add(classes to result.classes)
-        add(packages to result.packages)
-        add(changeCouplingClasses to result.changeCouplingClasses)
-        add(changeCouplingPackages to result.changeCouplingPackages)
+    fun of(result: AnalysisResult.Success): List<TableData<*>> = buildList {
+        add(TableData(classes, result.classes))
+        add(TableData(packages, result.packages))
+        add(TableData(changeCouplingClasses, result.changeCouplingClasses))
+        add(TableData(changeCouplingPackages, result.changeCouplingPackages))
         addInsightTables(result.insights)
         addWorkTables(result.insights.work)
-        add(legend to legendRows(map { it.first } + legend))
+        add(TableData(legend, legendRows(map { it.table } + legend)))
     }
 
-    private fun MutableList<Pair<TableDef<*>, List<*>>>.addInsightTables(insights: InsightResults) {
-        insights.churnSize?.let { add(churnSize to it) }
-        insights.repeatOffenders?.let { add(repeatOffenders to it) }
-        insights.bugfixStorms?.let { add(bugfixStorms to it) }
-        insights.ownershipDoa?.let { add(ownershipDoa to it) }
-        insights.truckFactor?.let { add(truckFactor to it) }
-        insights.historyRisk?.let { add(historyRisk to it) }
+    private fun MutableList<TableData<*>>.addInsightTables(insights: InsightResults) {
+        insights.churnSize?.let { add(TableData(churnSize, it)) }
+        insights.repeatOffenders?.let { add(TableData(repeatOffenders, it)) }
+        insights.bugfixStorms?.let { add(TableData(bugfixStorms, it)) }
+        insights.ownershipDoa?.let { add(TableData(ownershipDoa, it)) }
+        insights.truckFactor?.let { add(TableData(truckFactor, it)) }
+        insights.historyRisk?.let { add(TableData(historyRisk, it)) }
     }
 
-    private fun MutableList<Pair<TableDef<*>, List<*>>>.addWorkTables(w: WorkInsightResults) {
-        w.commitMessages?.let { add(commitMessages to it) }
-        w.commitRisk?.let { add(commitRisk to it) }
-        w.features?.let { add(features to it) }
-        w.featureClasses?.let { add(featureClasses to it) }
-        w.authors?.let { add(authors to it) }
-        w.authorEdges?.let { add(authorGraph to it) }
-        w.crossOwnerChanges?.let { add(crossOwnerChanges to it) }
-        w.lateNight?.let { add(lateNightCommits to it) }
+    private fun MutableList<TableData<*>>.addWorkTables(w: WorkInsightResults) {
+        w.commitMessages?.let { add(TableData(commitMessages, it)) }
+        w.commitRisk?.let { add(TableData(commitRisk, it)) }
+        w.features?.let { add(TableData(features, it)) }
+        w.featureClasses?.let { add(TableData(featureClasses, it)) }
+        w.authors?.let { add(TableData(authors, it)) }
+        w.authorEdges?.let { add(TableData(authorGraph, it)) }
+        w.crossOwnerChanges?.let { add(TableData(crossOwnerChanges, it)) }
+        w.lateNight?.let { add(TableData(lateNightCommits, it)) }
     }
 }

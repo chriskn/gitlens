@@ -40,7 +40,7 @@ object HtmlReportWriter {
 
     const val FILE_NAME = "gitlens_report.html"
 
-    fun render(summary: Summary, tables: List<Pair<TableDef<*>, List<*>>>): String =
+    fun render(summary: Summary, tables: List<TableData<*>>): String =
         "<!DOCTYPE html>\n" + createHTML(prettyPrint = false).html {
             lang = "en"
             head {
@@ -70,27 +70,24 @@ object HtmlReportWriter {
                         }
                     }
                     p("meta") {
-                        +tables.joinToString(" · ") { (t, rows) ->
-                            "${t.fileBase.removePrefix("gitlens_")}: " +
-                                "${rows.size} rows"
+                        +tables.joinToString(" · ") { data ->
+                            "${data.table.fileBase.removePrefix("gitlens_")}: " +
+                                "${data.rows.size} rows"
                         }
                     }
                 }
-                for ((table, rows) in tables) {
-                    @Suppress("UNCHECKED_CAST")
-                    tableSection(table as TableDef<Any?>, rows as List<Any?>)
-                }
+                for (data in tables) tableSection(data.table, data.rows)
                 script { unsafe { +JS } }
             }
         } + "\n"
 
-    fun write(dir: Path, summary: Summary, tables: List<Pair<TableDef<*>, List<*>>>): Path {
+    fun write(dir: Path, summary: Summary, tables: List<TableData<*>>): Path {
         val file = dir.resolve(FILE_NAME)
         Files.writeString(file, render(summary, tables), StandardCharsets.UTF_8)
         return file
     }
 
-    private fun FlowContent.tableSection(table: TableDef<Any?>, rows: List<Any?>) {
+    private fun <R> FlowContent.tableSection(table: TableDef<R>, rows: List<R>) {
         val name = table.fileBase.removePrefix("gitlens_")
         section {
             id = name
@@ -110,7 +107,7 @@ object HtmlReportWriter {
         }
     }
 
-    private fun TABLE.fillTable(table: TableDef<Any?>, rows: List<Any?>) {
+    private fun <R> TABLE.fillTable(table: TableDef<R>, rows: List<R>) {
         thead {
             tr {
                 for (c in table.columns) th {

@@ -75,12 +75,12 @@ class FormatEquivalenceTest {
         ChurnSizeRow("a.C", "a", 10, 0, null, null, false, 0.0, 2),
     )
 
-    private val tables: List<Pair<TableDef<*>, List<*>>> = listOf(
-        Tables.classes to classes,
-        Tables.packages to packages,
-        Tables.changeCouplingClasses to coupling,
-        Tables.changeCouplingPackages to emptyList<CouplingRow>(),
-        Tables.churnSize to churn,
+    private val tables: List<TableData<*>> = listOf(
+        TableData(Tables.classes, classes),
+        TableData(Tables.packages, packages),
+        TableData(Tables.changeCouplingClasses, coupling),
+        TableData(Tables.changeCouplingPackages, emptyList()),
+        TableData(Tables.churnSize, churn),
     )
 
     /** RFC 4180 reader for the test. */
@@ -141,50 +141,52 @@ class FormatEquivalenceTest {
         val excel = ExcelWriter.write(dir, summary, tables)
         val html = HtmlReportWriter.render(summary, tables)
         XSSFWorkbook(Files.newInputStream(excel)).use { wb ->
-            for ((table, rows) in tables) {
-                @Suppress("UNCHECKED_CAST")
-                val def = table as TableDef<Any?>
-                val csv = parseCsv(CsvWriter.render(def, rows as List<Any?>))
-                val name = def.fileBase.removePrefix("gitlens_")
-                assertThat(csv[0]).describedAs(name).isEqualTo(def.header)
-
-                // JSON: text of every value, empty for null
-                val json = Json.parseToJsonElement(JsonTableWriter.render(def, rows)).jsonObject["rows"]!!.jsonArray
-                assertThat(json).describedAs(name).hasSize(csv.size - 1)
-                json.forEachIndexed { r, obj ->
-                    def.columns.forEachIndexed { c, col ->
-                        val v = obj.jsonObject[col.name]!!
-                        val text = if (v is JsonNull) "" else v.jsonPrimitive.content
-                        assertThat(text).describedAs("json $name row $r ${col.name}").isEqualTo(csv[r + 1][c])
-                    }
-                }
-
-                // Excel: numbers compare equal to the CSV text as numbers, text equal, empty cell for null
-                val sheet = wb.getSheet(name)
-                assertThat(sheet.physicalNumberOfRows).describedAs(name).isEqualTo(csv.size)
-                csv.drop(1).forEachIndexed { r, line ->
-                    line.forEachIndexed { c, text ->
-                        val cell = sheet.getRow(r + 1).getCell(c)
-                        val col = def.columns[c]
-                        when {
-                            text.isEmpty() -> assertThat(
-                                cell == null || cell.cellType == CellType.BLANK
-                            ).describedAs("excel $name $r ${col.name}").isTrue()
-                            col.type == ColumnType.INTEGER || col.type == ColumnType.DECIMAL -> assertThat(
-                                cell.numericCellValue
-                            ).describedAs("excel $name $r ${col.name}").isEqualTo(text.toDouble())
-                            else -> assertThat(
-                                cell.stringCellValue
-                            ).describedAs("excel $name $r ${col.name}").isEqualTo(text)
-                        }
-                    }
-                }
-
-                // HTML
-                assertThat(htmlRows(html, "t-$name")).describedAs("html $name").isEqualTo(csv)
-            }
+            for (data in tables) assertSameCells(wb, html, data)
             assertThat(wb.getSheetAt(0).sheetName).isEqualTo("summary")
         }
+    }
+
+    private fun <R> assertSameCells(wb: XSSFWorkbook, html: String, data: TableData<R>) {
+        val def = data.table
+        val rows = data.rows
+        val csv = parseCsv(CsvWriter.render(def, rows))
+        val name = def.fileBase.removePrefix("gitlens_")
+        assertThat(csv[0]).describedAs(name).isEqualTo(def.header)
+
+        // JSON: text of every value, empty for null
+        val json = Json.parseToJsonElement(JsonTableWriter.render(def, rows)).jsonObject["rows"]!!.jsonArray
+        assertThat(json).describedAs(name).hasSize(csv.size - 1)
+        json.forEachIndexed { r, obj ->
+            def.columns.forEachIndexed { c, col ->
+                val v = obj.jsonObject[col.name]!!
+                val text = if (v is JsonNull) "" else v.jsonPrimitive.content
+                assertThat(text).describedAs("json $name row $r ${col.name}").isEqualTo(csv[r + 1][c])
+            }
+        }
+
+        // Excel: numbers compare equal to the CSV text as numbers, text equal, empty cell for null
+        val sheet = wb.getSheet(name)
+        assertThat(sheet.physicalNumberOfRows).describedAs(name).isEqualTo(csv.size)
+        csv.drop(1).forEachIndexed { r, line ->
+            line.forEachIndexed { c, text ->
+                val cell = sheet.getRow(r + 1).getCell(c)
+                val col = def.columns[c]
+                when {
+                    text.isEmpty() -> assertThat(
+                        cell == null || cell.cellType == CellType.BLANK
+                    ).describedAs("excel $name $r ${col.name}").isTrue()
+                    col.type == ColumnType.INTEGER || col.type == ColumnType.DECIMAL -> assertThat(
+                        cell.numericCellValue
+                    ).describedAs("excel $name $r ${col.name}").isEqualTo(text.toDouble())
+                    else -> assertThat(
+                        cell.stringCellValue
+                    ).describedAs("excel $name $r ${col.name}").isEqualTo(text)
+                }
+            }
+        }
+
+        // HTML
+        assertThat(htmlRows(html, "t-$name")).describedAs("html $name").isEqualTo(csv)
     }
 
     @Test
@@ -202,7 +204,7 @@ class FormatEquivalenceTest {
 
     @Test
     fun `an empty table still has a header sheet and a header row`(@TempDir dir: Path) {
-        val empty: List<Pair<TableDef<*>, List<*>>> = listOf(Tables.classes to emptyList<ClassRow>())
+        val empty: List<TableData<*>> = listOf(TableData(Tables.classes, emptyList<ClassRow>()))
         val file = ExcelWriter.write(dir, summary, empty)
         XSSFWorkbook(Files.newInputStream(file)).use { wb ->
             assertThat(wb.getSheet("classes").getRow(0).physicalNumberOfCells).isEqualTo(19)
