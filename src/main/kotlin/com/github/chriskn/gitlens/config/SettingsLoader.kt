@@ -48,35 +48,37 @@ object SettingsLoader {
     }
 
     /** Testable core: [userYaml] is the content of `gitlens.yml` (null = none), [source] names it in messages. */
-    // one throw per way the input can be invalid, each with its own message
-    @Suppress("ThrowsCount")
     fun load(userYaml: String?, source: String?): Settings {
         val base = parse(defaultsText(), DEFAULTS_RESOURCE)
         val merged = if (userYaml == null || hasNoContent(userYaml)) {
             base
         } else {
-            val user = parse(userYaml, source ?: "gitlens.yml")
-            when (user) {
-                is YamlNull -> base
-                is YamlMap -> merge(base, user)
-                else -> throw ConfigException(
-                    listOf(
-                        "${source ?: "gitlens.yml"}: the top level must be a map with the keys analysis, filters, " +
-                            "changeCoupling, insights and anonymize."
-                    )
-                )
-            }
+            withUserYaml(base, userYaml, source ?: "gitlens.yml")
         }
-        val settings = try {
-            yaml.decodeFromYamlNode(Settings.serializer(), merged)
-        } catch (e: YamlException) {
-            throw ConfigException(listOf("${source ?: DEFAULTS_RESOURCE}: ${describe(e)}"), e)
-        } catch (e: kotlinx.serialization.SerializationException) {
-            throw ConfigException(listOf("${source ?: DEFAULTS_RESOURCE}: ${e.message}"), e)
-        }
+        val settings = decode(merged, source ?: DEFAULTS_RESOURCE)
         val errors = validate(settings)
         if (errors.isNotEmpty()) throw ConfigException(errors)
         return settings
+    }
+
+    private fun withUserYaml(base: YamlNode, userYaml: String, name: String): YamlNode =
+        when (val user = parse(userYaml, name)) {
+            is YamlNull -> base
+            is YamlMap -> merge(base, user)
+            else -> throw ConfigException(
+                listOf(
+                    "$name: the top level must be a map with the keys analysis, filters, " +
+                        "changeCoupling, insights and anonymize."
+                )
+            )
+        }
+
+    private fun decode(merged: YamlNode, name: String): Settings = try {
+        yaml.decodeFromYamlNode(Settings.serializer(), merged)
+    } catch (e: YamlException) {
+        throw ConfigException(listOf("$name: ${describe(e)}"), e)
+    } catch (e: kotlinx.serialization.SerializationException) {
+        throw ConfigException(listOf("$name: ${e.message}"), e)
     }
 
     /** `-c` wins, otherwise `<input>/gitlens.yml` if it exists. An explicit `-c` that does not exist is an error. */
@@ -89,13 +91,6 @@ object SettingsLoader {
         return local?.takeIf { Files.isRegularFile(it) }
     }
 
-    /**
-     * A file with only blank lines and comments (for example the template with everything commented out) changes
-     * nothing.
-     */
-    private fun hasNoContent(text: String): Boolean =
-        text.lineSequence().all { it.isBlank() || it.trimStart().startsWith("#") || it.trim() == "---" }
-
     private fun parse(text: String, source: String): YamlNode = try {
         yaml.parseToYamlNode(text)
     } catch (e: YamlException) {
@@ -103,22 +98,6 @@ object SettingsLoader {
     }
 
     private fun describe(e: YamlException): String = "${e.message} (line ${e.line}, column ${e.column})"
-
-    private fun merge(base: YamlNode, over: YamlNode): YamlNode {
-        if (base !is YamlMap || over !is YamlMap) return over
-        val entries = LinkedHashMap(base.entries)
-        for ((key, value) in over.entries) {
-            val existing = entries.keys.firstOrNull { it.content == key.content }
-            if (existing == null) {
-                entries[key] = value
-            } else {
-                val merged = merge(entries.getValue(existing), value)
-                entries.remove(existing)
-                entries[key] = merged
-            }
-        }
-        return YamlMap(entries, over.path)
-    }
 
     // ------------------------------------------------------------------ validation
 
@@ -254,3 +233,26 @@ object SettingsLoader {
 
 private const val SHOWN_PATTERN_LENGTH = 60
 private const val MAX_RISK_SCORE = 10.0
+
+/**
+ * A file with only blank lines and comments (for example the template with everything commented out) changes
+ * nothing.
+ */
+private fun hasNoContent(text: String): Boolean =
+    text.lineSequence().all { it.isBlank() || it.trimStart().startsWith("#") || it.trim() == "---" }
+
+private fun merge(base: YamlNode, over: YamlNode): YamlNode {
+    if (base !is YamlMap || over !is YamlMap) return over
+    val entries = LinkedHashMap(base.entries)
+    for ((key, value) in over.entries) {
+        val existing = entries.keys.firstOrNull { it.content == key.content }
+        if (existing == null) {
+            entries[key] = value
+        } else {
+            val merged = merge(entries.getValue(existing), value)
+            entries.remove(existing)
+            entries[key] = merged
+        }
+    }
+    return YamlMap(entries, over.path)
+}

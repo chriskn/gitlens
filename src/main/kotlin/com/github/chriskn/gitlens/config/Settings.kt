@@ -127,8 +127,6 @@ data class LateNightWindow(val from: Int, val to: Int) {
     companion object {
         private val SHAPE = Regex("""([0-9]{1,2})-([0-9]{1,2})""")
 
-        // one throw per way the input can be invalid, each with its own message
-        @Suppress("ThrowsCount")
         fun parse(text: String): LateNightWindow {
             val m = SHAPE.matchEntire(text)
                 ?: throw InvalidValueException(
@@ -137,17 +135,19 @@ data class LateNightWindow(val from: Int, val to: Int) {
                 )
             val from = m.groupValues[1].toInt()
             val to = m.groupValues[2].toInt()
+            requireUsable(text, from, to)
+            return LateNightWindow(from, to)
+        }
+
+        private fun requireUsable(text: String, from: Int, to: Int) {
             if (from > HOURS_PER_DAY || to > HOURS_PER_DAY) {
-                throw InvalidValueException(
-                    "Hours in '$text' must be between 0 and 24."
-                )
+                throw InvalidValueException("Hours in '$text' must be between 0 and 24.")
             }
             if (from == to) {
                 throw InvalidValueException(
                     "The hour window '$text' is empty or covers the whole day; use different start and end hours."
                 )
             }
-            return LateNightWindow(from, to)
         }
     }
 }

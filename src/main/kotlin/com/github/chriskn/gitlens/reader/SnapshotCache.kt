@@ -147,12 +147,8 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         }
     }
 
-    // one throw per way a cache file can be damaged, each with its own message
-    @Suppress("ThrowsCount")
     private fun read(i: DataInputStream): CachedHistory {
-        if (i.readInt() != MAGIC) throw IOException("not a gitlens cache file")
-        val version = i.readInt()
-        if (version != CacheKey.FORMAT_VERSION) throw IOException("cache format $version")
+        checkHeader(i)
         val total = i.readInt()
         val merges = i.readInt()
         val shallow = i.readBoolean()
@@ -223,7 +219,14 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
     private fun identity(i: DataInputStream): Identity = Identity(str(i), nullable(i))
 
     private companion object {
-        const val MAGIC = 0x474C4331 // "GLC1"
         const val MAX_STRING = 64 * 1024 * 1024
     }
 }
+
+private fun checkHeader(i: DataInputStream) {
+    if (i.readInt() != MAGIC) throw IOException("not a gitlens cache file")
+    val version = i.readInt()
+    if (version != CacheKey.FORMAT_VERSION) throw IOException("cache format $version")
+}
+
+private const val MAGIC = 0x474C4331 // "GLC1"

@@ -47,10 +47,14 @@ object DurationParser {
     private val UNITS = DurationUnit.entries.associateBy { it.symbol }
     private val SHAPE = Regex("""[0-9]+[a-zA-Z]""")
 
-    // one throw per way the input can be invalid, each with its own message
-    @Suppress("ThrowsCount")
     fun parseDuration(text: String): GitDuration {
-        val trimmedForMessage = text.take(SHOWN_TEXT_LENGTH)
+        val shown = text.take(SHOWN_TEXT_LENGTH)
+        requireShape(text, shown)
+        val unit = unitOf(text, shown)
+        return GitDuration(amountOf(text, shown), unit)
+    }
+
+    private fun requireShape(text: String, shown: String) {
         if (text.isEmpty()) {
             throw InvalidValueException(
                 "Duration is empty. Expected a number and a unit, for example 90t, 20w, 6m or 2j."
@@ -58,22 +62,22 @@ object DurationParser {
         }
         if (!SHAPE.matches(text)) {
             throw InvalidValueException(
-                "Invalid duration '$trimmedForMessage'. Expected a whole number and one unit without spaces, " +
+                "Invalid duration '$shown'. Expected a whole number and one unit without spaces, " +
                     "for example 90t, 20w, 6m or 2j (t = days, w = weeks, m = months, j = years)."
             )
         }
-        val unit = UNITS[text.last()] ?: throw InvalidValueException(
-            "Unknown unit '${text.last()}' in duration '$trimmedForMessage'. Use t (days), w (weeks), m (months) or " +
-                "j (years), lower case."
-        )
+    }
+
+    private fun unitOf(text: String, shown: String): DurationUnit = UNITS[text.last()] ?: throw InvalidValueException(
+        "Unknown unit '${text.last()}' in duration '$shown'. Use t (days), w (weeks), m (months) or " +
+            "j (years), lower case."
+    )
+
+    private fun amountOf(text: String, shown: String): Int {
         val amount = text.dropLast(1).toIntOrNull()
-            ?: throw InvalidValueException("The number in duration '$trimmedForMessage' is too large.")
-        if (amount <= 0) {
-            throw InvalidValueException(
-                "The number in duration '$trimmedForMessage' must be greater than 0."
-            )
-        }
-        return GitDuration(amount, unit)
+            ?: throw InvalidValueException("The number in duration '$shown' is too large.")
+        if (amount <= 0) throw InvalidValueException("The number in duration '$shown' must be greater than 0.")
+        return amount
     }
 
     /** A duration or an ISO date (`2025-01-01`). */

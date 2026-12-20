@@ -91,8 +91,6 @@ class OffboardCommand : CliktCommand(name = "offboard") {
         }
     }
 
-    // one throw per way the input can be invalid, each with its own message
-    @Suppress("ThrowsCount")
     private fun resolve(report: Report, token: String, known: Set<String>): String {
         if (token in known) return token
         if (!token.contains('@')) {
@@ -101,29 +99,33 @@ class OffboardCommand : CliktCommand(name = "offboard") {
                     "with --anon-salt."
             )
         }
-        val saltFile = anonSalt ?: throw OffboardException(
-            "'$token' is an e-mail address; give the salt file of the " +
-                "run with --anon-salt to find its pseudonym."
-        )
-        if (report.summaryValue("anonymization_mode") != "pseudonymize") {
-            throw OffboardException(
-                "The report was not written with pseudonyms; use the name of the author."
-            )
-        }
-        val salt = SaltStore.load(saltFile.toString(), input, input).also {
-            if (SaltStore.id(it) != report.summaryValue("salt_id")) {
-                throw OffboardException(
-                    "The salt file does not belong to this report (salt_id differs)."
-                )
-            }
-        }
-        val pseudonym = Pseudonymizer("pseudonymize", salt).pseudonymFor(Identity("", token))
+        val pseudonym = pseudonymOf(report, token)
         if (pseudonym !in known) {
             throw OffboardException(
                 "The e-mail address '$token' gives the pseudonym $pseudonym, which has no file in this report."
             )
         }
         return pseudonym
+    }
+
+    /** The pseudonym of an e-mail address, with the salt file of the run that wrote [report]. */
+    private fun pseudonymOf(report: Report, email: String): String {
+        val saltFile = anonSalt ?: throw OffboardException(
+            "'$email' is an e-mail address; give the salt file of the " +
+                "run with --anon-salt to find its pseudonym."
+        )
+        if (report.summaryValue("anonymization_mode") != "pseudonymize") {
+            throw OffboardException("The report was not written with pseudonyms; use the name of the author.")
+        }
+        return Pseudonymizer("pseudonymize", saltOf(report, saltFile)).pseudonymFor(Identity("", email))
+    }
+
+    private fun saltOf(report: Report, saltFile: Path): ByteArray {
+        val salt = SaltStore.load(saltFile.toString(), input, input)
+        if (SaltStore.id(salt) != report.summaryValue("salt_id")) {
+            throw OffboardException("The salt file does not belong to this report (salt_id differs).")
+        }
+        return salt
     }
 
     private companion object {

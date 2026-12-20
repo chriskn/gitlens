@@ -43,17 +43,8 @@ object GitCli {
     }
 
     /** Fails with a clear message when `git` is missing or older than [MIN_VERSION]. */
-    // one throw per way the input can be invalid, each with its own message
-    @Suppress("ThrowsCount")
     fun requireVersion() {
-        val text = try {
-            val p = ProcessBuilder(executable, "--version").redirectErrorStream(true).start()
-            val out = String(p.inputStream.readAllBytes(), StandardCharsets.UTF_8)
-            p.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            out
-        } catch (e: IOException) {
-            throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}", e)
-        }
+        val text = versionText()
         val version = parseVersion(text) ?: throw GitException(
             "Cannot read the git version from " +
                 "'${text.trim().take(SHOWN_VERSION_LENGTH)}'."
@@ -63,6 +54,15 @@ object GitCli {
                 "git $version is too old; gitlens needs git $MIN_VERSION or newer."
             )
         }
+    }
+
+    private fun versionText(): String = try {
+        val p = ProcessBuilder(executable, "--version").redirectErrorStream(true).start()
+        val out = String(p.inputStream.readAllBytes(), StandardCharsets.UTF_8)
+        p.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        out
+    } catch (e: IOException) {
+        throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}", e)
     }
 
     /** The arguments every call starts with: repository, fixed configuration, no pager. */

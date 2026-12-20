@@ -39,17 +39,29 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
-        // one throw per way the input can be invalid, each with its own message
-        @Suppress("ThrowsCount")
         fun load(dir: Path): Report {
+            val summary = readSummary(dir)
+            val tables = readTables(dir)
+            if (tables.isEmpty()) {
+                throw ReportException(
+                    "$dir has a summary but no gitlens_<table>.json; write the report with -f json (the default is " +
+                        "csv,json) so that check, diff and offboard can read it."
+                )
+            }
+            return Report(dir, summary, tables)
+        }
+
+        private fun summaryFileOf(dir: Path): Path {
             if (!Files.isDirectory(dir)) throw ReportException("The report directory $dir does not exist.")
             val summaryFile = dir.resolve(SummaryWriter.FILE_NAME)
-            if (!Files.isRegularFile(
-                    summaryFile
-                )
-            ) {
+            if (!Files.isRegularFile(summaryFile)) {
                 throw ReportException("$dir has no ${SummaryWriter.FILE_NAME}; it is not a gitlens report.")
             }
+            return summaryFile
+        }
+
+        private fun readSummary(dir: Path): JsonObject {
+            val summaryFile = summaryFileOf(dir)
             val summary = parse(summaryFile).jsonObject
             val version = summary["schema_version"]?.asIntOrNull()
             if (version != SCHEMA_VERSION) {
@@ -57,6 +69,10 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
                     "$summaryFile has schema_version $version; this gitlens reads version $SCHEMA_VERSION."
                 )
             }
+            return summary
+        }
+
+        private fun readTables(dir: Path): Map<String, List<JsonObject>> {
             val tables = HashMap<String, List<JsonObject>>()
             Files.list(dir).use { files ->
                 files.filter {
@@ -70,13 +86,7 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
                         tables[tableName] = rows.map { it.jsonObject }
                     }
             }
-            if (tables.isEmpty()) {
-                throw ReportException(
-                    "$dir has a summary but no gitlens_<table>.json; write the report with -f json (the default is " +
-                        "csv,json) so that check, diff and offboard can read it."
-                )
-            }
-            return Report(dir, summary, tables)
+            return tables
         }
 
         private fun parse(file: Path) = try {
