@@ -14,7 +14,10 @@ data class Settings(
     val changeCoupling: ChangeCouplingSettings,
     val insights: InsightSettings,
     val anonymize: AnonymizeSettings,
-)
+) {
+    /** The durations and the late-night window as typed values; not part of the file. */
+    val typed: TypedSettings by lazy { TypedSettings(this) }
+}
 
 @Serializable
 data class AnalysisSettings(

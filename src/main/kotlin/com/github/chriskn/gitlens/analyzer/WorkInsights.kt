@@ -1,6 +1,5 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.config.LateNightWindow
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.AuthorEdgeRow
 import com.github.chriskn.gitlens.model.AuthorRow
@@ -45,9 +44,7 @@ class WorkContext(
     fun bigBang(c: HistoryCommit): Boolean =
         c.changes.size > settings.insights.bigBang.maxFiles || linesOf(c) > settings.insights.bigBang.maxLines
 
-    fun lateNight(c: HistoryCommit): Boolean = LateNightWindow.parse(
-        settings.insights.lateNightHours
-    ).contains(local(c).hour)
+    fun lateNight(c: HistoryCommit): Boolean = settings.typed.lateNightHours.contains(local(c).hour)
 }
 
 /** `commit_messages`: Conventional Commits, hygiene and big-bang commits per commit. */

@@ -1,7 +1,5 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.config.DurationParser
-import com.github.chriskn.gitlens.config.GitDuration
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.BugfixStormRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
@@ -14,12 +12,6 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.ln
 import kotlin.math.pow
 
-/** The days of a configured duration, counted back from [reference] (months and years are calendar units). */
-internal fun days(duration: String, reference: LocalDate): Long {
-    val parsed: GitDuration = DurationParser.parseDuration(duration)
-    return ChronoUnit.DAYS.between(parsed.before(reference), reference)
-}
-
 /**
  * `churn_size`: how often and how recently a class changed, weighted by its size (PLAN-PRD §2.7, point 8): `score =
  * commit_count_total × ln(1 + loc) × 2^(−d / halfLife)`, with `d` the days from the last change to the end of the
@@ -30,8 +22,8 @@ internal fun days(duration: String, reference: LocalDate): Long {
 class ChurnSizeInsight(private val settings: Settings, private val windowEnd: LocalDate) {
 
     fun analyze(files: List<SourceFile>, facts: Facts): List<ChurnSizeRow> {
-        val halfLife = days(settings.insights.churnSize.halfLife, windowEnd).coerceAtLeast(1).toDouble()
-        val stable = days(settings.insights.stableMeanPeriod, windowEnd).toDouble()
+        val halfLife = settings.typed.churnHalfLife.daysBefore(windowEnd).coerceAtLeast(1).toDouble()
+        val stable = settings.typed.stableMeanPeriod.daysBefore(windowEnd).toDouble()
         val unranked = files.map { file ->
             val f = facts[file.path]
             val dates = f.changeDates
@@ -100,7 +92,7 @@ class RepeatOffendersInsight(private val settings: Settings) {
 class BugfixStormsInsight(private val settings: Settings, private val windowEnd: LocalDate) {
 
     fun analyze(files: List<SourceFile>, facts: Facts): List<BugfixStormRow> {
-        val windowDays = days(settings.insights.bugfixStorm.window, windowEnd)
+        val windowDays = settings.typed.bugfixStormWindow.daysBefore(windowEnd)
         val minFixes = settings.insights.bugfixStorm.minFixes
         return files.mapNotNull { file ->
             val fixes = facts[file.path].commitsChronological.filter { it.features.bugfix }.map { it.committed.instant }

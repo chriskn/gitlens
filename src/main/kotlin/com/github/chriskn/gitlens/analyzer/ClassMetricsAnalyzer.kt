@@ -1,6 +1,5 @@
 package com.github.chriskn.gitlens.analyzer
 
-import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.Facts
@@ -18,7 +17,7 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
     private val active: Set<Identity>
 
     init {
-        val from = DurationParser.parseDuration(settings.analysis.activeAuthorPeriod).before(windowEnd)
+        val from = settings.typed.activeAuthorPeriod.before(windowEnd)
         active = commits.filter {
             val d = it.utcDate()
             !d.isBefore(from) && !d.isAfter(windowEnd)

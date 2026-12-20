@@ -110,4 +110,10 @@ class DurationParserTest {
             DurationParser.parseDuration(DurationParser.parseDuration("2j").toString())
         ).isEqualTo(DurationParser.parseDuration("2j"))
     }
+
+    @Test
+    fun `the days of a calendar duration count back from the reference`() {
+        assertThat(DurationParser.parseDuration("1m").daysBefore(LocalDate.of(2026, 3, 31))).isEqualTo(31)
+        assertThat(DurationParser.parseDuration("2w").daysBefore(LocalDate.of(2026, 3, 31))).isEqualTo(14)
+    }
 }

@@ -2,6 +2,7 @@ package com.github.chriskn.gitlens.config
 
 import java.time.DateTimeException
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /** A value the user typed is not valid. Config callers report it with exit code 1, CLI callers with exit code 2. */
 class InvalidValueException(message: String, cause: Throwable? = null) : IllegalArgumentException(message, cause)
@@ -26,6 +27,9 @@ data class GitDuration(val amount: Int, val unit: DurationUnit) {
         DurationUnit.MONTHS -> reference.minusMonths(amount.toLong())
         DurationUnit.YEARS -> reference.minusYears(amount.toLong())
     }
+
+    /** The days of this duration counted back from [reference] (months and years are calendar units). */
+    fun daysBefore(reference: LocalDate): Long = ChronoUnit.DAYS.between(before(reference), reference)
 
     override fun toString(): String = "$amount${unit.symbol}"
 }
