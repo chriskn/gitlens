@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.reader
 
 import com.github.chriskn.gitlens.fixtures.TestRepo
+import com.github.chriskn.gitlens.model.ReadWindow
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -54,11 +55,11 @@ class BlameCacheTest {
         val cache = BlameCache(home)
         val keys = mapOf<String, String?>("A.java" to first, "B.java" to first)
 
-        val run1 = GitBlame.blameCached(BlameTarget(repo.dir, first, null), keys, 2, cache)
+        val run1 = GitBlame.blameCached(HistorySource(repo.dir, first, ReadWindow(null, null)), keys, 2, cache)
         assertThat(run1.blamed).isEqualTo(2)
         assertThat(run1.fromCache).isEqualTo(0)
 
-        val run2 = GitBlame.blameCached(BlameTarget(repo.dir, first, null), keys, 2, cache)
+        val run2 = GitBlame.blameCached(HistorySource(repo.dir, first, ReadWindow(null, null)), keys, 2, cache)
         assertThat(run2.blamed).isEqualTo(0)
         assertThat(run2.fromCache).isEqualTo(2)
         assertThat(run2.linesByCommit).isEqualTo(run1.linesByCommit)
@@ -66,7 +67,7 @@ class BlameCacheTest {
         repo.commit("two", mapOf("A.java" to "x\ny\nw\n"), date = "2026-02-01T10:00:00Z")
         val second = repo.head()
         val run3 = GitBlame.blameCached(
-            BlameTarget(repo.dir, second, null),
+            HistorySource(repo.dir, second, ReadWindow(null, null)),
             mapOf<String, String?>("A.java" to second, "B.java" to first),
             2,
             cache
@@ -83,7 +84,7 @@ class BlameCacheTest {
         val repo = TestRepo(dir)
         repo.commit("one", mapOf("A.java" to "x\n"), date = "2026-01-01T10:00:00Z")
         val scan = GitBlame.blameCached(
-            BlameTarget(repo.dir, repo.head(), null),
+            HistorySource(repo.dir, repo.head(), ReadWindow(null, null)),
             mapOf<String, String?>("A.java" to repo.head()),
             1,
             null
@@ -98,7 +99,9 @@ class BlameCacheTest {
         repo.commit("one", mapOf("A.java" to "x\n"), date = "2026-01-01T10:00:00Z")
         val cache = BlameCache(home)
         val keys = mapOf<String, String?>("A.java" to null)
-        GitBlame.blameCached(BlameTarget(repo.dir, repo.head(), null), keys, 1, cache)
-        assertThat(GitBlame.blameCached(BlameTarget(repo.dir, repo.head(), null), keys, 1, cache).blamed).isEqualTo(1)
+        GitBlame.blameCached(HistorySource(repo.dir, repo.head(), ReadWindow(null, null)), keys, 1, cache)
+        assertThat(
+            GitBlame.blameCached(HistorySource(repo.dir, repo.head(), ReadWindow(null, null)), keys, 1, cache).blamed
+        ).isEqualTo(1)
     }
 }

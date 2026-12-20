@@ -53,7 +53,8 @@ class OwnershipInsightTest {
                 },
                 elements.map { it.path }.toSet()
             ),
-            50
+            50,
+            emptyList()
         )
         return OwnershipInsight(s, commits, end).analyze(elements, history, blame)
     }
@@ -257,7 +258,8 @@ class OwnershipInsightTest {
                 },
                 files.map { it.path }.toSet()
             ),
-            50
+            50,
+            emptyList()
         )
         val ownership = OwnershipInsight(settings, commits, end).analyze(
             files.map {
@@ -284,7 +286,7 @@ class OwnershipInsightTest {
     fun `a single class has the best score`() {
         val a = file("A", 10)
         val c = listOf(commit("A.java", ann, "2026-01-01"))
-        val history = FactsBuilder.build(listOf(a), FileHistory.build(c, setOf("A.java")), 50)
+        val history = FactsBuilder.build(listOf(a), FileHistory.build(c, setOf("A.java")), 50, emptyList())
         val row = HistoryRiskInsight(settings).analyze(listOf(a), history, emptyMap()).single()
         assertThat(row.historyRiskScore).isCloseTo(10.0, within(1e-9))
     }
@@ -294,7 +296,7 @@ class OwnershipInsightTest {
         assertThat(
             HistoryRiskInsight(
                 settings
-            ).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), 50), emptyMap())
+            ).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), 50, emptyList()), emptyMap())
         ).isEmpty()
     }
 }

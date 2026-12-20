@@ -29,7 +29,7 @@ class BlameStep : Step<BlameScanResult> {
         val analysed = results[IndexStage.SOURCES].analysed ?: return BlameScanResult(null)
         val processes = results[RunInput.SETTINGS].readProcessCount()
         val blame = GitBlame.blameCached(
-            BlameTarget(options.input, analysed, results[WindowStage.WINDOW].readWindow.since),
+            HistorySource(options.input, analysed, results[WindowStage.WINDOW].readWindow),
             results[BlameStage.BLAME_KEYS],
             processes,
             if (options.noCache) null else BlameCache(options.cacheDir) { warnings += it },

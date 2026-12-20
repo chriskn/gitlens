@@ -24,7 +24,7 @@ object FactsBuilder {
         files: List<SourceFile>,
         history: Map<String, List<Touch>>,
         couplingLimit: Int,
-        commits: List<HistoryCommit> = emptyList()
+        commits: List<HistoryCommit>
     ): Facts {
         val byPath = LinkedHashMap<String, FileFacts>()
         for ((path, touches) in history) byPath[path] = fileFacts(path, touches, couplingLimit)

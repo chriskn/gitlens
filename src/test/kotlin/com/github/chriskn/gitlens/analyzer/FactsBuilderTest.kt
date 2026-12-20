@@ -60,7 +60,12 @@ class FactsBuilderTest {
         limit: Int = 50,
         others: Set<String> = emptySet()
     ) =
-        FactsBuilder.build(files, FileHistory.build(commits, files.map { it.path }.toSet() + others), limit)
+        FactsBuilder.build(
+            files,
+            FileHistory.build(commits, files.map { it.path }.toSet() + others),
+            limit,
+            emptyList()
+        )
 
     @Test
     fun `a rename chain gives one commit per commit and the order of the first touch`() {

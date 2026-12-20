@@ -60,7 +60,8 @@ class CouplingAnalyzerTest {
                     } + other
                     ).toSet()
             ),
-            settings.filters.maxFilesPerCommit
+            settings.filters.maxFilesPerCommit,
+            emptyList()
         )
         return CouplingAnalyzer(settings).analyze(commits, files, other, facts)
     }

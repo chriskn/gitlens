@@ -68,7 +68,8 @@ class ClassAndPackageMetricsTest {
         FactsBuilder.build(
             files,
             FileHistory.build(commits, files.map { it.path }.toSet()),
-            settings.filters.maxFilesPerCommit
+            settings.filters.maxFilesPerCommit,
+            emptyList()
         )
 
     /** Newest first, like the reader delivers them. */

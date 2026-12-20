@@ -35,7 +35,7 @@ object FileHistory {
     /** The id of the file a change belongs to; a rename keeps the id of the old path. */
     private fun idOf(change: FileChange, idByPath: MutableMap<String, Int>, newId: () -> Int): Int =
         when (change.changeType) {
-            ChangeType.ADDED, ChangeType.COPIED -> newId().also { idByPath[change.path] = it }
+            ChangeType.ADDED -> newId().also { idByPath[change.path] = it }
             ChangeType.RENAMED -> {
                 val id = change.oldPath?.let { idByPath.remove(it) } ?: newId()
                 idByPath[change.path] = id

@@ -122,17 +122,17 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
 }
 
 /** A value in report A and in report B. */
-class Change<T>(val before: T, val after: T)
+class BeforeAfter<T>(val before: T, val after: T)
 
 /** The classes that became a risk in report B and the classes that stopped being one. */
 class RiskMovement(val new: List<String>, val resolved: List<String>)
 
 /** The numbers of the summary of `gitlens diff`, each in report A and in report B. */
-class SummaryChange(val classes: Change<Int>, val truckFactor: Change<Int?>, val refactor: Change<Int?>)
+class SummaryChange(val classes: BeforeAfter<Int>, val truckFactor: BeforeAfter<Int?>, val refactor: BeforeAfter<Int?>)
 
 /** What changed between two reports of the same repository (`gitlens diff`). */
 class ReportDelta(
-    val labels: Change<String>,
+    val labels: BeforeAfter<String>,
     val notes: List<String>,
     val summary: SummaryChange,
     val risk: RiskMovement,
@@ -180,12 +180,15 @@ class ReportDiff(private val a: Report, private val b: Report) {
         }
 
         return ReportDelta(
-            labels = Change(label(a), label(b)),
+            labels = BeforeAfter(label(a), label(b)),
             notes = notes,
             summary = SummaryChange(
-                classes = Change(classesA.size, classesB.size),
-                truckFactor = Change(truckFactor(a), truckFactor(b)),
-                refactor = Change(riskA?.values?.count { it == "REFACTOR" }, riskB?.values?.count { it == "REFACTOR" }),
+                classes = BeforeAfter(classesA.size, classesB.size),
+                truckFactor = BeforeAfter(truckFactor(a), truckFactor(b)),
+                refactor = BeforeAfter(
+                    riskA?.values?.count { it == "REFACTOR" },
+                    riskB?.values?.count { it == "REFACTOR" }
+                ),
             ),
             risk = RiskMovement(newRisk.toList(), resolved.toList()),
             churnGainers = gainers(classesA, classesB),
