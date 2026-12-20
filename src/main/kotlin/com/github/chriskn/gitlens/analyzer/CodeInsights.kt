@@ -117,8 +117,8 @@ class BugfixStormsInsight(private val settings: Settings, private val windowEnd:
                     file.packageName,
                     storms.size,
                     fixes.size,
-                    storms.first().first.utcDate().toString(),
-                    storms.last().second.utcDate().toString(),
+                    storms.first().first.utcDate(),
+                    storms.last().second.utcDate(),
                 )
             }
         }

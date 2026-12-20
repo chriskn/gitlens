@@ -71,4 +71,9 @@ class MetricTextTest {
         assertThat(MetricText.percent(1.0)).isEqualTo("100%")
         assertThrows<IllegalArgumentException> { MetricText.percent(Double.NaN) }
     }
+
+    @Test
+    fun `a date is written as ISO year, month and day`() {
+        assertThat(MetricText.date(java.time.LocalDate.of(2026, 3, 5))).isEqualTo("2026-03-05")
+    }
 }

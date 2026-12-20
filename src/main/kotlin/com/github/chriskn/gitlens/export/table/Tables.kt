@@ -24,6 +24,7 @@ import com.github.chriskn.gitlens.model.PackageRow
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
 import com.github.chriskn.gitlens.model.TruckFactorRow
 import com.github.chriskn.gitlens.model.WorkInsightResults
+import java.time.LocalDate
 
 /**
  * A column is a [Metric] with the function that reads its value from a row; name and type come from the registry.
@@ -48,6 +49,8 @@ private fun <R> column(metric: Metric, type: ColumnType, f: (R) -> Any?): Column
 }
 
 private fun <R> text(metric: Metric, f: (R) -> String?) = column(metric, ColumnType.TEXT, f)
+private fun <R> date(metric: Metric, f: (R) -> LocalDate?) =
+    column(metric, ColumnType.TEXT) { row: R -> f(row)?.let(MetricText::date) }
 private fun <R> int(metric: Metric, f: (R) -> Number?) = column(metric, ColumnType.INTEGER, f)
 private fun <R> dec(metric: Metric, f: (R) -> Double?) = column(metric, ColumnType.DECIMAL, f)
 private fun <R> enum(metric: Metric, f: (R) -> Enum<*>?) = column(metric, ColumnType.ENUM, f)
@@ -164,8 +167,8 @@ object Tables {
             text(Metric.PACKAGE_NAME) { it.packageName },
             int(Metric.STORM_COUNT) { it.stormCount },
             int(Metric.BUGFIX_COMMIT_COUNT) { it.bugfixCommitCount },
-            text(Metric.FIRST_STORM_START) { it.firstStormStart },
-            text(Metric.LAST_STORM_END) { it.lastStormEnd },
+            date(Metric.FIRST_STORM_START) { it.firstStormStart },
+            date(Metric.LAST_STORM_END) { it.lastStormEnd },
         ),
         order = compareBy { it.classFqn },
     )
@@ -223,7 +226,7 @@ object Tables {
         columns = listOf(
             text(Metric.COMMIT_SHA) { it.commitSha },
             text(Metric.AUTHOR) { it.author },
-            text(Metric.COMMIT_DATE) { it.commitDate },
+            date(Metric.COMMIT_DATE) { it.commitDate },
             int(Metric.FILES_CHANGED) { it.filesChanged },
             int(Metric.LINES_CHANGED) { it.linesChanged },
             text(Metric.CONVENTIONAL_TYPE) { it.conventionalType },
@@ -244,7 +247,7 @@ object Tables {
         columns = listOf(
             text(Metric.COMMIT_SHA) { it.commitSha },
             text(Metric.AUTHOR) { it.author },
-            text(Metric.COMMIT_DATE) { it.commitDate },
+            date(Metric.COMMIT_DATE) { it.commitDate },
             dec(Metric.RISK_SCORE) { it.riskScore },
             bool(Metric.BIG_BANG) { it.bigBang },
             bool(Metric.LATE_NIGHT) { it.lateNight },
@@ -263,8 +266,8 @@ object Tables {
             int(Metric.FEATURE_AUTHOR_COUNT) { it.authorCount },
             int(Metric.FEATURE_CLASS_COUNT) { it.classCount },
             int(Metric.FEATURE_PACKAGE_COUNT) { it.packageCount },
-            text(Metric.FEATURE_FIRST_COMMIT_DATE) { it.firstCommitDate },
-            text(Metric.FEATURE_LAST_COMMIT_DATE) { it.lastCommitDate },
+            date(Metric.FEATURE_FIRST_COMMIT_DATE) { it.firstCommitDate },
+            date(Metric.FEATURE_LAST_COMMIT_DATE) { it.lastCommitDate },
         ),
         order = compareBy { it.issueKey },
     )
@@ -284,8 +287,8 @@ object Tables {
         fileBase = "gitlens_insight_authors",
         columns = listOf(
             text(Metric.AUTHOR) { it.author },
-            text(Metric.AUTHOR_FIRST_COMMIT_DATE) { it.firstCommitDate },
-            text(Metric.AUTHOR_LAST_COMMIT_DATE) { it.lastCommitDate },
+            date(Metric.AUTHOR_FIRST_COMMIT_DATE) { it.firstCommitDate },
+            date(Metric.AUTHOR_LAST_COMMIT_DATE) { it.lastCommitDate },
             int(Metric.AUTHOR_COMMIT_COUNT) { it.commitCount },
             int(Metric.AUTHOR_CLASS_COUNT) { it.classCount },
         ),

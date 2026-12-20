@@ -51,7 +51,7 @@ class WorkContext(
 class CommitMessagesInsight(private val ctx: WorkContext) {
     fun analyze(): List<CommitMessageRow> = ctx.commits.map { c ->
         CommitMessageRow(
-            commitSha = c.sha, author = c.author.name, commitDate = c.utcDate().toString(),
+            commitSha = c.sha, author = c.author.name, commitDate = c.utcDate(),
             filesChanged = c.changes.size, linesChanged = ctx.linesOf(c),
             conventionalType = c.features.conventionalType, bugfix = c.features.bugfix,
             hasIssueKey = c.features.issueKeys.isNotEmpty(), issueKeys = c.features.issueKeys.joinToString(";"),
@@ -89,7 +89,7 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
                 (if (touch) w.churnSizeTouch else 0.0) +
                 (if (noKey) w.noIssueKey else 0.0) + (if (newToModule) w.newToModule else 0.0)
             rows.add(
-                CommitRiskRow(c.sha, c.author.name, c.utcDate().toString(), score, big, late, touch, noKey, newToModule)
+                CommitRiskRow(c.sha, c.author.name, c.utcDate(), score, big, late, touch, noKey, newToModule)
             )
         }
         return rows
@@ -142,8 +142,8 @@ class FeaturesInsight(private val ctx: WorkContext) {
                     commits.map { it.author }.toSet().size,
                     counts.size,
                     counts.keys.map { it.packageName }.toSet().size,
-                    dates.min().toString(),
-                    dates.max().toString(),
+                    dates.min(),
+                    dates.max(),
                 ),
             )
             for ((cls, n) in counts) classRows.add(FeatureClassRow(key, cls.classFqn, cls.packageName, n))
@@ -157,7 +157,7 @@ class AuthorsInsight(private val ctx: WorkContext) {
     fun analyze(): List<AuthorRow> = ctx.commits.groupBy { it.author.name }.map { (name, commits) ->
         val dates = commits.map { it.utcDate() }
         val classes = commits.flatMap { ctx.commitClasses[it.sha].orEmpty() }.map { it.classFqn }.toSet()
-        AuthorRow(name, dates.min().toString(), dates.max().toString(), commits.size, classes.size)
+        AuthorRow(name, dates.min(), dates.max(), commits.size, classes.size)
     }
 }
 

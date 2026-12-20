@@ -201,7 +201,7 @@ class WorkInsightsTest {
         assertThat(row.coAuthorCount).isEqualTo(1)
         assertThat(row.bigBang).isTrue()
         assertThat(row.filesChanged).isEqualTo(2)
-        assertThat(row.commitDate).isEqualTo("2026-03-10")
+        assertThat(row.commitDate).isEqualTo(LocalDate.parse("2026-03-10"))
     }
 
     @Test
@@ -226,8 +226,8 @@ class WorkInsightsTest {
         assertThat(f1.authorCount).isEqualTo(2)
         assertThat(f1.classCount).isEqualTo(2)
         assertThat(f1.packageCount).isEqualTo(2)
-        assertThat(f1.firstCommitDate).isEqualTo("2026-03-01")
-        assertThat(f1.lastCommitDate).isEqualTo("2026-03-05")
+        assertThat(f1.firstCommitDate).isEqualTo(LocalDate.parse("2026-03-01"))
+        assertThat(f1.lastCommitDate).isEqualTo(LocalDate.parse("2026-03-05"))
         assertThat(
             classes.filter { it.issueKey == "ABC-1" }.associate { it.classFqn to it.commitCount }
         ).containsExactlyInAnyOrderEntriesOf(mapOf("p.A" to 2, "q.B" to 1))
@@ -258,8 +258,8 @@ class WorkInsightsTest {
         val rows = AuthorsInsight(ctx(commits, listOf(a, b))).analyze().associateBy { it.author }
         assertThat(rows.getValue("Ann").commitCount).isEqualTo(2)
         assertThat(rows.getValue("Ann").classCount).isEqualTo(2)
-        assertThat(rows.getValue("Ann").firstCommitDate).isEqualTo("2026-01-05")
-        assertThat(rows.getValue("Ann").lastCommitDate).isEqualTo("2026-02-05")
+        assertThat(rows.getValue("Ann").firstCommitDate).isEqualTo(LocalDate.parse("2026-01-05"))
+        assertThat(rows.getValue("Ann").lastCommitDate).isEqualTo(LocalDate.parse("2026-02-05"))
         assertThat(rows.getValue("Bob").classCount).isEqualTo(1)
     }
 

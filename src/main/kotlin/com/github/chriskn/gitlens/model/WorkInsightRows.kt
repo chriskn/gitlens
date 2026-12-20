@@ -1,10 +1,12 @@
 package com.github.chriskn.gitlens.model
 
+import java.time.LocalDate
+
 /** One row of `gitlens_insight_commit_messages`: the hygiene of one commit message (PLAN-PRD section 6). */
 data class CommitMessageRow(
     val commitSha: String,
     val author: String,
-    val commitDate: String,
+    val commitDate: LocalDate,
     val filesChanged: Int,
     val linesChanged: Long,
     val conventionalType: String?,
@@ -23,7 +25,7 @@ data class CommitMessageRow(
 data class CommitRiskRow(
     val commitSha: String,
     val author: String,
-    val commitDate: String,
+    val commitDate: LocalDate,
     val riskScore: Double,
     val bigBang: Boolean,
     val lateNight: Boolean,
@@ -42,8 +44,8 @@ data class FeatureRow(
     val authorCount: Int,
     val classCount: Int,
     val packageCount: Int,
-    val firstCommitDate: String,
-    val lastCommitDate: String,
+    val firstCommitDate: LocalDate,
+    val lastCommitDate: LocalDate,
 )
 
 /** One row of `gitlens_insight_feature_classes`, the join table from tickets to classes. */
@@ -57,8 +59,8 @@ data class FeatureClassRow(
 /** One row of `gitlens_insight_authors`: the life cycle of an author in the read period. */
 data class AuthorRow(
     val author: String,
-    val firstCommitDate: String,
-    val lastCommitDate: String,
+    val firstCommitDate: LocalDate,
+    val lastCommitDate: LocalDate,
     val commitCount: Int,
     val classCount: Int,
 )

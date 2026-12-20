@@ -175,8 +175,8 @@ class CodeInsightsTest {
         val row = BugfixStormsInsight(settings, end).analyze(listOf(a), history(listOf(a), commits)).single()
         assertThat(row.stormCount).isEqualTo(1)
         assertThat(row.bugfixCommitCount).isEqualTo(5)
-        assertThat(row.firstStormStart).isEqualTo(day0.toString())
-        assertThat(row.lastStormEnd).isEqualTo(day0.plusDays(20).toString())
+        assertThat(row.firstStormStart).isEqualTo(day0)
+        assertThat(row.lastStormEnd).isEqualTo(day0.plusDays(20))
     }
 
     @Test
@@ -194,8 +194,8 @@ class CodeInsightsTest {
         val commits = listOf(0L, 1L, 2L, 100L, 101L, 102L).map { commit("C", day0.plusDays(it), bugfix = true) }
         val row = BugfixStormsInsight(settings, end).analyze(listOf(c), history(listOf(c), commits)).single()
         assertThat(row.stormCount).isEqualTo(2)
-        assertThat(row.firstStormStart).isEqualTo(day0.toString())
-        assertThat(row.lastStormEnd).isEqualTo(day0.plusDays(102).toString())
+        assertThat(row.firstStormStart).isEqualTo(day0)
+        assertThat(row.lastStormEnd).isEqualTo(day0.plusDays(102))
     }
 
     @Test

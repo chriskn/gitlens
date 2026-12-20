@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonUnquotedLiteral
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.LocalDate
 import java.util.Locale
 
 /** One rounding and formatting rule for every format: a dot as decimal separator and three decimals (PRD 5). */
@@ -39,6 +40,9 @@ object MetricText {
      */
     @OptIn(ExperimentalSerializationApi::class)
     fun jsonDecimal(value: Double): JsonElement = JsonUnquotedLiteral(decimal(value))
+
+    /** A date as every table writes it: ISO `yyyy-mm-dd`. */
+    fun date(value: LocalDate): String = value.toString()
 
     /** The text of a cell as it appears in CSV; null is an empty cell. */
     fun cell(value: Any?): String = when (value) {

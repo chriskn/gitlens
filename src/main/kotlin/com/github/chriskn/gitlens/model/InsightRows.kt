@@ -1,5 +1,7 @@
 package com.github.chriskn.gitlens.model
 
+import java.time.LocalDate
+
 /** One row of `gitlens_insight_churn_size` (PLAN-PRD §6 and §2.7, point 8). */
 data class ChurnSizeRow(
     val classFqn: String,
@@ -34,8 +36,8 @@ data class BugfixStormRow(
     val packageName: String,
     val stormCount: Int,
     val bugfixCommitCount: Int,
-    val firstStormStart: String,
-    val lastStormEnd: String,
+    val firstStormStart: LocalDate,
+    val lastStormEnd: LocalDate,
 )
 
 /**
