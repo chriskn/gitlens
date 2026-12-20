@@ -6,6 +6,7 @@ import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.ReadWindow
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.io.Reader
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import java.time.Instant
@@ -96,7 +97,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
                     "--no-textconv"
                 )
             )
-            addAll(listOf("-M60%", "--histogram", "--numstat", "--summary"))
+            addAll(listOf("-M60%", "--histogram", "--raw", "--numstat", "-z"))
             if (!ignoreMerges) add("--diff-merges=first-parent")
             add("--format=$FORMAT")
         }
@@ -127,111 +128,98 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
          */
         const val MIN_CHUNK = 300
 
-        /** Record start, then fields separated by NUL, the message, and an end marker before the file lines. */
+        /** Record start, then fields separated by NUL, the message, and an end marker before the file entries. */
         const val FORMAT = "%x01%H%x00%aN%x00%aE%x00%ct%x00%cI%x00%P%x00%B%x02"
     }
 }
 
-/** Parses the output of `git log` with [GitLogReader.FORMAT], `--numstat` and `--summary`. */
+/**
+ * Parses the output of `git log -z --raw --numstat` with [GitLogReader.FORMAT]. Everything is separated by NUL, so a
+ * path is read as it is: no quoting, no rename notation. A record is the header (sha, author, e-mail, committer
+ * seconds, committer date, parents), the message up to its end marker, the `--raw` entries (status, then one path, or
+ * two for a rename) and the same number of `--numstat` entries (counts and path, or counts, an empty path and two
+ * paths for a rename).
+ */
 object LogParser {
 
-    private val CREATE_DELETE = Regex("""^ (create|delete) mode \d+ (.+)$""")
+    private const val START = '\u0001'
+    private const val END = '\u0002'
 
-    fun parse(reader: BufferedReader): List<RawCommit> {
+    fun parse(reader: Reader): List<RawCommit> {
+        val tokens = Tokens(reader)
         val commits = ArrayList<RawCommit>()
-        var current: CommitBuilder? = null
         while (true) {
-            val line = reader.readLine() ?: break
-            if (line.isNotEmpty() && line[0] == '\u0001') {
-                current?.let { commits += it.build() }
-                current = CommitBuilder(headerOf(line))
-            } else {
-                current?.accept(line)
-            }
+            val first = tokens.next() ?: break
+            commits += readCommit(first.trimStart('\n'), tokens)
         }
-        current?.let { commits += it.build() }
         return commits
     }
 
-    private fun headerOf(line: String): List<String> {
-        val fields = line.substring(1).split('\u0000', limit = 7)
-        if (fields.size < HEADER_FIELDS) {
-            throw GitException("Unexpected git log output: a commit header has ${fields.size} fields.")
+    private fun readCommit(first: String, tokens: Tokens): RawCommit {
+        if (first.isEmpty() || first[0] != START) {
+            throw GitException("Unexpected git log output: a commit does not start with its marker.")
         }
-        return fields
+        val header = listOf(first.substring(1)) + List(HEADER_FIELDS - 1) { tokens.require() }
+        val body = tokens.require()
+        if (!body.endsWith(END)) throw GitException("Unexpected git log output: a message has no end marker.")
+        val entries = readEntries(tokens)
+        val changes = entries.map { readChange(it, tokens) }
+        return toCommit(header, body.dropLast(1), changes)
     }
 
-    /** The lines of one commit: its header, then the message up to the end marker, then numstat and summary lines. */
-    private class CommitBuilder(private val header: List<String>) {
-        private val message = StringBuilder()
-        private var inMessage = true
-        private val numstat = ArrayList<NumstatLine>()
-        private val created = HashSet<String>()
-        private val deleted = HashSet<String>()
-
-        init {
-            addMessagePart(header[MESSAGE_INDEX], "")
+    /** The `--raw` entries: `:modes hashes status`, then the path, then the new path of a rename. */
+    private fun readEntries(tokens: Tokens): List<RawEntry> {
+        val entries = ArrayList<RawEntry>()
+        while (true) {
+            val line = tokens.peek()?.trimStart('\n')
+            if (line == null || !line.startsWith(':')) break
+            tokens.next()
+            val status = line.substringAfterLast(' ').firstOrNull()
+                ?: throw GitException("Unexpected git log output: a raw entry has no status.")
+            val path = tokens.require()
+            val renamed = status == 'R' || status == 'C'
+            entries += RawEntry(status, path, if (renamed) tokens.require() else null)
         }
-
-        fun accept(line: String) {
-            if (inMessage) addMessagePart(line, "\n") else if (line.isNotEmpty()) acceptFileLine(line)
-        }
-
-        private fun acceptFileLine(line: String) {
-            val tab = line.split('\t', limit = 3)
-            if (tab.size == NUMSTAT_FIELDS && isCount(tab[0])) {
-                numstat += NumstatLine(tab[0], tab[1], tab[2])
-            } else {
-                CREATE_DELETE.matchEntire(line)?.let {
-                    val path = unquote(it.groupValues[2])
-                    if (it.groupValues[1] == "create") created += path else deleted += path
-                }
-            }
-        }
-
-        fun build(): RawCommit = toCommit(header, message.toString(), numstat, created, deleted)
-
-        /** Appends [text] up to the end marker of the message; after the marker the message is complete. */
-        private fun addMessagePart(text: String, separator: String) {
-            message.append(separator)
-            val end = text.indexOf('\u0002')
-            if (end >= 0) {
-                message.append(text, 0, end)
-                inMessage = false
-            } else {
-                message.append(text)
-            }
-        }
+        return entries
     }
 
-    private class NumstatLine(val added: String, val deleted: String, val path: String)
-
-    private fun toCommit(
-        h: List<String>,
-        message: String,
-        numstat: List<NumstatLine>,
-        created: Set<String>,
-        deleted: Set<String>
-    ): RawCommit {
-        val changes = numstat.map { n ->
-            val binary = n.added == "-"
-            val renamed = parseRename(n.path)
-            val path = renamed?.second ?: unquote(n.path)
-            val type = when {
-                renamed != null -> ChangeType.RENAMED
-                path in created -> ChangeType.ADDED
-                path in deleted -> ChangeType.DELETED
-                else -> ChangeType.MODIFIED
-            }
-            FileChange(
-                path = path,
-                oldPath = renamed?.first,
-                changeType = type,
-                linesAdded = if (binary) 0 else n.added.toInt(),
-                linesDeleted = if (binary) 0 else n.deleted.toInt(),
-                isBinary = binary,
-            )
+    /** The counts of the `--numstat` entry that belongs to [entry], checked against its paths. */
+    private fun readChange(entry: RawEntry, tokens: Tokens): FileChange {
+        val counts = tokens.require().split('\t', limit = NUMSTAT_FIELDS)
+        if (counts.size != NUMSTAT_FIELDS || !isCount(counts[0]) || !isCount(counts[1])) {
+            throw GitException("Unexpected git log output: ${counts.firstOrNull()?.take(SHOWN_LENGTH)} is no count.")
         }
+        if (entry.newPath != null) {
+            val old = tokens.require()
+            val new = tokens.require()
+            if (counts[2].isNotEmpty() || old != entry.path || new != entry.newPath) misaligned(entry)
+        } else if (counts[2] != entry.path) {
+            misaligned(entry)
+        }
+        val binary = counts[0] == "-"
+        return FileChange(
+            path = entry.newPath ?: entry.path,
+            oldPath = if (entry.newPath != null) entry.path else null,
+            changeType = changeTypeOf(entry.status),
+            linesAdded = if (binary) 0 else counts[0].toInt(),
+            linesDeleted = if (binary) 0 else counts[1].toInt(),
+            isBinary = binary,
+        )
+    }
+
+    private fun misaligned(entry: RawEntry): Nothing =
+        throw GitException("Unexpected git log output: the counts do not belong to ${entry.path.take(SHOWN_LENGTH)}.")
+
+    /** A type change is a modification; a copy cannot occur, because copies are not detected. */
+    private fun changeTypeOf(status: Char): ChangeType = when (status) {
+        'A' -> ChangeType.ADDED
+        'D' -> ChangeType.DELETED
+        'M', 'T' -> ChangeType.MODIFIED
+        'R' -> ChangeType.RENAMED
+        else -> throw GitException("Unexpected git log output: the status '$status' of a file is not known.")
+    }
+
+    private fun toCommit(h: List<String>, message: String, changes: List<FileChange>): RawCommit {
         val committed = OffsetDateTime.parse(h[ISO_DATE_INDEX])
         return RawCommit(
             sha = h[0],
@@ -239,93 +227,63 @@ object LogParser {
             authorEmail = h[2],
             committed = GitTime(Instant.ofEpochSecond(h[EPOCH_INDEX].toLong()), committed.offset.totalSeconds),
             isMerge = h[5].trim().split(' ').count { it.isNotEmpty() } > 1,
-            message = message,
+            message = lineEndings(message),
             changes = changes,
         )
     }
 
-    /**
-     * `old => new`, `dir/{old => new}/file` and `{ => sub}/file` as written by `--numstat`; null if the path is no
-     * rename.
-     */
-    fun parseRename(raw: String): Pair<String, String>? {
-        if (!raw.contains(RENAME_ARROW)) return null
-        return parseBraceRename(raw) ?: run {
-            val arrow = raw.indexOf(RENAME_ARROW)
-            unquote(raw.substring(0, arrow)) to unquote(raw.substring(arrow + RENAME_ARROW.length))
-        }
-    }
+    /** The message as lines were read before: every line end is `\n`, a lone carriage return too. */
+    private fun lineEndings(text: String): String = text.replace("\r\n", "\n").replace('\r', '\n')
 
     /** A numstat count: digits, or `-` for a binary file. */
     private fun isCount(text: String): Boolean = text == "-" || (text.isNotEmpty() && text.all { it.isDigit() })
 
-    private fun parseBraceRename(raw: String): Pair<String, String>? {
-        val open = raw.indexOf('{')
-        val close = raw.indexOf('}', open + 1)
-        if (open < 0 || close <= open || raw.indexOf(RENAME_ARROW, open) !in open..close) return null
-        val prefix = raw.substring(0, open)
-        val suffix = raw.substring(close + 1)
-        val inner = raw.substring(open + 1, close)
-        val arrow = inner.indexOf(RENAME_ARROW)
-        val a = inner.substring(0, arrow)
-        val b = inner.substring(arrow + RENAME_ARROW.length)
-        return normalize(prefix + a + suffix) to normalize(prefix + b + suffix)
-    }
+    private class RawEntry(val status: Char, val path: String, val newPath: String?)
 
-    private fun normalize(path: String): String = unquote(path.replace("//", "/").trimStart('/'))
+    /** The NUL separated parts of the output, with a look at the next one. */
+    private class Tokens(private val reader: Reader) {
+        private val buffer = CharArray(READ_BUFFER_SIZE)
+        private var position = 0
+        private var limit = 0
+        private var ahead: String? = null
 
-    /** Git writes a path with a quote, backslash or control character in double quotes with C escapes. */
-    fun unquote(path: String): String {
-        if (path.length < 2 || path[0] != '"' || path.last() != '"') return path
-        val out = java.io.ByteArrayOutputStream()
-        var i = 1
-        val end = path.length - 1
-        while (i < end) {
-            val c = path[i]
-            if (c != '\\' || i + 1 >= end) {
-                out.write(c.toString().toByteArray(StandardCharsets.UTF_8))
-                i++
-            } else if (path[i + 1] in '0'..'7') {
-                i = writeOctal(path, i + 1, end, out)
-            } else {
-                out.write(escaped(path[i + 1]).toString().toByteArray(StandardCharsets.UTF_8))
-                i += 2
+        fun next(): String? = ahead?.also { ahead = null } ?: read()
+
+        fun peek(): String? = ahead ?: read().also { ahead = it }
+
+        fun require(): String = next() ?: throw GitException("Unexpected git log output: it ends inside a commit.")
+
+        private fun read(): String? {
+            val part = StringBuilder()
+            var any = false
+            while (true) {
+                if (position == limit && !fill()) return if (any) part.toString() else null
+                val start = position
+                while (position < limit && buffer[position] != '\u0000') position++
+                part.append(buffer, start, position - start)
+                any = true
+                if (position < limit) {
+                    position++
+                    return part.toString()
+                }
             }
         }
-        return String(out.toByteArray(), StandardCharsets.UTF_8)
-    }
 
-    /** Writes the byte of the octal escape that starts at [start] and returns the index after it. */
-    private fun writeOctal(path: String, start: Int, end: Int, out: java.io.ByteArrayOutputStream): Int {
-        var j = start
-        var v = 0
-        while (j < end && j < start + OCTAL_ESCAPE_LENGTH - 1 && path[j] in '0'..'7') {
-            v = v * OCTAL_BASE + (path[j] - '0')
-            j++
+        private fun fill(): Boolean {
+            limit = reader.read(buffer)
+            position = 0
+            if (limit <= 0) {
+                limit = 0
+                return false
+            }
+            return true
         }
-        out.write(v)
-        return j
-    }
-
-    /** The character a C escape such as `\t` stands for; an unknown escape stands for the character itself. */
-    private fun escaped(n: Char): Char = when (n) {
-        't' -> '\t'
-        'n' -> '\n'
-        'r' -> '\r'
-        'a' -> '\u0007'
-        'b' -> '\b'
-        'f' -> '\u000c'
-        'v' -> '\u000b'
-        else -> n
     }
 }
 
 private const val READ_BUFFER_SIZE = 1 shl 16
-private const val HEADER_FIELDS = 7
-private const val MESSAGE_INDEX = 6
+private const val HEADER_FIELDS = 6
 private const val NUMSTAT_FIELDS = 3
+private const val SHOWN_LENGTH = 60
 private const val ISO_DATE_INDEX = 4
 private const val EPOCH_INDEX = 3
-private const val RENAME_ARROW = " => "
-private const val OCTAL_ESCAPE_LENGTH = 4
-private const val OCTAL_BASE = 8

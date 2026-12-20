@@ -14,6 +14,7 @@ walk for blame if very large repositories stay too slow.
 ### Fixed
 
 - **Native access warning:** every run printed four `WARNING: A restricted method ...` lines to stderr (JNA, loaded by the terminal library of the command line). The manifest of the fat JAR now carries `Enable-Native-Access: ALL-UNNAMED`; stderr stays empty on a successful run.
+- **Unusual paths:** a renamed file whose path contains braces, and a path with a tab, a line break, a backslash, the arrow ` => ` or a character outside the Basic Multilingual Plane (an emoji) are read as they are. The history is read with `git log -z --raw --numstat`, which writes every path verbatim and unquoted; before, such a path got a wrong name and a renamed one lost its history.
 
 ### Changed
 

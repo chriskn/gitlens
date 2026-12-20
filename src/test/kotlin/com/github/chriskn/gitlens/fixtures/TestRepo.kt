@@ -96,6 +96,32 @@ class TestRepo(val dir: Path) {
         return commitAll(message, author, email, date, committer = committer)
     }
 
+    /**
+     * Puts a file into the index without a file in the working tree, for a path that the file system refuses (a quote
+     * on Windows). Commit it with [commitStaged], never with [commitAll], which would stage its removal.
+     */
+    fun stage(path: String, content: String) {
+        val blob = Files.createTempFile("gitlens-test-blob", ".txt")
+        try {
+            Files.writeString(blob, content)
+            val sha = git("hash-object", "-w", blob.toString()).trim()
+            git("-c", "core.protectNTFS=false", "update-index", "--add", "--cacheinfo", "100644,$sha,$path")
+        } finally {
+            Files.deleteIfExists(blob)
+        }
+    }
+
+    /** Takes a path out of the index, like [stage] without a file in the working tree. */
+    fun unstage(path: String) {
+        git("-c", "core.protectNTFS=false", "update-index", "--force-remove", path)
+    }
+
+    /** Commits what is in the index as it is. */
+    fun commitStaged(message: String, date: String): String {
+        git("commit", "-q", "-m", message, date = date)
+        return head()
+    }
+
     fun head(): String = git("rev-parse", "HEAD").trim()
 
     companion object {
