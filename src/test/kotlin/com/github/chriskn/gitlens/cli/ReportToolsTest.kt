@@ -55,8 +55,14 @@ class ReportToolsTest {
 
     // ------------------------------------------------------------------ fixtures
 
-    private fun summary(sha: String, end: String, mode: String = "off", saltId: String? = null) = Summary(
-        1, "0.2.0", sha, "main", "2026-11-27T10:00:00Z", null, end, 10, 0, FilteredByReason(0, 0), 0, 3, 1, 0.5,
+    private fun summary(
+        sha: String,
+        end: String,
+        mode: String = "off",
+        saltId: String? = null,
+        start: String? = null
+    ) = Summary(
+        1, "0.2.0", sha, "main", "2026-11-27T10:00:00Z", start, end, 10, 0, FilteredByReason(0, 0), 0, 3, 1, 0.5,
         listOf("ownership_doa"), mode, saltId, "hash",
         JsonObject(
             mapOf("insights" to JsonObject(mapOf("truckFactor" to JsonObject(mapOf("coverage" to JsonPrimitive(0.5))))))
@@ -164,6 +170,48 @@ class ReportToolsTest {
     }
 
     @Test
+    fun `a summary without a schema version is refused`(@TempDir tmp: Path) {
+        Files.writeString(tmp.resolve("gitlens_summary.json"), "{\"git_commit_sha\": \"abc\"}")
+        assertThatThrownBy {
+            Report.load(tmp)
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("schema_version null")
+    }
+
+    @Test
+    fun `a table file without rows and a file that is no json are refused`(@TempDir tmp: Path) {
+        reportA(tmp)
+        Files.writeString(tmp.resolve("gitlens_other.json"), "{\"columns\": []}")
+        assertThatThrownBy {
+            Report.load(tmp)
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_other.json has no rows array")
+        Files.writeString(tmp.resolve("gitlens_other.json"), "{\"rows\": [")
+        assertThatThrownBy {
+            Report.load(tmp)
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_other.json is not valid JSON")
+    }
+
+    @Test
+    fun `a json file that is not a gitlens table is ignored`(@TempDir tmp: Path) {
+        reportA(tmp)
+        Files.writeString(tmp.resolve("notes.json"), "not json at all")
+        assertThat(Report.load(tmp).table("classes")).hasSize(2)
+    }
+
+    @Test
+    fun `a summary value is null for a missing key, a null and a path through a value`(@TempDir tmp: Path) {
+        val dir = reportA(tmp)
+        Files.writeString(
+            dir.resolve("gitlens_summary.json"),
+            "{\"schema_version\": 1, \"nothing\": null, \"git_commit_sha\": \"abc\"}"
+        )
+        val report = Report.load(dir)
+        assertThat(report.summaryValue("missing")).isNull()
+        assertThat(report.summaryValue("nothing")).isNull()
+        assertThat(report.summaryValue("git_commit_sha.deeper")).isNull()
+        assertThat(report.summaryValue("git_commit_sha")).isEqualTo("abc")
+    }
+
+    @Test
     fun `a report written without json cannot be read and says so`(@TempDir tmp: Path) {
         SummaryWriter.write(Files.createDirectories(tmp.resolve("csv")), summary("aaaaaaaa11112222", "2026-01-31"))
         Files.writeString(tmp.resolve("csv/gitlens_classes.csv"), "class_fqn\n")
@@ -241,6 +289,21 @@ class ReportToolsTest {
             "SKIP  history-risk-refactor-ratio (needs a run with --blame)",
             "OK    All checked limits passed."
         )
+    }
+
+    @Test
+    fun `check gives no verdict on a ratio when the ownership and risk tables have no rows`(@TempDir tmp: Path) {
+        val dir = write(
+            tmp.resolve("empty"),
+            summary("eeeeeeee99990000", "2026-03-31"),
+            listOf(cls("p.C1", 10)),
+            emptyList(),
+            3,
+            emptyList()
+        )
+        val r = run("check", "-i", dir.toString())
+        assertThat(r.exit).isEqualTo(0)
+        assertThat(r.out).isEqualTo("OK    All checked limits passed.\n")
     }
 
     @Test
@@ -337,6 +400,88 @@ class ReportToolsTest {
         val r = run("diff", a2.toString(), b.toString())
         assertThat(r.out).contains("New risk classes (25)", "  + p.N20", "  ... and 5 more").doesNotContain("p.N21")
         assertThat(run("diff", a.toString(), b.toString()).exit).isEqualTo(0)
+    }
+
+    @Test
+    fun `diff notes that the periods start on different days`(@TempDir tmp: Path) {
+        val a = write(
+            tmp.resolve("a"),
+            summary("aaaaaaaa11112222", "2026-01-31", start = "2026-01-01"),
+            listOf(cls("p.C1", 10)),
+            null,
+            null,
+            null
+        )
+        val b = write(
+            tmp.resolve("b"),
+            summary("bbbbbbbb33334444", "2026-03-31", start = "2026-02-01"),
+            listOf(cls("p.C1", 10)),
+            null,
+            null,
+            null
+        )
+        val r = run("diff", a.toString(), b.toString())
+        assertThat(r.exit).isEqualTo(0)
+        assertThat(
+            r.out
+        ).contains("Note: The periods start on different days; churn values are not directly comparable.")
+    }
+
+    @Test
+    fun `diff names a class whose main author is active again as resolved and one that went inactive as new`(
+        @TempDir tmp: Path
+    ) {
+        val a = write(
+            tmp.resolve("a"),
+            summary("aaaaaaaa11112222", "2026-01-31"),
+            listOf(cls("p.C1", 10), cls("p.C2", 10)),
+            listOf(owner("p.C1", "Ann", inactive = true), owner("p.C2", "Bob")),
+            null,
+            null
+        )
+        val b = write(
+            tmp.resolve("b"),
+            summary("bbbbbbbb33334444", "2026-03-31"),
+            listOf(cls("p.C1", 10), cls("p.C2", 10)),
+            listOf(owner("p.C1", "Ann"), owner("p.C2", "Bob", inactive = true)),
+            null,
+            null
+        )
+        val r = run("diff", a.toString(), b.toString())
+        assertThat(r.out).contains("New risk classes (1)\n  + p.C2", "Resolved risk classes (1)\n  - p.C1")
+    }
+
+    @Test
+    fun `diff lists only the classes whose churn rose`(@TempDir tmp: Path) {
+        val a = write(
+            tmp.resolve("a"),
+            summary("aaaaaaaa11112222", "2026-01-31"),
+            listOf(cls("p.C1", 100), cls("p.C2", 10)),
+            null,
+            null,
+            null
+        )
+        val b = write(
+            tmp.resolve("b"),
+            summary("bbbbbbbb33334444", "2026-03-31"),
+            listOf(cls("p.C1", 80), cls("p.C2", 15)),
+            null,
+            null,
+            null
+        )
+        val r = run("diff", a.toString(), b.toString())
+        assertThat(r.out).contains("p.C2  10 -> 15 (+5)").doesNotContain("p.C1  100")
+    }
+
+    @Test
+    fun `diff reads a report that has no classes table`(@TempDir tmp: Path) {
+        val dir = tmp.resolve("tf")
+        Files.createDirectories(dir)
+        SummaryWriter.write(dir, summary("cccccccc55556666", "2026-03-31"))
+        JsonTableWriter.write(dir, Tables.truckFactor, listOf(TruckFactorRow("PROJECT", "(project)", 3, 2, 2)))
+        val r = run("diff", dir.toString(), dir.toString())
+        assertThat(r.exit).isEqualTo(0)
+        assertThat(r.out).contains("Classes:        0 -> 0 (0)", "Truck Factor:   2 -> 2 (0)")
     }
 
     @Test

@@ -84,6 +84,35 @@ class ScanAndMailmapTest {
         assertThat(run("scan", "-i", repo.dir.toString(), "-s", "banana").exit).isEqualTo(2)
     }
 
+    @Test
+    fun `scan with a start after the end names the empty period and exits with 2`(@TempDir dir: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        val r = run("scan", "-i", repo.dir.toString(), "-s", "2026-03-20", "--until", "2026-03-01")
+        assertThat(r.exit).isEqualTo(2)
+        assertThat(r.err).contains("The read period is empty", "2026-03-20", "2026-03-01")
+    }
+
+    @Test
+    fun `scan of a period without commits has no time range`(@TempDir dir: Path) {
+        val repo = TestRepo.twoCommits(dir)
+        val r = run("scan", "-i", repo.dir.toString(), "--until", "2025-01-01")
+        assertThat(r.exit).isEqualTo(0)
+        assertThat(r.out).contains("Commits    : 0", "Time range : - to -")
+    }
+
+    @Test
+    fun `scan of a shallow clone warns about the missing history`(@TempDir dir: Path, @TempDir other: Path) {
+        TestRepo.twoCommits(dir)
+        val clone = other.resolve("clone")
+        val p = ProcessBuilder("git", "clone", "-q", "--depth", "1", dir.toUri().toString(), clone.toString())
+            .redirectErrorStream(true).start()
+        p.inputStream.readAllBytes()
+        assertThat(p.waitFor()).isEqualTo(0)
+        val r = run("scan", "-i", clone.toString())
+        assertThat(r.exit).isEqualTo(0)
+        assertThat(r.out).contains("Warning    : shallow clone", "Commits    : 1 ")
+    }
+
     // ------------------------------------------------------------------ suggest-mailmap
 
     @Test

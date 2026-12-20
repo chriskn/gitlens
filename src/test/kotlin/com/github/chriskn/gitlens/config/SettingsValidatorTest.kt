@@ -1,0 +1,241 @@
+package com.github.chriskn.gitlens.config
+
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+
+/** One test per section of the file; each invalid value gives exactly one message that starts with its key. */
+class SettingsValidatorTest {
+
+    private val defaults = SettingsLoader.defaults()
+
+    private fun errors(settings: Settings) = SettingsValidator(settings).validate()
+
+    private fun analysis(change: (AnalysisSettings) -> AnalysisSettings) =
+        errors(defaults.copy(analysis = change(defaults.analysis)))
+
+    private fun filters(change: (FilterSettings) -> FilterSettings) =
+        errors(defaults.copy(filters = change(defaults.filters)))
+
+    private fun coupling(change: (ChangeCouplingSettings) -> ChangeCouplingSettings) =
+        errors(defaults.copy(changeCoupling = change(defaults.changeCoupling)))
+
+    private fun insights(change: (InsightSettings) -> InsightSettings) =
+        errors(defaults.copy(insights = change(defaults.insights)))
+
+    private fun anonymize(change: (AnonymizeSettings) -> AnonymizeSettings) =
+        errors(defaults.copy(anonymize = change(defaults.anonymize)))
+
+    @Test
+    fun `the defaults have no problem`() {
+        assertThat(errors(defaults)).isEmpty()
+    }
+
+    // ------------------------------------------------------------------ analysis
+
+    @Test
+    fun `an empty branch is an error`() {
+        assertThat(analysis { it.copy(branch = " ") }.single()).startsWith("analysis.branch:")
+    }
+
+    @Test
+    fun `since and until must be a duration or a date`() {
+        assertThat(analysis { it.copy(since = "soon") }.single()).startsWith("analysis.since:")
+        assertThat(analysis { it.copy(until = "2026-13-45") }.single()).startsWith("analysis.until:")
+        assertThat(analysis { it.copy(since = "90t", until = "2026-03-31") }).isEmpty()
+    }
+
+    @Test
+    fun `a path pattern must not be empty`() {
+        assertThat(analysis { it.copy(includePaths = listOf("src", "")) }.single()).startsWith("analysis.includePaths")
+        assertThat(analysis { it.copy(excludePaths = listOf(" ")) }.single()).startsWith("analysis.includePaths")
+    }
+
+    @Test
+    fun `the active author period must be a duration`() {
+        assertThat(analysis { it.copy(activeAuthorPeriod = "2x") }.single()).startsWith("analysis.activeAuthorPeriod:")
+    }
+
+    @Test
+    fun `the number of read processes is at least 1 when it is set`() {
+        assertThat(analysis { it.copy(readProcesses = 0) }.single()).startsWith("analysis.readProcesses:")
+        assertThat(analysis { it.copy(readProcesses = 1) }).isEmpty()
+        assertThat(analysis { it.copy(readProcesses = null) }).isEmpty()
+    }
+
+    // ------------------------------------------------------------------ filters and change coupling
+
+    @Test
+    fun `the filters are checked`() {
+        assertThat(filters { it.copy(maxFilesPerCommit = 0) }.single()).startsWith("filters.maxFilesPerCommit:")
+        assertThat(
+            filters { it.copy(ignoreCommitMessages = listOf("(")) }.single()
+        ).startsWith("filters.ignoreCommitMessages[0]:")
+        assertThat(
+            filters { it.copy(bugfixPatterns = listOf("fix", "[")) }.single()
+        ).startsWith("filters.bugfixPatterns[1]:")
+    }
+
+    @Test
+    fun `the change coupling limits are checked`() {
+        assertThat(coupling { it.copy(minSharedCommits = 0) }.single()).startsWith("changeCoupling.minSharedCommits:")
+        assertThat(
+            coupling { it.copy(minCouplingDegree = -0.1) }.single()
+        ).startsWith("changeCoupling.minCouplingDegree:")
+        assertThat(
+            coupling { it.copy(minCouplingDegree = Double.NaN) }.single()
+        ).startsWith("changeCoupling.minCouplingDegree:")
+        assertThat(coupling { it.copy(minCouplingDegree = 0.0) }).isEmpty()
+        assertThat(coupling { it.copy(maxPairs = 0) }.single()).startsWith("changeCoupling.maxPairs:")
+        assertThat(coupling { it.copy(maxPairs = 10) }).isEmpty()
+    }
+
+    // ------------------------------------------------------------------ insight lists
+
+    @Test
+    fun `an unknown insight and a bad pattern are errors`() {
+        assertThat(
+            insights { it.copy(enabled = listOf("churn_size", "magic")) }.single()
+        ).startsWith("insights.enabled[1]:")
+        assertThat(
+            insights { it.copy(issueKeyPatterns = listOf("(")) }.single()
+        ).startsWith("insights.issueKeyPatterns[0]:")
+    }
+
+    @Test
+    fun `a conventional commit type must not be empty`() {
+        assertThat(
+            insights { it.copy(conventionalCommits = ConventionalCommitSettings(listOf("feat", ""))) }.single()
+        ).startsWith("insights.conventionalCommits.types:")
+    }
+
+    @Test
+    fun `a feature tag needs a name and keywords`() {
+        assertThat(
+            insights { it.copy(featureTags = mapOf("" to listOf("x"))) }.single()
+        ).startsWith("insights.featureTags:")
+        assertThat(
+            insights { it.copy(featureTags = mapOf("billing" to emptyList())) }.single()
+        ).startsWith("insights.featureTags.billing:")
+        assertThat(
+            insights { it.copy(featureTags = mapOf("billing" to listOf("invoice", " "))) }.single()
+        ).startsWith("insights.featureTags.billing:")
+        assertThat(insights { it.copy(featureTags = mapOf("billing" to listOf("invoice"))) }).isEmpty()
+    }
+
+    // ------------------------------------------------------------------ limits and periods
+
+    @Test
+    fun `the limits of the insights are checked`() {
+        assertThat(
+            insights { it.copy(bigBang = BigBangSettings(0, 10)) }.single()
+        ).startsWith("insights.bigBang.maxFiles:")
+        assertThat(
+            insights { it.copy(bigBang = BigBangSettings(10, 0)) }.single()
+        ).startsWith("insights.bigBang.maxLines:")
+        assertThat(
+            insights { it.copy(commitMessages = CommitMessageSettings(-1)) }.single()
+        ).startsWith("insights.commitMessages.shortMessageLength:")
+        assertThat(
+            insights { it.copy(repeatOffenders = RepeatOffenderSettings(0)) }.single()
+        ).startsWith("insights.repeatOffenders.minCommits:")
+        assertThat(
+            insights { it.copy(bugfixStorm = BugfixStormSettings(0, "30t")) }.single()
+        ).startsWith("insights.bugfixStorm.minFixes:")
+    }
+
+    @Test
+    fun `the shares are fractions and the lower end of a cutoff is open`() {
+        assertThat(
+            insights { it.copy(ownership = OwnershipSettings(0.0)) }.single()
+        ).startsWith("insights.ownership.majorCutoff:")
+        assertThat(
+            insights { it.copy(ownership = OwnershipSettings(1.5)) }.single()
+        ).startsWith("insights.ownership.majorCutoff:")
+        assertThat(insights { it.copy(ownership = OwnershipSettings(1.0)) }).isEmpty()
+        assertThat(
+            insights { it.copy(truckFactor = TruckFactorSettings(Double.POSITIVE_INFINITY)) }.single()
+        ).startsWith("insights.truckFactor.coverage:")
+    }
+
+    @Test
+    fun `the periods and the hours of the insights are checked`() {
+        assertThat(
+            insights { it.copy(mainAuthorInactivePeriod = "1x") }.single()
+        ).startsWith("insights.mainAuthorInactivePeriod:")
+        assertThat(insights { it.copy(stableMeanPeriod = "") }.single()).startsWith("insights.stableMeanPeriod:")
+        assertThat(
+            insights { it.copy(churnSize = ChurnSizeSettings("0t")) }.single()
+        ).startsWith("insights.churnSize.halfLife:")
+        assertThat(
+            insights { it.copy(bugfixStorm = BugfixStormSettings(3, "month")) }.single()
+        ).startsWith("insights.bugfixStorm.window:")
+        assertThat(insights { it.copy(lateNightHours = "25-3") }.single()).startsWith("insights.lateNightHours:")
+    }
+
+    // ------------------------------------------------------------------ weights and thresholds
+
+    @Test
+    fun `every weight of the commit risk must be at least 0`() {
+        val w = defaults.insights.commitRisk.weights
+        val changed = mapOf(
+            "bigBang" to w.copy(bigBang = -1.0),
+            "lateNight" to w.copy(lateNight = -1.0),
+            "churnSizeTouch" to w.copy(churnSizeTouch = -1.0),
+            "noIssueKey" to w.copy(noIssueKey = Double.NaN),
+            "newToModule" to w.copy(newToModule = -0.5),
+        )
+        for ((name, weights) in changed) {
+            val found = insights { it.copy(commitRisk = CommitRiskSettings(weights)) }.single()
+            assertThat(found).startsWith("insights.commitRisk.weights.$name:")
+        }
+    }
+
+    @Test
+    fun `every weight of the history risk must be at least 0`() {
+        val w = defaults.insights.historyRisk.weights
+        val changed = mapOf(
+            "relChurn" to w.copy(relChurn = -1.0),
+            "minorCount" to w.copy(minorCount = -1.0),
+            "invTruckFactor" to w.copy(invTruckFactor = -1.0),
+            "fractalValue" to w.copy(fractalValue = Double.NaN),
+            "mainAuthorInactive" to w.copy(mainAuthorInactive = -0.5),
+        )
+        for ((name, weights) in changed) {
+            val found = insights { it.copy(historyRisk = it.historyRisk.copy(weights = weights)) }.single()
+            assertThat(found).startsWith("insights.historyRisk.weights.$name:")
+        }
+    }
+
+    @Test
+    fun `the thresholds of the history risk lie between 0 and 10 and refactor is below supervise`() {
+        val invalid = listOf(3.0 to 3.0, 5.0 to 3.0, -1.0 to 3.0, 3.0 to 11.0, 3.0 to Double.NaN)
+        for ((refactor, supervise) in invalid) {
+            val found = insights {
+                it.copy(historyRisk = it.historyRisk.copy(refactorBelow = refactor, superviseBelow = supervise))
+            }.single()
+            assertThat(found).startsWith("insights.historyRisk: refactorBelow and superviseBelow")
+        }
+        assertThat(
+            insights { it.copy(historyRisk = it.historyRisk.copy(refactorBelow = 0.0, superviseBelow = 10.0)) }
+        ).isEmpty()
+    }
+
+    // ------------------------------------------------------------------ anonymize
+
+    @Test
+    fun `the anonymize mode and the salt file are checked`() {
+        assertThat(anonymize { it.copy(mode = "maybe") }.single()).startsWith("anonymize.mode:")
+        assertThat(anonymize { it.copy(saltFile = " ") }.single()).startsWith("anonymize.saltFile:")
+        assertThat(anonymize { it.copy(mode = "role-only") }).isEmpty()
+    }
+
+    @Test
+    fun `several problems are all reported`() {
+        val broken = defaults.copy(
+            analysis = defaults.analysis.copy(branch = ""),
+            filters = defaults.filters.copy(maxFilesPerCommit = 0),
+            anonymize = defaults.anonymize.copy(mode = "x", saltFile = "")
+        )
+        assertThat(errors(broken)).hasSize(4)
+    }
+}
