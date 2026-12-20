@@ -130,13 +130,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
 
     init {
         versionOption(version = ToolVersion.current(), names = setOf("--version", "-V"))
-        subcommands(
-            ScanCommand(),
-            DiffCommand(),
-            CheckCommand(),
-            SuggestMailmapCommand(),
-            OffboardCommand(),
-        )
+        subcommands(ScanCommand(), DiffCommand(), CheckCommand(), SuggestMailmapCommand(), OffboardCommand())
     }
 
     override fun run() {

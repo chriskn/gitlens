@@ -31,9 +31,6 @@ fun Settings.withOverrides(o: CliOverrides): Settings {
             enabled = enabled,
             issueKeyPatterns = o.issueKeyPatterns.ifEmpty { insights.issueKeyPatterns },
         ),
-        anonymize = anonymize.copy(
-            mode = o.anonymize ?: anonymize.mode,
-            saltFile = o.anonSalt ?: anonymize.saltFile,
-        ),
+        anonymize = anonymize.copy(mode = o.anonymize ?: anonymize.mode, saltFile = o.anonSalt ?: anonymize.saltFile),
     )
 }

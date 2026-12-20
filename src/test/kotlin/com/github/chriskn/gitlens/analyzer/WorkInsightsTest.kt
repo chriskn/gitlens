@@ -157,17 +157,8 @@ class WorkInsightsTest {
     @Test
     fun `the risk of a class is the mean and the maximum over its commits`() {
         val a = cls("A")
-        val c1 = commit(
-            ann,
-            "2026-03-09T12:00:00Z",
-            listOf(path("A")),
-            keys = listOf("K-1")
-        ) // new to module only: 1.5
-        val c2 = commit(
-            ann,
-            "2026-03-10T12:00:00Z",
-            listOf(path("A"))
-        ) // no issue key only: 1.5
+        val c1 = commit(ann, "2026-03-09T12:00:00Z", listOf(path("A")), keys = listOf("K-1")) // new to module only: 1.5
+        val c2 = commit(ann, "2026-03-10T12:00:00Z", listOf(path("A"))) // no issue key only: 1.5
         val c3 = commit(ann, "2026-03-11T12:00:00Z", listOf(path("A")), keys = listOf("K-1")) // 0
         val context = ctx(listOf(c1, c2, c3), listOf(a))
         val risk = CommitRiskInsight(context, emptyList()).analyze()

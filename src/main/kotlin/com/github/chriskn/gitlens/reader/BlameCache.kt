@@ -111,10 +111,7 @@ fun GitBlame.blameCached(
             repo,
             since,
             result.mapValues { (path, lines) ->
-                BlameCache.Entry(
-                    keys[path] ?: "",
-                    lines
-                )
+                BlameCache.Entry(keys[path] ?: "", lines)
             }.filter {
                 keys[it.key] != null
             }

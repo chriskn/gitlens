@@ -121,21 +121,13 @@ object InsightSteps {
         "ChurnSize",
         InsightStage.CHURN_SIZE,
         if (withRisk) {
-            setOf(
-                InsightStage.WORK_CONTEXT,
-                InsightStage.CHURN_BASE,
-                InsightStage.COMMIT_RISK
-            )
+            setOf(InsightStage.WORK_CONTEXT, InsightStage.CHURN_BASE, InsightStage.COMMIT_RISK)
         } else {
             setOf(InsightStage.CHURN_BASE)
         },
     ) { r ->
         if (withRisk) {
-            withRiskAggregates(
-                r[InsightStage.WORK_CONTEXT],
-                r[InsightStage.CHURN_BASE],
-                r[InsightStage.COMMIT_RISK]
-            )
+            withRiskAggregates(r[InsightStage.WORK_CONTEXT], r[InsightStage.CHURN_BASE], r[InsightStage.COMMIT_RISK])
         } else {
             r[InsightStage.CHURN_BASE]
         }

@@ -124,24 +124,12 @@ class CodeInsightsTest {
         val c = file("C")
         val d = file("D")
         val commits = listOf(
-            commit(
-                "A",
-                end.minusDays(4),
-                bugfix = true
-            ),
-            commit(
-                "A",
-                end.minusDays(3),
-                bugfix = true
-            ),
+            commit("A", end.minusDays(4), bugfix = true),
+            commit("A", end.minusDays(3), bugfix = true),
             commit("A", end.minusDays(2)), commit("A", end.minusDays(1)),
             commit("B", end.minusDays(4), bugfix = true), commit("B", end.minusDays(3), bugfix = true),
             commit("C", end.minusDays(4)), commit("C", end.minusDays(3)), commit("C", end.minusDays(2)),
-            commit(
-                "D",
-                end.minusDays(4),
-                bugfix = true
-            ),
+            commit("D", end.minusDays(4), bugfix = true),
             commit("D", end.minusDays(3), bugfix = true), commit("D", end.minusDays(2), bugfix = true),
         )
         val rows = RepeatOffendersInsight(

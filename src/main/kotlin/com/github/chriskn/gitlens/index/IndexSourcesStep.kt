@@ -29,11 +29,7 @@ class IndexSourcesStep : Step<SourceSet> {
         val analysed = if (window.readWindow.until == null) {
             window.sha
         } else {
-            GitCli.lastCommitUntil(
-                input,
-                window.sha,
-                window.readWindow.until
-            )
+            GitCli.lastCommitUntil(input, window.sha, window.readWindow.until)
         }
         val paths = PathFilter(settings.analysis.includePaths, settings.analysis.excludePaths)
         val scan = if (analysed == null) {

@@ -190,13 +190,7 @@ class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Colle
             val co = together[pair] ?: 0
             val ratio = files.toDouble() / maxOf(1, co)
             if (files >= MIN_SHARED && ratio >= MIN_RATIO) {
-                AuthorEdgeRow(
-                    pair.first,
-                    pair.second,
-                    files,
-                    co,
-                    ratio
-                )
+                AuthorEdgeRow(pair.first, pair.second, files, co, ratio)
             } else {
                 null
             }

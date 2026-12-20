@@ -61,10 +61,7 @@ class FormatEquivalenceTest {
 
     private val summary = Summary(
         1, "0.2.0", "0123456789abcdef", "main", "2026-11-27T10:00:00Z", null, "2026-11-26", 10, 2,
-        FilteredByReason(
-            1,
-            1
-        ),
+        FilteredByReason(1, 1),
         0, 3, 1, 0.5,
         listOf("churn_size"), "pseudonymize", "salt1", "hash", JsonObject(emptyMap()),
     )

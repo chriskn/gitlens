@@ -52,10 +52,7 @@ class PseudonymizerTest {
 
     @Test
     fun `name, e mail and message are gone`() {
-        val out = Pseudonymizer(
-            "pseudonymize",
-            salt
-        ).apply(
+        val out = Pseudonymizer("pseudonymize", salt).apply(
             listOf(commit("c1", zora.name, zora.email, 1, co = listOf(Identity("Bob Builder", "bob@example.test"))))
         )
         val c = out.commits[0]
