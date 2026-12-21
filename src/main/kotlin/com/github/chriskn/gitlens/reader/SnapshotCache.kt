@@ -29,20 +29,23 @@ data class ToolVersion(val tool: String, val schema: Int)
 /** What a snapshot was read from: the commit [sha] of [repo] within [window]. */
 data class HistorySource(val repo: Path, val sha: String, val window: ReadWindow)
 
+/** What outside the repository history and the settings changes what is read: the `.mailmap` and the git program. */
+data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String)
+
 /**
  * The key is a SHA-256 over everything that influences the cached state: repository, commit, period, merge handling,
- * path filter, the patterns, `.mailmap`, anonymization mode, salt id, and the versions of tool and cache format (D26,
- * PLAN-PRD §2.3, point 7). A snapshot is only reused for exactly the same key.
+ * path filter, the patterns, `.mailmap`, the git version, anonymization mode, salt id, and the versions of tool and
+ * cache format (D26, PLAN-PRD §2.3, point 7). A snapshot is only reused for exactly the same key.
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 2
+    const val FORMAT_VERSION = 3
 
     fun of(
         version: ToolVersion,
         source: HistorySource,
         settings: Settings,
-        mailmapHash: String,
+        environment: ReaderEnvironment,
         saltId: String?,
     ): String {
         val s = settings
@@ -57,7 +60,8 @@ object CacheKey {
             "issueKeys=${s.insights.issueKeyPatterns}",
             "types=${s.insights.conventionalCommits.types.map { it.lowercase() }.sorted()}",
             "tags=${s.insights.featureTags.toSortedMap()}",
-            "mailmap=$mailmapHash", "anonymize=${s.anonymize.mode}", "salt=${saltId.orEmpty()}",
+            "mailmap=${environment.mailmapHash}", "git=${environment.gitVersion}",
+            "anonymize=${s.anonymize.mode}", "salt=${saltId.orEmpty()}",
             "blame=false",
         )
         return sha256(parts.joinToString("\u0000"))
@@ -121,6 +125,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         o.writeInt(h.mergeCommits)
         o.writeBoolean(h.shallow)
         o.writeInt(h.offsetsOutOfRange)
+        o.writeBoolean(h.renameDetectionSkipped)
         o.writeInt(h.commits.size)
         for (c in h.commits) {
             str(o, c.sha)
@@ -157,6 +162,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         val merges = i.readInt()
         val shallow = i.readBoolean()
         val offsets = i.readInt()
+        val renamesSkipped = i.readBoolean()
         val n = i.readInt()
         val commits = ArrayList<HistoryCommit>(n)
         repeat(n) {
@@ -193,7 +199,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             )
         }
         if (i.read() != -1) throw EOFException("trailing data")
-        return CachedHistory(commits, total, merges, shallow, offsets)
+        return CachedHistory(commits, total, merges, shallow, offsets, renamesSkipped)
     }
 
     private fun str(o: DataOutputStream, s: String) {

@@ -37,6 +37,7 @@ data class RawHistory(
     val mergeCommits: Int,
     val shallow: Boolean,
     val offsetsOutOfRange: Int = 0,
+    val renameDetectionSkipped: Boolean = false,
 )
 
 /**
@@ -61,8 +62,15 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
             add(tip)
         }
         val shas = GitCli.run(repo, listArgs).lineSequence().filter { it.isNotBlank() }.toList()
-        val commits = if (shas.isEmpty()) emptyList() else readChunks(shas, ignoreMerges, processes)
-        return RawHistory(commits, total, merges, GitCli.isShallow(repo), commits.count { it.offsetOutOfRange })
+        val chunk = if (shas.isEmpty()) Chunk(emptyList(), false) else readChunks(shas, ignoreMerges, processes)
+        return RawHistory(
+            chunk.commits,
+            total,
+            merges,
+            GitCli.isShallow(repo),
+            chunk.commits.count { it.offsetOutOfRange },
+            chunk.renameDetectionSkipped,
+        )
     }
 
     private fun windowArgs(w: ReadWindow): List<String> = buildList {
@@ -70,7 +78,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         w.until?.let { add("--until=${it.epochSecond}") }
     }
 
-    private fun readChunks(shas: List<String>, ignoreMerges: Boolean, processes: Int): List<RawCommit> {
+    private fun readChunks(shas: List<String>, ignoreMerges: Boolean, processes: Int): Chunk {
         val chunkCount = maxOf(1, minOf(processes, (shas.size + minChunk - 1) / minChunk))
         val chunkSize = (shas.size + chunkCount - 1) / chunkCount
         val parts = shas.chunked(chunkSize)
@@ -78,7 +86,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         val pool = Executors.newFixedThreadPool(parts.size) { r -> Thread(r).apply { isDaemon = true } }
         try {
             val futures = parts.map { part -> pool.submit(Callable { readChunk(part, ignoreMerges) }) }
-            return futures.flatMap {
+            val chunks = futures.map {
                 try {
                     it.get()
                 } catch (e: ExecutionException) {
@@ -86,12 +94,13 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
                     throw (cause as? GitException) ?: GitException("Reading the history failed: ${cause?.message}", e)
                 }
             }
+            return Chunk(chunks.flatMap { it.commits }, chunks.any { it.renameDetectionSkipped })
         } finally {
             pool.shutdownNow()
         }
     }
 
-    private fun readChunk(shas: List<String>, ignoreMerges: Boolean): List<RawCommit> {
+    private fun readChunk(shas: List<String>, ignoreMerges: Boolean): Chunk {
         val args = buildList {
             addAll(
                 listOf(
@@ -125,8 +134,11 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         ).use { LogParser.parse(it) }
         writer.join(WRITER_JOIN_MILLIS)
         running.finish()
-        return commits
+        return Chunk(commits, renameDetectionSkipped(running.stderr))
     }
+
+    /** The commits one git process read, and whether git gave up the exhaustive rename detection for them. */
+    private class Chunk(val commits: List<RawCommit>, val renameDetectionSkipped: Boolean)
 
     companion object {
         /**
@@ -134,6 +146,9 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
          * saves.
          */
         const val MIN_CHUNK = 300
+
+        /** Git writes this warning to standard error when `diff.renameLimit` is exceeded. */
+        fun renameDetectionSkipped(stderr: String): Boolean = "rename detection was skipped" in stderr
 
         /** Record start, then fields separated by NUL, the message, and an end marker before the file entries. */
         const val FORMAT = "%x01%H%x00%aN%x00%aE%x00%ct%x00%cI%x00%P%x00%B%x02"

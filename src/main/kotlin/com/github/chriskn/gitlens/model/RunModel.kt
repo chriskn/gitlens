@@ -17,6 +17,7 @@ data class CachedHistory(
     val mergeCommits: Int,
     val shallow: Boolean,
     val offsetsOutOfRange: Int = 0,
+    val renameDetectionSkipped: Boolean = false,
 )
 
 /** What the filter did, so the summary can say it (PLAN-PRD §2.3, point 6). */

@@ -44,7 +44,7 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             ToolVersion(toolVersion, schemaVersion),
             HistorySource(options.input, sha, window),
             settings,
-            CacheKey.mailmapHash(options.input),
+            ReaderEnvironment(CacheKey.mailmapHash(options.input), GitCli.versionLine()),
             saltId
         )
         val cache = SnapshotCache(options.cacheDir) { warnings += it }
@@ -58,7 +58,8 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             val anonymized = if (salt == null) null else Pseudonymizer(mode, salt).apply(commits)
             mapping = anonymized?.mapping.orEmpty()
             CachedHistory(
-                anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow, raw.offsetsOutOfRange
+                anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow, raw.offsetsOutOfRange,
+                raw.renameDetectionSkipped
             )
                 .also { if (!options.noCache) cache.store(key, it) }
         }
@@ -69,6 +70,10 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
         if (history.offsetsOutOfRange > 0) {
             warnings += "${history.offsetsOutOfRange} commits have a time zone offset beyond ±18:00; their local " +
                 "time (late night, weekend) is taken as UTC."
+        }
+        if (history.renameDetectionSkipped) {
+            warnings += "Git skipped the exhaustive rename detection for some commits (too many files changed at " +
+                "once): files renamed there may show as deleted and added, with their history cut."
         }
         return LoadedHistory(history, mapping, saltId)
     }

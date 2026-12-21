@@ -30,8 +30,15 @@ class SnapshotCacheTest {
         sha: String = "abc",
         w: ReadWindow = window,
         mailmap: String = "none",
+        git: String = "git version 2.45.1",
         salt: String? = "12345678",
-    ) = CacheKey.of(ToolVersion(tool, schema), HistorySource(repoPath, sha, w), settings, mailmap, salt)
+    ) = CacheKey.of(
+        ToolVersion(tool, schema),
+        HistorySource(repoPath, sha, w),
+        settings,
+        ReaderEnvironment(mailmap, git),
+        salt
+    )
 
     private fun yaml(text: String) = SettingsLoader.load(text, "gitlens.yml")
 
@@ -62,6 +69,7 @@ class SnapshotCacheTest {
             "commit types" to key(yaml("insights:\n  conventionalCommits:\n    types: [feat]\n")),
             "feature tags" to key(yaml("insights:\n  featureTags:\n    a: [b]\n")),
             "mailmap" to key(mailmap = "ffff"),
+            "git version" to key(git = "git version 2.46.0"),
             "anonymization mode" to key(yaml("anonymize:\n  mode: role-only\n")),
             "salt" to key(salt = "87654321"),
         )
@@ -120,7 +128,14 @@ class SnapshotCacheTest {
                 emptyList(),
             ),
         )
-        return CachedHistory(commits, totalCommits = 1234, mergeCommits = 12, shallow = true, offsetsOutOfRange = 3)
+        return CachedHistory(
+            commits,
+            totalCommits = 1234,
+            mergeCommits = 12,
+            shallow = true,
+            offsetsOutOfRange = 3,
+            renameDetectionSkipped = true
+        )
     }
 
     @Test

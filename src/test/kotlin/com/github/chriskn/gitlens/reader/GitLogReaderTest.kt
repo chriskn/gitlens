@@ -237,6 +237,53 @@ class GitLogReaderTest {
     }
 
     @Test
+    fun `a mailmap file of the user configuration does not change the identities`(
+        @TempDir dir: Path,
+        @TempDir other: Path
+    ) {
+        val repo = TestRepo(dir)
+        val theirs = other.resolve("mailmap")
+        Files.writeString(theirs, "Zed Zulu <zed@example.test> <old@example.test>\n")
+        repo.git("config", "mailmap.file", theirs.toString())
+        repo.commit(
+            "work",
+            mapOf("a.txt" to "x\n"),
+            author = "Old Alias",
+            email = "old@example.test",
+            date = "2026-01-01T10:00:00Z"
+        )
+        val c = read(repo).commits[0]
+        assertThat(c.authorName).isEqualTo("Old Alias")
+        assertThat(c.authorEmail).isEqualTo("old@example.test")
+    }
+
+    @Test
+    fun `a rename limit of the user configuration does not change the renames`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.git("config", "diff.renameLimit", "1")
+        val body = (1..30).joinToString("\n") { "line $it" } + "\n"
+        for (name in listOf("A", "B", "C")) repo.write("src/$name.java", body.replace("line 5", "line $name"))
+        repo.commitAll("add", date = "2026-01-01T10:00:00Z")
+        for (name in listOf("A", "B", "C")) {
+            repo.git("mv", "src/$name.java", "src/$name$name.java")
+            repo.write("src/$name$name.java", body.replace("line 5", "line $name").replace("line 9", "line nine"))
+        }
+        repo.commitAll("rename", date = "2026-01-02T10:00:00Z")
+        val changes = read(repo).commits[0].changes
+        assertThat(changes.map { it.changeType }).containsOnly(ChangeType.RENAMED)
+        assertThat(changes).hasSize(3)
+    }
+
+    @Test
+    fun `git's message about skipped rename detection is recognised`() {
+        val message = "warning: exhaustive rename detection was skipped due to too many files.\n" +
+            "warning: you may want to set your diff.renameLimit variable to at least 9 and retry the command.\n"
+        assertThat(GitLogReader.renameDetectionSkipped(message)).isTrue()
+        assertThat(GitLogReader.renameDetectionSkipped("")).isFalse()
+        assertThat(GitLogReader.renameDetectionSkipped("warning: something else\n")).isFalse()
+    }
+
+    @Test
     fun `check mailmap maps other identities too`(@TempDir dir: Path) {
         val repo = TestRepo(dir)
         repo.write(".mailmap", "Proper Name <proper@example.test> <old@example.test>\n")

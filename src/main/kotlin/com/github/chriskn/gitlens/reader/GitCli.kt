@@ -24,6 +24,9 @@ object GitCli {
 
     private const val TIMEOUT_SECONDS = 120L
 
+    /** The default of `diff.renameLimit` in current git; pinned, so a changed setting does not change the renames. */
+    private const val RENAME_LIMIT = 7000
+
     /** The program to run. Only tests change it, to check the message when git is missing. */
     @Volatile
     var executable: String = "git"
@@ -56,6 +59,9 @@ object GitCli {
         }
     }
 
+    /** The line `git --version` prints, which the cache key holds because the rename detection differs by version. */
+    fun versionLine(): String = versionText().trim()
+
     private fun versionText(): String = try {
         val p = ProcessBuilder(executable, "--version").redirectErrorStream(true).start()
         val out = String(p.inputStream.readAllBytes(), StandardCharsets.UTF_8)
@@ -75,6 +81,13 @@ object GitCli {
             "core.quotepath=false",
             "-c",
             "log.showSignature=false",
+            // The rename detection and the identities follow the repository, not the configuration of the user.
+            "-c",
+            "diff.renameLimit=$RENAME_LIMIT",
+            "-c",
+            "mailmap.file=",
+            "-c",
+            "mailmap.blob=",
             "--no-pager"
         ) + args
 
@@ -90,6 +103,9 @@ object GitCli {
                 isDaemon = true
                 start()
             }
+
+        /** What git wrote to standard error; complete after [finish]. */
+        val stderr: String get() = err.toString()
 
         fun finish() {
             if (!process.waitFor(TIMEOUT_SECONDS * FINISH_TIMEOUT_FACTOR, TimeUnit.SECONDS)) {
