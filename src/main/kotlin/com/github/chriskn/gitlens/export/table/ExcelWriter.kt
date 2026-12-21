@@ -80,6 +80,7 @@ object ExcelWriter {
                 row.createCell(0).setCellValue(k)
                 row.createCell(1).setCellValue(v)
             }
+            addLimits(sheet, summary, head)
             sheet.setColumnWidth(0, KEY_COLUMN_CHARS * CHAR_WIDTH)
             sheet.setColumnWidth(1, VALUE_COLUMN_CHARS * CHAR_WIDTH)
 
@@ -87,6 +88,29 @@ object ExcelWriter {
             Files.newOutputStream(file).use { wb.write(it) }
         }
         return file
+    }
+
+    /** The limits of the run below the summary: the descriptions name none, so the sheet carries them. */
+    private fun addLimits(sheet: XSSFSheet, summary: Summary, head: XSSFCellStyle) {
+        val limits = RunLimits.of(summary)
+        if (limits.isEmpty()) return
+        val start = sheet.lastRowNum + 2
+        sheet.createRow(start).apply {
+            createCell(0).apply {
+                setCellValue("Value")
+                cellStyle = head
+            }
+            createCell(1).apply {
+                setCellValue("Limit of this run")
+                cellStyle = head
+            }
+        }
+        limits.forEachIndexed { i, (label, text) ->
+            sheet.createRow(start + 1 + i).apply {
+                createCell(0).setCellValue(label)
+                createCell(1).setCellValue(text)
+            }
+        }
     }
 
     private fun <R> sheet(
@@ -98,10 +122,23 @@ object ExcelWriter {
     ) {
         val sheet: XSSFSheet = wb.createSheet(table.fileBase.removePrefix("gitlens_"))
         val header = sheet.createRow(0)
+        val drawing = sheet.createDrawingPatriarch()
+        val helper = wb.creationHelper
         table.columns.forEachIndexed { c, col ->
             header.createCell(c).apply {
                 setCellValue(col.label)
                 cellStyle = head
+                cellComment = drawing.createCellComment(
+                    helper.createClientAnchor().apply {
+                        setCol1(c)
+                        setCol2(c + COMMENT_COLUMNS)
+                        row1 = 0
+                        row2 = COMMENT_ROWS
+                    }
+                ).apply {
+                    string = helper.createRichTextString(col.metric.description)
+                    author = COMMENT_AUTHOR
+                }
             }
             val minimum = if (col.type == ColumnType.TEXT) TEXT_COLUMN_CHARS else OTHER_COLUMN_CHARS
             sheet.setColumnWidth(c, (maxOf(col.label.length, minimum) + 2).coerceAtMost(MAX_COLUMN_CHARS) * CHAR_WIDTH)
@@ -134,6 +171,9 @@ object ExcelWriter {
 }
 
 private const val CHAR_WIDTH = 256
+private const val COMMENT_COLUMNS = 4
+private const val COMMENT_ROWS = 6
+private const val COMMENT_AUTHOR = "gitlens"
 private const val KEY_COLUMN_CHARS = 40
 private const val VALUE_COLUMN_CHARS = 60
 private const val TEXT_COLUMN_CHARS = 40

@@ -69,6 +69,7 @@ object HtmlReportWriter {
                             }
                         }
                     }
+                    limitsTable(summary)
                     p("meta") {
                         +tables.joinToString(" · ") { data ->
                             "${data.table.fileBase.removePrefix("gitlens_")}: " +
@@ -85,6 +86,22 @@ object HtmlReportWriter {
         val file = dir.resolve(FILE_NAME)
         Files.writeString(file, render(summary, tables), StandardCharsets.UTF_8)
         return file
+    }
+
+    private fun FlowContent.limitsTable(summary: Summary) {
+        val limits = RunLimits.of(summary)
+        if (limits.isEmpty()) return
+        h2 { +"Limits of this run" }
+        div("scroll") {
+            table("summary") {
+                tbody {
+                    for ((label, text) in limits) tr {
+                        th { +label }
+                        td { +text }
+                    }
+                }
+            }
+        }
     }
 
     private fun <R> FlowContent.tableSection(table: TableDef<R>, rows: List<R>) {
@@ -111,9 +128,10 @@ object HtmlReportWriter {
         thead {
             tr {
                 for (c in table.columns) th {
-                    attributes["data-type"] =
-                        if (c.type == ColumnType.INTEGER || c.type == ColumnType.DECIMAL) "num" else "text"
-                    +c.label
+                    val numeric = c.type == ColumnType.INTEGER || c.type == ColumnType.DECIMAL
+                    attributes["data-type"] = if (numeric) "num" else "text"
+                    attributes["title"] = "${c.label}: ${c.metric.description}"
+                    +(c.metric.shortLabel.takeIf { numeric } ?: c.label)
                 }
             }
         }

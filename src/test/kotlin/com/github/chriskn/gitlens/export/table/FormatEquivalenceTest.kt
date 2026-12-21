@@ -6,6 +6,7 @@ import com.github.chriskn.gitlens.model.ColumnType
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CouplingType
 import com.github.chriskn.gitlens.model.FilteredByReason
+import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.PackageRow
 import com.github.chriskn.gitlens.model.Summary
 import kotlinx.serialization.json.Json
@@ -183,7 +184,38 @@ class FormatEquivalenceTest {
         }
 
         // HTML
-        assertThat(htmlRows(html, "t-$name")).describedAs("html $name").isEqualTo(csv)
+        val shown = def.columns.map {
+            val numeric = it.type == ColumnType.INTEGER || it.type == ColumnType.DECIMAL
+            if (numeric) it.metric.shortLabel ?: it.label else it.label
+        }
+        assertThat(htmlRows(html, "t-$name")).describedAs("html $name").isEqualTo(listOf(shown) + csv.drop(1))
+    }
+
+    @Test
+    fun `a header cell carries the description as comment, tooltip and the short label in a number column`(
+        @TempDir dir: Path
+    ) {
+        val file = ExcelWriter.write(dir, summary, tables)
+        XSSFWorkbook(Files.newInputStream(file)).use { wb ->
+            val header = wb.getSheet("classes").getRow(0)
+            assertThat(header.getCell(0).cellComment.string.string).isEqualTo(Metric.CLASS_FQN.description)
+            assertThat(header.getCell(1).cellComment.string.string).isEqualTo(Metric.PACKAGE_NAME.description)
+        }
+        val html = HtmlReportWriter.render(summary, tables)
+        assertThat(html).contains("title=\"Class: ${Metric.CLASS_FQN.description}\"")
+        assertThat(html).contains(">Churn</th>").contains("title=\"Lines Churned: ")
+    }
+
+    @Test
+    fun `the limits of the run name the configured values of the insights that ran`() {
+        val config = Json.parseToJsonElement(
+            "{\"insights\":{\"stableMeanPeriod\":\"90d\",\"churnSize\":{\"halfLife\":\"180d\"}," +
+                "\"historyRisk\":{\"refactorBelow\":3.0,\"superviseBelow\":6.0}}}"
+        )
+        val limits = RunLimits.of(summary.copy(insightsRun = listOf("churn_size"), config = config)).toMap()
+        assertThat(limits).containsEntry(Metric.STABLE.label, "A class is stable from a mean gap of 90d")
+            .containsEntry(Metric.CHURN_SIZE_SCORE.label, "Half-life of 180d")
+            .doesNotContainKeys(Metric.HISTORY_RISK_CLASS.label, Metric.BIG_BANG.label)
     }
 
     @Test

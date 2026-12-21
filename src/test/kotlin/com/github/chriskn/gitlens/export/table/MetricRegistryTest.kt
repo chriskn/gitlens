@@ -57,6 +57,25 @@ class MetricRegistryTest {
     }
 
     @Test
+    fun `a description names no own label, file, option, internal id or fixed limit`() {
+        val internalId = Regex("""\b[a-z]+_[a-z_]+\b""")
+        val file = Regex("""gitlens_|\.(csv|json|yml|xlsx)\b""")
+        val option = Regex("""\b(analysis|filters|insights|changeCoupling|anonymize)\.[a-zA-Z]|--[a-z]""")
+        val limit = Regex(
+            """(?i)\bdefault \d|\bby default\b|\b(at least|at most|more than|less than|below|above|top) \d|\d+ ?%"""
+        )
+        val rules = mapOf("an id" to internalId, "a file" to file, "an option" to option, "a limit" to limit)
+        val offences = Metric.entries.flatMap { m ->
+            listOfNotNull(
+                "${m.name} starts with its label".takeIf { m.description.startsWith(m.label, ignoreCase = true) }
+            ) + rules.mapNotNull { (what, rule) ->
+                rule.find(m.description)?.let { "${m.name} names $what: ${it.value}" }
+            }
+        }
+        assertThat(offences).isEmpty()
+    }
+
+    @Test
     fun `every column of every table reads a metric of its own name and type`() {
         for (table in Tables.all) for (c in table.columns) {
             assertThat(c.type).isEqualTo(c.metric.type)
