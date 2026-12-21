@@ -12,24 +12,29 @@ enum class MetricCategory { CHANGE, FIXES, AUTHORSHIP, COUPLING, OWNERSHIP, RISK
 
 /**
  * The one place that names a value of the output and says what it is (R2, D38). Every column of every table and every
- * field of the summary has an entry; the tables, the summary and the legend read it. [id] is the column name. Two
+ * field of the summary has an entry; the tables, the summary and the legend read it. [id] is the internal name,
+ * [label] the header of CSV and Excel, [key] the key of JSON and [shortLabel] the header of a narrow column. Two
  * entries may have the same id when the same name means something else in another table (`commit_count` of a ticket and
  * of an author); the legend then gives the description of the table's own entry.
  *
  * The description says what the value measures, its formula or definition, its unit and, where there is one, its
  * source: a paper or "own choice" as in `research/METRICS-VERIFICATION.md`. It has no default on purpose.
  */
+@Suppress("LongParameterList") // one row of a table of values, every field is a column of the legend
 enum class Metric(
     val id: String,
+    val label: String,
     val type: ColumnType,
     val unit: MetricUnit,
     val level: MetricLevel,
     val category: MetricCategory,
     val description: String,
+    val shortLabel: String? = null,
 ) {
     // ---- keys and provenance
     CLASS_FQN(
         "class_fqn",
+        "Class",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -39,6 +44,7 @@ enum class Metric(
     ),
     PACKAGE_NAME(
         "package_name",
+        "Package",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.PACKAGE,
@@ -47,6 +53,7 @@ enum class Metric(
     ),
     REPO_PATH(
         "repo_path",
+        "File Path",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -57,6 +64,7 @@ enum class Metric(
     // ---- gitlens_classes
     COMMIT_COUNT_TOTAL(
         "commit_count_total",
+        "Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -66,6 +74,7 @@ enum class Metric(
     ),
     COMMIT_COUNT_WINDOW(
         "commit_count_window",
+        "Commits In Read Period",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -75,6 +84,7 @@ enum class Metric(
     ),
     LINES_ADDED(
         "lines_added",
+        "Lines Added",
         ColumnType.INTEGER,
         MetricUnit.LINES,
         MetricLevel.CLASS,
@@ -83,6 +93,7 @@ enum class Metric(
     ),
     LINES_DELETED(
         "lines_deleted",
+        "Lines Deleted",
         ColumnType.INTEGER,
         MetricUnit.LINES,
         MetricLevel.CLASS,
@@ -91,14 +102,17 @@ enum class Metric(
     ),
     LINES_CHURNED(
         "lines_churned",
+        "Lines Churned",
         ColumnType.INTEGER,
         MetricUnit.LINES,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
-        "lines_added + lines_deleted; a changed line counts in both. This is not the churned LOC of Nagappan and Ball"
+        "lines_added + lines_deleted; a changed line counts in both. This is not the churned LOC of Nagappan and Ball",
+        shortLabel = "Churn"
     ),
     BUGFIX_COMMIT_COUNT(
         "bugfix_commit_count",
+        "Bugfix Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -107,6 +121,7 @@ enum class Metric(
     ),
     BUGFIX_RATIO(
         "bugfix_ratio",
+        "Bugfix Commit Ratio",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.CLASS,
@@ -115,6 +130,7 @@ enum class Metric(
     ),
     DAYS_SINCE_FIRST_COMMIT(
         "days_since_first_commit",
+        "Days Since First Commit",
         ColumnType.INTEGER,
         MetricUnit.DAYS,
         MetricLevel.CLASS,
@@ -124,15 +140,18 @@ enum class Metric(
     ),
     DAYS_SINCE_LAST_CHANGE(
         "days_since_last_change",
+        "Days Since Last Change",
         ColumnType.INTEGER,
         MetricUnit.DAYS,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
         "Days from the last commit of the file to window_end_date (UTC); code age as in CodeScene. A high value " +
-            "means rarely changed code, stable or dormant"
+            "means rarely changed code, stable or dormant",
+        shortLabel = "Days Idle"
     ),
     DISTINCT_AUTHORS_TOTAL(
         "distinct_authors_total",
+        "Authors",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -141,6 +160,7 @@ enum class Metric(
     ),
     DISTINCT_AUTHORS_WINDOW(
         "distinct_authors_window",
+        "Authors In Read Period",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -150,6 +170,7 @@ enum class Metric(
     ),
     MAIN_AUTHOR(
         "main_author",
+        "Main Author By Commits",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -159,6 +180,7 @@ enum class Metric(
     ),
     OWNERSHIP_RATIO(
         "ownership_ratio",
+        "Main Author Commit Ratio",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.CLASS,
@@ -168,6 +190,7 @@ enum class Metric(
     ),
     CLASS_MAJORITY_AUTHORS(
         "class_majority_authors",
+        "Majority Author Count",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -177,6 +200,7 @@ enum class Metric(
     ),
     ACTIVE_AUTHORS_RATIO(
         "active_authors_ratio",
+        "Active Authors Ratio",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.CLASS,
@@ -186,6 +210,7 @@ enum class Metric(
     ),
     FRACTAL_VALUE(
         "fractal_value",
+        "Fractal Value",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.CLASS,
@@ -198,6 +223,7 @@ enum class Metric(
     // ---- gitlens_packages
     PACKAGE_CLASS_COUNT(
         "class_count",
+        "Classes",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -206,6 +232,7 @@ enum class Metric(
     ),
     PACKAGE_COMMIT_COUNT(
         "package_commit_count",
+        "Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -214,14 +241,17 @@ enum class Metric(
     ),
     PACKAGE_CHURN_LINES(
         "package_churn_lines",
+        "Lines Churned",
         ColumnType.INTEGER,
         MetricUnit.LINES,
         MetricLevel.PACKAGE,
         MetricCategory.CHANGE,
-        "Sum of lines_churned over the classes of the package"
+        "Sum of lines_churned over the classes of the package",
+        shortLabel = "Churn"
     ),
     PACKAGE_BUGFIX_COMMITS(
         "package_bugfix_commits",
+        "Bugfix Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -230,6 +260,7 @@ enum class Metric(
     ),
     PACKAGE_DISTINCT_AUTHORS(
         "package_distinct_authors",
+        "Authors",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -238,6 +269,7 @@ enum class Metric(
     ),
     PACKAGE_MAJORITY_AUTHORS(
         "package_majority_authors",
+        "Majority Author Count",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -247,6 +279,7 @@ enum class Metric(
     ),
     CO_CHANGED_PACKAGES_COUNT(
         "co_changed_packages_count",
+        "Co-Changed Packages",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -257,6 +290,7 @@ enum class Metric(
     // ---- Change Coupling
     SOURCE_ID(
         "source_id",
+        "Source",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.COUPLING,
@@ -266,6 +300,7 @@ enum class Metric(
     ),
     TARGET_ID(
         "target_id",
+        "Target",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.COUPLING,
@@ -274,6 +309,7 @@ enum class Metric(
     ),
     PACKAGE_SOURCE_ID(
         "source_id",
+        "Source",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.COUPLING,
@@ -282,6 +318,7 @@ enum class Metric(
     ),
     PACKAGE_TARGET_ID(
         "target_id",
+        "Target",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.COUPLING,
@@ -290,6 +327,7 @@ enum class Metric(
     ),
     SHARED_COMMITS(
         "shared_commits",
+        "Shared Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.COUPLING,
@@ -300,6 +338,7 @@ enum class Metric(
     ),
     SOURCE_COMMITS(
         "source_commits",
+        "Commits Of Source",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.COUPLING,
@@ -309,6 +348,7 @@ enum class Metric(
     ),
     TARGET_COMMITS(
         "target_commits",
+        "Commits Of Target",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.COUPLING,
@@ -318,6 +358,7 @@ enum class Metric(
     ),
     COUPLING_DEGREE(
         "coupling_degree",
+        "Coupling Degree",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.COUPLING,
@@ -327,6 +368,7 @@ enum class Metric(
     ),
     JACCARD_INDEX(
         "jaccard_index",
+        "Jaccard Index",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.COUPLING,
@@ -335,6 +377,7 @@ enum class Metric(
     ),
     COUPLING_TYPE(
         "coupling_type",
+        "Coupling Type",
         ColumnType.ENUM,
         MetricUnit.NONE,
         MetricLevel.COUPLING,
@@ -345,6 +388,7 @@ enum class Metric(
 
     PACKAGE_COUPLING_TYPE(
         "coupling_type",
+        "Coupling Type",
         ColumnType.ENUM,
         MetricUnit.NONE,
         MetricLevel.COUPLING,
@@ -356,24 +400,29 @@ enum class Metric(
     // ---- gitlens_insight_churn_size
     LOC(
         "loc",
+        "Lines of Code",
         ColumnType.INTEGER,
         MetricUnit.LINES,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
         "Number of lines of the file at the analysed commit as an editor counts them (blank lines and comments " +
-            "included), read from the Git object"
+            "included), read from the Git object",
+        shortLabel = "LOC"
     ),
     MEAN_DAYS_BETWEEN_CHANGES(
         "mean_days_between_changes",
+        "Mean Days Between Changes",
         ColumnType.DECIMAL,
         MetricUnit.DAYS,
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
         "Days between the first and the last commit divided by the number of gaps (commits - 1); empty below two " +
-            "commits"
+            "commits",
+        shortLabel = "Mean Gap"
     ),
     STABLE(
         "stable",
+        "Stable Class",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -383,6 +432,7 @@ enum class Metric(
     ),
     CHURN_SIZE_SCORE(
         "churn_size_score",
+        "Churn Size Score",
         ColumnType.DECIMAL,
         MetricUnit.SCORE,
         MetricLevel.CLASS,
@@ -393,6 +443,7 @@ enum class Metric(
     ),
     CHURN_SIZE_RANK(
         "churn_size_rank",
+        "Churn Size Rank",
         ColumnType.INTEGER,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -401,6 +452,7 @@ enum class Metric(
     ),
     AVG_RISK_SCORE(
         "avg_risk_score",
+        "Avg Commit Risk Score",
         ColumnType.DECIMAL,
         MetricUnit.SCORE,
         MetricLevel.CLASS,
@@ -409,6 +461,7 @@ enum class Metric(
     ),
     MAX_RISK_SCORE(
         "max_risk_score",
+        "Max Commit Risk Score",
         ColumnType.DECIMAL,
         MetricUnit.SCORE,
         MetricLevel.CLASS,
@@ -419,6 +472,7 @@ enum class Metric(
     // ---- repeat offenders and bug fix storms
     REPEAT_OFFENDER_RANK(
         "repeat_offender_rank",
+        "Repeat Offender Rank",
         ColumnType.INTEGER,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -428,6 +482,7 @@ enum class Metric(
     ),
     STORM_COUNT(
         "storm_count",
+        "Bugfix Storms",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -438,6 +493,7 @@ enum class Metric(
     ),
     FIRST_STORM_START(
         "first_storm_start",
+        "First Storm Start",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -446,6 +502,7 @@ enum class Metric(
     ),
     LAST_STORM_END(
         "last_storm_end",
+        "Last Storm End",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -456,6 +513,7 @@ enum class Metric(
     // ---- ownership and Truck Factor (need --blame)
     DOA_MAIN_AUTHOR(
         "doa_main_author",
+        "DoA Main Author",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -464,6 +522,7 @@ enum class Metric(
     ),
     DOA_MAIN_VALUE(
         "doa_main_value",
+        "DoA Main Author Value",
         ColumnType.DECIMAL,
         MetricUnit.SCORE,
         MetricLevel.CLASS,
@@ -476,6 +535,7 @@ enum class Metric(
     ),
     DOA_AUTHOR_COUNT(
         "doa_author_count",
+        "DoA Author Count",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -486,6 +546,7 @@ enum class Metric(
     ),
     DOA_AUTHORS(
         "doa_authors",
+        "DoA Authors",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -494,6 +555,7 @@ enum class Metric(
     ),
     MAIN_AUTHOR_INACTIVE(
         "main_author_inactive",
+        "DoA Main Author Inactive",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -503,6 +565,7 @@ enum class Metric(
     ),
     SINGLE_AUTHOR_FILE(
         "single_author_file",
+        "Single Author File",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -511,6 +574,7 @@ enum class Metric(
     ),
     MINOR_CONTRIBUTORS_BLAME(
         "minor_contributors_blame",
+        "Blame Minor Contributors",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.CLASS,
@@ -521,6 +585,7 @@ enum class Metric(
     ),
     BLAME_LINES(
         "blame_lines",
+        "Blame Lines",
         ColumnType.INTEGER,
         MetricUnit.LINES,
         MetricLevel.CLASS,
@@ -529,6 +594,7 @@ enum class Metric(
     ),
     SCOPE(
         "scope",
+        "Scope",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.PACKAGE,
@@ -537,6 +603,7 @@ enum class Metric(
     ),
     NAME(
         "name",
+        "Scope Name",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.PACKAGE,
@@ -545,6 +612,7 @@ enum class Metric(
     ),
     FILE_COUNT(
         "file_count",
+        "Files",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -553,6 +621,7 @@ enum class Metric(
     ),
     TRUCK_FACTOR(
         "truck_factor",
+        "Truck Factor",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -562,6 +631,7 @@ enum class Metric(
     ),
     TRUCK_AUTHOR_COUNT(
         "author_count",
+        "Authors",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
@@ -571,6 +641,7 @@ enum class Metric(
 
     AUTHORS_BEFORE(
         "authors_before",
+        "Authors Before",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -579,6 +650,7 @@ enum class Metric(
     ),
     AUTHORS_AFTER(
         "authors_after",
+        "Authors After",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -587,6 +659,7 @@ enum class Metric(
     ),
     LEFT_WITHOUT_AUTHOR(
         "left_without_author",
+        "Left Without Author",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -597,6 +670,7 @@ enum class Metric(
     // ---- history risk (beta)
     REL_CHURN(
         "rel_churn",
+        "Relative Churn",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.CLASS,
@@ -607,6 +681,7 @@ enum class Metric(
     ),
     HISTORY_RISK_SCORE(
         "history_risk_score",
+        "History Risk Score",
         ColumnType.DECIMAL,
         MetricUnit.SCORE,
         MetricLevel.CLASS,
@@ -615,10 +690,12 @@ enum class Metric(
             "minor_contributors_blame, 1 / max(1, doa_author_count), fractal_value and main_author_inactive " +
             "(insights.historyRisk.weights), scaled between the worst and the best class of the run, so the " +
             "value is relative and not comparable between repositories; a missing blame value counts as 0; " +
-            "beta, the weights are own choices"
+            "beta, the weights are own choices",
+        shortLabel = "History Risk"
     ),
     HISTORY_RISK_CLASS(
         "history_risk_class",
+        "History Risk Class",
         ColumnType.ENUM,
         MetricUnit.NONE,
         MetricLevel.CLASS,
@@ -630,6 +707,7 @@ enum class Metric(
     // ---- commits (commit_messages and commit_risk)
     COMMIT_SHA(
         "commit_sha",
+        "Commit SHA",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -638,6 +716,7 @@ enum class Metric(
     ),
     AUTHOR(
         "author",
+        "Author",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
@@ -647,6 +726,7 @@ enum class Metric(
     ),
     COMMIT_DATE(
         "commit_date",
+        "Commit Date",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -656,6 +736,7 @@ enum class Metric(
     ),
     FILES_CHANGED(
         "files_changed",
+        "Files Changed",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.COMMIT,
@@ -664,6 +745,7 @@ enum class Metric(
     ),
     LINES_CHANGED(
         "lines_changed",
+        "Lines Changed",
         ColumnType.INTEGER,
         MetricUnit.LINES,
         MetricLevel.COMMIT,
@@ -673,6 +755,7 @@ enum class Metric(
     ),
     CONVENTIONAL_TYPE(
         "conventional_type",
+        "Conventional Type",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -682,6 +765,7 @@ enum class Metric(
     ),
     BUGFIX(
         "bugfix",
+        "Bugfix",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -690,6 +774,7 @@ enum class Metric(
     ),
     HAS_ISSUE_KEY(
         "has_issue_key",
+        "Has Issue Key",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -698,6 +783,7 @@ enum class Metric(
     ),
     ISSUE_KEYS(
         "issue_keys",
+        "Issue Keys",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -706,6 +792,7 @@ enum class Metric(
     ),
     SUBJECT_LENGTH(
         "subject_length",
+        "Subject Length",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.COMMIT,
@@ -714,6 +801,7 @@ enum class Metric(
     ),
     SHORT_MESSAGE(
         "short_message",
+        "Short Subject",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -722,6 +810,7 @@ enum class Metric(
     ),
     HAS_BODY(
         "has_body",
+        "Has Message Body",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -730,6 +819,7 @@ enum class Metric(
     ),
     CO_AUTHOR_COUNT(
         "co_author_count",
+        "Co-Authors",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.COMMIT,
@@ -738,6 +828,7 @@ enum class Metric(
     ),
     BIG_BANG(
         "big_bang",
+        "Big Bang Commit",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -746,6 +837,7 @@ enum class Metric(
     ),
     RISK_SCORE(
         "risk_score",
+        "Commit Risk Score",
         ColumnType.DECIMAL,
         MetricUnit.SCORE,
         MetricLevel.COMMIT,
@@ -755,6 +847,7 @@ enum class Metric(
     ),
     LATE_NIGHT(
         "late_night",
+        "Late Night",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -765,6 +858,7 @@ enum class Metric(
     ),
     CHURN_SIZE_TOUCH(
         "churn_size_touch",
+        "Touches Top Churn Size Class",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -773,6 +867,7 @@ enum class Metric(
     ),
     NO_ISSUE_KEY(
         "no_issue_key",
+        "No Issue Key",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -781,6 +876,7 @@ enum class Metric(
     ),
     NEW_TO_MODULE(
         "new_to_module",
+        "Author New To Module",
         ColumnType.BOOLEAN,
         MetricUnit.NONE,
         MetricLevel.COMMIT,
@@ -794,6 +890,7 @@ enum class Metric(
     // ---- features (tickets)
     ISSUE_KEY(
         "issue_key",
+        "Issue Key",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.TICKET,
@@ -802,6 +899,7 @@ enum class Metric(
     ),
     FEATURE_COMMIT_COUNT(
         "commit_count",
+        "Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.TICKET,
@@ -810,6 +908,7 @@ enum class Metric(
     ),
     FEATURE_AUTHOR_COUNT(
         "author_count",
+        "Authors",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.TICKET,
@@ -818,6 +917,7 @@ enum class Metric(
     ),
     FEATURE_CLASS_COUNT(
         "class_count",
+        "Classes",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.TICKET,
@@ -826,6 +926,7 @@ enum class Metric(
     ),
     FEATURE_PACKAGE_COUNT(
         "package_count",
+        "Packages",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.TICKET,
@@ -834,6 +935,7 @@ enum class Metric(
     ),
     FEATURE_FIRST_COMMIT_DATE(
         "first_commit_date",
+        "First Commit Date",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.TICKET,
@@ -842,6 +944,7 @@ enum class Metric(
     ),
     FEATURE_LAST_COMMIT_DATE(
         "last_commit_date",
+        "Last Commit Date",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.TICKET,
@@ -850,6 +953,7 @@ enum class Metric(
     ),
     FEATURE_CLASS_COMMIT_COUNT(
         "commit_count",
+        "Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.TICKET,
@@ -860,6 +964,7 @@ enum class Metric(
     // ---- authors and the work between them
     AUTHOR_FIRST_COMMIT_DATE(
         "first_commit_date",
+        "First Commit Date",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
@@ -868,6 +973,7 @@ enum class Metric(
     ),
     AUTHOR_LAST_COMMIT_DATE(
         "last_commit_date",
+        "Last Commit Date",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
@@ -876,6 +982,7 @@ enum class Metric(
     ),
     AUTHOR_COMMIT_COUNT(
         "commit_count",
+        "Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
@@ -884,6 +991,7 @@ enum class Metric(
     ),
     AUTHOR_CLASS_COUNT(
         "class_count",
+        "Classes",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
@@ -892,6 +1000,7 @@ enum class Metric(
     ),
     AUTHOR_A(
         "author_a",
+        "Author A",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
@@ -900,6 +1009,7 @@ enum class Metric(
     ),
     AUTHOR_B(
         "author_b",
+        "Author B",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
@@ -908,6 +1018,7 @@ enum class Metric(
     ),
     SHARED_FILES(
         "shared_files",
+        "Shared Files",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
@@ -917,6 +1028,7 @@ enum class Metric(
     ),
     CO_COMMITS(
         "co_commits",
+        "Co-Authored Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
@@ -925,6 +1037,7 @@ enum class Metric(
     ),
     COORDINATION_GAP_RATIO(
         "coordination_gap_ratio",
+        "Coordination Gap Ratio",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.AUTHOR,
@@ -936,6 +1049,7 @@ enum class Metric(
     ),
     OWNER(
         "owner",
+        "File Owner",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
@@ -944,6 +1058,7 @@ enum class Metric(
     ),
     CROSS_OWNER_COMMIT_COUNT(
         "commit_count",
+        "Commits On Owned Files",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
@@ -952,6 +1067,7 @@ enum class Metric(
     ),
     LATE_NIGHT_COMMITS(
         "late_night_commits",
+        "Late-Night Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
@@ -961,6 +1077,7 @@ enum class Metric(
     ),
     LATE_NIGHT_RATIO(
         "late_night_ratio",
+        "Late-Night Commit Ratio",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.AUTHOR,
@@ -969,6 +1086,7 @@ enum class Metric(
     ),
     WEEKEND_COMMITS(
         "weekend_commits",
+        "Weekend Commits",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
@@ -979,6 +1097,7 @@ enum class Metric(
     // ---- gitlens_metrics_legend
     LEGEND_TABLE(
         "table",
+        "File",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.LEGEND,
@@ -988,6 +1107,7 @@ enum class Metric(
     ),
     LEGEND_COLUMN(
         "column",
+        "Column",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.LEGEND,
@@ -996,6 +1116,7 @@ enum class Metric(
     ),
     LEGEND_TYPE(
         "type",
+        "Type",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.LEGEND,
@@ -1004,6 +1125,7 @@ enum class Metric(
     ),
     LEGEND_UNIT(
         "unit",
+        "Unit",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.LEGEND,
@@ -1012,6 +1134,7 @@ enum class Metric(
     ),
     LEGEND_DESCRIPTION(
         "description",
+        "Description",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.LEGEND,
@@ -1022,6 +1145,7 @@ enum class Metric(
     // ---- gitlens_summary.json
     SCHEMA_VERSION(
         "schema_version",
+        "Schema Version",
         ColumnType.INTEGER,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1030,6 +1154,7 @@ enum class Metric(
     ),
     TOOL_VERSION(
         "tool_version",
+        "Tool Version",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1038,6 +1163,7 @@ enum class Metric(
     ),
     GIT_COMMIT_SHA(
         "git_commit_sha",
+        "Git Commit SHA",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1046,6 +1172,7 @@ enum class Metric(
     ),
     BRANCH(
         "branch",
+        "Branch",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1054,6 +1181,7 @@ enum class Metric(
     ),
     ANALYSIS_TIMESTAMP(
         "analysis_timestamp",
+        "Analysis Timestamp",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1063,6 +1191,7 @@ enum class Metric(
     ),
     WINDOW_START_DATE(
         "window_start_date",
+        "Read Period Start",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1071,6 +1200,7 @@ enum class Metric(
     ),
     WINDOW_END_DATE(
         "window_end_date",
+        "Read Period End",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1079,6 +1209,7 @@ enum class Metric(
     ),
     TOTAL_COMMITS_SCANNED(
         "total_commits_scanned",
+        "Total Commits Scanned",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
@@ -1087,6 +1218,7 @@ enum class Metric(
     ),
     COMMITS_FILTERED_OUT(
         "commits_filtered_out",
+        "Commits Filtered Out",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
@@ -1095,6 +1227,7 @@ enum class Metric(
     ),
     COMMITS_FILTERED_OUT_BY_REASON(
         "commits_filtered_out_by_reason",
+        "Commits Filtered Out By Reason",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1103,6 +1236,7 @@ enum class Metric(
     ),
     MERGES(
         "merges",
+        "Merges",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
@@ -1111,6 +1245,7 @@ enum class Metric(
     ),
     IGNORED_MESSAGES(
         "ignored_messages",
+        "Ignored Messages",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
@@ -1119,6 +1254,7 @@ enum class Metric(
     ),
     COUPLING_COMMITS_EXCLUDED(
         "coupling_commits_excluded",
+        "Coupling Commits Excluded",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
@@ -1128,6 +1264,7 @@ enum class Metric(
     ),
     BUGFIX_PATTERN_COUNT(
         "bugfix_pattern_count",
+        "Bugfix Pattern Count",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
@@ -1136,6 +1273,7 @@ enum class Metric(
     ),
     BUGFIX_COMMITS_MATCHED(
         "bugfix_commits_matched",
+        "Bugfix Commits Matched",
         ColumnType.INTEGER,
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
@@ -1144,6 +1282,7 @@ enum class Metric(
     ),
     COMMITS_WITH_ISSUE_KEY_RATIO(
         "commits_with_issue_key_ratio",
+        "Commits With Issue Key Ratio",
         ColumnType.DECIMAL,
         MetricUnit.RATIO,
         MetricLevel.SUMMARY,
@@ -1152,6 +1291,7 @@ enum class Metric(
     ),
     INSIGHTS_RUN(
         "insights_run",
+        "Insights Run",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1160,6 +1300,7 @@ enum class Metric(
     ),
     ANONYMIZATION_MODE(
         "anonymization_mode",
+        "Anonymization Mode",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1168,6 +1309,7 @@ enum class Metric(
     ),
     SALT_ID(
         "salt_id",
+        "Salt ID",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1177,6 +1319,7 @@ enum class Metric(
     ),
     CONFIG_HASH(
         "config_hash",
+        "Config Hash",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1185,6 +1328,7 @@ enum class Metric(
     ),
     CONFIG(
         "config",
+        "Config",
         ColumnType.TEXT,
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
@@ -1192,9 +1336,17 @@ enum class Metric(
         "The resolved configuration of the run as a JSON object"
     );
 
+    /** The JSON key: the label in camel case (`Lines Added` is `linesAdded`, `Git Commit SHA` is `gitCommitSha`). */
+    val key: String get() = camelKey(label)
+
     init {
         require(
             description.isNotBlank() && description != id
         ) { "Metric $name needs a description that says more than its id" }
     }
 }
+
+/** The words of [label] joined in camel case: the first in lower case, each other with a capital and the rest lower. */
+fun camelKey(label: String): String = label.split(Regex("[^A-Za-z0-9]+")).filter { it.isNotEmpty() }
+    .mapIndexed { i, word -> if (i == 0) word.lowercase() else word.lowercase().replaceFirstChar { it.uppercase() } }
+    .joinToString("")

@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.export.table
 import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.MetricLevel
 import com.github.chriskn.gitlens.model.Summary
+import com.github.chriskn.gitlens.model.camelKey
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -74,6 +75,37 @@ class MetricRegistryTest {
         assertThat(
             unused
         ).describedAs("metrics that no output writes; remove them or name the exception in this test").isEmpty()
+    }
+
+    @Test
+    fun `the labels and the keys derived from them are unique within a table, the summary and the offboarding table`() {
+        val groups = Tables.all.associate { it.fileBase to it.columns.map { c -> c.metric } } +
+            ("summary" to Metric.entries.filter { it.level == MetricLevel.SUMMARY }) +
+            ("offboarding" to offboarding.toList())
+        for ((name, metrics) in groups) {
+            assertThat(metrics.map { it.label }).describedAs("labels of $name").doesNotHaveDuplicates()
+            assertThat(metrics.map { it.key }).describedAs("keys of $name").doesNotHaveDuplicates()
+        }
+    }
+
+    @Test
+    fun `every label is written in title case, its key is a camel word and a short label is shorter`() {
+        for (m in Metric.entries) {
+            assertThat(m.label).describedAs(m.name).matches("[A-Z][A-Za-z0-9]*(?:[ -][A-Za-z0-9]+)*")
+            assertThat(m.key).describedAs(m.name).matches("[a-z][A-Za-z0-9]*")
+            m.shortLabel?.let { assertThat(it.length).describedAs("${m.name} short label").isLessThan(m.label.length) }
+        }
+    }
+
+    @Test
+    fun `the key of a label is the label in camel case, acronyms included`() {
+        assertThat(camelKey("Lines Added")).isEqualTo("linesAdded")
+        assertThat(Metric.GIT_COMMIT_SHA.key).isEqualTo("gitCommitSha")
+        assertThat(Metric.DOA_MAIN_AUTHOR.key).isEqualTo("doaMainAuthor")
+        assertThat(Metric.LOC.key).isEqualTo("linesOfCode")
+        assertThat(Metric.CO_COMMITS.key).isEqualTo("coAuthoredCommits")
+        assertThat(Metric.LATE_NIGHT_RATIO.key).isEqualTo("lateNightCommitRatio")
+        assertThat(Metric.CLASS_FQN.key).isEqualTo("class")
     }
 
     @Test
