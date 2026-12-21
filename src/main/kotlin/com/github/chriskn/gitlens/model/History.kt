@@ -37,8 +37,10 @@ data class MessageFeatures(
 data class HistoryCommit(
     val sha: String,
     val author: Identity,
-    /** The committer date (D25) and the committer's UTC offset, for the local time of late-night commits. */
+    /** The committer date (D25): it decides the period, the order of the walk, the ages and `window_end_date`. */
     val committed: GitTime,
+    /** The author date and the author's UTC offset: the local time of day and the dates of the people. */
+    val authored: GitTime,
     val isMerge: Boolean,
     /** The full message; null in an anonymized run, because free text cannot be cleaned reliably (§12.2, point 5). */
     val message: String?,

@@ -15,23 +15,17 @@ walk for blame if very large repositories stay too slow.
 
 - **Native access warning:** every run printed four `WARNING: A restricted method ...` lines to stderr (JNA, loaded by the terminal library of the command line). The manifest of the fat JAR now carries `Enable-Native-Access: ALL-UNNAMED`; stderr stays empty on a successful run.
 - **Unusual paths:** a renamed file whose path contains braces, and a path with a tab, a line break, a backslash, the arrow ` => ` or a character outside the Basic Multilingual Plane (an emoji) are read as they are. The history is read with `git log -z --raw --numstat`, which writes every path verbatim and unquoted; before, such a path got a wrong name and a renamed one lost its history.
-
 - **Rename chain across branches:** a file renamed on a branch keeps its history when the old path is changed or deleted by a commit on another branch after the rename. Before, that change started a second, unrelated file, so the renamed file showed too few commits and authors.
-
 - **Clock skew:** a commit whose date is later than the end of the read period (the clock of its committer was ahead) no longer gives negative `days_since_first_commit` and `days_since_last_change` (they stop at 0, and so does the age in `churn_size_score`), counts as active in `active_authors_ratio`, and no longer makes the creator of a file the author of the oldest date: the creator for the DoA is the author of the first change in the history of the file.
-
 - **Odd time zone offsets:** a commit with a time zone offset beyond ±18:00 (Git accepts it, Java does not) stopped the run with a stack trace. Its local time is now taken as UTC and one warning gives the number of such commits. The snapshot cache has a new format; old cache files are read again.
-
 - **Late-night window:** `insights.lateNightHours` accepts a start of 0 to 23 and an end of 1 to 24 and rejects `0-24` (the whole day) and `24-0`, as its message already said. Before, both were accepted: `0-24` counted every commit as late night and `24-0` none.
-
 - **Git configuration of the user:** `diff.renameLimit` (renames were lost above a low limit) and `mailmap.file` or `mailmap.blob` (other identities than the `.mailmap` of the repository) no longer change the result; the history is read with the default rename limit and without these two files. If git still gives up the exhaustive rename detection for a commit, the run says so. The git version is part of the cache key, and the snapshot cache has a new format; old cache files are read again.
-
 - **One key for a person:** with `--anonymize off` the class table, the DoA, the Truck Factor, `new_to_module` and `scan` counted a person by name and e-mail address, while `authors`, `late_night_commits`, `author_graph` and `cross_owner_changes` counted by name; the pseudonyms already used the lower-case e-mail address. Now every table uses the lower-case e-mail address, or the name if there is none, and shows the most frequent name of that key. One person with a second spelling of the name is one person; two people with the same name and different addresses are two rows. `--anonymize pseudonymize` and `role-only` are unchanged.
-
 - **Bugfix storm window:** `insights.bugfixStorm.window` is counted in UTC calendar dates from the date of the first fix of a storm, as every other period is. Before it was the only value counted in seconds, and a month was the length of the month before the end of the read period, so the same two fixes could be a storm or not depending on `--until`. A storm that ends exactly on the last day of the window is now found.
 
 ### Changed
 
+- **Author time for people (breaking):** late night and weekend (`late_night`, `late_night_commits`, `weekend_commits`) follow the author's local time and offset, not the committer's, and so do the dates of the people: `first_commit_date` and `last_commit_date` in `authors`, `active_authors_ratio`, `main_author_inactive` and the order behind `new_to_module`, as in Code Maat. The read period, `since` and `until`, `window_end_date`, the ages, the order of the history and the bugfix storm stay on the committer date. The snapshot cache has a new format; old cache files are read again.
 - **Build:** the fat JAR is named `gitlens-<version>.jar` (it was `gitlens-<version>-all.jar`). Dependencies: Gradle 9.9.4, Kotlin 2.5.0, Shadow 9.6.1, Clikt 5.2.1, kotlinx-serialization 1.13.0, kaml 0.104.0, Apache POI 6.0.1, kotlinx-html 0.12.0, JGit 8.0.0, SLF4J 2.0.20, JUnit 6.1.3, AssertJ 3.27.7. Java 25 or newer is required (JGit 8 is built for it). The output is unchanged.
 
 ## [0.3.1] - 2026-12-02

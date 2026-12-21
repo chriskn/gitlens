@@ -101,6 +101,7 @@ class SnapshotCacheTest {
                 "c1",
                 Identity("author-1a2b3c4d", null),
                 GitTime(Instant.parse("2026-03-31T10:00:00Z"), 32400),
+                GitTime(Instant.parse("2026-03-31T10:00:00Z"), 32400),
                 false,
                 long,
                 MessageFeatures(
@@ -121,6 +122,7 @@ class SnapshotCacheTest {
             HistoryCommit(
                 "c2",
                 Identity("Ann", "ann@x.test"),
+                GitTime(Instant.parse("2025-01-01T00:00:00Z"), -28800),
                 GitTime(Instant.parse("2025-01-01T00:00:00Z"), -28800),
                 true,
                 null,

@@ -50,7 +50,7 @@ java -jar gitlens-0.3.1.jar offboard -i out --remove author-1a2b3c4d
 | `--issue-key-pattern <regex>` | replaces `insights.issueKeyPatterns`, repeatable | |
 
 A duration is a whole number plus `t` (days), `w` (weeks), `m` (calendar months) or `j` (years): `90t`, `20w`, `6m`, `2j`.
-`--since` and `--until` also take an ISO date. Dates are UTC days; the committer date is used everywhere.
+`--since` and `--until` also take an ISO date. Dates are UTC days; the committer date decides the read period, `window_end_date` and the ages, the author date decides the time of day, the weekend and the dates of the people.
 
 Exit codes: 0 success, 1 technical or configuration error, 2 invalid command line.
 
@@ -104,7 +104,7 @@ table, `-f html` writes the self-contained `gitlens_report.html`. All formats sh
 | `gitlens_insight_authors` | `author` | `first_commit_date`, `last_commit_date`, `commit_count`, `class_count` |
 | `gitlens_insight_author_graph` | `author_a`, `author_b` | `shared_files`, `co_commits`, `coordination_gap_ratio` |
 | `gitlens_insight_cross_owner_changes` | `author`, `owner` | `commit_count`: commits on files of other main authors |
-| `gitlens_insight_late_night_commits` | `author` | `commit_count`, `late_night_commits`, `late_night_ratio`, `weekend_commits` (committer-local time) |
+| `gitlens_insight_late_night_commits` | `author` | `commit_count`, `late_night_commits`, `late_night_ratio`, `weekend_commits` (author-local time) |
 | `gitlens_metrics_legend` | `table`, `column` | `type`, `unit`, `description`: what every column of the tables of the run and every summary field means, always written |
 | `gitlens_offboarding` (written by `offboard`) | `class_fqn` | `repo_path`, `authors_before`, `authors_after`, `left_without_author` |
 
@@ -170,7 +170,7 @@ The names follow the literature where one exists ([`research/METRICS-VERIFICATIO
 | knowledge island | `single_author_file` |
 | social gravity | `coordination_gap_ratio` |
 | churn matrix | `cross_owner_changes` |
-| night commits (UTC) | `late_night_commits` (committer-local time) |
+| night commits (UTC) | `late_night_commits` (author-local time) |
 | Code Health | `history_risk_score` (CodeScene uses "Code Health" for a source-code measure) |
 | bus factor | Truck Factor |
 | co-change, logical coupling | Change Coupling |

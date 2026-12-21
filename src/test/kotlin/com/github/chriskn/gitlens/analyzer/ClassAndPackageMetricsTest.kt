@@ -51,6 +51,7 @@ class ClassAndPackageMetricsTest {
         sha,
         author,
         GitTime(Instant.parse("${date}T10:00:00Z"), 0),
+        GitTime(Instant.parse("${date}T10:00:00Z"), 0),
         false,
         null,
         MessageFeatures(false, bugfix, emptyList(), null, emptyList(), 5, false),

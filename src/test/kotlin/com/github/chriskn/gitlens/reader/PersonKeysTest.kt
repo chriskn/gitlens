@@ -18,6 +18,7 @@ class PersonKeysTest {
         "sha${counter++}",
         author,
         GitTime(Instant.parse("2026-01-01T10:00:00Z"), 0),
+        GitTime(Instant.parse("2026-01-01T10:00:00Z"), 0),
         false,
         null,
         MessageFeatures(false, false, emptyList(), null, coAuthors.toList(), 5, false),

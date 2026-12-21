@@ -85,7 +85,7 @@ data class CrossOwnerRow(
 
 /**
  * One row of `gitlens_insight_late_night_commits`: commits in the late-night window and at the weekend, in the
- * committer's local time.
+ * author's local time.
  */
 data class LateNightRow(
     val author: String,

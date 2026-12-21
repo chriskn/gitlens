@@ -17,7 +17,7 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
 
     init {
         val from = settings.typed.activeAuthorPeriod.before(windowEnd)
-        active = commits.filter { !it.utcDate().isBefore(from) }.map { it.author }.toSet()
+        active = commits.filter { !it.authored.utcDate().isBefore(from) }.map { it.author }.toSet()
     }
 
     fun ratio(authors: Collection<Identity>): Double? =

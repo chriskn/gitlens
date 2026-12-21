@@ -123,7 +123,7 @@ val KNOWN_INSIGHTS: Set<String> = linkedSetOf(
 
 val ANONYMIZE_MODES: Set<String> = linkedSetOf("pseudonymize", "role-only", "off")
 
-/** Hours of the committer's local time in which a commit counts as late night: `from` included, `to` excluded. */
+/** Hours of the author's local time in which a commit counts as late night: `from` included, `to` excluded. */
 data class LateNightWindow(val from: Int, val to: Int) {
     fun contains(hour: Int): Boolean = if (from < to) hour in from until to else hour >= from || hour < to
 

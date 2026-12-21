@@ -38,6 +38,7 @@ class WorkInsightsTest {
         "sha${counter++}",
         author,
         GitTime(Instant.parse(utc), offset),
+        GitTime(Instant.parse(utc), offset),
         false,
         null,
         MessageFeatures(false, bugfix, keys, type, co, subject, body),

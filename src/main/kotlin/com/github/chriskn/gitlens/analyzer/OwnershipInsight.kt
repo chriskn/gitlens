@@ -52,7 +52,7 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
 
     private val lastCommitOf: Map<Identity, LocalDate> = commits.groupBy {
         it.author
-    }.mapValues { (_, c) -> c.maxOf { it.utcDate() } }
+    }.mapValues { (_, c) -> c.maxOf { it.authored.utcDate() } }
     private val inactiveBefore: LocalDate = settings.typed.mainAuthorInactivePeriod.before(windowEnd)
 
     private class Doa(val author: Identity, val value: Double)

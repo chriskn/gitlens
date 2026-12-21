@@ -30,6 +30,7 @@ class PseudonymizerTest {
             sha = sha,
             author = Identity(name, email),
             committed = GitTime(Instant.parse("2026-01-%02dT10:00:00Z".format(day)), 0),
+            authored = GitTime(Instant.parse("2026-01-%02dT10:00:00Z".format(day)), 0),
             isMerge = false,
             message = message,
             features = MessageFeatures(false, false, emptyList(), null, co, 5, false),

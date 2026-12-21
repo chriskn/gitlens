@@ -39,7 +39,7 @@ data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String)
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 3
+    const val FORMAT_VERSION = 4
 
     fun of(
         version: ToolVersion,
@@ -132,6 +132,8 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             identity(o, c.author)
             o.writeLong(c.committed.instant.epochSecond)
             o.writeInt(c.committed.offsetSeconds)
+            o.writeLong(c.authored.instant.epochSecond)
+            o.writeInt(c.authored.offsetSeconds)
             o.writeBoolean(c.isMerge)
             nullable(o, c.message)
             val f = c.features
@@ -169,6 +171,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             val sha = str(i)
             val author = identity(i)
             val committed = GitTime(Instant.ofEpochSecond(i.readLong()), i.readInt())
+            val authored = GitTime(Instant.ofEpochSecond(i.readLong()), i.readInt())
             val merge = i.readBoolean()
             val message = nullable(i)
             val ignored = i.readBoolean()
@@ -192,6 +195,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
                 sha,
                 author,
                 committed,
+                authored,
                 merge,
                 message,
                 MessageFeatures(ignored, bugfix, keys, type, co, subject, body),

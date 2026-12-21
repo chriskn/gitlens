@@ -181,8 +181,8 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.CLASS,
         MetricCategory.AUTHORSHIP,
-        "Share of the authors of the file who committed anywhere in the repository within " +
-            "analysis.activeAuthorPeriod (default 2m) before window_end_date, 0 to 1"
+        "Share of the authors of the file who wrote a commit anywhere in the repository within " +
+            "analysis.activeAuthorPeriod (default 2m) before window_end_date (by author date), 0 to 1"
     ),
     FRACTAL_VALUE(
         "fractal_value",
@@ -498,8 +498,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.OWNERSHIP,
-        "The author with the highest DoA made no commit anywhere in the repository within " +
-            "insights.mainAuthorInactivePeriod before window_end_date"
+        "The author with the highest DoA wrote no commit anywhere in the repository within " +
+            "insights.mainAuthorInactivePeriod before window_end_date (by author date)"
     ),
     SINGLE_AUTHOR_FILE(
         "single_author_file",
@@ -759,7 +759,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "Committed within insights.lateNightHours (default 0-4) in the local time of the committer as the commit " +
+        "Written within insights.lateNightHours (default 0-4) in the local time of the author as the commit " +
             "records it. Eyolfson et al. 2011 found commits between midnight and 4 AM buggier in two projects, a " +
             "correlation and no proof of cause; gitlens does not measure bugs"
     ),
@@ -785,7 +785,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "The author made no earlier commit in the read period in a directory that the commit touches; the directory " +
+        "The author wrote no earlier commit (by author date) in the read period in a directory that the commit " +
+            "touches; the directory " +
             "of a file is its module. An own heuristic: Mockus and Weiss 2000 measure experience as earlier changes, " +
             "overall and per subsystem"
     ),
@@ -863,7 +864,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
         MetricCategory.AUTHORSHIP,
-        "UTC date of the first commit of the author in the read period"
+        "UTC author date of the first commit of the author in the read period"
     ),
     AUTHOR_LAST_COMMIT_DATE(
         "last_commit_date",
@@ -871,7 +872,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.AUTHOR,
         MetricCategory.AUTHORSHIP,
-        "UTC date of the last commit of the author in the read period"
+        "UTC author date of the last commit of the author in the read period"
     ),
     AUTHOR_COMMIT_COUNT(
         "commit_count",
@@ -955,7 +956,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
         MetricCategory.RISK,
-        "Commits of the author within insights.lateNightHours (default 0-4) in the local time of the committer as " +
+        "Commits of the author within insights.lateNightHours (default 0-4) in the local time of the author as " +
             "the commit records it"
     ),
     LATE_NIGHT_RATIO(
@@ -972,7 +973,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
         MetricCategory.RISK,
-        "Commits of the author on a Saturday or Sunday in the committer's local time"
+        "Commits of the author on a Saturday or Sunday in the author's local time"
     ),
 
     // ---- gitlens_metrics_legend

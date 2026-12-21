@@ -15,9 +15,9 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /**
- * Which time of a commit decides what. The period, `window_end_date`, the ages and the dates of the authors follow the
- * committer date; the hour of the day and the day of the week follow the committer's offset. The author dates of the
- * repository are far from the committer dates, so a run on the wrong time gives other values.
+ * Which time of a commit decides what. The period, `window_end_date` and the ages follow the committer date; the hour
+ * of the day, the day of the week and the dates of the people follow the author date and the author's offset. The
+ * author dates of the repository are far from the committer dates, so a run on the wrong time gives other values.
  */
 class CommitterTimeTest {
 
@@ -51,8 +51,9 @@ class CommitterTimeTest {
     private fun lines(path: Path) = Files.readString(path).replace("\r\n", "\n").lines().filter { it.isNotEmpty() }
 
     /**
-     * Ann adds `A`, then `M` (Saturday 03:00 UTC as author, Monday 12:00 UTC as committer); Bob adds `C` at 03:30 in
-     * Tokyo on Tuesday, which is Monday 18:30 UTC. Every author date is in January or on a Saturday.
+     * Ann adds `A` (Saturday 10 January), then `M` (Saturday 03:00 UTC as author, Monday 12:00 UTC as committer); Bob
+     * adds `C` at 03:30 in Tokyo on Tuesday, which is Monday 18:30 UTC, and wrote it on Friday 2 January at 15:30 in
+     * Tokyo.
      */
     private fun repo(dir: Path): TestRepo {
         val repo = TestRepo(dir)
@@ -77,7 +78,7 @@ class CommitterTimeTest {
             mapOf("src/p/C.java" to "package p;\nclass C {}\n"),
             author = "Bob",
             email = "bob@x.test",
-            date = "2026-01-02T10:00:00Z",
+            date = "2026-01-02T15:30:00+0900",
             committer = TestRepo.Committer(date = "2026-03-17T03:30:00+0900")
         )
         return repo
@@ -110,11 +111,11 @@ class CommitterTimeTest {
     }
 
     @Test
-    fun `the first and last date of an author are committer dates in UTC`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `the first and last date of an author are author dates in UTC`(@TempDir dir: Path, @TempDir out: Path) {
         analyse(repo(dir), out)
         assertThat(lines(out.resolve("gitlens_insight_authors.csv")).drop(1)).containsExactly(
-            "Ann,2026-03-02,2026-03-09,2,2",
-            "Bob,2026-03-16,2026-03-16,1,1"
+            "Ann,2026-01-10,2026-03-07,2,2",
+            "Bob,2026-01-02,2026-01-02,1,1"
         )
     }
 
@@ -122,8 +123,8 @@ class CommitterTimeTest {
     fun `since reads the commits by committer date`(@TempDir dir: Path, @TempDir out: Path) {
         analyse(repo(dir), out, "--since", "2026-03-03")
         assertThat(lines(out.resolve("gitlens_insight_authors.csv")).drop(1)).containsExactly(
-            "Ann,2026-03-09,2026-03-09,1,1",
-            "Bob,2026-03-16,2026-03-16,1,1"
+            "Ann,2026-03-07,2026-03-07,1,1",
+            "Bob,2026-01-02,2026-01-02,1,1"
         )
     }
 
@@ -131,14 +132,14 @@ class CommitterTimeTest {
     fun `until reads the commits by committer date`(@TempDir dir: Path, @TempDir out: Path) {
         analyse(repo(dir), out, "--until", "2026-03-10")
         assertThat(lines(out.resolve("gitlens_insight_authors.csv")).drop(1)).containsExactly(
-            "Ann,2026-03-02,2026-03-09,2,2"
+            "Ann,2026-01-10,2026-03-07,2,2"
         )
     }
 
     @Test
-    fun `late night and weekend follow the committer's local time`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `late night and weekend follow the author's local time`(@TempDir dir: Path, @TempDir out: Path) {
         analyse(repo(dir), out)
         val rows = lines(out.resolve("gitlens_insight_late_night_commits.csv")).drop(1)
-        assertThat(rows).containsExactly("Ann,2,0,0.000,0", "Bob,1,1,1.000,0")
+        assertThat(rows).containsExactly("Ann,2,1,0.500,2", "Bob,1,0,0.000,0")
     }
 }

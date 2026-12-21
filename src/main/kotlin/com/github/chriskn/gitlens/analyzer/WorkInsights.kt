@@ -36,8 +36,8 @@ class WorkContext(
         result
     }
 
-    /** A commit's local date and hour, from the committer's UTC offset (PLAN-PRD section 2.7, point 4). */
-    fun local(c: HistoryCommit) = c.committed.local()
+    /** A commit's local date and hour, from the author's time and UTC offset. */
+    fun local(c: HistoryCommit) = c.authored.local()
 
     fun linesOf(c: HistoryCommit): Long = c.changes.sumOf { it.linesAdded.toLong() + it.linesDeleted }
 
@@ -65,9 +65,9 @@ class CommitMessagesInsight(private val ctx: WorkContext) {
 /**
  * `commit_risk`: a heuristic score from 0 to 10, the sum of the weights of the flags that apply
  * (`insights.commitRisk.weights`, default 3, 2, 2, 1.5 and 1.5). Not validated. `big_bang` by `insights.bigBang.*`,
- * `late_night` by `insights.lateNightHours` in the committer's local time, `churn_size_touch` for a commit that changes
+ * `late_night` by `insights.lateNightHours` in the author's local time, `churn_size_touch` for a commit that changes
  * one of the 50 classes with the best `churn_size_rank`, `no_issue_key` without a ticket key, `new_to_module` when the
- * author made no earlier commit in a directory the commit touches (the directory of a file is its module).
+ * author wrote no earlier commit in a directory the commit touches (the directory of a file is its module).
  */
 class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: List<ChurnSizeRow>) {
 
@@ -76,7 +76,7 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
         val top = churnSize.filter { it.churnSizeRank <= TOP }.map { it.classFqn }.toSet()
         val seen = HashMap<Identity, MutableSet<String>>()
         val rows = ArrayList<CommitRiskRow>()
-        for (c in ctx.commits.sortedWith(compareBy({ it.committed.instant }, { it.sha }))) {
+        for (c in ctx.commits.sortedWith(compareBy({ it.authored.instant }, { it.sha }))) {
             val dirs = c.changes.map { it.path.substringBeforeLast('/', "") }.toSet()
             val known = seen.getOrPut(c.author) { HashSet() }
             val newToModule = dirs.any { it !in known }
@@ -155,7 +155,7 @@ class FeaturesInsight(private val ctx: WorkContext) {
 /** `authors`: first and last commit, number of commits and of classes per author. */
 class AuthorsInsight(private val ctx: WorkContext) {
     fun analyze(): List<AuthorRow> = ctx.commits.groupBy { it.author }.map { (author, commits) ->
-        val dates = commits.map { it.utcDate() }
+        val dates = commits.map { it.authored.utcDate() }
         val classes = commits.flatMap { ctx.commitClasses[it.sha].orEmpty() }.map { it.classFqn }.toSet()
         AuthorRow(author.name, dates.min(), dates.max(), commits.size, classes.size)
     }

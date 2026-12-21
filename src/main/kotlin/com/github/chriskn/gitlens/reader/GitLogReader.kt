@@ -20,10 +20,11 @@ data class RawCommit(
     val authorName: String,
     val authorEmail: String,
     val committed: GitTime,
+    val authored: GitTime,
     val isMerge: Boolean,
     val message: String,
     val changes: List<FileChange>,
-    /** The committer offset is beyond what Java can hold (±18:00); [committed] then carries the offset 0. */
+    /** An offset is beyond what Java can hold (±18:00); [committed] or [authored] then carries the offset 0. */
     val offsetOutOfRange: Boolean = false,
 )
 
@@ -151,7 +152,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         fun renameDetectionSkipped(stderr: String): Boolean = "rename detection was skipped" in stderr
 
         /** Record start, then fields separated by NUL, the message, and an end marker before the file entries. */
-        const val FORMAT = "%x01%H%x00%aN%x00%aE%x00%ct%x00%cI%x00%P%x00%B%x02"
+        const val FORMAT = "%x01%H%x00%aN%x00%aE%x00%ct%x00%cI%x00%at%x00%aI%x00%P%x00%B%x02"
     }
 }
 
@@ -243,15 +244,17 @@ object LogParser {
 
     private fun toCommit(h: List<String>, message: String, changes: List<FileChange>): RawCommit {
         val offset = offsetSeconds(h[ISO_DATE_INDEX])
+        val authorOffset = offsetSeconds(h[AUTHOR_ISO_INDEX])
         return RawCommit(
             sha = h[0],
             authorName = h[1],
             authorEmail = h[2],
             committed = GitTime(Instant.ofEpochSecond(h[EPOCH_INDEX].toLong()), offset ?: 0),
-            isMerge = h[5].trim().split(' ').count { it.isNotEmpty() } > 1,
+            authored = GitTime(Instant.ofEpochSecond(h[AUTHOR_EPOCH_INDEX].toLong()), authorOffset ?: 0),
+            isMerge = h[PARENTS_INDEX].trim().split(' ').count { it.isNotEmpty() } > 1,
             message = lineEndings(message),
             changes = changes,
-            offsetOutOfRange = offset == null,
+            offsetOutOfRange = offset == null || authorOffset == null,
         )
     }
 
@@ -322,7 +325,7 @@ object LogParser {
 }
 
 private const val READ_BUFFER_SIZE = 1 shl 16
-private const val HEADER_FIELDS = 6
+private const val HEADER_FIELDS = 8
 private const val NUMSTAT_FIELDS = 3
 private const val SHOWN_LENGTH = 60
 private val OFFSET = Regex("""([+-])(\d{2}):(\d{2})$""")
@@ -332,3 +335,6 @@ private const val MINUTES_PER_HOUR = 60
 private const val MAX_OFFSET_SECONDS = 18 * SECONDS_PER_HOUR
 private const val ISO_DATE_INDEX = 4
 private const val EPOCH_INDEX = 3
+private const val AUTHOR_EPOCH_INDEX = 5
+private const val AUTHOR_ISO_INDEX = 6
+private const val PARENTS_INDEX = 7

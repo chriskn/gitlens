@@ -25,6 +25,7 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
                     sha = c.sha,
                     author = Identity(c.authorName, c.authorEmail),
                     committed = c.committed,
+                    authored = c.authored,
                     isMerge = c.isMerge,
                     message = c.message,
                     features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),
