@@ -80,7 +80,8 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
             val version = summary[Metric.SCHEMA_VERSION.key]?.asIntOrNull()
             if (version != SCHEMA_VERSION) {
                 throw ReportException(
-                    "$summaryFile has schemaVersion $version; this gitlens reads version $SCHEMA_VERSION."
+                    "$summaryFile has schemaVersion $version; this gitlens reads version $SCHEMA_VERSION. " +
+                        "Run gitlens again to write a report of this version."
                 )
             }
             return summary

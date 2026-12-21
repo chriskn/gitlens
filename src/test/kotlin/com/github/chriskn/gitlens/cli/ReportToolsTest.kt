@@ -6,6 +6,7 @@ import com.github.chriskn.gitlens.anonymizer.SaltStore
 import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.Report
 import com.github.chriskn.gitlens.export.table.ReportException
+import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
 import com.github.chriskn.gitlens.model.ClassRow
@@ -62,9 +63,25 @@ class ReportToolsTest {
         saltId: String? = null,
         start: String? = null
     ) = Summary(
-        1, "0.2.0", sha, "main", "2026-11-27T10:00:00Z", start, end, 10, 0, FilteredByReason(0, 0), 0, 3, 1, 0.5,
-        listOf("ownership_doa"), mode, saltId, "hash",
-        JsonObject(
+        schemaVersion = SCHEMA_VERSION,
+        toolVersion = "0.2.0",
+        gitCommitSha = sha,
+        branch = "main",
+        analysisTimestamp = "2026-11-27T10:00:00Z",
+        windowStartDate = start,
+        windowEndDate = end,
+        totalCommitsScanned = 10,
+        commitsFilteredOut = 0,
+        commitsFilteredOutByReason = FilteredByReason(0, 0),
+        couplingCommitsExcluded = 0,
+        bugfixPatternCount = 3,
+        bugfixCommitsMatched = 1,
+        commitsWithIssueKeyRatio = 0.5,
+        insightsRun = listOf("ownership_doa"),
+        anonymizationMode = mode,
+        saltId = saltId,
+        configHash = "hash",
+        config = JsonObject(
             mapOf("insights" to JsonObject(mapOf("truckFactor" to JsonObject(mapOf("coverage" to JsonPrimitive(0.5))))))
         ),
     )
@@ -89,7 +106,7 @@ class ReportToolsTest {
     private fun risk(
         fqn: String,
         c: HistoryRiskClass
-    ) = HistoryRiskRow(fqn, "p", 1.0, 0, 1, 0.0, false, if (c == HistoryRiskClass.REFACTOR) 1.0 else 9.0, c)
+    ) = HistoryRiskRow(fqn, "p", 1.0, 0, 1, 0.0, false, if (c == HistoryRiskClass.REFACTOR) 9.0 else 1.0, c)
 
     private fun jsonDir(dir: Path): Path = Files.createDirectories(dir.resolve("json"))
 
@@ -229,7 +246,7 @@ class ReportToolsTest {
         val dir = reportA(tmp)
         Files.writeString(
             dir.resolve("json/gitlens_summary.json"),
-            "{\"schemaVersion\": 1, \"nothing\": null, \"gitCommitSha\": \"abc\"}"
+            "{\"schemaVersion\": 2, \"nothing\": null, \"gitCommitSha\": \"abc\"}"
         )
         val report = Report.load(dir)
         assertThat(report.summaryValue("missing")).isNull()

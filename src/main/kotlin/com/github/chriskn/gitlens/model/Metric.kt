@@ -674,7 +674,7 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.CLASS,
         MetricCategory.RISK,
-        "0 to 10, and 10 is calm (the opposite direction of Commit Risk Score): weighted Z-scores of " +
+        "0 to 10, and 10 is the highest risk, as in Commit Risk Score: weighted Z-scores of " +
             "Relative Churn, Blame Minor Contributors, 1 / max(1, DoA Author Count), Fractal Value and DoA " +
             "Main Author Inactive with the weights of the run, scaled between the worst and the best class " +
             "of the run, so the value is relative and not comparable between repositories; a missing blame " +
@@ -688,7 +688,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.RISK,
-        "REFACTOR below the refactor limit of the run, SUPERVISE below the supervise limit, otherwise OK"
+        "REFACTOR above the refactor limit of the run, SUPERVISE above the supervise limit, otherwise OK"
     ),
 
     // ---- commits (commit_messages and commit_risk)
@@ -829,7 +829,7 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "0 to 10, and higher is riskier (the opposite direction of History Risk Score): the sum of the " +
+        "0 to 10, and higher is riskier, as in History Risk Score: the sum of the " +
             "weights of the flags that apply, with the weights of the run; a heuristic, not validated"
     ),
     LATE_NIGHT(

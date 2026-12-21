@@ -208,7 +208,7 @@ class FormatEquivalenceTest {
     fun `the limits of the run name the configured values of the insights that ran`() {
         val config = Json.parseToJsonElement(
             "{\"insights\":{\"stableMeanPeriod\":\"90d\",\"churnSize\":{\"halfLife\":\"180d\"}," +
-                "\"historyRisk\":{\"refactorBelow\":3.0,\"superviseBelow\":6.0}}}"
+                "\"historyRisk\":{\"refactorAbove\":7.0,\"superviseAbove\":4.0}}}"
         )
         val limits = RunLimits.of(summary.copy(insightsRun = listOf("churn_size"), config = config)).toMap()
         assertThat(limits).containsEntry(Metric.STABLE.label, "A class is stable from a mean gap of 90d")

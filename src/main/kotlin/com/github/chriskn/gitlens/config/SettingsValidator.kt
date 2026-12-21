@@ -144,12 +144,12 @@ internal class SettingsValidator(private val s: Settings) {
         e.nonNegative("insights.historyRisk.weights.fractalValue", hw.fractalValue)
         e.nonNegative("insights.historyRisk.weights.mainAuthorInactive", hw.mainAuthorInactive)
         val h = i.historyRisk
-        if (h.refactorBelow !in 0.0..MAX_RISK_SCORE || h.superviseBelow !in 0.0..MAX_RISK_SCORE ||
-            h.refactorBelow >= h.superviseBelow
+        if (h.refactorAbove !in 0.0..MAX_RISK_SCORE || h.superviseAbove !in 0.0..MAX_RISK_SCORE ||
+            h.refactorAbove <= h.superviseAbove
         ) {
             e.add(
-                "insights.historyRisk: refactorBelow and superviseBelow must lie between 0 and 10 and " +
-                    "refactorBelow must be smaller (was ${h.refactorBelow} and ${h.superviseBelow})."
+                "insights.historyRisk: refactorAbove and superviseAbove must lie between 0 and 10 and " +
+                    "refactorAbove must be larger (was ${h.refactorAbove} and ${h.superviseAbove})."
             )
         }
     }

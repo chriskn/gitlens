@@ -84,8 +84,8 @@ insights:
       invTruckFactor: 0.2
       fractalValue: 0.1
       mainAuthorInactive: 0.1
-    refactorBelow: 3.0
-    superviseBelow: 6.0
+    refactorAbove: 7.0
+    superviseAbove: 4.0
 
 anonymize:
   mode: pseudonymize           # pseudonymize | role-only | off

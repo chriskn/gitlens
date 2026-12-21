@@ -59,7 +59,7 @@ object RunLimits {
         Limit(
             Metric.HISTORY_RISK_CLASS,
             "history_risk_score",
-            "REFACTOR below {insights.historyRisk.refactorBelow}, SUPERVISE below {insights.historyRisk.superviseBelow}"
+            "REFACTOR above {insights.historyRisk.refactorAbove}, SUPERVISE above {insights.historyRisk.superviseAbove}"
         ),
         Limit(
             Metric.BIG_BANG,

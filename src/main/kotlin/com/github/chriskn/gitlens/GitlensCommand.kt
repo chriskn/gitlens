@@ -142,7 +142,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
         )
         try {
             val file = SettingsLoader.resolveUserFile(config, inputPath)
-            val base = SettingsLoader.load(file)
+            val base = SettingsLoader.load(file) { echo("Warning: $it", err = true) }
             val settings = base.withOverrides(
                 CliOverrides(
                     branch = branch, since = since, until = until, insights = insights, blame = blame,

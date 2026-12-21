@@ -111,8 +111,8 @@ data class CommitRiskWeights(
 @Serializable
 data class HistoryRiskSettings(
     val weights: HistoryRiskWeights,
-    val refactorBelow: Double,
-    val superviseBelow: Double,
+    val refactorAbove: Double,
+    val superviseAbove: Double,
 )
 
 @Serializable

@@ -244,7 +244,7 @@ class OwnershipInsightTest {
     private fun file(name: String, loc: Int) = SourceFile("$name.java", "p", "p.$name", loc)
 
     @Test
-    fun `the class with all risk components high gets the lowest score and the calm one the highest`() {
+    fun `the class with all risk components high gets the highest score and the calm one the lowest`() {
         val risky = file("Risky", 10)
         val calm = file("Calm", 1000)
         val commits = (1..6).map {
@@ -276,20 +276,48 @@ class OwnershipInsightTest {
                 it.classFqn
             }
         ).associateBy { it.classFqn }
-        assertThat(rows.getValue("p.Risky").historyRiskScore).isCloseTo(0.0, within(1e-9))
+        assertThat(rows.getValue("p.Risky").historyRiskScore).isCloseTo(10.0, within(1e-9))
         assertThat(rows.getValue("p.Risky").historyRiskClass).isEqualTo(HistoryRiskClass.REFACTOR)
-        assertThat(rows.getValue("p.Calm").historyRiskScore).isCloseTo(10.0, within(1e-9))
+        assertThat(rows.getValue("p.Calm").historyRiskScore).isCloseTo(0.0, within(1e-9))
         assertThat(rows.getValue("p.Calm").historyRiskClass).isEqualTo(HistoryRiskClass.OK)
         assertThat(rows.getValue("p.Risky").relChurn).isCloseTo(120.0 / 10, within(1e-9))
     }
 
     @Test
-    fun `a single class has the best score`() {
+    fun `a score above a limit of the run is in the class of that limit`() {
+        val files = listOf(file("Risky", 10), file("Calm", 1000))
+        val commits = (1..6).map { commit("Risky.java", if (it % 2 == 0) ann else bob, "2026-01-0$it", lines = 20) } +
+            commit("Calm.java", ann, "2026-02-01")
+        val history = FactsBuilder.build(
+            files,
+            FileHistory.build(commits, files.map { it.path }.toSet()),
+            50,
+            emptyList()
+        )
+        fun classOf(refactorAbove: Double, superviseAbove: Double): Map<String, HistoryRiskClass> {
+            val limits = settings.insights.historyRisk.copy(
+                refactorAbove = refactorAbove,
+                superviseAbove = superviseAbove
+            )
+            val own = settings.copy(insights = settings.insights.copy(historyRisk = limits))
+            return HistoryRiskInsight(
+                own
+            ).analyze(files, history, emptyMap()).associate { it.classFqn to it.historyRiskClass }
+        }
+        assertThat(
+            classOf(7.0, 4.0)
+        ).containsEntry("p.Risky", HistoryRiskClass.REFACTOR).containsEntry("p.Calm", HistoryRiskClass.OK)
+        assertThat(classOf(10.0, 4.0)).containsEntry("p.Risky", HistoryRiskClass.SUPERVISE)
+        assertThat(classOf(10.0, 10.0)).containsEntry("p.Risky", HistoryRiskClass.OK)
+    }
+
+    @Test
+    fun `a single class has the calmest score`() {
         val a = file("A", 10)
         val c = listOf(commit("A.java", ann, "2026-01-01"))
         val history = FactsBuilder.build(listOf(a), FileHistory.build(c, setOf("A.java")), 50, emptyList())
         val row = HistoryRiskInsight(settings).analyze(listOf(a), history, emptyMap()).single()
-        assertThat(row.historyRiskScore).isCloseTo(10.0, within(1e-9))
+        assertThat(row.historyRiskScore).isCloseTo(0.0, within(1e-9))
     }
 
     @Test

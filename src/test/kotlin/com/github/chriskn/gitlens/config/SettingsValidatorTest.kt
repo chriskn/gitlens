@@ -207,16 +207,16 @@ class SettingsValidatorTest {
     }
 
     @Test
-    fun `the thresholds of the history risk lie between 0 and 10 and refactor is below supervise`() {
-        val invalid = listOf(3.0 to 3.0, 5.0 to 3.0, -1.0 to 3.0, 3.0 to 11.0, 3.0 to Double.NaN)
+    fun `the limits of the history risk lie between 0 and 10 and refactor is above supervise`() {
+        val invalid = listOf(3.0 to 3.0, 3.0 to 5.0, 3.0 to -1.0, 11.0 to 3.0, Double.NaN to 3.0)
         for ((refactor, supervise) in invalid) {
             val found = insights {
-                it.copy(historyRisk = it.historyRisk.copy(refactorBelow = refactor, superviseBelow = supervise))
+                it.copy(historyRisk = it.historyRisk.copy(refactorAbove = refactor, superviseAbove = supervise))
             }.single()
-            assertThat(found).startsWith("insights.historyRisk: refactorBelow and superviseBelow")
+            assertThat(found).startsWith("insights.historyRisk: refactorAbove and superviseAbove")
         }
         assertThat(
-            insights { it.copy(historyRisk = it.historyRisk.copy(refactorBelow = 0.0, superviseBelow = 10.0)) }
+            insights { it.copy(historyRisk = it.historyRisk.copy(refactorAbove = 10.0, superviseAbove = 0.0)) }
         ).isEmpty()
     }
 

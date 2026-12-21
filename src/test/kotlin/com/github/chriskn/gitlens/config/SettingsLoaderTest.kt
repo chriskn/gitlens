@@ -26,6 +26,28 @@ class SettingsLoaderTest {
         assertThat(older.hash()).isEqualTo(english.hash())
     }
 
+    @Test
+    fun `the old limits of the history risk are turned, reported and equal to the new ones`() {
+        val warnings = ArrayList<String>()
+        val older = SettingsLoader.load(
+            "insights:\n  historyRisk:\n    refactorBelow: 2.5\n    superviseBelow: 6.0",
+            "x.yml",
+            warnings::add
+        )
+        val newer = load("insights:\n  historyRisk:\n    refactorAbove: 7.5\n    superviseAbove: 4.0")
+        assertThat(older.insights.historyRisk.refactorAbove).isEqualTo(7.5)
+        assertThat(older.insights.historyRisk.superviseAbove).isEqualTo(4.0)
+        assertThat(older.hash()).isEqualTo(newer.hash())
+        assertThat(warnings).hasSize(2)
+        assertThat(warnings[0]).contains("x.yml", "refactorBelow", "refactorAbove", "7.5")
+    }
+
+    @Test
+    fun `the old and the new limit of the history risk together stop the run`() {
+        val errors = errorsOf("insights:\n  historyRisk:\n    refactorBelow: 3.0\n    refactorAbove: 7.0")
+        assertThat(errors.single()).contains("refactorBelow and refactorAbove")
+    }
+
     // ------------------------------------------------------------------ defaults
 
     @Test

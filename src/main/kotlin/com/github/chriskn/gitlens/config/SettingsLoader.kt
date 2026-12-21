@@ -36,23 +36,23 @@ object SettingsLoader {
     fun defaults(): Settings = load(null, null)
 
     /** Defaults, then [userFile] if given. A missing explicit file is the caller's decision (see [resolveUserFile]). */
-    fun load(userFile: Path?): Settings {
+    fun load(userFile: Path?, warn: (String) -> Unit = {}): Settings {
         if (userFile == null) return load(null, null)
         val text = try {
             Files.readString(userFile, Charsets.UTF_8)
         } catch (e: java.io.IOException) {
             throw ConfigException(listOf("Cannot read configuration file $userFile: ${e.message}"), e)
         }
-        return load(text, userFile.toString())
+        return load(text, userFile.toString(), warn)
     }
 
     /** Testable core: [userYaml] is the content of `gitlens.yml` (null = none), [source] names it in messages. */
-    fun load(userYaml: String?, source: String?): Settings {
+    fun load(userYaml: String?, source: String?, warn: (String) -> Unit = {}): Settings {
         val base = parse(defaultsText(), DEFAULTS_RESOURCE)
         val merged = if (userYaml == null || hasNoContent(userYaml)) {
             base
         } else {
-            withUserYaml(base, userYaml, source ?: "gitlens.yml")
+            withUserYaml(base, userYaml, source ?: "gitlens.yml", warn)
         }
         val settings = decode(merged, source ?: DEFAULTS_RESOURCE)
         val errors = validate(settings)
@@ -60,10 +60,10 @@ object SettingsLoader {
         return settings.withCanonicalDurations()
     }
 
-    private fun withUserYaml(base: YamlNode, userYaml: String, name: String): YamlNode =
+    private fun withUserYaml(base: YamlNode, userYaml: String, name: String, warn: (String) -> Unit): YamlNode =
         when (val user = parse(userYaml, name)) {
             is YamlNull -> base
-            is YamlMap -> merge(base, user)
+            is YamlMap -> merge(base, LegacyKeys.convert(user, name, warn))
             else -> throw ConfigException(
                 listOf(
                     "$name: the top level must be a map with the keys analysis, filters, " +
