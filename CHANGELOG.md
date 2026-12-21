@@ -25,6 +25,8 @@ walk for blame if very large repositories stay too slow.
 
 ### Changed
 
+- **Durations in English units:** a duration is written with `d` (days), `w`, `m` and `y` (years). `t` and `j` are still accepted and are written as `d` and `y` when the settings are loaded, so `90t` and `90d` give the same `config` echo and the same `config_hash`. The echo and the hash of a default run differ from 0.3.1 once, because the default `90t` is now `90d`.
+- **Format `xlsx`:** `--formats` takes `xlsx` for the workbook. The older name `excel` is no longer accepted (breaking).
 - **Author time for people (breaking):** late night and weekend (`late_night`, `late_night_commits`, `weekend_commits`) follow the author's local time and offset, not the committer's, and so do the dates of the people: `first_commit_date` and `last_commit_date` in `authors`, `active_authors_ratio`, `main_author_inactive` and the order behind `new_to_module`, as in Code Maat. The read period, `since` and `until`, `window_end_date`, the ages, the order of the history and the bugfix storm stay on the committer date. The snapshot cache has a new format; old cache files are read again.
 - **Build:** the fat JAR is named `gitlens-<version>.jar` (it was `gitlens-<version>-all.jar`). Dependencies: Gradle 9.9.4, Kotlin 2.5.0, Shadow 9.6.1, Clikt 5.2.1, kotlinx-serialization 1.13.0, kaml 0.104.0, Apache POI 6.0.1, kotlinx-html 0.12.0, JGit 8.0.0, SLF4J 2.0.20, JUnit 6.1.3, AssertJ 3.27.7. Java 25 or newer is required (JGit 8 is built for it). The output is unchanged.
 

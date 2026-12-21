@@ -23,7 +23,7 @@ This writes `gitlens_summary.json`, the four tables and the standard insights as
 is only read. Names and e-mail addresses are replaced by pseudonyms unless you pass `--anonymize off` (see Privacy).
 
 ```
-java -jar gitlens-0.3.1.jar -i repo -o out -s 12m -f csv,json,excel,html --blame     # last 12 months, all formats, with blame
+java -jar gitlens-0.3.1.jar -i repo -o out -s 12m -f csv,json,xlsx,html --blame     # last 12 months, all formats, with blame
 java -jar gitlens-0.3.1.jar check -i out                                              # limits on an earlier report
 java -jar gitlens-0.3.1.jar diff out-old out-new
 java -jar gitlens-0.3.1.jar offboard -i out --remove author-1a2b3c4d
@@ -39,7 +39,7 @@ java -jar gitlens-0.3.1.jar offboard -i out --remove author-1a2b3c4d
 | `-s`, `--since` | start of the read period, a duration or a date | full history |
 | `--until` | end of the read period | the analysed commit |
 | `-b`, `--branch` | branch, tag or commit | `HEAD` |
-| `-f`, `--formats` | `csv`, `json`, `excel`, `html` | `csv,json` |
+| `-f`, `--formats` | `csv`, `json`, `xlsx`, `html` | `csv,json` |
 | `--insights <list or none>` | replaces the standard set of insights | standard set |
 | `--blame` | adds `ownership_doa` and `history_risk_score` (they need `git blame`) | off |
 | `--anonymize <pseudonymize\|role-only\|off>` | see Privacy | `pseudonymize` |
@@ -49,7 +49,7 @@ java -jar gitlens-0.3.1.jar offboard -i out --remove author-1a2b3c4d
 | `--bugfix-pattern <regex>` | replaces `filters.bugfixPatterns`, repeatable | |
 | `--issue-key-pattern <regex>` | replaces `insights.issueKeyPatterns`, repeatable | |
 
-A duration is a whole number plus `t` (days), `w` (weeks), `m` (calendar months) or `j` (years): `90t`, `20w`, `6m`, `2j`.
+A duration is a whole number plus `d` (days), `w` (weeks), `m` (calendar months) or `y` (years): `90d`, `20w`, `6m`, `2y`. `t` and `j` are accepted as older spellings of `d` and `y`.
 `--since` and `--until` also take an ISO date. Dates are UTC days; the committer date decides the read period, `window_end_date` and the ages, the author date decides the time of day, the weekend and the dates of the people.
 
 Exit codes: 0 success, 1 technical or configuration error, 2 invalid command line.
@@ -82,7 +82,7 @@ defaults completely. Unknown keys and wrong types are errors. The groups:
 ## Output files
 
 Every table is written as `gitlens_<name>.csv` (UTF-8 without BOM, comma, dot as decimal separator, three decimals, rows sorted by the
-key) and as `gitlens_<name>.json` (`schema_version`, `table`, `columns`, `rows`). `-f excel` writes `gitlens_report.xlsx` with a sheet per
+key) and as `gitlens_<name>.json` (`schema_version`, `table`, `columns`, `rows`). `-f xlsx` writes `gitlens_report.xlsx` with a sheet per
 table, `-f html` writes the self-contained `gitlens_report.html`. All formats show the same values.
 
 | File | Key | Columns |
