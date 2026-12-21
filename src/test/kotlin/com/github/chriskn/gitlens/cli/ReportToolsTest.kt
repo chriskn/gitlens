@@ -191,6 +191,31 @@ class ReportToolsTest {
     }
 
     @Test
+    fun `a file that is valid json but not an object is refused with a message`(@TempDir tmp: Path) {
+        Files.writeString(tmp.resolve("gitlens_summary.json"), "[1]")
+        assertThatThrownBy {
+            Report.load(tmp)
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_summary.json is not a JSON object")
+        reportA(tmp)
+        Files.writeString(tmp.resolve("gitlens_other.json"), "[]")
+        assertThatThrownBy {
+            Report.load(tmp)
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_other.json is not a JSON object")
+        Files.writeString(tmp.resolve("gitlens_other.json"), "{\"rows\": [1]}")
+        assertThatThrownBy {
+            Report.load(tmp)
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_other.json has a row that is not")
+    }
+
+    @Test
+    fun `check on a report with a broken file exits with 2`(@TempDir tmp: Path) {
+        Files.writeString(tmp.resolve("gitlens_summary.json"), "[1]")
+        val r = run("check", "-i", tmp.toString())
+        assertThat(r.exit).isEqualTo(2)
+        assertThat(r.err).contains("is not a JSON object")
+    }
+
+    @Test
     fun `a json file that is not a gitlens table is ignored`(@TempDir tmp: Path) {
         reportA(tmp)
         Files.writeString(tmp.resolve("notes.json"), "not json at all")

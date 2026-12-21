@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -62,7 +61,7 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
 
         private fun readSummary(dir: Path): JsonObject {
             val summaryFile = summaryFileOf(dir)
-            val summary = parse(summaryFile).jsonObject
+            val summary = parseObject(summaryFile)
             val version = summary["schema_version"]?.asIntOrNull()
             if (version != SCHEMA_VERSION) {
                 throw ReportException(
@@ -80,14 +79,19 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
                     n.startsWith("gitlens_") && n.endsWith(".json") && n != SummaryWriter.FILE_NAME
                 }
                     .forEach { file ->
-                        val doc = parse(file).jsonObject
+                        val doc = parseObject(file)
                         val rows = doc["rows"] as? JsonArray ?: throw ReportException("$file has no rows array.")
                         val tableName = file.fileName.toString().removePrefix("gitlens_").removeSuffix(".json")
-                        tables[tableName] = rows.map { it.jsonObject }
+                        tables[tableName] = rows.map {
+                            it as? JsonObject ?: throw ReportException("$file has a row that is not a JSON object.")
+                        }
                     }
             }
             return tables
         }
+
+        private fun parseObject(file: Path): JsonObject =
+            parse(file) as? JsonObject ?: throw ReportException("$file is not a JSON object.")
 
         private fun parse(file: Path) = try {
             json.parseToJsonElement(Files.readString(file, Charsets.UTF_8))
