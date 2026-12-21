@@ -142,13 +142,8 @@ object InsightSteps {
     private fun bugfixStorms() = InsightStep(
         "BugfixStorms",
         InsightStage.BUGFIX_STORMS,
-        setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS),
-    ) { r ->
-        BugfixStormsInsight(
-            r[RunInput.SETTINGS],
-            r[WindowStage.WINDOW].end
-        ).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS])
-    }
+        setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FACTS),
+    ) { r -> BugfixStormsInsight(r[RunInput.SETTINGS]).analyze(r[IndexStage.SOURCES].files, r[MetricsStage.FACTS]) }
 
     private fun commitMessages() = InsightStep(
         "CommitMessages",

@@ -116,4 +116,20 @@ class DurationParserTest {
         assertThat(DurationParser.parseDuration("1m").daysBefore(LocalDate.of(2026, 3, 31))).isEqualTo(31)
         assertThat(DurationParser.parseDuration("2w").daysBefore(LocalDate.of(2026, 3, 31))).isEqualTo(14)
     }
+
+    @Test
+    fun `a duration after a date is counted in calendar units, a missing day becomes the last of the month`() {
+        assertThat(
+            DurationParser.parseDuration("1m").after(LocalDate.of(2026, 1, 31))
+        ).isEqualTo(LocalDate.of(2026, 2, 28))
+        assertThat(
+            DurationParser.parseDuration("2w").after(LocalDate.of(2026, 3, 1))
+        ).isEqualTo(LocalDate.of(2026, 3, 15))
+        assertThat(
+            DurationParser.parseDuration("90t").after(LocalDate.of(2026, 1, 1))
+        ).isEqualTo(LocalDate.of(2026, 4, 1))
+        assertThat(
+            DurationParser.parseDuration("1j").after(LocalDate.of(2024, 2, 29))
+        ).isEqualTo(LocalDate.of(2025, 2, 28))
+    }
 }

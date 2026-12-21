@@ -28,6 +28,14 @@ data class GitDuration(val amount: Int, val unit: DurationUnit) {
         DurationUnit.YEARS -> reference.minusYears(amount.toLong())
     }
 
+    /** The date this duration after [reference]; a missing day of a month becomes the last day of that month. */
+    fun after(reference: LocalDate): LocalDate = when (unit) {
+        DurationUnit.DAYS -> reference.plusDays(amount.toLong())
+        DurationUnit.WEEKS -> reference.plusWeeks(amount.toLong())
+        DurationUnit.MONTHS -> reference.plusMonths(amount.toLong())
+        DurationUnit.YEARS -> reference.plusYears(amount.toLong())
+    }
+
     /** The days of this duration counted back from [reference] (months and years are calendar units). */
     fun daysBefore(reference: LocalDate): Long = ChronoUnit.DAYS.between(before(reference), reference)
 

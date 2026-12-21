@@ -161,7 +161,7 @@ class CodeInsightsTest {
         val a = file("A")
         val day0 = end.minusDays(200)
         val commits = listOf(0L, 10L, 20L, 100L, 101L).map { commit("A", day0.plusDays(it), bugfix = true) }
-        val row = BugfixStormsInsight(settings, end).analyze(listOf(a), history(listOf(a), commits)).single()
+        val row = BugfixStormsInsight(settings).analyze(listOf(a), history(listOf(a), commits)).single()
         assertThat(row.stormCount).isEqualTo(1)
         assertThat(row.bugfixCommitCount).isEqualTo(5)
         assertThat(row.firstStormStart).isEqualTo(day0)
@@ -173,7 +173,7 @@ class CodeInsightsTest {
         val b = file("B")
         val day0 = end.minusDays(200)
         val commits = listOf(0L, 40L, 80L).map { commit("B", day0.plusDays(it), bugfix = true) }
-        assertThat(BugfixStormsInsight(settings, end).analyze(listOf(b), history(listOf(b), commits))).isEmpty()
+        assertThat(BugfixStormsInsight(settings).analyze(listOf(b), history(listOf(b), commits))).isEmpty()
     }
 
     @Test
@@ -181,16 +181,40 @@ class CodeInsightsTest {
         val c = file("C")
         val day0 = end.minusDays(300)
         val commits = listOf(0L, 1L, 2L, 100L, 101L, 102L).map { commit("C", day0.plusDays(it), bugfix = true) }
-        val row = BugfixStormsInsight(settings, end).analyze(listOf(c), history(listOf(c), commits)).single()
+        val row = BugfixStormsInsight(settings).analyze(listOf(c), history(listOf(c), commits)).single()
         assertThat(row.stormCount).isEqualTo(2)
         assertThat(row.firstStormStart).isEqualTo(day0)
         assertThat(row.lastStormEnd).isEqualTo(day0.plusDays(102))
+    }
+
+    private val twoFixes = SettingsLoader.load(
+        "insights:\n  bugfixStorm:\n    minFixes: 2\n    window: 1m\n",
+        "gitlens.yml"
+    )
+
+    private fun storms(first: LocalDate, second: LocalDate): Int {
+        val a = file("A")
+        val commits = listOf(first, second).map { commit("A", it, bugfix = true) }
+        return BugfixStormsInsight(twoFixes).analyze(listOf(a), history(listOf(a), commits)).size
+    }
+
+    @Test
+    fun `the window of a month is counted from the first fix`() {
+        assertThat(storms(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 30))).isEqualTo(1)
+    }
+
+    @Test
+    fun `a fix on the date one month after the first fix is in the storm, the next day is not`() {
+        val first = LocalDate.of(2026, 1, 31)
+
+        assertThat(storms(first, LocalDate.of(2026, 2, 28))).isEqualTo(1)
+        assertThat(storms(first, LocalDate.of(2026, 3, 1))).isEqualTo(0)
     }
 
     @Test
     fun `commits that are no fixes never make a storm`() {
         val a = file("A")
         val commits = (0L..5L).map { commit("A", end.minusDays(it)) }
-        assertThat(BugfixStormsInsight(settings, end).analyze(listOf(a), history(listOf(a), commits))).isEmpty()
+        assertThat(BugfixStormsInsight(settings).analyze(listOf(a), history(listOf(a), commits))).isEmpty()
     }
 }

@@ -83,20 +83,21 @@ class RepeatOffendersInsight(private val settings: Settings) {
 
 /**
  * `bugfix_storms`: at least `insights.bugfixStorm.minFixes` bug-fix commits of one class inside
- * `insights.bugfixStorm.window`. A storm starts at a fix and takes every fix up to the window after it; the next one
- * starts after the last fix of the storm. Both parameters are own choices without a source (PLAN-PRD §6).
+ * `insights.bugfixStorm.window`. A storm starts at a fix and takes every fix up to the window after it, counted in UTC
+ * calendar dates from the date of that first fix (`1m` after 31 January is 28 February); the next storm starts after
+ * the last fix of the storm. Both parameters are own choices without a source (PLAN-PRD §6).
  */
-class BugfixStormsInsight(private val settings: Settings, private val windowEnd: LocalDate) {
+class BugfixStormsInsight(private val settings: Settings) {
 
     fun analyze(files: List<SourceFile>, facts: Facts): List<BugfixStormRow> {
-        val windowDays = settings.typed.bugfixStormWindow.daysBefore(windowEnd)
+        val window = settings.typed.bugfixStormWindow
         val minFixes = settings.insights.bugfixStorm.minFixes
         return files.mapNotNull { file ->
-            val fixes = facts[file.path].commitsChronological.filter { it.features.bugfix }.map { it.committed.instant }
-            val storms = ArrayList<Pair<java.time.Instant, java.time.Instant>>()
+            val fixes = facts[file.path].commitsChronological.filter { it.features.bugfix }.map { it.utcDate() }
+            val storms = ArrayList<Pair<LocalDate, LocalDate>>()
             var i = 0
             while (i < fixes.size) {
-                val limit = fixes[i].plusSeconds(windowDays * SECONDS_PER_DAY)
+                val limit = window.after(fixes[i])
                 var j = i
                 while (j < fixes.size && !fixes[j].isAfter(limit)) j++
                 if (j - i >= minFixes) {
@@ -114,12 +115,10 @@ class BugfixStormsInsight(private val settings: Settings, private val windowEnd:
                     file.packageName,
                     storms.size,
                     fixes.size,
-                    storms.first().first.utcDate(),
-                    storms.last().second.utcDate(),
+                    storms.first().first,
+                    storms.last().second,
                 )
             }
         }
     }
 }
-
-private const val SECONDS_PER_DAY = 86_400L
