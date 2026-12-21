@@ -19,16 +19,18 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
         val withFeatures = raw.map { it to extractor.extract(it.message) }
         val coAuthors = withFeatures.flatMap { it.second.coAuthors }.distinct()
         val mapped = if (coAuthors.isEmpty()) emptyMap() else GitCli.checkMailmap(repo, coAuthors)
-        return withFeatures.map { (c, f) ->
-            HistoryCommit(
-                sha = c.sha,
-                author = Identity(c.authorName, c.authorEmail),
-                committed = c.committed,
-                isMerge = c.isMerge,
-                message = c.message,
-                features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),
-                changes = c.changes,
-            )
-        }
+        return PersonKeys.unify(
+            withFeatures.map { (c, f) ->
+                HistoryCommit(
+                    sha = c.sha,
+                    author = Identity(c.authorName, c.authorEmail),
+                    committed = c.committed,
+                    isMerge = c.isMerge,
+                    message = c.message,
+                    features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),
+                    changes = c.changes,
+                )
+            }
+        )
     }
 }

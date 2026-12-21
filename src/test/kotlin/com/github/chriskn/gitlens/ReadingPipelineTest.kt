@@ -359,6 +359,55 @@ class ReadingPipelineTest {
         assertThat(second.err).contains("2 commits have a time zone offset beyond")
     }
 
+    // ------------------------------------------------------------------ one key for a person
+
+    private fun column(csv: String, name: String): List<String> {
+        val lines = csv.replace("\r\n", "\n").lines().filter { it.isNotEmpty() }
+        val index = lines.first().split(",").indexOf(name)
+        return lines.drop(1).map { it.split(",")[index] }
+    }
+
+    @Test
+    fun `a person with two spellings is one person in every table, also without anonymization`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = TestRepo(dir)
+        val people = listOf(
+            Triple("Ann Smith", "ann@example.test", "2026-01-01T10:00:00Z"),
+            Triple("A. Smith", "ANN@example.test", "2026-01-02T10:00:00Z"),
+            Triple("Ann Smith", "ann@example.test", "2026-01-03T10:00:00Z"),
+        )
+        for ((i, p) in people.withIndex()) {
+            repo.commit(
+                "work $i",
+                mapOf("src/p/A.java" to "package p;\nclass A { int v$i; }\n"),
+                author = p.first,
+                email = p.second,
+                date = p.third
+            )
+        }
+        repo.commit(
+            "other",
+            mapOf("src/p/B.java" to "package p;\nclass B {}\n"),
+            author = "Ann Smith",
+            email = "other@example.test",
+            date = "2026-01-04T10:00:00Z"
+        )
+        val r = run(
+            "-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv",
+            "--insights", "authors,author_graphs"
+        )
+        assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
+
+        val classes = Files.readString(out.resolve("gitlens_classes.csv"))
+        val byClass = column(classes, "class_fqn").zip(column(classes, "distinct_authors_total")).toMap()
+        assertThat(byClass["p.A"]).isEqualTo("1")
+        val authors = Files.readString(out.resolve("gitlens_insight_authors.csv"))
+        assertThat(column(authors, "author")).containsExactlyInAnyOrder("Ann Smith", "Ann Smith")
+        assertThat(column(authors, "commit_count")).containsExactlyInAnyOrder("3", "1")
+    }
+
     // ------------------------------------------------------------------ the leak test of PLAN-PRD 12.4
 
     private val secrets =

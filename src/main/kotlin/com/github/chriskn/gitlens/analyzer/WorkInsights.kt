@@ -154,10 +154,10 @@ class FeaturesInsight(private val ctx: WorkContext) {
 
 /** `authors`: first and last commit, number of commits and of classes per author. */
 class AuthorsInsight(private val ctx: WorkContext) {
-    fun analyze(): List<AuthorRow> = ctx.commits.groupBy { it.author.name }.map { (name, commits) ->
+    fun analyze(): List<AuthorRow> = ctx.commits.groupBy { it.author }.map { (author, commits) ->
         val dates = commits.map { it.utcDate() }
         val classes = commits.flatMap { ctx.commitClasses[it.sha].orEmpty() }.map { it.classFqn }.toSet()
-        AuthorRow(name, dates.min(), dates.max(), commits.size, classes.size)
+        AuthorRow(author.name, dates.min(), dates.max(), commits.size, classes.size)
     }
 }
 
@@ -171,26 +171,26 @@ class AuthorsInsight(private val ctx: WorkContext) {
 class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Collection<String>) {
 
     fun edges(): List<AuthorEdgeRow> {
-        val shared = HashMap<Pair<String, String>, Int>()
+        val shared = HashMap<Pair<Identity, Identity>, Int>()
         for (path in paths) {
-            val authors = ctx.facts[path].commits.map { it.author.name }.toSortedSet().toList()
+            val authors = ctx.facts[path].commits.map { it.author }.toSortedSet(PERSON_ORDER).toList()
             for (i in authors.indices) for (j in i + 1 until authors.size) shared.merge(
                 authors[i] to authors[j],
                 1,
                 Int::plus
             )
         }
-        val together = HashMap<Pair<String, String>, Int>()
+        val together = HashMap<Pair<Identity, Identity>, Int>()
         for (c in ctx.commits) for (co in c.features.coAuthors) {
-            if (co.name == c.author.name) continue
-            val pair = if (c.author.name < co.name) c.author.name to co.name else co.name to c.author.name
+            if (co == c.author) continue
+            val pair = if (PERSON_ORDER.compare(c.author, co) < 0) c.author to co else co to c.author
             together.merge(pair, 1, Int::plus)
         }
         return shared.mapNotNull { (pair, files) ->
             val co = together[pair] ?: 0
             val ratio = files.toDouble() / maxOf(1, co)
             if (files >= MIN_SHARED && ratio >= MIN_RATIO) {
-                AuthorEdgeRow(pair.first, pair.second, files, co, ratio)
+                AuthorEdgeRow(pair.first.name, pair.second.name, files, co, ratio)
             } else {
                 null
             }
@@ -198,30 +198,31 @@ class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Colle
     }
 
     fun crossOwner(): List<CrossOwnerRow> {
-        val owner = paths.associateWith { ctx.facts[it].authors.mainAuthor?.name }
-        val counted = HashMap<Pair<String, String>, MutableSet<String>>()
+        val owner = paths.associateWith { ctx.facts[it].authors.mainAuthor }
+        val counted = HashMap<Pair<Identity, Identity>, MutableSet<String>>()
         for (path in paths) {
             val o = owner[path] ?: continue
-            for (c in ctx.facts[path].commits) if (c.author.name != o) {
+            for (c in ctx.facts[path].commits) if (c.author != o) {
                 counted.getOrPut(
-                    c.author.name to o
+                    c.author to o
                 ) { HashSet() }.add(c.sha)
             }
         }
-        return counted.map { (pair, shas) -> CrossOwnerRow(pair.first, pair.second, shas.size) }
+        return counted.map { (pair, shas) -> CrossOwnerRow(pair.first.name, pair.second.name, shas.size) }
     }
 
-    fun lateNight(): List<LateNightRow> = ctx.commits.groupBy { it.author.name }.map { (name, commits) ->
+    fun lateNight(): List<LateNightRow> = ctx.commits.groupBy { it.author }.map { (author, commits) ->
         val late = commits.count { ctx.lateNight(it) }
         val weekend = commits.count {
             ctx.local(
                 it
             ).dayOfWeek.let { d -> d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY }
         }
-        LateNightRow(name, commits.size, late, late.toDouble() / commits.size, weekend)
+        LateNightRow(author.name, commits.size, late, late.toDouble() / commits.size, weekend)
     }
 
     private companion object {
+        val PERSON_ORDER = compareBy<Identity>({ it.name }, { it.email.orEmpty() })
         const val MIN_SHARED = 3
         const val MIN_RATIO = 2.0
     }

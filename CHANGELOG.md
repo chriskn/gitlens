@@ -26,6 +26,8 @@ walk for blame if very large repositories stay too slow.
 
 - **Git configuration of the user:** `diff.renameLimit` (renames were lost above a low limit) and `mailmap.file` or `mailmap.blob` (other identities than the `.mailmap` of the repository) no longer change the result; the history is read with the default rename limit and without these two files. If git still gives up the exhaustive rename detection for a commit, the run says so. The git version is part of the cache key, and the snapshot cache has a new format; old cache files are read again.
 
+- **One key for a person:** with `--anonymize off` the class table, the DoA, the Truck Factor, `new_to_module` and `scan` counted a person by name and e-mail address, while `authors`, `late_night_commits`, `author_graph` and `cross_owner_changes` counted by name; the pseudonyms already used the lower-case e-mail address. Now every table uses the lower-case e-mail address, or the name if there is none, and shows the most frequent name of that key. One person with a second spelling of the name is one person; two people with the same name and different addresses are two rows. `--anonymize pseudonymize` and `role-only` are unchanged.
+
 ### Changed
 
 - **Build:** the fat JAR is named `gitlens-<version>.jar` (it was `gitlens-<version>-all.jar`). Dependencies: Gradle 9.9.4, Kotlin 2.5.0, Shadow 9.6.1, Clikt 5.2.1, kotlinx-serialization 1.13.0, kaml 0.104.0, Apache POI 6.0.1, kotlinx-html 0.12.0, JGit 8.0.0, SLF4J 2.0.20, JUnit 6.1.3, AssertJ 3.27.7. Java 25 or newer is required (JGit 8 is built for it). The output is unchanged.

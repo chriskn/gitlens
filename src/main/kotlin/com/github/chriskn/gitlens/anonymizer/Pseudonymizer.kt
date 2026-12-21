@@ -90,7 +90,7 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
         val owners = HashMap<String, String>()
 
         fun alias(id: Identity): Identity {
-            val key = canonical(id)
+            val key = id.key()
             val pseudonym = names.getOrPut(key) {
                 if (mode == "pseudonymize") {
                     // 8 hex characters; if two people ever collide, the one seen later gets a longer pseudonym.
@@ -128,9 +128,7 @@ class Pseudonymizer(private val mode: String, private val salt: ByteArray) {
      * The pseudonym `pseudonymize` gives an identity (8 hex characters; a collision lengthening is not reproduced), for
      * `gitlens offboard`.
      */
-    fun pseudonymFor(id: Identity): String = "author-" + hmac(canonical(id)).take(PSEUDONYM_HEX_LENGTH)
-
-    private fun canonical(id: Identity): String = (id.email?.takeIf { it.isNotBlank() } ?: id.name).trim().lowercase()
+    fun pseudonymFor(id: Identity): String = "author-" + hmac(id.key()).take(PSEUDONYM_HEX_LENGTH)
 
     private fun hmac(input: String): String {
         val mac = Mac.getInstance("HmacSHA256")

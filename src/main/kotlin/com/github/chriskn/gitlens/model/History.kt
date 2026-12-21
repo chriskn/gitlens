@@ -1,7 +1,14 @@
 package com.github.chriskn.gitlens.model
 
 /** A person as it appears in the history. [email] is null once the identity has been pseudonymized (PLAN-PRD §12). */
-data class Identity(val name: String, val email: String?)
+data class Identity(val name: String, val email: String?) {
+
+    /**
+     * What makes two identities one person: the lower-case e-mail address, or the lower-case name if there is none. The
+     * pseudonyms follow it, and so does every table.
+     */
+    fun key(): String = (email?.takeIf { it.isNotBlank() } ?: name).trim().lowercase()
+}
 
 /**
  * What the patterns of `gitlens.yml` say about one commit message (PLAN-PRD §2.5). Derived before the raw text can be
