@@ -24,7 +24,10 @@ object GitCli {
 
     private const val TIMEOUT_SECONDS = 120L
 
-    /** The default of `diff.renameLimit` in current git; pinned, so a changed setting does not change the renames. */
+    /**
+     * The `diff.renameLimit` of every run. Git's own default is 1000; a commit that moves more files than that loses
+     * its renames there, so gitlens chooses 7000 and pins it, so that a setting of the user changes nothing.
+     */
     private const val RENAME_LIMIT = 7000
 
     /** The program to run. Only tests change it, to check the message when git is missing. */
