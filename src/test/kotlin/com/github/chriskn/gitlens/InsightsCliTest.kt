@@ -164,7 +164,7 @@ class InsightsCliTest {
     fun `a pseudonymized blame run has no names in the ownership file`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(
-            run("-i", repo.dir.toString(), "-o", out.toString(), "--blame", "-f", "csv,json,excel,html")
+            run("-i", repo.dir.toString(), "-o", out.toString(), "--blame", "-f", "csv,json,xlsx,html")
         ).isEqualTo(0)
         val owner = text(out.resolve("gitlens_insight_ownership_doa.csv"))
         assertThat(owner).contains("author-").doesNotContain("example.test")
@@ -186,7 +186,7 @@ class InsightsCliTest {
     @Test
     fun `insights appear in the workbook and the html report`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "excel,html")).isEqualTo(0)
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "xlsx,html")).isEqualTo(0)
         assertThat(text(out.resolve("gitlens_report.html"))).contains("insight_churn_size", "insight_bugfix_storms")
         org.apache.poi.xssf.usermodel.XSSFWorkbook(Files.newInputStream(out.resolve("gitlens_report.xlsx"))).use { wb ->
             assertThat(

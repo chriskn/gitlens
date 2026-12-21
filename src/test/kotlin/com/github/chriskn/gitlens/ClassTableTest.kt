@@ -234,13 +234,13 @@ class ClassTableTest {
             }.toList().joinToString("\n")
         }
         assertThat(
-            run("-i", repo.dir.toString(), "-o", out.resolve("p").toString(), "-f", "csv,json,excel,html")
+            run("-i", repo.dir.toString(), "-o", out.resolve("p").toString(), "-f", "csv,json,xlsx,html")
         ).isEqualTo(0)
         assertThat(out.resolve("p/gitlens_report.xlsx")).isRegularFile()
         assertThat(out.resolve("p/gitlens_report.html")).isRegularFile()
         assertThat(everything(out.resolve("p"))).doesNotContain("Ann", "Bob", "example.test").contains("author-")
         assertThat(
-            run("-i", repo.dir.toString(), "-o", out.resolve("o").toString(), "--anonymize", "off", "-f", "excel,html")
+            run("-i", repo.dir.toString(), "-o", out.resolve("o").toString(), "--anonymize", "off", "-f", "xlsx,html")
         ).isEqualTo(0)
         assertThat(everything(out.resolve("o"))).contains("Bob")
     }

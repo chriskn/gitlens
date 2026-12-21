@@ -82,7 +82,7 @@ class FatJarSmokeTest {
         val out = work.resolve("out")
 
         val result = runFatJar(
-            listOf("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json,excel,html", "--blame")
+            listOf("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json,xlsx,html", "--blame")
         )
 
         assertThat(result.exitCode).isEqualTo(ExitCode.OK)

@@ -115,6 +115,17 @@ class CommandLineTest {
     }
 
     @Test
+    fun `the older format name excel is an unknown format and the message names xlsx`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = TestRepo.twoCommits(dir)
+        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "excel")
+        assertThat(r.exit).isEqualTo(2)
+        assertThat(r.err.contains("xlsx")).describedAs("%s", r.err).isTrue()
+    }
+
+    @Test
     fun `a directory that is not a repository is exit code 1`(@TempDir dir: Path, @TempDir out: Path) {
         val r = run("-i", dir.toString(), "-o", out.toString())
         assertThat(r.exit).isEqualTo(1)
@@ -128,9 +139,9 @@ class CommandLineTest {
     }
 
     @Test
-    fun `excel and html are written next to the other formats`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `xlsx and html are written next to the other formats`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
-        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,excel,html")
+        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,xlsx,html")
         assertThat(r.exit).isEqualTo(0)
         assertThat(out.resolve("gitlens_report.xlsx")).isRegularFile()
         assertThat(out.resolve("gitlens_report.html")).isRegularFile()

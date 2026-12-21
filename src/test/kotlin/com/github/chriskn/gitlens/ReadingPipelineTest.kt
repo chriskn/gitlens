@@ -497,7 +497,7 @@ class ReadingPipelineTest {
         @TempDir out: Path
     ) {
         val repo = repoWithEverything(dir)
-        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json,excel,html", "--blame")
+        val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json,xlsx,html", "--blame")
         assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
         assertThat(out.resolve("gitlens_insight_ownership_doa.csv")).isRegularFile()
         assertThat(out.resolve("gitlens_report.xlsx")).isRegularFile()
@@ -524,7 +524,7 @@ class ReadingPipelineTest {
                 "--anonymize",
                 "off",
                 "-f",
-                "excel,html",
+                "xlsx,html",
                 "--blame"
             ).exit
         ).isEqualTo(0)
@@ -539,7 +539,7 @@ class ReadingPipelineTest {
         @TempDir out: Path
     ) {
         val repo = repoWithEverything(dir)
-        val args = arrayOf("-i", repo.dir.toString(), "-f", "csv,json,html,excel", "--blame")
+        val args = arrayOf("-i", repo.dir.toString(), "-f", "csv,json,html,xlsx", "--blame")
         assertThat(run(*args, "-o", out.resolve("a").toString()).exit).isEqualTo(0)
         assertThat(run(*args, "-o", out.resolve("b").toString()).exit).isEqualTo(0)
         val names = Files.list(out.resolve("a")).use { s -> s.map { it.fileName.toString() }.sorted().toList() }

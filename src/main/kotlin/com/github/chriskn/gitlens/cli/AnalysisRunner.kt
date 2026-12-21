@@ -46,11 +46,11 @@ import java.nio.file.Path
 import java.time.Clock
 
 enum class OutputFormat(val option: String) {
-    CSV("csv"), JSON("json"), EXCEL("excel"), HTML("html");
+    CSV("csv"), JSON("json"), XLSX("xlsx"), HTML("html");
 
     companion object {
         fun parse(text: String): OutputFormat = entries.firstOrNull { it.option == text }
-            ?: throw InvalidValueException("Unknown format '$text'. Use csv, json, excel or html.")
+            ?: throw InvalidValueException("Unknown format '$text'. Use csv, json, xlsx or html.")
     }
 }
 
@@ -139,7 +139,7 @@ object AnalysisRunner {
                 JsonTableWriter.write(options.output, data)
             )
         }
-        if (OutputFormat.EXCEL in options.formats) {
+        if (OutputFormat.XLSX in options.formats) {
             written.add(
                 ExcelWriter.write(options.output, result.summary, tables)
             )

@@ -80,7 +80,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
     private val formats by option(
         "-f",
         "--formats",
-        help = "Comma-separated output formats: csv, json, excel, html. Default: csv,json."
+        help = "Comma-separated output formats: csv, json, xlsx, html. Default: csv,json."
     )
         .convert { text ->
             text.split(',').map {

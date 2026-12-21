@@ -110,10 +110,10 @@ class LegendTest {
     }
 
     @Test
-    fun `the legend is part of the excel workbook and the html report`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `the legend is part of the xlsx workbook and the html report`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(
-            run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "excel,html", "--insights", "none")
+            run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "xlsx,html", "--insights", "none")
         ).isEqualTo(0)
 
         assertThat(
