@@ -19,7 +19,7 @@ Status: version 0.3.1 (tag `v0.3.1`, see [`CHANGELOG.md`](CHANGELOG.md)). The pl
 java -jar gitlens-0.3.1.jar -i path/to/repo -o out
 ```
 
-This writes `gitlens_summary.json`, the four tables and the standard insights as CSV and JSON into `out/`. The repository
+This writes `json/gitlens_summary.json`, the four tables and the standard insights as CSV (`out/csv/`) and JSON (`out/json/`). The repository
 is only read. Names and e-mail addresses are replaced by pseudonyms unless you pass `--anonymize off` (see Privacy).
 
 ```
@@ -64,7 +64,7 @@ Exit codes: 0 success, 1 technical or configuration error, 2 invalid command lin
 | `diff a b` | compares two report directories: new and resolved risk classes, Truck Factor, biggest churn gainers |
 | `offboard -i out --remove <person>` | files left without an author and the new Truck Factor if the person leaves. The person is a name or pseudonym from the report, or an e-mail address with `--anon-salt` |
 
-`check`, `diff` and `offboard` read the JSON files of an earlier run (`-f json`, which is in the default) and need no repository.
+`check`, `diff` and `offboard` read the `json/` folder of an earlier run (`-f json`, which is in the default) and need no repository.
 `offboard` and the ownership rules of `check` need a report from a run with `--blame`.
 
 ## Configuration
@@ -81,13 +81,13 @@ defaults completely. Unknown keys and wrong types are errors. The groups:
 
 ## Output files
 
-Every table is written as `gitlens_<name>.csv` (UTF-8 without BOM, comma, dot as decimal separator, three decimals, rows sorted by the
-key) and as `gitlens_<name>.json` (`schema_version`, `table`, `columns`, `rows`). `-f xlsx` writes `gitlens_report.xlsx` with a sheet per
-table, `-f html` writes the self-contained `gitlens_report.html`. All formats show the same values.
+Every format writes into a folder of its name inside the output directory. Every table is written as `csv/gitlens_<name>.csv` (UTF-8 without BOM, comma, dot as decimal separator, three decimals, rows sorted by the
+key) and as `json/gitlens_<name>.json` (`schema_version`, `table`, `columns`, `rows`). `-f xlsx` writes `gitlens_report.xlsx` with a sheet per
+table, `-f html` writes the self-contained `html/index.html`. The summary `json/gitlens_summary.json` is always written; `--write-mapping` writes `gitlens_anon_mapping.csv` into the output directory itself, so that a format folder that is passed on never holds real names. All formats show the same values.
 
 | File | Key | Columns |
 |---|---|---|
-| `gitlens_summary.json` | | `schema_version`, `tool_version`, `git_commit_sha`, `branch`, `analysis_timestamp`, `window_start_date`, `window_end_date`, `total_commits_scanned`, `commits_filtered_out`, `commits_filtered_out_by_reason` (`merges`, `ignored_messages`), `coupling_commits_excluded`, `bugfix_pattern_count`, `bugfix_commits_matched`, `commits_with_issue_key_ratio`, `insights_run`, `anonymization_mode`, `salt_id`, `config_hash` and the resolved `config` |
+| `json/gitlens_summary.json` | | `schema_version`, `tool_version`, `git_commit_sha`, `branch`, `analysis_timestamp`, `window_start_date`, `window_end_date`, `total_commits_scanned`, `commits_filtered_out`, `commits_filtered_out_by_reason` (`merges`, `ignored_messages`), `coupling_commits_excluded`, `bugfix_pattern_count`, `bugfix_commits_matched`, `commits_with_issue_key_ratio`, `insights_run`, `anonymization_mode`, `salt_id`, `config_hash` and the resolved `config` |
 | `gitlens_classes` | `class_fqn` | `package_name`, `repo_path`, `commit_count_total`, `commit_count_window`, `lines_added`, `lines_deleted`, `lines_churned`, `bugfix_commit_count`, `bugfix_ratio`, `days_since_first_commit`, `days_since_last_change`, `distinct_authors_total`, `distinct_authors_window`, `main_author`, `ownership_ratio`, `class_majority_authors`, `active_authors_ratio`, `fractal_value` |
 | `gitlens_packages` | `package_name` | `class_count`, `package_commit_count`, `package_churn_lines`, `package_bugfix_commits`, `package_distinct_authors`, `package_majority_authors`, `co_changed_packages_count` |
 | `gitlens_change_coupling_classes`, `..._packages` | `source_id`, `target_id` | `shared_commits`, `source_commits`, `target_commits`, `coupling_degree` (`shared / average(source, target)`), `jaccard_index`, `coupling_type` (`INTRA_PACKAGE`, `CROSS_PACKAGE`, `CROSS_TECH`) |
@@ -106,7 +106,7 @@ table, `-f html` writes the self-contained `gitlens_report.html`. All formats sh
 | `gitlens_insight_cross_owner_changes` | `author`, `owner` | `commit_count`: commits on files of other main authors |
 | `gitlens_insight_late_night_commits` | `author` | `commit_count`, `late_night_commits`, `late_night_ratio`, `weekend_commits` (author-local time) |
 | `gitlens_metrics_legend` | `table`, `column` | `type`, `unit`, `description`: what every column of the tables of the run and every summary field means, always written |
-| `gitlens_offboarding` (written by `offboard`) | `class_fqn` | `repo_path`, `authors_before`, `authors_after`, `left_without_author` |
+| `gitlens_offboarding` (written by `offboard` into `csv/`) | `class_fqn` | `repo_path`, `authors_before`, `authors_after`, `left_without_author` |
 
 The class key is the fully qualified class name from the `package` declaration and the file name; a file without a JVM class (SQL, YAML, scripts)
 uses its `repo_path`. Nested classes are folded into their top-level class. The definitions, formulas and sources are in
@@ -123,7 +123,7 @@ suffix is only needed for a report without the option:
 SELECT j."Class", j."WMC", g.commit_count_total, g.lines_churned,
        g.commit_count_total * j."WMC" AS hotspot
 FROM read_csv_auto('jarlens/classes.csv') j
-JOIN read_csv_auto('gitlens/gitlens_classes.csv') g ON g.class_fqn = split_part(j."Class", '$', 1)
+JOIN read_csv_auto('gitlens/csv/gitlens_classes.csv') g ON g.class_fqn = split_part(j."Class", '$', 1)
 WHERE j."Class" NOT LIKE '%$%'
 ORDER BY hotspot DESC LIMIT 20;
 ```
@@ -131,7 +131,7 @@ ORDER BY hotspot DESC LIMIT 20;
 For Kotlin files whose class is named `FileNameKt`, or several classes in one file, join on package and file name instead (checked on gitlens itself: 41 of 159 classes match by name, 118 only this way, none are missing). A row of `gitlens_classes` belongs to a **file**, so all classes of a file share its values:
 
 ```sql
-JOIN read_csv_auto('gitlens/gitlens_classes.csv') g
+JOIN read_csv_auto('gitlens/csv/gitlens_classes.csv') g
   ON g.package_name = j."Package" AND regexp_extract(g.repo_path, '[^/]+$') = j."Source File"
 ```
 
