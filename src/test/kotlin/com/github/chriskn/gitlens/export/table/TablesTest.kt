@@ -26,21 +26,21 @@ class TablesTest {
         ratio: Double? = 0.25,
     ) = ClassRow(
         classFqn = fqn, packageName = fqn.substringBeforeLast('.'), repoPath = repoPath,
-        commitCountTotal = 12, commitCountWindow = 12, linesAdded = 400, linesDeleted = 150, linesChurned = 550,
+        commitCountTotal = 12, linesAdded = 400, linesDeleted = 150, linesChurned = 550,
         bugfixCommitCount = 3, bugfixRatio = ratio, daysSinceFirstCommit = 700, daysSinceLastChange = 12,
-        distinctAuthorsTotal = 4, distinctAuthorsWindow = 4, mainAuthor = "author-1a2b3c4d", ownershipRatio = 0.5,
+        distinctAuthorsTotal = 4, mainAuthor = "author-1a2b3c4d", ownershipRatio = 0.5,
         classMajorityAuthors = 2, activeAuthorsRatio = 1.0, fractalValue = 0.625,
     )
 
     // ------------------------------------------------------------------ the contract
 
     @Test
-    fun `the class table has the 19 columns of PRD 3_1 in order`() {
+    fun `the class table has the 17 columns of PRD 3_1 in order`() {
         assertThat(Tables.classes.header).isEqualTo(
             listOf(
-                "Class", "Package", "File Path", "Commits", "Commits In Read Period", "Lines Added",
+                "Class", "Package", "File Path", "Commits", "Lines Added",
                 "Lines Deleted", "Lines Churned", "Bugfix Commits", "Bugfix Commit Ratio", "Days Since First Commit",
-                "Days Since Last Change", "Authors", "Authors In Read Period", "Main Author By Commits",
+                "Days Since Last Change", "Authors", "Main Author By Commits",
                 "Main Author Commit Ratio", "Majority Author Count", "Active Authors Ratio", "Fractal Value",
             )
         )

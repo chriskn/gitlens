@@ -72,15 +72,6 @@ enum class Metric(
         "Distinct commits that touched the file, along its renames, in the read period; without a start " +
             "of the read period, since the creation of the file"
     ),
-    COMMIT_COUNT_WINDOW(
-        "commit_count_window",
-        "Commits In Read Period",
-        ColumnType.INTEGER,
-        MetricUnit.COUNT,
-        MetricLevel.CLASS,
-        MetricCategory.CHANGE,
-        "Commits in the read period; always equal to Commits because only the read period is analysed"
-    ),
     LINES_ADDED(
         "lines_added",
         "Lines Added",
@@ -157,15 +148,6 @@ enum class Metric(
         MetricLevel.CLASS,
         MetricCategory.AUTHORSHIP,
         "Distinct authors of the file in the read period, after the mailmap"
-    ),
-    DISTINCT_AUTHORS_WINDOW(
-        "distinct_authors_window",
-        "Authors In Read Period",
-        ColumnType.INTEGER,
-        MetricUnit.COUNT,
-        MetricLevel.CLASS,
-        MetricCategory.AUTHORSHIP,
-        "Distinct authors in the read period; always equal to Authors"
     ),
     MAIN_AUTHOR(
         "main_author",

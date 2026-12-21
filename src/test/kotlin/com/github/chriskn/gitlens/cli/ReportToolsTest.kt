@@ -74,7 +74,7 @@ class ReportToolsTest {
         "src/${fqn.removePrefix(
             "p."
         )}.java",
-        1, 1, churned, 0, churned, 0, 0.0, 10, 1, 1, 1, "Ann", 1.0, 1, 1.0, 0.0
+        1, churned, 0, churned, 0, 0.0, 10, 1, 1, "Ann", 1.0, 1, 1.0, 0.0
     )
 
     private fun owner(fqn: String, authors: String, inactive: Boolean = false, single: Boolean = false) =

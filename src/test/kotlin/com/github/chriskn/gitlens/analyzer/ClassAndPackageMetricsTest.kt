@@ -180,8 +180,6 @@ class ClassAndPackageMetricsTest {
         assertThat(row.linesDeleted).isEqualTo(2L)
         assertThat(row.linesChurned).isEqualTo(16L)
         assertThat(row.commitCountTotal).isEqualTo(2)
-        assertThat(row.commitCountWindow).isEqualTo(row.commitCountTotal)
-        assertThat(row.distinctAuthorsWindow).isEqualTo(row.distinctAuthorsTotal)
     }
 
     @Test

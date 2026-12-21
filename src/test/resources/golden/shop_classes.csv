@@ -1,5 +1,5 @@
-Class,Package,File Path,Commits,Commits In Read Period,Lines Added,Lines Deleted,Lines Churned,Bugfix Commits,Bugfix Commit Ratio,Days Since First Commit,Days Since Last Change,Authors,Authors In Read Period,Main Author By Commits,Main Author Commit Ratio,Majority Author Count,Active Authors Ratio,Fractal Value
-Main,(default),src/main/java/Main.java,1,1,1,0,1,0,0.000,64,64,1,1,Ann,1.000,1,1.000,0.000
-shop.Cart,shop,src/main/java/shop/Cart.java,3,3,7,0,7,1,0.333,64,5,2,2,Bob,0.667,1,1.000,0.444
-shop.model.Item,shop.model,src/main/java/shop/model/Item.java,2,2,11,1,12,0,0.000,64,28,1,1,Ann,1.000,1,1.000,0.000
-shop.pricing.Price,shop.pricing,src/main/kotlin/shop/Price.kt,2,2,6,1,7,0,0.000,64,5,2,2,Ann,0.500,2,1.000,0.500
+Class,Package,File Path,Commits,Lines Added,Lines Deleted,Lines Churned,Bugfix Commits,Bugfix Commit Ratio,Days Since First Commit,Days Since Last Change,Authors,Main Author By Commits,Main Author Commit Ratio,Majority Author Count,Active Authors Ratio,Fractal Value
+Main,(default),src/main/java/Main.java,1,1,0,1,0,0.000,64,64,1,Ann,1.000,1,1.000,0.000
+shop.Cart,shop,src/main/java/shop/Cart.java,3,7,0,7,1,0.333,64,5,2,Bob,0.667,1,1.000,0.444
+shop.model.Item,shop.model,src/main/java/shop/model/Item.java,2,11,1,12,0,0.000,64,28,1,Ann,1.000,1,1.000,0.000
+shop.pricing.Price,shop.pricing,src/main/kotlin/shop/Price.kt,2,6,1,7,0,0.000,64,5,2,Ann,0.500,2,1.000,0.500

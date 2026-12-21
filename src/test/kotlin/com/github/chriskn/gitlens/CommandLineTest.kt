@@ -208,7 +208,7 @@ class CommandLineTest {
         assertThat(csv).startsWith("Class,Package,File Path,Commits,")
         assertThat(csv.lines().filter { it.isNotEmpty() }.size).isEqualTo(2)
         assertThat(
-            csv.lines()[1].startsWith("a.Invoice,a,src/main/java/a/Invoice.java,2,2,")
+            csv.lines()[1].startsWith("a.Invoice,a,src/main/java/a/Invoice.java,2,")
         ).describedAs("%s", csv).isTrue()
         // The change coupling tables stay empty until Phase 12.
         assertThat(

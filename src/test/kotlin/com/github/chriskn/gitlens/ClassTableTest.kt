@@ -208,8 +208,8 @@ class ClassTableTest {
         val csv = text(out.resolve("csv/gitlens_classes.csv"))
         assertThat(csv.contains("Ann") || csv.contains("Bob") || csv.contains("example.test")).isFalse()
         val cart = csv.lines().first { it.startsWith("shop.Cart,") }.split(",")
-        assertThat(Regex("author-[0-9a-f]{8}").matches(cart[14])).describedAs("%s", cart[14]).isTrue()
-        assertThat(cart[15]).isEqualTo("0.667")
+        assertThat(Regex("author-[0-9a-f]{8}").matches(cart[12])).describedAs("%s", cart[12]).isTrue()
+        assertThat(cart[13]).isEqualTo("0.667")
     }
 
     @Test
@@ -274,7 +274,7 @@ class ClassTableTest {
         assertThat(rows.getValue("shop.pricing.Price")[3]).isEqualTo("1")
         // Item and Main were not touched since 2026-03-01: the row is there, the values are empty or zero.
         assertThat(rows.getValue("shop.model.Item")[3]).isEqualTo("0")
-        assertThat(rows.getValue("shop.model.Item")[14]).isEqualTo("")
+        assertThat(rows.getValue("shop.model.Item")[12]).isEqualTo("")
         assertThat(rows.getValue("Main")[9]).isEqualTo("")
     }
 
@@ -300,8 +300,8 @@ class ClassTableTest {
         }.associate { it.substringBefore(",") to it.split(",") }
         val cart = rows.getValue("shop.Cart")
         assertThat(cart[3]).isEqualTo("2")
-        assertThat(cart[10]).isEqualTo("41")
-        assertThat(cart[11]).isEqualTo("19")
+        assertThat(cart[9]).isEqualTo("41")
+        assertThat(cart[10]).isEqualTo("19")
         assertThat(rows.getValue("shop.pricing.Price")[3]).isEqualTo("1")
     }
 
