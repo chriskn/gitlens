@@ -66,7 +66,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
     private val since by option(
         "-s",
         "--since",
-        help = "Start of the read period: a duration before the analysed commit (90t, 20w, 6m, 2j) or a date " +
+        help = "Start of the read period: a duration before the analysed commit (90d, 20w, 6m, 2y) or a date " +
             "(2025-01-01). Default: full history."
     )
         .convert { spec(it) }

@@ -16,6 +16,28 @@ class DurationParserTest {
     }
 
     @Test
+    fun `the English units d and y are parsed`() {
+        assertThat(DurationParser.parseDuration("90d")).isEqualTo(GitDuration(90, DurationUnit.DAYS))
+        assertThat(DurationParser.parseDuration("2y")).isEqualTo(GitDuration(2, DurationUnit.YEARS))
+    }
+
+    @Test
+    fun `the older units t and j give the same duration and print the English unit`() {
+        assertThat(DurationParser.parseDuration("90t")).isEqualTo(DurationParser.parseDuration("90d"))
+        assertThat(DurationParser.parseDuration("2j")).isEqualTo(DurationParser.parseDuration("2y"))
+        assertThat(DurationParser.parseDuration("90t").toString()).isEqualTo("90d")
+        assertThat(DurationParser.parseDuration("2j").toString()).isEqualTo("2y")
+    }
+
+    @Test
+    fun `canonical rewrites older units and keeps dates and invalid text`() {
+        assertThat(DurationParser.canonical("2j")).isEqualTo("2y")
+        assertThat(DurationParser.canonical("6m")).isEqualTo("6m")
+        assertThat(DurationParser.canonical("2025-01-01")).isEqualTo("2025-01-01")
+        assertThat(DurationParser.canonical("soon")).isEqualTo("soon")
+    }
+
+    @Test
     fun `days and weeks count back exactly`() {
         val ref = LocalDate.of(2026, 3, 31)
         assertThat(DurationParser.parseDuration("30t").before(ref)).isEqualTo(LocalDate.of(2026, 3, 1))
@@ -62,10 +84,8 @@ class DurationParserTest {
     }
 
     @Test
-    fun `upper case, english units and unknown units are rejected`() {
+    fun `upper case and unknown units are rejected`() {
         assertThrows<InvalidValueException> { DurationParser.parseDuration("6M") }
-        assertThrows<InvalidValueException> { DurationParser.parseDuration("90d") }
-        assertThrows<InvalidValueException> { DurationParser.parseDuration("2y") }
         assertThrows<InvalidValueException> { DurationParser.parseDuration("5x") }
     }
 
@@ -105,7 +125,7 @@ class DurationParserTest {
 
     @Test
     fun `toString round trips`() {
-        assertThat(DurationParser.parseDuration("90t").toString()).isEqualTo("90t")
+        assertThat(DurationParser.parseDuration("90d").toString()).isEqualTo("90d")
         assertThat(
             DurationParser.parseDuration(DurationParser.parseDuration("2j").toString())
         ).isEqualTo(DurationParser.parseDuration("2j"))

@@ -14,6 +14,18 @@ class SettingsLoaderTest {
     private fun errorsOf(user: String): List<String> =
         assertThrows<ConfigException> { load(user) }.errors
 
+    @Test
+    fun `older duration units are written in English and keep the hash`() {
+        val older = load("analysis:\n  since: 90t\n  activeAuthorPeriod: 1j")
+        val english = load("analysis:\n  since: 90d\n  activeAuthorPeriod: 1y")
+        assertThat(older.analysis.since).isEqualTo("90d")
+        assertThat(older.analysis.activeAuthorPeriod).isEqualTo("1y")
+        val overridden = older.withOverrides(CliOverrides(since = "30t", until = "1j"))
+        assertThat(overridden.analysis.since).isEqualTo("30d")
+        assertThat(overridden.analysis.until).isEqualTo("1y")
+        assertThat(older.hash()).isEqualTo(english.hash())
+    }
+
     // ------------------------------------------------------------------ defaults
 
     @Test
@@ -29,7 +41,7 @@ class SettingsLoaderTest {
         assertThat(s.changeCoupling.minSharedCommits).isEqualTo(3)
         assertThat(s.changeCoupling.minCouplingDegree).isEqualTo(0.3)
         assertThat(s.insights.lateNightHours).isEqualTo("0-4")
-        assertThat(s.insights.churnSize.halfLife).isEqualTo("180t")
+        assertThat(s.insights.churnSize.halfLife).isEqualTo("180d")
         assertThat(s.insights.mainAuthorInactivePeriod).isEqualTo("12m")
         assertThat(s.anonymize.mode).isEqualTo("pseudonymize")
     }

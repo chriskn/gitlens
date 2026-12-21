@@ -1,7 +1,7 @@
 # gitlens.yml.example: every key with its default. Copy it to gitlens.yml and keep only the keys you change.
 # Precedence: this file < gitlens.yml (-c or <input>/gitlens.yml) < command line.
 # A list in gitlens.yml replaces the list below completely. Unknown keys and wrong types are errors.
-# Durations: <n><unit> with t = days, w = weeks, m = calendar months, j = years (90t, 20w, 6m, 2j).
+# Durations: <n><unit> with d = days, w = weeks, m = calendar months, y = years (90d, 20w, 6m, 2y).
 # All patterns are Java regular expressions applied with find() to the whole commit message.
 
 analysis:
@@ -61,15 +61,15 @@ insights:
   truckFactor:
     coverage: 0.5
   mainAuthorInactivePeriod: 12m
-  stableMeanPeriod: 90t
+  stableMeanPeriod: 90d
   churnSize:
-    halfLife: 180t
+    halfLife: 180d
   lateNightHours: 0-4          # <from> 0-23 and <to> 1-24 in whole hours of the author's local time, <to> excluded
   repeatOffenders:
     minCommits: 3
   bugfixStorm:
     minFixes: 3
-    window: 30t
+    window: 30d
   commitRisk:
     weights:
       bigBang: 3.0

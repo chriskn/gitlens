@@ -25,7 +25,7 @@ class ScanCommand : CliktCommand(name = "scan") {
     private val since: String? by option(
         "-s",
         "--since",
-        help = "Start of the read period: a duration such as 90t, 20w, 6m, 2j, or a date."
+        help = "Start of the read period: a duration such as 90d, 20w, 6m, 2y, or a date."
     )
     private val until: String? by option("--until", help = "End of the read period.")
 

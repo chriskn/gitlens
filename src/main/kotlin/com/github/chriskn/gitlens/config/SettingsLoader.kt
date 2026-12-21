@@ -57,7 +57,7 @@ object SettingsLoader {
         val settings = decode(merged, source ?: DEFAULTS_RESOURCE)
         val errors = validate(settings)
         if (errors.isNotEmpty()) throw ConfigException(errors)
-        return settings
+        return settings.withCanonicalDurations()
     }
 
     private fun withUserYaml(base: YamlNode, userYaml: String, name: String): YamlNode =

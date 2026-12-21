@@ -8,13 +8,13 @@ import java.time.temporal.ChronoUnit
 class InvalidValueException(message: String, cause: Throwable? = null) : IllegalArgumentException(message, cause)
 
 enum class DurationUnit(val symbol: Char) {
-    DAYS('t'),
+    DAYS('d'),
     WEEKS('w'),
     MONTHS('m'),
-    YEARS('j'),
+    YEARS('y'),
 }
 
-/** `<n><unit>` such as `90t`, `20w`, `6m` or `2j` (PLAN-PRD §2.6). */
+/** `<n><unit>` such as `90d`, `20w`, `6m` or `2y`; `t` (days) and `j` (years) are accepted as older spellings. */
 data class GitDuration(val amount: Int, val unit: DurationUnit) {
 
     /**
@@ -56,7 +56,9 @@ sealed interface TimeSpec {
 
 object DurationParser {
 
-    private val UNITS = DurationUnit.entries.associateBy { it.symbol }
+    private val UNITS = DurationUnit.entries.associateBy {
+        it.symbol
+    } + mapOf('t' to DurationUnit.DAYS, 'j' to DurationUnit.YEARS)
     private val SHAPE = Regex("""[0-9]+[a-zA-Z]""")
 
     fun parseDuration(text: String): GitDuration {
@@ -69,20 +71,20 @@ object DurationParser {
     private fun requireShape(text: String, shown: String) {
         if (text.isEmpty()) {
             throw InvalidValueException(
-                "Duration is empty. Expected a number and a unit, for example 90t, 20w, 6m or 2j."
+                "Duration is empty. Expected a number and a unit, for example 90d, 20w, 6m or 2y."
             )
         }
         if (!SHAPE.matches(text)) {
             throw InvalidValueException(
                 "Invalid duration '$shown'. Expected a whole number and one unit without spaces, " +
-                    "for example 90t, 20w, 6m or 2j (t = days, w = weeks, m = months, j = years)."
+                    "for example 90d, 20w, 6m or 2y (d = days, w = weeks, m = months, y = years)."
             )
         }
     }
 
     private fun unitOf(text: String, shown: String): DurationUnit = UNITS[text.last()] ?: throw InvalidValueException(
-        "Unknown unit '${text.last()}' in duration '$shown'. Use t (days), w (weeks), m (months) or " +
-            "j (years), lower case."
+        "Unknown unit '${text.last()}' in duration '$shown'. Use d (days), w (weeks), m (months) or " +
+            "y (years), lower case."
     )
 
     private fun amountOf(text: String, shown: String): Int {
@@ -95,6 +97,16 @@ object DurationParser {
     /** A duration or an ISO date (`2025-01-01`). */
     private fun looksLikeDate(text: String): Boolean =
         text.length >= MIN_DATE_LENGTH && text[0].isDigit() && text.contains('-')
+
+    /** The text with an older unit written in the English one (`90t` is `90d`); text that is no duration is kept. */
+    fun canonical(text: String): String = try {
+        when (val spec = parseSpec(text)) {
+            is TimeSpec.Relative -> spec.duration.toString()
+            is TimeSpec.Absolute -> text
+        }
+    } catch (_: InvalidValueException) {
+        text
+    }
 
     fun parseSpec(text: String): TimeSpec {
         if (looksLikeDate(text)) {

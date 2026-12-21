@@ -17,6 +17,21 @@ data class Settings(
 ) {
     /** The durations and the late-night window as typed values; not part of the file. */
     val typed: TypedSettings by lazy { TypedSettings(this) }
+
+    /** Every duration in the English unit, so `90t` and `90d` give the same echo and the same hash. */
+    fun withCanonicalDurations(): Settings = copy(
+        analysis = analysis.copy(
+            since = analysis.since?.let(DurationParser::canonical),
+            until = analysis.until?.let(DurationParser::canonical),
+            activeAuthorPeriod = DurationParser.canonical(analysis.activeAuthorPeriod),
+        ),
+        insights = insights.copy(
+            mainAuthorInactivePeriod = DurationParser.canonical(insights.mainAuthorInactivePeriod),
+            stableMeanPeriod = DurationParser.canonical(insights.stableMeanPeriod),
+            churnSize = insights.churnSize.copy(halfLife = DurationParser.canonical(insights.churnSize.halfLife)),
+            bugfixStorm = insights.bugfixStorm.copy(window = DurationParser.canonical(insights.bugfixStorm.window)),
+        ),
+    )
 }
 
 @Serializable
