@@ -31,7 +31,8 @@ import java.time.LocalDate
  * [value] returns null for an empty cell.
  */
 class Column<R>(val metric: Metric, val value: (R) -> Any?) {
-    val name: String get() = metric.id
+    val label: String get() = metric.label
+    val key: String get() = metric.key
     val type: ColumnType get() = metric.type
 }
 
@@ -40,7 +41,7 @@ class TableData<R>(val table: TableDef<R>, val rows: List<R>)
 
 /** A table with its columns in contract order, a file name without extension and a deterministic row order. */
 class TableDef<R>(val fileBase: String, val columns: List<Column<R>>, val order: Comparator<R>) {
-    val header: List<String> get() = columns.map { it.name }
+    val header: List<String> get() = columns.map { it.label }
 }
 
 private fun <R> column(metric: Metric, type: ColumnType, f: (R) -> Any?): Column<R> {
@@ -351,7 +352,7 @@ object Tables {
             rows += LegendRow(
                 rows.size,
                 t.fileBase.removePrefix("gitlens_"),
-                c.name,
+                c.label,
                 c.type.name.lowercase(),
                 c.metric.unit.name.lowercase(),
                 c.metric.description
@@ -361,7 +362,7 @@ object Tables {
             rows += LegendRow(
                 rows.size,
                 "summary",
-                m.id,
+                m.label,
                 m.type.name.lowercase(),
                 m.unit.name.lowercase(),
                 m.description

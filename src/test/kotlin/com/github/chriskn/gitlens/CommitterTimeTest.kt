@@ -15,7 +15,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /**
- * Which time of a commit decides what. The period, `window_end_date` and the ages follow the committer date; the hour
+ * Which time of a commit decides what. The period, `readPeriodEnd` and the ages follow the committer date; the hour
  * of the day, the day of the week and the dates of the people follow the author date and the author's offset. The
  * author dates of the repository are far from the committer dates, so a run on the wrong time gives other values.
  */
@@ -96,7 +96,7 @@ class CommitterTimeTest {
     fun `the end of the period is the committer date of the tip`(@TempDir dir: Path, @TempDir out: Path) {
         analyse(repo(dir), out)
         assertThat(Files.readString(out.resolve("json/gitlens_summary.json")).replace(" ", "")).contains(
-            "\"window_end_date\":\"2026-03-16\""
+            "\"readPeriodEnd\":\"2026-03-16\""
         )
     }
 

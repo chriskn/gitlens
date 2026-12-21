@@ -62,7 +62,7 @@ class LegendTest {
         val rows = legendRows(out)
 
         assertThat(rows).hasSize(written.sumOf { it.columns.size } + summaryFields)
-        assertThat(rows.map { it.getValue("table") }.distinct())
+        assertThat(rows.map { it.getValue("file") }.distinct())
             .containsExactly(
                 "classes",
                 "packages",
@@ -80,9 +80,9 @@ class LegendTest {
     ) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none")).isEqualTo(0)
-        val byColumn = Tables.classes.columns.associate { it.name to it.metric }
+        val byColumn = Tables.classes.columns.associate { it.label to it.metric }
 
-        val classLines = legendRows(out).filter { it.getValue("table") == "classes" }
+        val classLines = legendRows(out).filter { it.getValue("file") == "classes" }
 
         assertThat(classLines.map { it.getValue("column") }).isEqualTo(Tables.classes.header)
         for (line in classLines) {
@@ -101,11 +101,11 @@ class LegendTest {
         val repo = TestRepo.twoCommits(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "churn_size")).isEqualTo(0)
 
-        val tables = legendRows(out).map { it.getValue("table") }.toSet()
+        val tables = legendRows(out).map { it.getValue("file") }.toSet()
         val csvLines = Files.readAllLines(out.resolve("csv/gitlens_metrics_legend.csv"))
 
         assertThat(tables).contains("insight_churn_size").doesNotContain("insight_ownership_doa", "insight_commit_risk")
-        assertThat(csvLines.first()).isEqualTo("table,column,type,unit,description")
+        assertThat(csvLines.first()).isEqualTo("File,Column,Type,Unit,Description")
         assertThat(csvLines.size - 1).isEqualTo(legendRows(out).size)
     }
 

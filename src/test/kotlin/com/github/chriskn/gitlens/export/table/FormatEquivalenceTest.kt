@@ -155,9 +155,9 @@ class FormatEquivalenceTest {
         assertThat(json).describedAs(name).hasSize(csv.size - 1)
         json.forEachIndexed { r, obj ->
             def.columns.forEachIndexed { c, col ->
-                val v = obj.jsonObject[col.name]!!
+                val v = obj.jsonObject[col.key]!!
                 val text = if (v is JsonNull) "" else v.jsonPrimitive.content
-                assertThat(text).describedAs("json $name row $r ${col.name}").isEqualTo(csv[r + 1][c])
+                assertThat(text).describedAs("json $name row $r ${col.label}").isEqualTo(csv[r + 1][c])
             }
         }
 
@@ -171,13 +171,13 @@ class FormatEquivalenceTest {
                 when {
                     text.isEmpty() -> assertThat(
                         cell == null || cell.cellType == CellType.BLANK
-                    ).describedAs("excel $name $r ${col.name}").isTrue()
+                    ).describedAs("excel $name $r ${col.label}").isTrue()
                     col.type == ColumnType.INTEGER || col.type == ColumnType.DECIMAL -> assertThat(
                         cell.numericCellValue
-                    ).describedAs("excel $name $r ${col.name}").isEqualTo(text.toDouble())
+                    ).describedAs("excel $name $r ${col.label}").isEqualTo(text.toDouble())
                     else -> assertThat(
                         cell.stringCellValue
-                    ).describedAs("excel $name $r ${col.name}").isEqualTo(text)
+                    ).describedAs("excel $name $r ${col.label}").isEqualTo(text)
                 }
             }
         }
@@ -206,6 +206,6 @@ class FormatEquivalenceTest {
         XSSFWorkbook(Files.newInputStream(file)).use { wb ->
             assertThat(wb.getSheet("classes").getRow(0).physicalNumberOfCells).isEqualTo(19)
         }
-        assertThat(HtmlReportWriter.render(summary, empty)).contains("class_fqn")
+        assertThat(HtmlReportWriter.render(summary, empty)).contains("File Path")
     }
 }

@@ -147,7 +147,7 @@ class ReportToolsTest {
     @Test
     fun `a report is read back with its summary and tables`(@TempDir tmp: Path) {
         val report = Report.load(reportA(tmp.resolve("a")))
-        assertThat(report.summaryValue("git_commit_sha")).isEqualTo("aaaaaaaa11112222")
+        assertThat(report.summaryValue("gitCommitSha")).isEqualTo("aaaaaaaa11112222")
         assertThat(report.summaryValue("config.insights.truckFactor.coverage")).isEqualTo("0.5")
         assertThat(report.table("classes")).hasSize(2)
         assertThat(report.table("insight_churn_size")).isNull()
@@ -165,18 +165,18 @@ class ReportToolsTest {
 
     @Test
     fun `a report of another schema version is refused`(@TempDir tmp: Path) {
-        Files.writeString(jsonDir(tmp).resolve("gitlens_summary.json"), "{\"schema_version\": 99}")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_summary.json"), "{\"schemaVersion\": 99}")
         assertThatThrownBy {
             Report.load(tmp)
-        }.isInstanceOf(ReportException::class.java).hasMessageContaining("schema_version 99")
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("schemaVersion 99")
     }
 
     @Test
     fun `a summary without a schema version is refused`(@TempDir tmp: Path) {
-        Files.writeString(jsonDir(tmp).resolve("gitlens_summary.json"), "{\"git_commit_sha\": \"abc\"}")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_summary.json"), "{\"gitCommitSha\": \"abc\"}")
         assertThatThrownBy {
             Report.load(tmp)
-        }.isInstanceOf(ReportException::class.java).hasMessageContaining("schema_version null")
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("schemaVersion null")
     }
 
     @Test
@@ -229,13 +229,13 @@ class ReportToolsTest {
         val dir = reportA(tmp)
         Files.writeString(
             dir.resolve("json/gitlens_summary.json"),
-            "{\"schema_version\": 1, \"nothing\": null, \"git_commit_sha\": \"abc\"}"
+            "{\"schemaVersion\": 1, \"nothing\": null, \"gitCommitSha\": \"abc\"}"
         )
         val report = Report.load(dir)
         assertThat(report.summaryValue("missing")).isNull()
         assertThat(report.summaryValue("nothing")).isNull()
-        assertThat(report.summaryValue("git_commit_sha.deeper")).isNull()
-        assertThat(report.summaryValue("git_commit_sha")).isEqualTo("abc")
+        assertThat(report.summaryValue("gitCommitSha.deeper")).isNull()
+        assertThat(report.summaryValue("gitCommitSha")).isEqualTo("abc")
     }
 
     @Test
@@ -579,7 +579,7 @@ class ReportToolsTest {
         assertThat(r.exit).isEqualTo(0)
         assertThat(Files.readString(out.resolve("csv/gitlens_offboarding.csv")).replace("\r\n", "\n")).isEqualTo(
             """
-            class_fqn,repo_path,authors_before,authors_after,left_without_author
+            Class,File Path,Authors Before,Authors After,Left Without Author
             p.F1,src/F1.java,Ann,,true
             p.F2,src/F2.java,Ann;Bob,,true
             p.F3,src/F3.java,Bob,,true
@@ -657,6 +657,6 @@ class ReportToolsTest {
             saltFile.toString()
         )
         assertThat(wrong.exit).isEqualTo(1)
-        assertThat(wrong.err).contains("salt_id differs")
+        assertThat(wrong.err).contains("salt id differs")
     }
 }

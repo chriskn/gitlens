@@ -18,7 +18,7 @@ class MetricRegistryTest {
         val descriptor = Summary.serializer().descriptor
         return (0 until descriptor.elementsCount).flatMap { i ->
             val name = descriptor.getElementName(i)
-            if (name == "commits_filtered_out_by_reason") {
+            if (name == "commitsFilteredOutByReason") {
                 val inner = descriptor.getElementDescriptor(i)
                 listOf(name) + (0 until inner.elementsCount).map { inner.getElementName(it) }
             } else {
@@ -59,7 +59,6 @@ class MetricRegistryTest {
     @Test
     fun `every column of every table reads a metric of its own name and type`() {
         for (table in Tables.all) for (c in table.columns) {
-            assertThat(c.name).describedAs("${table.fileBase}.${c.metric.name}").isEqualTo(c.metric.id)
             assertThat(c.type).isEqualTo(c.metric.type)
         }
         assertThat(Tables.all.map { it.fileBase }).doesNotHaveDuplicates()
@@ -70,7 +69,7 @@ class MetricRegistryTest {
         val inTables = Tables.all.flatMap { t -> t.columns.map { it.metric } }.toSet()
         val summary = summaryFields().toSet()
         val unused = Metric.entries.filter {
-            it !in inTables && it !in offboarding && !(it.level == MetricLevel.SUMMARY && it.id in summary)
+            it !in inTables && it !in offboarding && !(it.level == MetricLevel.SUMMARY && it.key in summary)
         }
         assertThat(
             unused
@@ -110,6 +109,6 @@ class MetricRegistryTest {
 
     @Test
     fun `the summary fields are the metrics of the summary level, in file order`() {
-        assertThat(Metric.entries.filter { it.level == MetricLevel.SUMMARY }.map { it.id }).isEqualTo(summaryFields())
+        assertThat(Metric.entries.filter { it.level == MetricLevel.SUMMARY }.map { it.key }).isEqualTo(summaryFields())
     }
 }

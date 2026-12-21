@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.export.table
 
+import com.github.chriskn.gitlens.model.Metric
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -54,13 +55,14 @@ object JsonTableWriter {
     fun <R> render(table: TableDef<R>, rows: List<R>): String {
         val doc = JsonObject(
             linkedMapOf(
-                "schema_version" to JsonPrimitive(SCHEMA_VERSION),
+                Metric.SCHEMA_VERSION.key to JsonPrimitive(SCHEMA_VERSION),
                 "table" to JsonPrimitive(table.fileBase.removePrefix("gitlens_")),
                 "columns" to JsonArray(
                     table.columns.map {
                         JsonObject(
                             linkedMapOf(
-                                "name" to JsonPrimitive(it.name),
+                                "key" to JsonPrimitive(it.key),
+                                "label" to JsonPrimitive(it.label),
                                 "type" to JsonPrimitive(it.type.name.lowercase())
                             )
                         )
@@ -70,7 +72,7 @@ object JsonTableWriter {
                     rows.sortedWith(table.order).map { row ->
                         JsonObject(
                             table.columns.associateTo(linkedMapOf<String, JsonElement>()) {
-                                it.name to element(it.value(row))
+                                it.key to element(it.value(row))
                             }
                         )
                     }

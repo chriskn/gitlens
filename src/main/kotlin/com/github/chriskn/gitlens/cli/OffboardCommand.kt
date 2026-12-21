@@ -114,7 +114,7 @@ class OffboardCommand : CliktCommand(name = "offboard") {
             "'$email' is an e-mail address; give the salt file of the " +
                 "run with --anon-salt to find its pseudonym."
         )
-        if (report.summaryValue("anonymization_mode") != "pseudonymize") {
+        if (report.summaryValue(Metric.ANONYMIZATION_MODE) != "pseudonymize") {
             throw OffboardException("The report was not written with pseudonyms; use the name of the author.")
         }
         return Pseudonymizer("pseudonymize", saltOf(report, saltFile)).pseudonymFor(Identity("", email))
@@ -122,8 +122,8 @@ class OffboardCommand : CliktCommand(name = "offboard") {
 
     private fun saltOf(report: Report, saltFile: Path): ByteArray {
         val salt = SaltStore.load(saltFile.toString(), input, input)
-        if (SaltStore.id(salt) != report.summaryValue("salt_id")) {
-            throw OffboardException("The salt file does not belong to this report (salt_id differs).")
+        if (SaltStore.id(salt) != report.summaryValue(Metric.SALT_ID)) {
+            throw OffboardException("The salt file does not belong to this report (the salt id differs).")
         }
         return salt
     }

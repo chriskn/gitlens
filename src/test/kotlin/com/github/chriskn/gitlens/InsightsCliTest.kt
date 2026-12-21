@@ -63,14 +63,14 @@ class InsightsCliTest {
         assertThat(
             csv[0]
         ).isEqualTo(
-            "class_fqn,package_name,loc,commit_count_total,days_since_last_change,mean_days_between_changes,stable," +
-                "churn_size_score,churn_size_rank,avg_risk_score,max_risk_score"
+            "Class,Package,Lines of Code,Commits,Days Since Last Change,Mean Days Between Changes,Stable Class," +
+                "Churn Size Score,Churn Size Rank,Avg Commit Risk Score,Max Commit Risk Score"
         )
         assertThat(csv[1]).startsWith("a.Invoice,a,").contains(",2,")
         assertThat(
             text(out.resolve("json/gitlens_summary.json"))
         ).containsPattern(
-            "\"insights_run\":\\s*\\[\\s*\"churn_size\",\\s*\"repeat_offenders\",\\s*\"bugfix_storms\"," +
+            "\"insightsRun\":\\s*\\[\\s*\"churn_size\",\\s*\"repeat_offenders\",\\s*\"bugfix_storms\"," +
                 "\\s*\"commit_risk\""
         )
     }
@@ -98,7 +98,7 @@ class InsightsCliTest {
         )
         assertThat(
             text(out.resolve("csv/gitlens_insight_feature_classes.csv")).lines()[0]
-        ).isEqualTo("issue_key,class_fqn,package_name,commit_count")
+        ).isEqualTo("Issue Key,Class,Package,Commits")
         assertThat(
             text(out.resolve("csv/gitlens_insight_commit_risk.csv")).lines().filter { it.isNotEmpty() }
         ).hasSize(3)
@@ -110,11 +110,11 @@ class InsightsCliTest {
     }
 
     @Test
-    fun `insights none writes no insight file and an empty insights_run`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `insights none writes no insight file and an empty insightsRun`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none", "-f", "csv")).isEqualTo(0)
         assertThat(out.resolve("csv").toFile().list()!!.filter { it.startsWith("gitlens_insight_") }).isEmpty()
-        assertThat(text(out.resolve("json/gitlens_summary.json"))).containsPattern("\"insights_run\":\\s*\\[\\s*\\]")
+        assertThat(text(out.resolve("json/gitlens_summary.json"))).containsPattern("\"insightsRun\":\\s*\\[\\s*\\]")
     }
 
     @Test
@@ -130,8 +130,8 @@ class InsightsCliTest {
         assertThat(
             owner[0]
         ).isEqualTo(
-            "class_fqn,package_name,repo_path,doa_main_author,doa_main_value,doa_author_count,doa_authors," +
-                "main_author_inactive,single_author_file,minor_contributors_blame,blame_lines"
+            "Class,Package,File Path,DoA Main Author,DoA Main Author Value,DoA Author Count,DoA Authors," +
+                "DoA Main Author Inactive,Single Author File,Blame Minor Contributors,Blame Lines"
         )
         val invoice = owner.first { it.startsWith("a.Invoice,") }.split(",")
         assertThat(invoice[10].toInt()).isGreaterThan(0)

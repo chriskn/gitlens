@@ -38,10 +38,10 @@ class TablesTest {
     fun `the class table has the 19 columns of PRD 3_1 in order`() {
         assertThat(Tables.classes.header).isEqualTo(
             listOf(
-                "class_fqn", "package_name", "repo_path", "commit_count_total", "commit_count_window", "lines_added",
-                "lines_deleted", "lines_churned", "bugfix_commit_count", "bugfix_ratio", "days_since_first_commit",
-                "days_since_last_change", "distinct_authors_total", "distinct_authors_window", "main_author",
-                "ownership_ratio", "class_majority_authors", "active_authors_ratio", "fractal_value",
+                "Class", "Package", "File Path", "Commits", "Commits In Read Period", "Lines Added",
+                "Lines Deleted", "Lines Churned", "Bugfix Commits", "Bugfix Commit Ratio", "Days Since First Commit",
+                "Days Since Last Change", "Authors", "Authors In Read Period", "Main Author By Commits",
+                "Main Author Commit Ratio", "Majority Author Count", "Active Authors Ratio", "Fractal Value",
             )
         )
     }
@@ -50,14 +50,14 @@ class TablesTest {
     fun `the package table has the columns of PRD 3_3 in order`() {
         assertThat(Tables.packages.header).isEqualTo(
             listOf(
-                "package_name",
-                "class_count",
-                "package_commit_count",
-                "package_churn_lines",
-                "package_bugfix_commits",
-                "package_distinct_authors",
-                "package_majority_authors",
-                "co_changed_packages_count",
+                "Package",
+                "Classes",
+                "Commits",
+                "Lines Churned",
+                "Bugfix Commits",
+                "Authors",
+                "Majority Author Count",
+                "Co-Changed Packages",
             )
         )
     }
@@ -65,14 +65,14 @@ class TablesTest {
     @Test
     fun `both change coupling tables have the columns of PRD 3_4 in order`() {
         val expected = listOf(
-            "source_id",
-            "target_id",
-            "shared_commits",
-            "source_commits",
-            "target_commits",
-            "coupling_degree",
-            "jaccard_index",
-            "coupling_type",
+            "Source",
+            "Target",
+            "Shared Commits",
+            "Commits Of Source",
+            "Commits Of Target",
+            "Coupling Degree",
+            "Jaccard Index",
+            "Coupling Type",
         )
         assertThat(Tables.changeCouplingClasses.header).isEqualTo(expected)
         assertThat(Tables.changeCouplingPackages.header).isEqualTo(expected)
@@ -120,10 +120,10 @@ class TablesTest {
             ratio = null
         ).copy(mainAuthor = null, classMajorityAuthors = null, daysSinceFirstCommit = null)
         val cells = CsvWriter.render(Tables.classes, listOf(row)).lines()[1].split(",")
-        assertThat(cells[Tables.classes.header.indexOf("bugfix_ratio")]).isEqualTo("")
-        assertThat(cells[Tables.classes.header.indexOf("main_author")]).isEqualTo("")
-        assertThat(cells[Tables.classes.header.indexOf("class_majority_authors")]).isEqualTo("")
-        assertThat(cells[Tables.classes.header.indexOf("days_since_first_commit")]).isEqualTo("")
+        assertThat(cells[Tables.classes.header.indexOf("Bugfix Commit Ratio")]).isEqualTo("")
+        assertThat(cells[Tables.classes.header.indexOf("Main Author By Commits")]).isEqualTo("")
+        assertThat(cells[Tables.classes.header.indexOf("Majority Author Count")]).isEqualTo("")
+        assertThat(cells[Tables.classes.header.indexOf("Days Since First Commit")]).isEqualTo("")
     }
 
     @Test
@@ -181,11 +181,11 @@ class TablesTest {
     @Test
     fun `json carries the schema version, the table name, the columns and the rows`() {
         val doc = parse(JsonTableWriter.render(Tables.packages, listOf(PackageRow("a.b", 3, 10, 500, 2, 4, 2, 1))))
-        assertThat(doc["schema_version"]!!.jsonPrimitive.content.toInt()).isEqualTo(SCHEMA_VERSION)
+        assertThat(doc["schemaVersion"]!!.jsonPrimitive.content.toInt()).isEqualTo(SCHEMA_VERSION)
         assertThat(doc["table"]!!.jsonPrimitive.content).isEqualTo("packages")
         assertThat(
             doc["columns"]!!.jsonArray.map {
-                it.jsonObject["name"]!!.jsonPrimitive.content
+                it.jsonObject["label"]!!.jsonPrimitive.content
             }
         ).isEqualTo(Tables.packages.header)
         assertThat(doc["rows"]!!.jsonArray.size).isEqualTo(1)
@@ -195,16 +195,16 @@ class TablesTest {
     fun `json rows keep the column order and use null for a missing value`() {
         val row = classRow().copy(mainAuthor = null, fractalValue = null)
         val first = parse(JsonTableWriter.render(Tables.classes, listOf(row)))["rows"]!!.jsonArray[0].jsonObject
-        assertThat(first.keys.toList()).isEqualTo(Tables.classes.header)
-        assertThat(first["main_author"]).isEqualTo(JsonNull)
-        assertThat(first["fractal_value"]).isEqualTo(JsonNull)
+        assertThat(first.keys.toList()).isEqualTo(Tables.classes.columns.map { it.key })
+        assertThat(first["mainAuthorByCommits"]).isEqualTo(JsonNull)
+        assertThat(first["fractalValue"]).isEqualTo(JsonNull)
     }
 
     @Test
     fun `json numbers keep three decimals`() {
         val text = JsonTableWriter.render(Tables.classes, listOf(classRow()))
-        assertThat(text.contains("\"bugfix_ratio\": 0.250")).describedAs("%s", text).isTrue()
-        assertThat(text.contains("\"lines_churned\": 550")).describedAs("%s", text).isTrue()
+        assertThat(text.contains("\"bugfixCommitRatio\": 0.250")).describedAs("%s", text).isTrue()
+        assertThat(text.contains("\"linesChurned\": 550")).describedAs("%s", text).isTrue()
     }
 
     @Test
@@ -218,10 +218,10 @@ class TablesTest {
         val row = classRow()
         val csv = CsvWriter.render(Tables.classes, listOf(row)).lines()[1].split(",")
         val json = parse(JsonTableWriter.render(Tables.classes, listOf(row)))["rows"]!!.jsonArray[0].jsonObject
-        Tables.classes.header.forEachIndexed { i, name ->
+        Tables.classes.columns.forEachIndexed { i, column ->
             assertThat(
-                json[name]!!.jsonPrimitive.content
-            ).describedAs("%s", name).isEqualTo(csv[i])
+                json[column.key]!!.jsonPrimitive.content
+            ).describedAs("%s", column.label).isEqualTo(csv[i])
         }
     }
 

@@ -135,15 +135,15 @@ class ClassTableTest {
         val repo = shop(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off")).isEqualTo(0)
         val json = text(out.resolve("json/gitlens_classes.json"))
-        assertThat(json).contains("\"class_fqn\": \"shop.model.Item\"")
-        assertThat(json).contains("\"fractal_value\": 0.444")
-        assertThat(Regex("\"class_fqn\": \"").findAll(json).count()).isEqualTo(4)
+        assertThat(json).contains("\"class\": \"shop.model.Item\"")
+        assertThat(json).contains("\"fractalValue\": 0.444")
+        assertThat(Regex("\"class\": \"").findAll(json).count()).isEqualTo(4)
     }
 
     // ------------------------------------------------------------------ change coupling
 
-    private val couplingHeader = "source_id,target_id,shared_commits,source_commits,target_commits,coupling_degree," +
-        "jaccard_index,coupling_type\n"
+    private val couplingHeader = "Source,Target,Shared Commits,Commits Of Source,Commits Of Target,Coupling Degree," +
+        "Jaccard Index,Coupling Type\n"
 
     @Test
     fun `the coupling tables of the shop match the values worked out by hand`(@TempDir dir: Path, @TempDir out: Path) {
@@ -175,7 +175,7 @@ class ClassTableTest {
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
         assertThat(text(out.resolve("csv/gitlens_change_coupling_classes.csv"))).isEqualTo(couplingHeader)
         assertThat(
-            Regex("\"coupling_commits_excluded\":\\s*0").containsMatchIn(text(out.resolve("json/gitlens_summary.json")))
+            Regex("\"couplingCommitsExcluded\":\\s*0").containsMatchIn(text(out.resolve("json/gitlens_summary.json")))
         ).isTrue()
     }
 
@@ -195,7 +195,7 @@ class ClassTableTest {
             text(out.resolve("csv/gitlens_change_coupling_classes.csv")).lines()[1]
         ).isEqualTo("shop.Cart,shop.pricing.Price,1,2,1,0.667,0.500,CROSS_PACKAGE")
         assertThat(
-            Regex("\"coupling_commits_excluded\":\\s*1").containsMatchIn(text(out.resolve("json/gitlens_summary.json")))
+            Regex("\"couplingCommitsExcluded\":\\s*1").containsMatchIn(text(out.resolve("json/gitlens_summary.json")))
         ).isTrue()
     }
 

@@ -120,28 +120,28 @@ class ReadingPipelineTest {
         val repo = repoWithEverything(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString()).exit).isEqualTo(0)
         val s = summary(out)
-        assertThat(num(s, "total_commits_scanned")).isEqualTo("5")
-        assertThat(num(s, "commits_filtered_out")).isEqualTo("2")
-        assertThat(num(s["commits_filtered_out_by_reason"]!!.jsonObject, "merges")).isEqualTo("1")
-        assertThat(num(s["commits_filtered_out_by_reason"]!!.jsonObject, "ignored_messages")).isEqualTo("1")
-        assertThat(num(s, "bugfix_commits_matched")).isEqualTo("1")
-        assertThat(num(s, "commits_with_issue_key_ratio")).isEqualTo("0.667")
+        assertThat(num(s, "totalCommitsScanned")).isEqualTo("5")
+        assertThat(num(s, "commitsFilteredOut")).isEqualTo("2")
+        assertThat(num(s["commitsFilteredOutByReason"]!!.jsonObject, "merges")).isEqualTo("1")
+        assertThat(num(s["commitsFilteredOutByReason"]!!.jsonObject, "ignoredMessages")).isEqualTo("1")
+        assertThat(num(s, "bugfixCommitsMatched")).isEqualTo("1")
+        assertThat(num(s, "commitsWithIssueKeyRatio")).isEqualTo("0.667")
     }
 
     @Test
     fun `a project bug fix pattern changes the count`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--bugfix-pattern", "feature")
-        assertThat(num(summary(out), "bugfix_commits_matched")).isEqualTo("1")
+        assertThat(num(summary(out), "bugfixCommitsMatched")).isEqualTo("1")
         run("-i", repo.dir.toString(), "-o", out.toString(), "--bugfix-pattern", "nothing matches this")
-        assertThat(num(summary(out), "bugfix_commits_matched")).isEqualTo("0")
+        assertThat(num(summary(out), "bugfixCommitsMatched")).isEqualTo("0")
     }
 
     @Test
     fun `a project ticket pattern changes the ratio`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--issue-key-pattern", "PROJ-2")
-        assertThat(num(summary(out), "commits_with_issue_key_ratio")).isEqualTo("0.333")
+        assertThat(num(summary(out), "commitsWithIssueKeyRatio")).isEqualTo("0.333")
     }
 
     @Test
@@ -150,8 +150,8 @@ class ReadingPipelineTest {
         Files.writeString(repo.dir.resolve("gitlens.yml"), "filters:\n  ignoreMergeCommits: false\n")
         run("-i", repo.dir.toString(), "-o", out.toString())
         val s = summary(out)
-        assertThat(num(s, "commits_filtered_out")).isEqualTo("1")
-        assertThat(num(s["commits_filtered_out_by_reason"]!!.jsonObject, "merges")).isEqualTo("0")
+        assertThat(num(s, "commitsFilteredOut")).isEqualTo("1")
+        assertThat(num(s["commitsFilteredOutByReason"]!!.jsonObject, "merges")).isEqualTo("0")
     }
 
     @Test
@@ -169,8 +169,8 @@ class ReadingPipelineTest {
         )
         // The first commit is from 2026, so a period ending in 2025 is empty.
         val s = summary(out)
-        assertThat(num(s, "total_commits_scanned")).isEqualTo("0")
-        assertThat(s["commits_with_issue_key_ratio"]).isEqualTo(JsonNull)
+        assertThat(num(s, "totalCommitsScanned")).isEqualTo("0")
+        assertThat(s["commitsWithIssueKeyRatio"]).isEqualTo(JsonNull)
     }
 
     // ------------------------------------------------------------------ pseudonyms
@@ -180,8 +180,8 @@ class ReadingPipelineTest {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString())
         val s = summary(out)
-        assertThat(num(s, "anonymization_mode")).isEqualTo("pseudonymize")
-        assertThat(Regex("[0-9a-f]{8}").matches(num(s, "salt_id"))).isTrue()
+        assertThat(num(s, "anonymizationMode")).isEqualTo("pseudonymize")
+        assertThat(Regex("[0-9a-f]{8}").matches(num(s, "saltId"))).isTrue()
         assertThat(Files.exists(home.resolve("salt"))).describedAs("the salt is created in the user directory").isTrue()
     }
 
@@ -195,15 +195,15 @@ class ReadingPipelineTest {
         run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
         val other = Files.writeString(home.resolveSibling("other-salt"), "another salt")
         run("-i", repo.dir.toString(), "-o", out.resolve("c").toString(), "--anon-salt", other.toString())
-        assertThat(num(summary(out.resolve("b")), "salt_id")).isEqualTo(num(summary(out.resolve("a")), "salt_id"))
-        assertThat(num(summary(out.resolve("c")), "salt_id")).isNotEqualTo(num(summary(out.resolve("a")), "salt_id"))
+        assertThat(num(summary(out.resolve("b")), "saltId")).isEqualTo(num(summary(out.resolve("a")), "saltId"))
+        assertThat(num(summary(out.resolve("c")), "saltId")).isNotEqualTo(num(summary(out.resolve("a")), "saltId"))
     }
 
     @Test
     fun `no salt id without pseudonyms`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off")
-        assertThat(summary(out)["salt_id"]).isEqualTo(JsonNull)
+        assertThat(summary(out)["saltId"]).isEqualTo(JsonNull)
         assertThat(Files.exists(home.resolve("salt"))).isFalse()
     }
 
@@ -276,9 +276,9 @@ class ReadingPipelineTest {
             CachedHistory(real.commits, totalCommits = 999, mergeCommits = real.mergeCommits, shallow = false)
         )
         run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
-        assertThat(num(summary(out.resolve("b")), "total_commits_scanned")).isEqualTo("999")
+        assertThat(num(summary(out.resolve("b")), "totalCommitsScanned")).isEqualTo("999")
         run("-i", repo.dir.toString(), "-o", out.resolve("c").toString(), "--no-cache")
-        assertThat(num(summary(out.resolve("c")), "total_commits_scanned")).isEqualTo("5")
+        assertThat(num(summary(out.resolve("c")), "totalCommitsScanned")).isEqualTo("5")
     }
 
     @Test
@@ -303,7 +303,7 @@ class ReadingPipelineTest {
         Files.write(cacheFiles().single(), byteArrayOf(9, 9, 9))
         val r = run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
         assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
-        assertThat(num(summary(out.resolve("b")), "total_commits_scanned")).isEqualTo("5")
+        assertThat(num(summary(out.resolve("b")), "totalCommitsScanned")).isEqualTo("5")
         assertThat(r.err.contains("Cache file")).describedAs("%s", r.err).isTrue()
     }
 
@@ -327,7 +327,7 @@ class ReadingPipelineTest {
         val r = run("-i", clone.toString(), "-o", out.toString())
         assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
         assertThat(r.err.contains("shallow")).describedAs("%s", r.err).isTrue()
-        assertThat(summary(out)["git_commit_sha"]!!.jsonPrimitive.content).isEqualTo(origin.head())
+        assertThat(summary(out)["gitCommitSha"]!!.jsonPrimitive.content).isEqualTo(origin.head())
     }
 
     // ------------------------------------------------------------------ an offset beyond what Java holds
@@ -401,11 +401,11 @@ class ReadingPipelineTest {
         assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
 
         val classes = Files.readString(out.resolve("csv/gitlens_classes.csv"))
-        val byClass = column(classes, "class_fqn").zip(column(classes, "distinct_authors_total")).toMap()
+        val byClass = column(classes, "Class").zip(column(classes, "Authors")).toMap()
         assertThat(byClass["p.A"]).isEqualTo("1")
         val authors = Files.readString(out.resolve("csv/gitlens_insight_authors.csv"))
-        assertThat(column(authors, "author")).containsExactlyInAnyOrder("Ann Smith", "Ann Smith")
-        assertThat(column(authors, "commit_count")).containsExactlyInAnyOrder("3", "1")
+        assertThat(column(authors, "Author")).containsExactlyInAnyOrder("Ann Smith", "Ann Smith")
+        assertThat(column(authors, "Commits")).containsExactlyInAnyOrder("3", "1")
     }
 
     // ------------------------------------------------------------------ the leak test of PLAN-PRD 12.4

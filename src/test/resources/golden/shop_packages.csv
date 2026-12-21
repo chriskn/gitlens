@@ -1,4 +1,4 @@
-package_name,class_count,package_commit_count,package_churn_lines,package_bugfix_commits,package_distinct_authors,package_majority_authors,co_changed_packages_count
+Package,Classes,Commits,Lines Churned,Bugfix Commits,Authors,Majority Author Count,Co-Changed Packages
 (default),1,1,1,0,1,1,0
 shop,1,3,7,1,2,1,0
 shop.model,1,2,12,0,1,1,0

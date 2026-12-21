@@ -205,7 +205,7 @@ class CommandLineTest {
         val repo = TestRepo.twoCommits(dir)
         run("-i", repo.dir.toString(), "-o", out.toString())
         val csv = Files.readString(out.resolve("csv/gitlens_classes.csv"))
-        assertThat(csv).startsWith("class_fqn,package_name,repo_path,commit_count_total,")
+        assertThat(csv).startsWith("Class,Package,File Path,Commits,")
         assertThat(csv.lines().filter { it.isNotEmpty() }.size).isEqualTo(2)
         assertThat(
             csv.lines()[1].startsWith("a.Invoice,a,src/main/java/a/Invoice.java,2,2,")
@@ -223,17 +223,17 @@ class CommandLineTest {
         val repo = TestRepo.twoCommits(dir)
         run("-i", repo.dir.toString(), "-o", out.toString())
         val s = summary(out)
-        assertThat(s["git_commit_sha"]!!.jsonPrimitive.content).isEqualTo(repo.head())
+        assertThat(s["gitCommitSha"]!!.jsonPrimitive.content).isEqualTo(repo.head())
         assertThat(s["branch"]!!.jsonPrimitive.content).isEqualTo("HEAD")
-        assertThat(s["analysis_timestamp"]!!.jsonPrimitive.content).isEqualTo("2026-11-26T12:00:00Z")
-        assertThat(s["window_start_date"]).isEqualTo(JsonNull)
-        assertThat(s["window_end_date"]!!.jsonPrimitive.content).isEqualTo("2026-03-31")
-        assertThat(s["schema_version"]!!.jsonPrimitive.content).isEqualTo("1")
-        assertThat(s["anonymization_mode"]!!.jsonPrimitive.content).isEqualTo("pseudonymize")
-        assertThat(s["config_hash"]!!.jsonPrimitive.content.length).isEqualTo(64)
-        assertThat(s["bugfix_pattern_count"]!!.jsonPrimitive.content).isEqualTo("3")
+        assertThat(s["analysisTimestamp"]!!.jsonPrimitive.content).isEqualTo("2026-11-26T12:00:00Z")
+        assertThat(s["readPeriodStart"]).isEqualTo(JsonNull)
+        assertThat(s["readPeriodEnd"]!!.jsonPrimitive.content).isEqualTo("2026-03-31")
+        assertThat(s["schemaVersion"]!!.jsonPrimitive.content).isEqualTo("1")
+        assertThat(s["anonymizationMode"]!!.jsonPrimitive.content).isEqualTo("pseudonymize")
+        assertThat(s["configHash"]!!.jsonPrimitive.content.length).isEqualTo(64)
+        assertThat(s["bugfixPatternCount"]!!.jsonPrimitive.content).isEqualTo("3")
         assertThat(
-            s["insights_run"]!!.jsonArray.map { it.jsonPrimitive.content }
+            s["insightsRun"]!!.jsonArray.map { it.jsonPrimitive.content }
         ).containsExactly(
             "churn_size",
             "repeat_offenders",
@@ -253,18 +253,18 @@ class CommandLineTest {
     fun `since counts back from the analysed commit and not from the clock`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "-s", "6m")
-        assertThat(summary(out)["window_start_date"]!!.jsonPrimitive.content).isEqualTo("2025-09-30")
+        assertThat(summary(out)["readPeriodStart"]!!.jsonPrimitive.content).isEqualTo("2025-09-30")
         run("-i", repo.dir.toString(), "-o", out.toString(), "-s", "1m")
-        assertThat(summary(out)["window_start_date"]!!.jsonPrimitive.content).isEqualTo("2026-02-28")
+        assertThat(summary(out)["readPeriodStart"]!!.jsonPrimitive.content).isEqualTo("2026-02-28")
         run("-i", repo.dir.toString(), "-o", out.toString(), "-s", "2025-01-15")
-        assertThat(summary(out)["window_start_date"]!!.jsonPrimitive.content).isEqualTo("2025-01-15")
+        assertThat(summary(out)["readPeriodStart"]!!.jsonPrimitive.content).isEqualTo("2025-01-15")
     }
 
     @Test
     fun `until before the tip ends the period earlier`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         run("-i", repo.dir.toString(), "-o", out.toString(), "--until", "2025-12-31")
-        assertThat(summary(out)["window_end_date"]!!.jsonPrimitive.content).isEqualTo("2025-12-31")
+        assertThat(summary(out)["readPeriodEnd"]!!.jsonPrimitive.content).isEqualTo("2025-12-31")
     }
 
     @Test
@@ -273,8 +273,8 @@ class CommandLineTest {
         val first = repo.git("rev-list", "--max-parents=0", "HEAD").trim()
         run("-i", repo.dir.toString(), "-o", out.toString(), "-b", first)
         val s = summary(out)
-        assertThat(s["git_commit_sha"]!!.jsonPrimitive.content).isEqualTo(first)
-        assertThat(s["window_end_date"]!!.jsonPrimitive.content).isEqualTo("2025-03-31")
+        assertThat(s["gitCommitSha"]!!.jsonPrimitive.content).isEqualTo(first)
+        assertThat(s["readPeriodEnd"]!!.jsonPrimitive.content).isEqualTo("2025-03-31")
     }
 
     // ------------------------------------------------------------------ precedence
@@ -287,11 +287,11 @@ class CommandLineTest {
             "analysis:\n  since: 1m\nfilters:\n  bugfixPatterns:\n    - 'one'\n    - 'two'\n"
         )
         run("-i", repo.dir.toString(), "-o", out.toString())
-        assertThat(summary(out)["window_start_date"]!!.jsonPrimitive.content).isEqualTo("2026-02-28")
-        assertThat(summary(out)["bugfix_pattern_count"]!!.jsonPrimitive.content).isEqualTo("2")
+        assertThat(summary(out)["readPeriodStart"]!!.jsonPrimitive.content).isEqualTo("2026-02-28")
+        assertThat(summary(out)["bugfixPatternCount"]!!.jsonPrimitive.content).isEqualTo("2")
         run("-i", repo.dir.toString(), "-o", out.toString(), "-s", "6m", "--bugfix-pattern", "x")
-        assertThat(summary(out)["window_start_date"]!!.jsonPrimitive.content).isEqualTo("2025-09-30")
-        assertThat(summary(out)["bugfix_pattern_count"]!!.jsonPrimitive.content).isEqualTo("1")
+        assertThat(summary(out)["readPeriodStart"]!!.jsonPrimitive.content).isEqualTo("2025-09-30")
+        assertThat(summary(out)["bugfixPatternCount"]!!.jsonPrimitive.content).isEqualTo("1")
     }
 
     @Test
@@ -326,9 +326,9 @@ class CommandLineTest {
         run("-i", repo.dir.toString(), "-o", out.resolve("a").toString())
         run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
         run("-i", repo.dir.toString(), "-o", out.resolve("c").toString(), "-s", "6m")
-        val a = summary(out.resolve("a"))["config_hash"]!!.jsonPrimitive.content
-        val b = summary(out.resolve("b"))["config_hash"]!!.jsonPrimitive.content
-        val c = summary(out.resolve("c"))["config_hash"]!!.jsonPrimitive.content
+        val a = summary(out.resolve("a"))["configHash"]!!.jsonPrimitive.content
+        val b = summary(out.resolve("b"))["configHash"]!!.jsonPrimitive.content
+        val c = summary(out.resolve("c"))["configHash"]!!.jsonPrimitive.content
         assertThat(b).isEqualTo(a)
         assertThat(a != c).isTrue()
     }

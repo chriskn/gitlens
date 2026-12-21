@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.export.table
 
+import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.Summary
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -29,7 +30,8 @@ object SummaryWriter {
     fun render(summary: Summary): String {
         // The ratio keeps three decimals like every other metric; the generic encoder would print 0.5 as 0.5.
         val tree = json.encodeToJsonElement(Summary.serializer(), summary).jsonObject.toMutableMap()
-        summary.commitsWithIssueKeyRatio?.let { tree["commits_with_issue_key_ratio"] = MetricText.jsonDecimal(it) }
+        val ratioKey = Metric.COMMITS_WITH_ISSUE_KEY_RATIO.key
+        summary.commitsWithIssueKeyRatio?.let { tree[ratioKey] = MetricText.jsonDecimal(it) }
         return json.encodeToString(JsonElement.serializer(), JsonObject(tree)) + "\n"
     }
 

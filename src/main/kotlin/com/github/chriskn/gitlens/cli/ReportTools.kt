@@ -7,6 +7,7 @@ import com.github.chriskn.gitlens.export.table.flag
 import com.github.chriskn.gitlens.export.table.int
 import com.github.chriskn.gitlens.export.table.number
 import com.github.chriskn.gitlens.export.table.text
+import com.github.chriskn.gitlens.model.Metric
 import kotlinx.serialization.json.JsonObject
 
 /** The limits `gitlens check` applies. The defaults are the ones of the PoC; they are own choices without a source. */
@@ -43,11 +44,11 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
         val violations = ArrayList<CheckViolation>()
         val skipped = ArrayList<String>()
 
-        val truck = report.table("insight_truck_factor")?.firstOrNull { it.text("scope") == "PROJECT" }
+        val truck = report.table("insight_truck_factor")?.firstOrNull { it.text(Metric.SCOPE) == "PROJECT" }
         if (truck == null) {
             skipped.add("truck-factor-min (needs a run with --blame)")
         } else {
-            val tf = truck.int("truck_factor") ?: 0
+            val tf = truck.int(Metric.TRUCK_FACTOR) ?: 0
             if (tf < limits.minTruckFactor) {
                 violations.add(
                     CheckViolation(
@@ -61,7 +62,7 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
             }
         }
 
-        val owners = report.table("insight_ownership_doa")?.filter { it.text("doa_main_author") != null }
+        val owners = report.table("insight_ownership_doa")?.filter { it.text(Metric.DOA_MAIN_AUTHOR) != null }
         if (owners == null) {
             skipped.add("inactive-main-author-ratio (needs a run with --blame)")
             skipped.add("single-author-file-ratio (needs a run with --blame)")
@@ -72,16 +73,14 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
                 limits.warnInactiveRatio,
                 limits.failInactiveRatio
             )
-            violations.addAll(
-                inactive.violation(owners.count { it.flag("main_author_inactive") }.toDouble() / owners.size)
-            )
+            violations.addAll(inactive.violation(share(owners, Metric.MAIN_AUTHOR_INACTIVE)))
             val single = RatioRule(
                 "single-author-file-ratio",
                 "of the files were changed by one author only",
                 limits.warnSingleAuthorRatio,
                 null
             )
-            violations.addAll(single.violation(owners.count { it.flag("single_author_file") }.toDouble() / owners.size))
+            violations.addAll(single.violation(share(owners, Metric.SINGLE_AUTHOR_FILE)))
         }
 
         val risk = report.table("insight_history_risk_score")
@@ -95,11 +94,15 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
                 limits.failRefactorRatio
             )
             violations.addAll(
-                refactor.violation(risk.count { it.text("history_risk_class") == "REFACTOR" }.toDouble() / risk.size)
+                refactor.violation(
+                    risk.count { it.text(Metric.HISTORY_RISK_CLASS) == "REFACTOR" }.toDouble() / risk.size
+                )
             )
         }
         return CheckResult(violations, skipped)
     }
+
+    private fun share(rows: List<JsonObject>, flag: Metric) = rows.count { it.flag(flag) }.toDouble() / rows.size
 
     /** A ratio that warns above [warn] and, when [fail] is given, fails above it; [what] finishes the message. */
     private class RatioRule(val rule: String, val what: String, val warn: Double, val fail: Double?) {
@@ -148,19 +151,21 @@ class ReportDelta(
 class ReportDiff(private val a: Report, private val b: Report) {
 
     private fun label(r: Report) =
-        "${r.summaryValue("git_commit_sha")?.take(SHORT_SHA_LENGTH)} (${r.summaryValue("window_end_date")})"
+        "${r.summaryValue(Metric.GIT_COMMIT_SHA)?.take(SHORT_SHA_LENGTH)} (${r.summaryValue(Metric.WINDOW_END_DATE)})"
 
     private fun classesOf(r: Report): Map<String, JsonObject> =
-        r.table("classes").orEmpty().associateBy { it.text("class_fqn")!! }
+        r.table("classes").orEmpty().associateBy { it.text(Metric.CLASS_FQN)!! }
 
     private fun truckFactor(r: Report) =
-        r.table("insight_truck_factor")?.firstOrNull { it.text("scope") == "PROJECT" }?.int("truck_factor")
+        r.table("insight_truck_factor")?.firstOrNull { it.text(Metric.SCOPE) == "PROJECT" }?.int(Metric.TRUCK_FACTOR)
 
     private fun risk(r: Report) =
-        r.table("insight_history_risk_score")?.associate { it.text("class_fqn")!! to it.text("history_risk_class") }
+        r.table(
+            "insight_history_risk_score"
+        )?.associate { it.text(Metric.CLASS_FQN)!! to it.text(Metric.HISTORY_RISK_CLASS) }
 
     private fun inactive(r: Report) = r.table("insight_ownership_doa")
-        ?.filter { it.flag("main_author_inactive") }?.map { it.text("class_fqn")!! }?.toSet()
+        ?.filter { it.flag(Metric.MAIN_AUTHOR_INACTIVE) }?.map { it.text(Metric.CLASS_FQN)!! }?.toSet()
 
     fun diff(): ReportDelta {
         val classesA = classesOf(a)
@@ -197,7 +202,7 @@ class ReportDiff(private val a: Report, private val b: Report) {
 
     private fun notes(riskMissing: Boolean, ownershipMissing: Boolean): List<String> {
         val notes = ArrayList<String>()
-        if (a.summaryValue("window_start_date") != b.summaryValue("window_start_date")) {
+        if (a.summaryValue(Metric.WINDOW_START_DATE) != b.summaryValue(Metric.WINDOW_START_DATE)) {
             notes.add("The periods start on different days; churn values are not directly comparable.")
         }
         if (riskMissing) {
@@ -223,8 +228,8 @@ class ReportDiff(private val a: Report, private val b: Report) {
         classesA: Map<String, JsonObject>,
         classesB: Map<String, JsonObject>,
     ): List<Triple<String, Long, Long>> = classesB.mapNotNull { (cls, row) ->
-        val after = row.number("lines_churned")?.toLong() ?: return@mapNotNull null
-        val before = classesA[cls]?.number("lines_churned")?.toLong() ?: 0L
+        val after = row.number(Metric.LINES_CHURNED)?.toLong() ?: return@mapNotNull null
+        val before = classesA[cls]?.number(Metric.LINES_CHURNED)?.toLong() ?: 0L
         if (after > before) Triple(cls, before, after) else null
     }.sortedWith(compareBy({ -(it.third - it.second) }, { it.first })).take(LISTED_GAINERS)
 }
@@ -259,8 +264,9 @@ object Offboarding {
             "The report has no " +
                 "json/gitlens_insight_ownership_doa.json; run gitlens with --blame first."
         )
-        val withHistory = table.filter { it.text("doa_main_author") != null }
-        val owners: Map<String, Set<String>> = withHistory.associate { it.text("class_fqn")!! to authorsOf(it).toSet() }
+        val withHistory = table.filter { it.text(Metric.DOA_MAIN_AUTHOR) != null }
+        val owners: Map<String, Set<String>> =
+            withHistory.associate { it.text(Metric.CLASS_FQN)!! to authorsOf(it).toSet() }
         val ids = owners.keys.sorted()
         val coverage = report.summaryValue("config.insights.truckFactor.coverage")?.toDoubleOrNull() ?: DEFAULT_COVERAGE
         val before = TruckFactorCalculator.count(ids, owners, coverage, naturalOrder())
@@ -273,8 +279,8 @@ object Offboarding {
         val rows = withHistory.filter { authorsOf(it).any { a -> a in removed } }
             .map {
                 OffboardRow(
-                    it.text("class_fqn")!!,
-                    it.text("repo_path").orEmpty(),
+                    it.text(Metric.CLASS_FQN)!!,
+                    it.text(Metric.REPO_PATH).orEmpty(),
                     authorsOf(it),
                     authorsOf(it).filter { a -> a !in removed }
                 )
@@ -289,7 +295,7 @@ object Offboarding {
     ): Set<String> = report.table("insight_ownership_doa").orEmpty().flatMap { authorsOf(it) }.toSet()
 
     private fun authorsOf(row: JsonObject): List<String> = row.text(
-        "doa_authors"
+        Metric.DOA_AUTHORS
     )?.split(';')?.filter { it.isNotEmpty() }.orEmpty()
 }
 

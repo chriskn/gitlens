@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.export.table
 
 import com.github.chriskn.gitlens.model.ColumnType
+import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.Summary
 import org.apache.poi.ss.usermodel.FillPatternType
 import org.apache.poi.ss.usermodel.IndexedColors
@@ -13,25 +14,25 @@ import java.nio.file.Path
 /** What the summary shows in the reports: the flat fields as key and text, in contract order. */
 object SummaryText {
     fun pairs(summary: Summary): List<Pair<String, String>> = listOf(
-        "schema_version" to summary.schemaVersion.toString(),
-        "tool_version" to summary.toolVersion,
-        "git_commit_sha" to summary.gitCommitSha,
-        "branch" to summary.branch,
-        "analysis_timestamp" to summary.analysisTimestamp,
-        "window_start_date" to summary.windowStartDate.orEmpty(),
-        "window_end_date" to summary.windowEndDate,
-        "total_commits_scanned" to summary.totalCommitsScanned.toString(),
-        "commits_filtered_out" to summary.commitsFilteredOut.toString(),
-        "commits_filtered_out_merges" to summary.commitsFilteredOutByReason.merges.toString(),
-        "commits_filtered_out_ignored_messages" to summary.commitsFilteredOutByReason.ignoredMessages.toString(),
-        "coupling_commits_excluded" to summary.couplingCommitsExcluded.toString(),
-        "bugfix_pattern_count" to summary.bugfixPatternCount.toString(),
-        "bugfix_commits_matched" to summary.bugfixCommitsMatched.toString(),
-        "commits_with_issue_key_ratio" to MetricText.cell(summary.commitsWithIssueKeyRatio),
-        "insights_run" to summary.insightsRun.joinToString(", "),
-        "anonymization_mode" to summary.anonymizationMode,
-        "salt_id" to summary.saltId.orEmpty(),
-        "config_hash" to summary.configHash,
+        Metric.SCHEMA_VERSION.label to summary.schemaVersion.toString(),
+        Metric.TOOL_VERSION.label to summary.toolVersion,
+        Metric.GIT_COMMIT_SHA.label to summary.gitCommitSha,
+        Metric.BRANCH.label to summary.branch,
+        Metric.ANALYSIS_TIMESTAMP.label to summary.analysisTimestamp,
+        Metric.WINDOW_START_DATE.label to summary.windowStartDate.orEmpty(),
+        Metric.WINDOW_END_DATE.label to summary.windowEndDate,
+        Metric.TOTAL_COMMITS_SCANNED.label to summary.totalCommitsScanned.toString(),
+        Metric.COMMITS_FILTERED_OUT.label to summary.commitsFilteredOut.toString(),
+        Metric.MERGES.label to summary.commitsFilteredOutByReason.merges.toString(),
+        Metric.IGNORED_MESSAGES.label to summary.commitsFilteredOutByReason.ignoredMessages.toString(),
+        Metric.COUPLING_COMMITS_EXCLUDED.label to summary.couplingCommitsExcluded.toString(),
+        Metric.BUGFIX_PATTERN_COUNT.label to summary.bugfixPatternCount.toString(),
+        Metric.BUGFIX_COMMITS_MATCHED.label to summary.bugfixCommitsMatched.toString(),
+        Metric.COMMITS_WITH_ISSUE_KEY_RATIO.label to MetricText.cell(summary.commitsWithIssueKeyRatio),
+        Metric.INSIGHTS_RUN.label to summary.insightsRun.joinToString(", "),
+        Metric.ANONYMIZATION_MODE.label to summary.anonymizationMode,
+        Metric.SALT_ID.label to summary.saltId.orEmpty(),
+        Metric.CONFIG_HASH.label to summary.configHash,
     )
 }
 
@@ -99,14 +100,11 @@ object ExcelWriter {
         val header = sheet.createRow(0)
         table.columns.forEachIndexed { c, col ->
             header.createCell(c).apply {
-                setCellValue(col.name)
+                setCellValue(col.label)
                 cellStyle = head
             }
-            sheet.setColumnWidth(
-                c,
-                (maxOf(col.name.length, if (col.type == ColumnType.TEXT) TEXT_COLUMN_CHARS else OTHER_COLUMN_CHARS) + 2)
-                    .coerceAtMost(MAX_COLUMN_CHARS) * CHAR_WIDTH
-            )
+            val minimum = if (col.type == ColumnType.TEXT) TEXT_COLUMN_CHARS else OTHER_COLUMN_CHARS
+            sheet.setColumnWidth(c, (maxOf(col.label.length, minimum) + 2).coerceAtMost(MAX_COLUMN_CHARS) * CHAR_WIDTH)
         }
         rows.sortedWith(table.order).forEachIndexed { r, row ->
             val excel = sheet.createRow(r + 1)

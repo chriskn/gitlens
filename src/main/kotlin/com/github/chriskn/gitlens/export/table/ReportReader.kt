@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.export.table
 
+import com.github.chriskn.gitlens.model.Metric
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -25,6 +26,8 @@ class ReportException(message: String, cause: Throwable? = null) : RuntimeExcept
  * null.
  */
 class Report(val dir: Path, val summary: JsonObject, private val tables: Map<String, List<JsonObject>>) {
+
+    fun summaryValue(metric: Metric): String? = summaryValue(metric.key)
 
     fun table(name: String): List<JsonObject>? = tables[name]
 
@@ -74,10 +77,10 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
         private fun readSummary(dir: Path): JsonObject {
             val summaryFile = summaryFileOf(dir)
             val summary = parseObject(summaryFile)
-            val version = summary["schema_version"]?.asIntOrNull()
+            val version = summary[Metric.SCHEMA_VERSION.key]?.asIntOrNull()
             if (version != SCHEMA_VERSION) {
                 throw ReportException(
-                    "$summaryFile has schema_version $version; this gitlens reads version $SCHEMA_VERSION."
+                    "$summaryFile has schemaVersion $version; this gitlens reads version $SCHEMA_VERSION."
                 )
             }
             return summary
@@ -123,5 +126,9 @@ fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf
 fun JsonObject.int(key: String): Int? = (get(key) as? JsonPrimitive)?.intOrNull
 fun JsonObject.number(key: String): Double? = (get(key) as? JsonPrimitive)?.doubleOrNull
 fun JsonObject.flag(key: String): Boolean = (get(key) as? JsonPrimitive)?.booleanOrNull ?: false
+fun JsonObject.text(metric: Metric): String? = text(metric.key)
+fun JsonObject.int(metric: Metric): Int? = int(metric.key)
+fun JsonObject.number(metric: Metric): Double? = number(metric.key)
+fun JsonObject.flag(metric: Metric): Boolean = flag(metric.key)
 
 private const val SHOWN_ERROR_LENGTH = 120
