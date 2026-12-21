@@ -64,7 +64,7 @@ insights:
   stableMeanPeriod: 90t
   churnSize:
     halfLife: 180t
-  lateNightHours: 0-4          # <from>-<to> in whole hours of the committer's local time, <to> excluded
+  lateNightHours: 0-4          # <from> 0-23 and <to> 1-24 in whole hours of the committer's local time, <to> excluded
   repeatOffenders:
     minCommits: 3
   bugfixStorm:

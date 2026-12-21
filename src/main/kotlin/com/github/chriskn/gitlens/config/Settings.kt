@@ -143,10 +143,12 @@ data class LateNightWindow(val from: Int, val to: Int) {
         }
 
         private fun requireUsable(text: String, from: Int, to: Int) {
-            if (from > HOURS_PER_DAY || to > HOURS_PER_DAY) {
-                throw InvalidValueException("Hours in '$text' must be between 0 and 24.")
+            if (from >= HOURS_PER_DAY || to > HOURS_PER_DAY || to < 1) {
+                throw InvalidValueException(
+                    "The hours in '$text' must be 0 to 23 for the start and 1 to 24 for the end."
+                )
             }
-            if (from == to) {
+            if (from == to || (from == 0 && to == HOURS_PER_DAY)) {
                 throw InvalidValueException(
                     "The hour window '$text' is empty or covers the whole day; use different start and end hours."
                 )

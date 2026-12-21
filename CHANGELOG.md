@@ -22,6 +22,8 @@ walk for blame if very large repositories stay too slow.
 
 - **Odd time zone offsets:** a commit with a time zone offset beyond ±18:00 (Git accepts it, Java does not) stopped the run with a stack trace. Its local time is now taken as UTC and one warning gives the number of such commits. The snapshot cache has a new format; old cache files are read again.
 
+- **Late-night window:** `insights.lateNightHours` accepts a start of 0 to 23 and an end of 1 to 24 and rejects `0-24` (the whole day) and `24-0`, as its message already said. Before, both were accepted: `0-24` counted every commit as late night and `24-0` none.
+
 ### Changed
 
 - **Build:** the fat JAR is named `gitlens-<version>.jar` (it was `gitlens-<version>-all.jar`). Dependencies: Gradle 9.9.4, Kotlin 2.5.0, Shadow 9.6.1, Clikt 5.2.1, kotlinx-serialization 1.13.0, kaml 0.104.0, Apache POI 6.0.1, kotlinx-html 0.12.0, JGit 8.0.0, SLF4J 2.0.20, JUnit 6.1.3, AssertJ 3.27.7. Java 25 or newer is required (JGit 8 is built for it). The output is unchanged.
