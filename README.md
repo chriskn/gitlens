@@ -82,34 +82,34 @@ defaults completely. Unknown keys and wrong types are errors. The groups:
 ## Output files
 
 Every format writes into a folder of its name inside the output directory. Every table is written as `csv/gitlens_<name>.csv` (UTF-8 without BOM, comma, dot as decimal separator, three decimals, rows sorted by the
-key) and as `json/gitlens_<name>.json` (`schema_version`, `table`, `columns`, `rows`). `-f xlsx` writes `gitlens_report.xlsx` with a sheet per
+key) and as `json/gitlens_<name>.json` (`schemaVersion`, `table`, `columns` with `key`, `label` and `type`, `rows`). `-f xlsx` writes `gitlens_report.xlsx` with a sheet per
 table, `-f html` writes the self-contained `html/index.html`. The summary `json/gitlens_summary.json` is always written; `--write-mapping` writes `gitlens_anon_mapping.csv` into the output directory itself, so that a format folder that is passed on never holds real names. All formats show the same values.
 
 | File | Key | Columns |
 |---|---|---|
-| `json/gitlens_summary.json` | | `schema_version`, `tool_version`, `git_commit_sha`, `branch`, `analysis_timestamp`, `window_start_date`, `window_end_date`, `total_commits_scanned`, `commits_filtered_out`, `commits_filtered_out_by_reason` (`merges`, `ignored_messages`), `coupling_commits_excluded`, `bugfix_pattern_count`, `bugfix_commits_matched`, `commits_with_issue_key_ratio`, `insights_run`, `anonymization_mode`, `salt_id`, `config_hash` and the resolved `config` |
-| `gitlens_classes` | `class_fqn` | `package_name`, `repo_path`, `commit_count_total`, `lines_added`, `lines_deleted`, `lines_churned`, `bugfix_commit_count`, `bugfix_ratio`, `days_since_first_commit`, `days_since_last_change`, `distinct_authors_total`, `main_author`, `ownership_ratio`, `class_majority_authors`, `active_authors_ratio`, `fractal_value` |
-| `gitlens_packages` | `package_name` | `class_count`, `package_commit_count`, `package_churn_lines`, `package_bugfix_commits`, `package_distinct_authors`, `package_majority_authors`, `co_changed_packages_count` |
-| `gitlens_change_coupling_classes`, `..._packages` | `source_id`, `target_id` | `shared_commits`, `source_commits`, `target_commits`, `coupling_degree` (`shared / average(source, target)`), `jaccard_index`, `coupling_type` (`INTRA_PACKAGE`, `CROSS_PACKAGE`, `CROSS_TECH`) |
-| `gitlens_insight_churn_size` | `class_fqn` | `package_name`, `loc`, `commit_count_total`, `days_since_last_change`, `mean_days_between_changes`, `stable`, `churn_size_score`, `churn_size_rank`, `avg_risk_score`, `max_risk_score` |
-| `gitlens_insight_repeat_offenders` | `class_fqn` | `package_name`, `commit_count_total`, `bugfix_commit_count`, `bugfix_ratio`, `repeat_offender_rank`: classes with many fixes |
-| `gitlens_insight_bugfix_storms` | `class_fqn` | `package_name`, `storm_count`, `bugfix_commit_count`, `first_storm_start`, `last_storm_end`: classes with bursts of fixes |
-| `gitlens_insight_ownership_doa` (`--blame`) | `class_fqn` or `repo_path` | `package_name`, `repo_path`, `doa_main_author`, `doa_main_value`, `doa_author_count`, `doa_authors`, `main_author_inactive`, `single_author_file`, `minor_contributors_blame`, `blame_lines` |
-| `gitlens_insight_truck_factor` (`--blame`) | `scope`, `name` | `file_count`, `truck_factor`, `author_count` for the project and every package |
-| `gitlens_insight_history_risk_score` (`--blame`, beta) | `class_fqn` | `package_name`, `rel_churn`, `minor_contributors_blame`, `doa_author_count`, `fractal_value`, `main_author_inactive`, `history_risk_score` (0 to 10, 10 is calm), `history_risk_class` |
-| `gitlens_insight_commit_messages` | `commit_sha` | `author`, `commit_date`, `files_changed`, `lines_changed`, `conventional_type`, `bugfix`, `has_issue_key`, `issue_keys`, `subject_length`, `short_message`, `has_body`, `co_author_count`, `big_bang`: the hygiene of each message |
-| `gitlens_insight_commit_risk` | `commit_sha` | `author`, `commit_date`, `risk_score` (0 to 10, a heuristic, not validated), `big_bang`, `late_night`, `churn_size_touch`, `no_issue_key`, `new_to_module` |
-| `gitlens_insight_features` | `issue_key` | `commit_count`, `author_count`, `class_count`, `package_count`, `first_commit_date`, `last_commit_date`: one row per ticket |
-| `gitlens_insight_feature_classes` | `issue_key`, `class_fqn` | `package_name`, `commit_count`: the join table from ticket to class |
-| `gitlens_insight_authors` | `author` | `first_commit_date`, `last_commit_date`, `commit_count`, `class_count` |
-| `gitlens_insight_author_graph` | `author_a`, `author_b` | `shared_files`, `co_commits`, `coordination_gap_ratio` |
-| `gitlens_insight_cross_owner_changes` | `author`, `owner` | `commit_count`: commits on files of other main authors |
-| `gitlens_insight_late_night_commits` | `author` | `commit_count`, `late_night_commits`, `late_night_ratio`, `weekend_commits` (author-local time) |
-| `gitlens_metrics_legend` | `table`, `column` | `type`, `unit`, `description`: what every column of the tables of the run and every summary field means, always written |
-| `gitlens_offboarding` (written by `offboard` into `csv/`) | `class_fqn` | `repo_path`, `authors_before`, `authors_after`, `left_without_author` |
+| `json/gitlens_summary.json` | | `Schema Version`, `Tool Version`, `Git Commit SHA`, `Branch`, `Analysis Timestamp`, `Read Period Start`, `Read Period End`, `Total Commits Scanned`, `Commits Filtered Out`, `Commits Filtered Out By Reason` (`Merges`, `Ignored Messages`), `Coupling Commits Excluded`, `Bugfix Pattern Count`, `Bugfix Commits Matched`, `Commits With Issue Key Ratio`, `Insights Run`, `Anonymization Mode`, `Salt ID`, `Config Hash` and the resolved `Config` |
+| `gitlens_classes` | `Class` | `Package`, `File Path`, `Commits`, `Lines Added`, `Lines Deleted`, `Lines Churned`, `Bugfix Commits`, `Bugfix Commit Ratio`, `Days Since First Commit`, `Days Since Last Change`, `Authors`, `Main Author By Commits`, `Main Author Commit Ratio`, `Majority Author Count`, `Active Authors Ratio`, `Fractal Value` |
+| `gitlens_packages` | `Package` | `Classes`, `Commits`, `Lines Churned`, `Bugfix Commits`, `Authors`, `Majority Author Count`, `Co-Changed Packages` |
+| `gitlens_change_coupling_classes`, `..._packages` | `Source`, `Target` | `Shared Commits`, `Commits Of Source`, `Commits Of Target`, `Coupling Degree` (`shared / average(source, target)`), `Jaccard Index`, `Coupling Type` (`INTRA_PACKAGE`, `CROSS_PACKAGE`, `CROSS_TECH`) |
+| `gitlens_insight_churn_size` | `Class` | `Package`, `Lines of Code`, `Commits`, `Days Since Last Change`, `Mean Days Between Changes`, `Stable Class`, `Churn Size Score`, `Churn Size Rank`, `Avg Commit Risk Score`, `Max Commit Risk Score` |
+| `gitlens_insight_repeat_offenders` | `Class` | `Package`, `Commits`, `Bugfix Commits`, `Bugfix Commit Ratio`, `Repeat Offender Rank`: classes with many fixes |
+| `gitlens_insight_bugfix_storms` | `Class` | `Package`, `Bugfix Storms`, `Bugfix Commits`, `First Storm Start`, `Last Storm End`: classes with bursts of fixes |
+| `gitlens_insight_ownership_doa` (`--blame`) | `Class` or `File Path` | `Package`, `File Path`, `DoA Main Author`, `DoA Main Author Value`, `DoA Author Count`, `DoA Authors`, `DoA Main Author Inactive`, `Single Author File`, `Blame Minor Contributors`, `Blame Lines` |
+| `gitlens_insight_truck_factor` (`--blame`) | `Scope`, `Scope Name` | `Files`, `Truck Factor`, `Authors` for the project and every package |
+| `gitlens_insight_history_risk_score` (`--blame`, beta) | `Class` | `Package`, `Relative Churn`, `Blame Minor Contributors`, `DoA Author Count`, `Fractal Value`, `DoA Main Author Inactive`, `History Risk Score` (0 to 10, 10 is the highest risk), `History Risk Class` |
+| `gitlens_insight_commit_messages` | `Commit SHA` | `Author`, `Commit Date`, `Files Changed`, `Lines Changed`, `Conventional Type`, `Bugfix`, `Has Issue Key`, `Issue Keys`, `Subject Length`, `Short Subject`, `Has Message Body`, `Co-Authors`, `Big Bang Commit`: the hygiene of each message |
+| `gitlens_insight_commit_risk` | `Commit SHA` | `Author`, `Commit Date`, `Commit Risk Score` (0 to 10, a heuristic, not validated), `Big Bang Commit`, `Late Night`, `Touches Top Churn Size Class`, `No Issue Key`, `Author New To Module` |
+| `gitlens_insight_features` | `Issue Key` | `Commits`, `Authors`, `Classes`, `Packages`, `First Commit Date`, `Last Commit Date`: one row per ticket |
+| `gitlens_insight_feature_classes` | `Issue Key`, `Class` | `Package`, `Commits`: the join table from ticket to class |
+| `gitlens_insight_authors` | `Author` | `First Commit Date`, `Last Commit Date`, `Commits`, `Classes` |
+| `gitlens_insight_author_graph` | `Author A`, `Author B` | `Shared Files`, `Co-Authored Commits`, `Coordination Gap Ratio` |
+| `gitlens_insight_cross_owner_changes` | `Author`, `File Owner` | `Commits On Owned Files`: commits on files of other main authors |
+| `gitlens_insight_late_night_commits` | `Author` | `Commits`, `Late-Night Commits`, `Late-Night Commit Ratio`, `Weekend Commits` (author-local time) |
+| `gitlens_metrics_legend` | `File`, `Column` | `Type`, `Unit`, `Description`: what every column of the tables of the run and every summary field means, always written |
+| `gitlens_offboarding` (written by `offboard` into `csv/`) | `Class` | `File Path`, `Authors Before`, `Authors After`, `Left Without Author` |
 
 The class key is the fully qualified class name from the `package` declaration and the file name; a file without a JVM class (SQL, YAML, scripts)
-uses its `repo_path`. Nested classes are folded into their top-level class. The definitions, formulas and sources are in
+uses its `File Path`. Nested classes are folded into their top-level class. The definitions, formulas and sources are in
 [`PLAN-PRD.md`](PLAN-PRD.md) (sections 2.7 and 6) and [`research/METRICS-VERIFICATION.md`](research/METRICS-VERIFICATION.md).
 
 ## Join with jarlens (DuckDB)
@@ -120,10 +120,10 @@ counted too low; on gitlens itself 40 of 159 classes get a different `WMC` (for 
 suffix is only needed for a report without the option:
 
 ```sql
-SELECT j."Class", j."WMC", g.commit_count_total, g.lines_churned,
-       g.commit_count_total * j."WMC" AS hotspot
+SELECT j."Class", j."WMC", g."Commits", g."Lines Churned",
+       g."Commits" * j."WMC" AS hotspot
 FROM read_csv_auto('jarlens/classes.csv') j
-JOIN read_csv_auto('gitlens/csv/gitlens_classes.csv') g ON g.class_fqn = split_part(j."Class", '$', 1)
+JOIN read_csv_auto('gitlens/csv/gitlens_classes.csv') g ON g."Class" = split_part(j."Class", '$', 1)
 WHERE j."Class" NOT LIKE '%$%'
 ORDER BY hotspot DESC LIMIT 20;
 ```
@@ -132,7 +132,7 @@ For Kotlin files whose class is named `FileNameKt`, or several classes in one fi
 
 ```sql
 JOIN read_csv_auto('gitlens/csv/gitlens_classes.csv') g
-  ON g.package_name = j."Package" AND regexp_extract(g.repo_path, '[^/]+$') = j."Source File"
+  ON g."Package" = j."Package" AND regexp_extract(g."File Path", '[^/]+$') = j."Source File"
 ```
 
 The two reports must come from the same state of the code: analyse the tag of the JAR (`-b <tag>`). `research/phase11/join_check.py` measures how many
@@ -164,14 +164,14 @@ The names follow the literature where one exists ([`research/METRICS-VERIFICATIO
 
 | Prototype | Now |
 |---|---|
-| `age_days` | `days_since_first_commit` |
+| `age_days` | `Days Since First Commit` |
 | hotspot | `churn_size` (a hotspot needs jarlens complexity, see the join) |
-| orphan | `main_author_inactive` |
-| knowledge island | `single_author_file` |
-| social gravity | `coordination_gap_ratio` |
+| orphan | `DoA Main Author Inactive` |
+| knowledge island | `Single Author File` |
+| social gravity | `Coordination Gap Ratio` |
 | churn matrix | `cross_owner_changes` |
-| night commits (UTC) | `late_night_commits` (author-local time) |
-| Code Health | `history_risk_score` (CodeScene uses "Code Health" for a source-code measure) |
+| night commits (UTC) | `Late-Night Commits` (author-local time) |
+| Code Health | `History Risk Score` (CodeScene uses "Code Health" for a source-code measure) |
 | bus factor | Truck Factor |
 | co-change, logical coupling | Change Coupling |
 

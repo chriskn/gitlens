@@ -7,12 +7,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * D39: the column table of the README is written by hand; this test keeps it and the registry in step. It reads the Key
- * and Columns cells of the table under "Output files" and compares the names in backticks with the ids of [Metric].
+ * The column table of the README is written by hand; this test keeps it and the registry in step. It reads the Key
+ * and Columns cells of the table under "Output files" and compares the names in backticks with the labels of [Metric].
  */
 class ReadmeColumnsTest {
 
-    private val name = Regex("""`([a-z][a-z_]*)`""")
+    private val name = Regex("""`([A-Z][A-Za-z0-9 -]*)`""")
 
     private fun readmeColumns(): Set<String> {
         val lines = Files.readAllLines(Path.of("README.md"))
@@ -28,13 +28,13 @@ class ReadmeColumnsTest {
 
     @Test
     fun `every column of the registry is named in the README table`() {
-        val missing = Metric.entries.map { it.id }.toSet() - readmeColumns()
+        val missing = Metric.entries.map { it.label }.toSet() - readmeColumns()
         assertThat(missing).describedAs("columns of the registry that the README table does not name").isEmpty()
     }
 
     @Test
     fun `every column the README table names is in the registry`() {
-        val unknown = readmeColumns() - Metric.entries.map { it.id }.toSet()
+        val unknown = readmeColumns() - Metric.entries.map { it.label }.toSet()
         assertThat(unknown).describedAs("names in the README table that the registry does not know").isEmpty()
     }
 }

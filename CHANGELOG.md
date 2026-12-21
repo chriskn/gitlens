@@ -37,6 +37,135 @@ walk for blame if very large repositories stay too slow.
   | `offboard -o` | `gitlens_offboarding.csv` | `csv/gitlens_offboarding.csv` |
   | workbook, pseudonym mapping | `gitlens_report.xlsx`, `gitlens_anon_mapping.csv` | unchanged |
 - **Format `xlsx`:** `--formats` takes `xlsx` for the workbook. The older name `excel` is no longer accepted (breaking).
+- **Labels instead of ids (breaking):** every value has a label, which is the header of the column in CSV, Excel and HTML (`class_fqn` is `Class`, `lines_churned` is `Lines Churned`). The key in JSON is the label in camel case (`linesChurned`), in the summary too (`gitCommitSha`, `readPeriodStart`). A JSON table lists its columns with `key`, `label` and `type` and starts with `schemaVersion`. The legend has the columns `File`, `Column`, `Type`, `Unit` and `Description`. Every header cell of the workbook has a comment with the description, and the HTML report shows it as tooltip and writes the short label (`Churn`, `Days Idle`, `LOC`) in a number column. A label that was an id of another meaning got a more exact name: `main_author` is `Main Author By Commits`, `ownership_ratio` is `Main Author Commit Ratio`, `risk_score` is `Commit Risk Score`, `window_start_date` is `Read Period Start`. The join with jarlens is `g."Class" = split_part(j."Class", '$', 1)`.
+  | Name in 0.3.1 | Header in CSV, Excel and HTML | Key in JSON |
+  |---|---|---|
+  | `class_fqn` | Class | `class` |
+  | `package_name` | Package | `package` |
+  | `repo_path` | File Path | `filePath` |
+  | `commit_count_total` | Commits | `commits` |
+  | `lines_added` | Lines Added | `linesAdded` |
+  | `lines_deleted` | Lines Deleted | `linesDeleted` |
+  | `lines_churned` | Lines Churned | `linesChurned` |
+  | `bugfix_commit_count` | Bugfix Commits | `bugfixCommits` |
+  | `bugfix_ratio` | Bugfix Commit Ratio | `bugfixCommitRatio` |
+  | `days_since_first_commit` | Days Since First Commit | `daysSinceFirstCommit` |
+  | `days_since_last_change` | Days Since Last Change | `daysSinceLastChange` |
+  | `distinct_authors_total` | Authors | `authors` |
+  | `main_author` | Main Author By Commits | `mainAuthorByCommits` |
+  | `ownership_ratio` | Main Author Commit Ratio | `mainAuthorCommitRatio` |
+  | `class_majority_authors` | Majority Author Count | `majorityAuthorCount` |
+  | `active_authors_ratio` | Active Authors Ratio | `activeAuthorsRatio` |
+  | `fractal_value` | Fractal Value | `fractalValue` |
+  | `class_count` | Classes | `classes` |
+  | `package_commit_count` | Commits | `commits` |
+  | `package_churn_lines` | Lines Churned | `linesChurned` |
+  | `package_bugfix_commits` | Bugfix Commits | `bugfixCommits` |
+  | `package_distinct_authors` | Authors | `authors` |
+  | `package_majority_authors` | Majority Author Count | `majorityAuthorCount` |
+  | `co_changed_packages_count` | Co-Changed Packages | `coChangedPackages` |
+  | `source_id` | Source | `source` |
+  | `target_id` | Target | `target` |
+  | `shared_commits` | Shared Commits | `sharedCommits` |
+  | `source_commits` | Commits Of Source | `commitsOfSource` |
+  | `target_commits` | Commits Of Target | `commitsOfTarget` |
+  | `coupling_degree` | Coupling Degree | `couplingDegree` |
+  | `jaccard_index` | Jaccard Index | `jaccardIndex` |
+  | `coupling_type` | Coupling Type | `couplingType` |
+  | `loc` | Lines of Code | `linesOfCode` |
+  | `mean_days_between_changes` | Mean Days Between Changes | `meanDaysBetweenChanges` |
+  | `stable` | Stable Class | `stableClass` |
+  | `churn_size_score` | Churn Size Score | `churnSizeScore` |
+  | `churn_size_rank` | Churn Size Rank | `churnSizeRank` |
+  | `avg_risk_score` | Avg Commit Risk Score | `avgCommitRiskScore` |
+  | `max_risk_score` | Max Commit Risk Score | `maxCommitRiskScore` |
+  | `repeat_offender_rank` | Repeat Offender Rank | `repeatOffenderRank` |
+  | `storm_count` | Bugfix Storms | `bugfixStorms` |
+  | `first_storm_start` | First Storm Start | `firstStormStart` |
+  | `last_storm_end` | Last Storm End | `lastStormEnd` |
+  | `doa_main_author` | DoA Main Author | `doaMainAuthor` |
+  | `doa_main_value` | DoA Main Author Value | `doaMainAuthorValue` |
+  | `doa_author_count` | DoA Author Count | `doaAuthorCount` |
+  | `doa_authors` | DoA Authors | `doaAuthors` |
+  | `main_author_inactive` | DoA Main Author Inactive | `doaMainAuthorInactive` |
+  | `single_author_file` | Single Author File | `singleAuthorFile` |
+  | `minor_contributors_blame` | Blame Minor Contributors | `blameMinorContributors` |
+  | `blame_lines` | Blame Lines | `blameLines` |
+  | `scope` | Scope | `scope` |
+  | `name` | Scope Name | `scopeName` |
+  | `file_count` | Files | `files` |
+  | `truck_factor` | Truck Factor | `truckFactor` |
+  | `author_count` | Authors | `authors` |
+  | `authors_before` | Authors Before | `authorsBefore` |
+  | `authors_after` | Authors After | `authorsAfter` |
+  | `left_without_author` | Left Without Author | `leftWithoutAuthor` |
+  | `rel_churn` | Relative Churn | `relativeChurn` |
+  | `history_risk_score` | History Risk Score | `historyRiskScore` |
+  | `history_risk_class` | History Risk Class | `historyRiskClass` |
+  | `commit_sha` | Commit SHA | `commitSha` |
+  | `author` | Author | `author` |
+  | `commit_date` | Commit Date | `commitDate` |
+  | `files_changed` | Files Changed | `filesChanged` |
+  | `lines_changed` | Lines Changed | `linesChanged` |
+  | `conventional_type` | Conventional Type | `conventionalType` |
+  | `bugfix` | Bugfix | `bugfix` |
+  | `has_issue_key` | Has Issue Key | `hasIssueKey` |
+  | `issue_keys` | Issue Keys | `issueKeys` |
+  | `subject_length` | Subject Length | `subjectLength` |
+  | `short_message` | Short Subject | `shortSubject` |
+  | `has_body` | Has Message Body | `hasMessageBody` |
+  | `co_author_count` | Co-Authors | `coAuthors` |
+  | `big_bang` | Big Bang Commit | `bigBangCommit` |
+  | `risk_score` | Commit Risk Score | `commitRiskScore` |
+  | `late_night` | Late Night | `lateNight` |
+  | `churn_size_touch` | Touches Top Churn Size Class | `touchesTopChurnSizeClass` |
+  | `no_issue_key` | No Issue Key | `noIssueKey` |
+  | `new_to_module` | Author New To Module | `authorNewToModule` |
+  | `issue_key` | Issue Key | `issueKey` |
+  | `commit_count` | Commits | `commits` |
+  | `package_count` | Packages | `packages` |
+  | `first_commit_date` | First Commit Date | `firstCommitDate` |
+  | `last_commit_date` | Last Commit Date | `lastCommitDate` |
+  | `author_a` | Author A | `authorA` |
+  | `author_b` | Author B | `authorB` |
+  | `shared_files` | Shared Files | `sharedFiles` |
+  | `co_commits` | Co-Authored Commits | `coAuthoredCommits` |
+  | `coordination_gap_ratio` | Coordination Gap Ratio | `coordinationGapRatio` |
+  | `owner` | File Owner | `fileOwner` |
+  | `commit_count (cross_owner_changes)` | Commits On Owned Files | `commitsOnOwnedFiles` |
+  | `late_night_commits` | Late-Night Commits | `lateNightCommits` |
+  | `late_night_ratio` | Late-Night Commit Ratio | `lateNightCommitRatio` |
+  | `weekend_commits` | Weekend Commits | `weekendCommits` |
+  | `legend: table` | File | `file` |
+  | `legend: column` | Column | `column` |
+  | `legend: type` | Type | `type` |
+  | `legend: unit` | Unit | `unit` |
+  | `legend: description` | Description | `description` |
+  | `schema_version` | Schema Version | `schemaVersion` |
+  | `tool_version` | Tool Version | `toolVersion` |
+  | `git_commit_sha` | Git Commit SHA | `gitCommitSha` |
+  | `branch` | Branch | `branch` |
+  | `analysis_timestamp` | Analysis Timestamp | `analysisTimestamp` |
+  | `window_start_date` | Read Period Start | `readPeriodStart` |
+  | `window_end_date` | Read Period End | `readPeriodEnd` |
+  | `total_commits_scanned` | Total Commits Scanned | `totalCommitsScanned` |
+  | `commits_filtered_out` | Commits Filtered Out | `commitsFilteredOut` |
+  | `commits_filtered_out_by_reason` | Commits Filtered Out By Reason | `commitsFilteredOutByReason` |
+  | `merges` | Merges | `merges` |
+  | `ignored_messages` | Ignored Messages | `ignoredMessages` |
+  | `coupling_commits_excluded` | Coupling Commits Excluded | `couplingCommitsExcluded` |
+  | `bugfix_pattern_count` | Bugfix Pattern Count | `bugfixPatternCount` |
+  | `bugfix_commits_matched` | Bugfix Commits Matched | `bugfixCommitsMatched` |
+  | `commits_with_issue_key_ratio` | Commits With Issue Key Ratio | `commitsWithIssueKeyRatio` |
+  | `insights_run` | Insights Run | `insightsRun` |
+  | `anonymization_mode` | Anonymization Mode | `anonymizationMode` |
+  | `salt_id` | Salt ID | `saltId` |
+  | `config_hash` | Config Hash | `configHash` |
+  | `config` | Config | `config` |
+- **Descriptions without limits:** a description names no file, option, id or fixed limit and refers to other values by their labels. The limits of the run (the stable period, the half-life, the storm size, the limits of the history risk and others) are listed in the HTML overview and below the summary in the workbook.
+- **Class table without the window columns (breaking):** `commit_count_window` and `distinct_authors_window` are removed. They always equalled `commit_count_total` and `distinct_authors_total`, because only the read period is analysed. The class table has 17 columns.
+- **History risk counts from calm to critical (breaking):** `History Risk Score` is 10 minus its value in 0.3.1, so 10 is the highest risk as in `Commit Risk Score`. `History Risk Class` is REFACTOR above `refactorAbove` (7.0) and SUPERVISE above `superviseAbove` (4.0), the same classes as before. The keys `refactorBelow` and `superviseBelow` are still read, turned (`10 - x`) and reported as a warning; a file with the old and the new key of one limit stops the run.
+- **Schema version 2 (breaking):** `schemaVersion` is 2 in every JSON file. `check`, `diff` and `offboard` refuse a report of version 1 and ask for a new run.
 - **Author time for people (breaking):** late night and weekend (`late_night`, `late_night_commits`, `weekend_commits`) follow the author's local time and offset, not the committer's, and so do the dates of the people: `first_commit_date` and `last_commit_date` in `authors`, `active_authors_ratio`, `main_author_inactive` and the order behind `new_to_module`, as in Code Maat. The read period, `since` and `until`, `window_end_date`, the ages, the order of the history and the bugfix storm stay on the committer date. The snapshot cache has a new format; old cache files are read again.
 - **Build:** the fat JAR is named `gitlens-<version>.jar` (it was `gitlens-<version>-all.jar`). Dependencies: Gradle 9.9.4, Kotlin 2.5.0, Shadow 9.6.1, Clikt 5.2.1, kotlinx-serialization 1.13.0, kaml 0.104.0, Apache POI 6.0.1, kotlinx-html 0.12.0, JGit 8.0.0, SLF4J 2.0.20, JUnit 6.1.3, AssertJ 3.27.7. Java 25 or newer is required (JGit 8 is built for it). The output is unchanged.
 
