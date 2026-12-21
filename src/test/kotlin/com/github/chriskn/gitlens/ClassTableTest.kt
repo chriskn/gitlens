@@ -120,21 +120,21 @@ class ClassTableTest {
     fun `the class table of the shop matches the values worked out by hand`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = shop(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
-        assertThat(text(out.resolve("gitlens_classes.csv"))).isEqualTo(golden("shop_classes.csv"))
+        assertThat(text(out.resolve("csv/gitlens_classes.csv"))).isEqualTo(golden("shop_classes.csv"))
     }
 
     @Test
     fun `the package table of the shop matches the values worked out by hand`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = shop(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
-        assertThat(text(out.resolve("gitlens_packages.csv"))).isEqualTo(golden("shop_packages.csv"))
+        assertThat(text(out.resolve("csv/gitlens_packages.csv"))).isEqualTo(golden("shop_packages.csv"))
     }
 
     @Test
     fun `json carries the same rows as csv`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = shop(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off")).isEqualTo(0)
-        val json = text(out.resolve("gitlens_classes.json"))
+        val json = text(out.resolve("json/gitlens_classes.json"))
         assertThat(json).contains("\"class_fqn\": \"shop.model.Item\"")
         assertThat(json).contains("\"fractal_value\": 0.444")
         assertThat(Regex("\"class_fqn\": \"").findAll(json).count()).isEqualTo(4)
@@ -155,12 +155,12 @@ class ClassTableTest {
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
         // Cart (3 commits) and Price (2) change together in the first and the fourth commit.
         assertThat(
-            text(out.resolve("gitlens_change_coupling_classes.csv"))
+            text(out.resolve("csv/gitlens_change_coupling_classes.csv"))
         ).isEqualTo(couplingHeader + "shop.Cart,shop.pricing.Price,2,3,2,0.800,0.667,CROSS_PACKAGE\n")
         assertThat(
-            text(out.resolve("gitlens_change_coupling_packages.csv"))
+            text(out.resolve("csv/gitlens_change_coupling_packages.csv"))
         ).isEqualTo(couplingHeader + "shop,shop.pricing,2,3,2,0.800,0.667,CROSS_PACKAGE\n")
-        val packages = text(out.resolve("gitlens_packages.csv")).lines()
+        val packages = text(out.resolve("csv/gitlens_packages.csv")).lines()
         assertThat(packages.first { it.startsWith("shop,") }).isEqualTo("shop,1,3,7,1,2,1,1")
         assertThat(packages.first { it.startsWith("shop.pricing,") }).isEqualTo("shop.pricing,1,2,7,0,2,2,1")
         assertThat(packages.first { it.startsWith("shop.model,") }).isEqualTo("shop.model,1,2,12,0,1,1,0")
@@ -173,9 +173,9 @@ class ClassTableTest {
     ) {
         val repo = shop(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
-        assertThat(text(out.resolve("gitlens_change_coupling_classes.csv"))).isEqualTo(couplingHeader)
+        assertThat(text(out.resolve("csv/gitlens_change_coupling_classes.csv"))).isEqualTo(couplingHeader)
         assertThat(
-            Regex("\"coupling_commits_excluded\":\\s*0").containsMatchIn(text(out.resolve("gitlens_summary.json")))
+            Regex("\"coupling_commits_excluded\":\\s*0").containsMatchIn(text(out.resolve("json/gitlens_summary.json")))
         ).isTrue()
     }
 
@@ -192,10 +192,10 @@ class ClassTableTest {
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
         // The first commit has four files and is left out; Cart and Price still share the fourth commit.
         assertThat(
-            text(out.resolve("gitlens_change_coupling_classes.csv")).lines()[1]
+            text(out.resolve("csv/gitlens_change_coupling_classes.csv")).lines()[1]
         ).isEqualTo("shop.Cart,shop.pricing.Price,1,2,1,0.667,0.500,CROSS_PACKAGE")
         assertThat(
-            Regex("\"coupling_commits_excluded\":\\s*1").containsMatchIn(text(out.resolve("gitlens_summary.json")))
+            Regex("\"coupling_commits_excluded\":\\s*1").containsMatchIn(text(out.resolve("json/gitlens_summary.json")))
         ).isTrue()
     }
 
@@ -205,7 +205,7 @@ class ClassTableTest {
     fun `with pseudonyms the table has no names and the same numbers`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = shop(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
-        val csv = text(out.resolve("gitlens_classes.csv"))
+        val csv = text(out.resolve("csv/gitlens_classes.csv"))
         assertThat(csv.contains("Ann") || csv.contains("Bob") || csv.contains("example.test")).isFalse()
         val cart = csv.lines().first { it.startsWith("shop.Cart,") }.split(",")
         assertThat(Regex("author-[0-9a-f]{8}").matches(cart[14])).describedAs("%s", cart[14]).isTrue()
@@ -218,8 +218,8 @@ class ClassTableTest {
         @TempDir out: Path
     ) {
         val repo = shop(dir)
-        fun everything(dirOut: Path): String = Files.list(dirOut).use { files ->
-            files.map { f ->
+        fun everything(dirOut: Path): String = Files.walk(dirOut).use { files ->
+            files.filter { Files.isRegularFile(it) }.map { f ->
                 if (f.fileName.toString().endsWith(".xlsx")) {
                     java.util.zip.ZipFile(
                         f.toFile()
@@ -237,7 +237,7 @@ class ClassTableTest {
             run("-i", repo.dir.toString(), "-o", out.resolve("p").toString(), "-f", "csv,json,xlsx,html")
         ).isEqualTo(0)
         assertThat(out.resolve("p/gitlens_report.xlsx")).isRegularFile()
-        assertThat(out.resolve("p/gitlens_report.html")).isRegularFile()
+        assertThat(out.resolve("p/html/index.html")).isRegularFile()
         assertThat(everything(out.resolve("p"))).doesNotContain("Ann", "Bob", "example.test").contains("author-")
         assertThat(
             run("-i", repo.dir.toString(), "-o", out.resolve("o").toString(), "--anonymize", "off", "-f", "xlsx,html")
@@ -250,7 +250,9 @@ class ClassTableTest {
         val repo = shop(dir)
         run("-i", repo.dir.toString(), "-o", out.resolve("a").toString(), "-f", "csv")
         run("-i", repo.dir.toString(), "-o", out.resolve("b").toString(), "-f", "csv")
-        assertThat(text(out.resolve("b/gitlens_classes.csv"))).isEqualTo(text(out.resolve("a/gitlens_classes.csv")))
+        assertThat(
+            text(out.resolve("b/csv/gitlens_classes.csv"))
+        ).isEqualTo(text(out.resolve("a/csv/gitlens_classes.csv")))
     }
 
     // ------------------------------------------------------------------ the period
@@ -264,7 +266,7 @@ class ClassTableTest {
         assertThat(
             run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv", "-s", "2026-03-01")
         ).isEqualTo(0)
-        val rows = text(out.resolve("gitlens_classes.csv")).lines().drop(1).filter {
+        val rows = text(out.resolve("csv/gitlens_classes.csv")).lines().drop(1).filter {
             it.isNotEmpty()
         }.associate { it.substringBefore(",") to it.split(",") }
         assertThat(rows.keys).isEqualTo(setOf("Main", "shop.Cart", "shop.model.Item", "shop.pricing.Price"))
@@ -293,7 +295,7 @@ class ClassTableTest {
                 "2026-02-20"
             )
         ).isEqualTo(0)
-        val rows = text(out.resolve("gitlens_classes.csv")).lines().drop(1).filter {
+        val rows = text(out.resolve("csv/gitlens_classes.csv")).lines().drop(1).filter {
             it.isNotEmpty()
         }.associate { it.substringBefore(",") to it.split(",") }
         val cart = rows.getValue("shop.Cart")
@@ -308,7 +310,7 @@ class ClassTableTest {
         val repo = shop(dir)
         Files.writeString(repo.dir.resolve("gitlens.yml"), "analysis:\n  includePaths: [src/main/java/shop]\n")
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
-        val classes = text(out.resolve("gitlens_classes.csv")).lines().drop(1).filter {
+        val classes = text(out.resolve("csv/gitlens_classes.csv")).lines().drop(1).filter {
             it.isNotEmpty()
         }.map { it.substringBefore(",") }
         assertThat(classes).isEqualTo(listOf("shop.Cart", "shop.model.Item"))
@@ -320,7 +322,7 @@ class ClassTableTest {
         Files.writeString(repo.dir.resolve("gitlens.yml"), "analysis:\n  excludePaths: []\n")
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
         assertThat(
-            text(out.resolve("gitlens_classes.csv"))
+            text(out.resolve("csv/gitlens_classes.csv"))
         ).contains("shop.CartTest,shop,src/test/java/shop/CartTest.java")
     }
 
@@ -329,7 +331,7 @@ class ClassTableTest {
         val repo = TestRepo(dir)
         repo.commit("docs", mapOf("README.md" to "hi\n"), date = "2026-01-01T10:00:00Z")
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
-        assertThat(text(out.resolve("gitlens_classes.csv")).lines().filter { it.isNotEmpty() }.size).isEqualTo(1)
-        assertThat(text(out.resolve("gitlens_packages.csv")).lines().filter { it.isNotEmpty() }.size).isEqualTo(1)
+        assertThat(text(out.resolve("csv/gitlens_classes.csv")).lines().filter { it.isNotEmpty() }.size).isEqualTo(1)
+        assertThat(text(out.resolve("csv/gitlens_packages.csv")).lines().filter { it.isNotEmpty() }.size).isEqualTo(1)
     }
 }

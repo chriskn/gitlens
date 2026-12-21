@@ -28,7 +28,7 @@ import java.nio.file.Path
 class OffboardCommand : CliktCommand(name = "offboard") {
     override fun help(context: Context): String =
         "Simulate that authors leave: files left without an author and the new Truck Factor. " +
-            "Needs a report from a run with --blame (gitlens_insight_ownership_doa.json)."
+            "Needs a report from a run with --blame (json/gitlens_insight_ownership_doa.json)."
     private val input: Path by option(
         "-i",
         "--input",
@@ -45,7 +45,7 @@ class OffboardCommand : CliktCommand(name = "offboard") {
     private val output: Path? by option(
         "-o",
         "--output",
-        help = "Directory for gitlens_offboarding.csv with the affected files."
+        help = "Directory for csv/gitlens_offboarding.csv with the affected files."
     ).path()
 
     override fun run() {
@@ -74,10 +74,10 @@ class OffboardCommand : CliktCommand(name = "offboard") {
                 orphaned.take(LISTED_ORPHANS).forEach { echo("  ${it.classFqn}  (${it.repoPath})") }
             }
             output?.let { dir ->
-                Files.createDirectories(dir)
-                CsvWriter.write(dir, TABLE, result.rows)
+                val csvDir = Files.createDirectories(dir.resolve("csv"))
+                val file = CsvWriter.write(csvDir, TABLE, result.rows)
                 echo("")
-                echo("Wrote ${dir.resolve(TABLE.fileBase + ".csv")}")
+                echo("Wrote $file")
             }
         } catch (e: ReportException) {
             echo("Error: ${e.message}", err = true)

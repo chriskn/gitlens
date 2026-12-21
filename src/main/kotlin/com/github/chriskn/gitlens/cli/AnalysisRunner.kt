@@ -126,17 +126,18 @@ object AnalysisRunner {
     }
 
     fun write(result: AnalysisResult.Success, options: RunOptions): List<Path> {
-        Files.createDirectories(options.output)
-        val written = mutableListOf(SummaryWriter.write(options.output, result.summary))
+        val jsonDir = Files.createDirectories(options.output.resolve(OutputFormat.JSON.option))
+        val written = mutableListOf(SummaryWriter.write(jsonDir, result.summary))
         val tables = Tables.of(result)
         if (OutputFormat.CSV in options.formats) {
+            val csvDir = Files.createDirectories(options.output.resolve(OutputFormat.CSV.option))
             for (data in tables) written.add(
-                CsvWriter.write(options.output, data)
+                CsvWriter.write(csvDir, data)
             )
         }
         if (OutputFormat.JSON in options.formats) {
             for (data in tables) written.add(
-                JsonTableWriter.write(options.output, data)
+                JsonTableWriter.write(jsonDir, data)
             )
         }
         if (OutputFormat.XLSX in options.formats) {
@@ -145,8 +146,9 @@ object AnalysisRunner {
             )
         }
         if (OutputFormat.HTML in options.formats) {
+            val htmlDir = Files.createDirectories(options.output.resolve(OutputFormat.HTML.option))
             written.add(
-                HtmlReportWriter.write(options.output, result.summary, tables)
+                HtmlReportWriter.write(htmlDir, result.summary, tables)
             )
         }
         if (options.writeMapping && result.mapping.isNotEmpty()) {

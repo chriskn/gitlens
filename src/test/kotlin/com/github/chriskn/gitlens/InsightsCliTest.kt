@@ -55,11 +55,11 @@ class InsightsCliTest {
         assertThat(
             run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv,json")
         ).isEqualTo(0)
-        assertThat(out.resolve("gitlens_insight_churn_size.csv")).isRegularFile()
-        assertThat(out.resolve("gitlens_insight_churn_size.json")).isRegularFile()
-        assertThat(out.resolve("gitlens_insight_repeat_offenders.csv")).isRegularFile()
-        assertThat(out.resolve("gitlens_insight_bugfix_storms.csv")).isRegularFile()
-        val csv = text(out.resolve("gitlens_insight_churn_size.csv")).lines()
+        assertThat(out.resolve("csv/gitlens_insight_churn_size.csv")).isRegularFile()
+        assertThat(out.resolve("json/gitlens_insight_churn_size.json")).isRegularFile()
+        assertThat(out.resolve("csv/gitlens_insight_repeat_offenders.csv")).isRegularFile()
+        assertThat(out.resolve("csv/gitlens_insight_bugfix_storms.csv")).isRegularFile()
+        val csv = text(out.resolve("csv/gitlens_insight_churn_size.csv")).lines()
         assertThat(
             csv[0]
         ).isEqualTo(
@@ -68,7 +68,7 @@ class InsightsCliTest {
         )
         assertThat(csv[1]).startsWith("a.Invoice,a,").contains(",2,")
         assertThat(
-            text(out.resolve("gitlens_summary.json"))
+            text(out.resolve("json/gitlens_summary.json"))
         ).containsPattern(
             "\"insights_run\":\\s*\\[\\s*\"churn_size\",\\s*\"repeat_offenders\",\\s*\"bugfix_storms\"," +
                 "\\s*\"commit_risk\""
@@ -82,21 +82,28 @@ class InsightsCliTest {
     ) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "off", "-f", "csv")).isEqualTo(0)
-        val names = out.toFile().list()!!.filter { it.startsWith("gitlens_insight_") }.sorted()
+        val names = out.resolve("csv").toFile().list()!!.filter { it.startsWith("gitlens_insight_") }.sorted()
         assertThat(names).containsExactly(
-            "gitlens_insight_author_graph.csv", "gitlens_insight_authors.csv", "gitlens_insight_bugfix_storms.csv",
-            "gitlens_insight_churn_size.csv", "gitlens_insight_commit_messages.csv", "gitlens_insight_commit_risk.csv",
+            "gitlens_insight_author_graph.csv",
+            "gitlens_insight_authors.csv",
+            "gitlens_insight_bugfix_storms.csv",
+            "gitlens_insight_churn_size.csv",
+            "gitlens_insight_commit_messages.csv",
+            "gitlens_insight_commit_risk.csv",
             "gitlens_insight_cross_owner_changes.csv",
             "gitlens_insight_feature_classes.csv",
             "gitlens_insight_features.csv",
-            "gitlens_insight_late_night_commits.csv", "gitlens_insight_repeat_offenders.csv",
+            "gitlens_insight_late_night_commits.csv",
+            "gitlens_insight_repeat_offenders.csv",
         )
         assertThat(
-            text(out.resolve("gitlens_insight_feature_classes.csv")).lines()[0]
+            text(out.resolve("csv/gitlens_insight_feature_classes.csv")).lines()[0]
         ).isEqualTo("issue_key,class_fqn,package_name,commit_count")
-        assertThat(text(out.resolve("gitlens_insight_commit_risk.csv")).lines().filter { it.isNotEmpty() }).hasSize(3)
         assertThat(
-            text(out.resolve("gitlens_insight_authors.csv")).lines().drop(1).filter {
+            text(out.resolve("csv/gitlens_insight_commit_risk.csv")).lines().filter { it.isNotEmpty() }
+        ).hasSize(3)
+        assertThat(
+            text(out.resolve("csv/gitlens_insight_authors.csv")).lines().drop(1).filter {
                 it.isNotEmpty()
             }.map { it.substringBefore(",") }
         ).contains("Other Author")
@@ -106,8 +113,8 @@ class InsightsCliTest {
     fun `insights none writes no insight file and an empty insights_run`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none", "-f", "csv")).isEqualTo(0)
-        assertThat(out.toFile().list()!!.filter { it.startsWith("gitlens_insight_") }).isEmpty()
-        assertThat(text(out.resolve("gitlens_summary.json"))).containsPattern("\"insights_run\":\\s*\\[\\s*\\]")
+        assertThat(out.resolve("csv").toFile().list()!!.filter { it.startsWith("gitlens_insight_") }).isEmpty()
+        assertThat(text(out.resolve("json/gitlens_summary.json"))).containsPattern("\"insights_run\":\\s*\\[\\s*\\]")
     }
 
     @Test
@@ -119,7 +126,7 @@ class InsightsCliTest {
         assertThat(
             run("-i", repo.dir.toString(), "-o", out.toString(), "--blame", "--anonymize", "off", "-f", "csv")
         ).isEqualTo(0)
-        val owner = text(out.resolve("gitlens_insight_ownership_doa.csv")).lines()
+        val owner = text(out.resolve("csv/gitlens_insight_ownership_doa.csv")).lines()
         assertThat(
             owner[0]
         ).isEqualTo(
@@ -128,9 +135,13 @@ class InsightsCliTest {
         )
         val invoice = owner.first { it.startsWith("a.Invoice,") }.split(",")
         assertThat(invoice[10].toInt()).isGreaterThan(0)
-        assertThat(text(out.resolve("gitlens_insight_truck_factor.csv"))).contains("PROJECT,(project),")
-        assertThat(text(out.resolve("gitlens_insight_history_risk_score.csv")).lines()[1]).startsWith("a.Invoice,a,")
-        assertThat(text(out.resolve("gitlens_summary.json"))).contains("\"ownership_doa\"", "\"history_risk_score\"")
+        assertThat(text(out.resolve("csv/gitlens_insight_truck_factor.csv"))).contains("PROJECT,(project),")
+        assertThat(
+            text(out.resolve("csv/gitlens_insight_history_risk_score.csv")).lines()[1]
+        ).startsWith("a.Invoice,a,")
+        assertThat(
+            text(out.resolve("json/gitlens_summary.json"))
+        ).contains("\"ownership_doa\"", "\"history_risk_score\"")
         assertThat(
             Files.list(Path.of(System.getProperty("gitlens.home"), "cache")).use { s ->
                 s.map {
@@ -166,7 +177,7 @@ class InsightsCliTest {
         assertThat(
             run("-i", repo.dir.toString(), "-o", out.toString(), "--blame", "-f", "csv,json,xlsx,html")
         ).isEqualTo(0)
-        val owner = text(out.resolve("gitlens_insight_ownership_doa.csv"))
+        val owner = text(out.resolve("csv/gitlens_insight_ownership_doa.csv"))
         assertThat(owner).contains("author-").doesNotContain("example.test")
     }
 
@@ -177,17 +188,17 @@ class InsightsCliTest {
             run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "bugfix_storms", "-f", "csv")
         ).isEqualTo(0)
         assertThat(
-            out.toFile().list()!!.filter {
-                it.startsWith("gitlens_insight_")
+            relativeFiles(out).filter {
+                it.startsWith("csv/gitlens_insight_")
             }
-        ).containsExactly("gitlens_insight_bugfix_storms.csv")
+        ).containsExactly("csv/gitlens_insight_bugfix_storms.csv")
     }
 
     @Test
     fun `insights appear in the workbook and the html report`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "xlsx,html")).isEqualTo(0)
-        assertThat(text(out.resolve("gitlens_report.html"))).contains("insight_churn_size", "insight_bugfix_storms")
+        assertThat(text(out.resolve("html/index.html"))).contains("insight_churn_size", "insight_bugfix_storms")
         org.apache.poi.xssf.usermodel.XSSFWorkbook(Files.newInputStream(out.resolve("gitlens_report.xlsx"))).use { wb ->
             assertThat(
                 (0 until wb.numberOfSheets).map {

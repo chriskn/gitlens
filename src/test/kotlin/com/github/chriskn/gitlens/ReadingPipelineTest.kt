@@ -66,7 +66,7 @@ class ReadingPipelineTest {
     }
 
     private fun summary(out: Path): JsonObject = Json.parseToJsonElement(
-        Files.readString(out.resolve("gitlens_summary.json"))
+        Files.readString(out.resolve("json/gitlens_summary.json"))
     ).jsonObject
 
     private fun num(o: JsonObject, key: String) = o[key]!!.jsonPrimitive.content
@@ -400,10 +400,10 @@ class ReadingPipelineTest {
         )
         assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
 
-        val classes = Files.readString(out.resolve("gitlens_classes.csv"))
+        val classes = Files.readString(out.resolve("csv/gitlens_classes.csv"))
         val byClass = column(classes, "class_fqn").zip(column(classes, "distinct_authors_total")).toMap()
         assertThat(byClass["p.A"]).isEqualTo("1")
-        val authors = Files.readString(out.resolve("gitlens_insight_authors.csv"))
+        val authors = Files.readString(out.resolve("csv/gitlens_insight_authors.csv"))
         assertThat(column(authors, "author")).containsExactlyInAnyOrder("Ann Smith", "Ann Smith")
         assertThat(column(authors, "commit_count")).containsExactlyInAnyOrder("3", "1")
     }
@@ -499,7 +499,7 @@ class ReadingPipelineTest {
         val repo = repoWithEverything(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,json,xlsx,html", "--blame")
         assertThat(r.exit).describedAs("%s", r.err).isEqualTo(0)
-        assertThat(out.resolve("gitlens_insight_ownership_doa.csv")).isRegularFile()
+        assertThat(out.resolve("csv/gitlens_insight_ownership_doa.csv")).isRegularFile()
         assertThat(out.resolve("gitlens_report.xlsx")).isRegularFile()
         val everything = allText(out) + "\n" + r.out + "\n" + r.err + "\n" + allText(home) + "\n" + cacheText()
         secrets.forEach {
@@ -528,7 +528,7 @@ class ReadingPipelineTest {
                 "--blame"
             ).exit
         ).isEqualTo(0)
-        val html = Files.readString(out.resolve("gitlens_report.html"))
+        val html = Files.readString(out.resolve("html/index.html"))
         assertThat(html).contains("Zora Zebra")
         assertThat(allText(out)).contains("Bob Builder")
     }
@@ -542,10 +542,8 @@ class ReadingPipelineTest {
         val args = arrayOf("-i", repo.dir.toString(), "-f", "csv,json,html,xlsx", "--blame")
         assertThat(run(*args, "-o", out.resolve("a").toString()).exit).isEqualTo(0)
         assertThat(run(*args, "-o", out.resolve("b").toString()).exit).isEqualTo(0)
-        val names = Files.list(out.resolve("a")).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
-        assertThat(
-            Files.list(out.resolve("b")).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
-        ).isEqualTo(names)
+        val names = relativeFiles(out.resolve("a"))
+        assertThat(relativeFiles(out.resolve("b"))).isEqualTo(names)
         assertThat(names).hasSizeGreaterThan(20)
         for (n in names) {
             val a = out.resolve("a").resolve(n)
@@ -570,9 +568,8 @@ class ReadingPipelineTest {
         s.toList().associate { it.fileName.toString() to Files.readAllBytes(it).toList() }
     }
 
-    private fun files(dir: Path): Map<String, List<Byte>> = Files.list(dir).use { s ->
-        s.toList().associate { it.fileName.toString() to Files.readAllBytes(it).toList() }
-    }
+    private fun files(dir: Path): Map<String, List<Byte>> =
+        relativeFiles(dir).associateWith { Files.readAllBytes(dir.resolve(it)).toList() }
 
     @Test
     fun `a cache miss, a cache hit and a run without cache give the same output and the same cache key`(

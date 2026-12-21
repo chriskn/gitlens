@@ -38,7 +38,7 @@ class LegendTest {
     }
 
     private fun legendRows(out: Path): List<Map<String, String>> {
-        val doc = Json.parseToJsonElement(Files.readString(out.resolve("gitlens_metrics_legend.json"))).jsonObject
+        val doc = Json.parseToJsonElement(Files.readString(out.resolve("json/gitlens_metrics_legend.json"))).jsonObject
         return doc.getValue("rows").jsonArray.map { row -> row.jsonObject.mapValues { it.value.jsonPrimitive.content } }
     }
 
@@ -102,7 +102,7 @@ class LegendTest {
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "churn_size")).isEqualTo(0)
 
         val tables = legendRows(out).map { it.getValue("table") }.toSet()
-        val csvLines = Files.readAllLines(out.resolve("gitlens_metrics_legend.csv"))
+        val csvLines = Files.readAllLines(out.resolve("csv/gitlens_metrics_legend.csv"))
 
         assertThat(tables).contains("insight_churn_size").doesNotContain("insight_ownership_doa", "insight_commit_risk")
         assertThat(csvLines.first()).isEqualTo("table,column,type,unit,description")
@@ -117,7 +117,7 @@ class LegendTest {
         ).isEqualTo(0)
 
         assertThat(
-            Files.readString(out.resolve("gitlens_report.html"))
+            Files.readString(out.resolve("html/index.html"))
         ).contains("metrics_legend").contains(Metric.COMMIT_COUNT_TOTAL.description)
         assertThat(Files.size(out.resolve("gitlens_report.xlsx"))).isGreaterThan(0)
         java.util.zip.ZipFile(out.resolve("gitlens_report.xlsx").toFile()).use { zip ->

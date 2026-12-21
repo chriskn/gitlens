@@ -38,20 +38,32 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
+        /** [dir] is the output directory of a run; its tables and the summary are read from `json/`. */
         fun load(dir: Path): Report {
-            val summary = readSummary(dir)
-            val tables = readTables(dir)
+            val jsonDir = jsonDirOf(dir)
+            val summary = readSummary(jsonDir)
+            val tables = readTables(jsonDir)
             if (tables.isEmpty()) {
                 throw ReportException(
-                    "$dir has a summary but no gitlens_<table>.json; write the report with -f json (the default is " +
+                    "$jsonDir has a summary but no gitlens_<table>.json; write the report with -f json (the default " +
                         "csv,json) so that check, diff and offboard can read it."
                 )
             }
             return Report(dir, summary, tables)
         }
 
-        private fun summaryFileOf(dir: Path): Path {
+        private fun jsonDirOf(dir: Path): Path {
             if (!Files.isDirectory(dir)) throw ReportException("The report directory $dir does not exist.")
+            val jsonDir = dir.resolve("json")
+            if (!Files.isDirectory(jsonDir) && Files.isRegularFile(dir.resolve(SummaryWriter.FILE_NAME))) {
+                throw ReportException(
+                    "$dir holds a report of gitlens 0.3.x (the files are not in json/); run gitlens again."
+                )
+            }
+            return jsonDir
+        }
+
+        private fun summaryFileOf(dir: Path): Path {
             val summaryFile = dir.resolve(SummaryWriter.FILE_NAME)
             if (!Files.isRegularFile(summaryFile)) {
                 throw ReportException("$dir has no ${SummaryWriter.FILE_NAME}; it is not a gitlens report.")

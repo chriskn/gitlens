@@ -91,6 +91,8 @@ class ReportToolsTest {
         c: HistoryRiskClass
     ) = HistoryRiskRow(fqn, "p", 1.0, 0, 1, 0.0, false, if (c == HistoryRiskClass.REFACTOR) 1.0 else 9.0, c)
 
+    private fun jsonDir(dir: Path): Path = Files.createDirectories(dir.resolve("json"))
+
     private fun write(
         dir: Path,
         summary: Summary,
@@ -99,18 +101,18 @@ class ReportToolsTest {
         tf: Int?,
         risks: List<HistoryRiskRow>?,
     ): Path {
-        Files.createDirectories(dir)
-        SummaryWriter.write(dir, summary)
-        JsonTableWriter.write(dir, Tables.classes, classes)
-        if (owners != null) JsonTableWriter.write(dir, Tables.ownershipDoa, owners)
+        val json = Files.createDirectories(dir.resolve("json"))
+        SummaryWriter.write(json, summary)
+        JsonTableWriter.write(json, Tables.classes, classes)
+        if (owners != null) JsonTableWriter.write(json, Tables.ownershipDoa, owners)
         if (tf != null) {
             JsonTableWriter.write(
-                dir,
+                json,
                 Tables.truckFactor,
                 listOf(TruckFactorRow("PROJECT", "(project)", classes.size, tf, 2))
             )
         }
-        if (risks != null) JsonTableWriter.write(dir, Tables.historyRisk, risks)
+        if (risks != null) JsonTableWriter.write(json, Tables.historyRisk, risks)
         return dir
     }
 
@@ -163,7 +165,7 @@ class ReportToolsTest {
 
     @Test
     fun `a report of another schema version is refused`(@TempDir tmp: Path) {
-        Files.writeString(tmp.resolve("gitlens_summary.json"), "{\"schema_version\": 99}")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_summary.json"), "{\"schema_version\": 99}")
         assertThatThrownBy {
             Report.load(tmp)
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("schema_version 99")
@@ -171,7 +173,7 @@ class ReportToolsTest {
 
     @Test
     fun `a summary without a schema version is refused`(@TempDir tmp: Path) {
-        Files.writeString(tmp.resolve("gitlens_summary.json"), "{\"git_commit_sha\": \"abc\"}")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_summary.json"), "{\"git_commit_sha\": \"abc\"}")
         assertThatThrownBy {
             Report.load(tmp)
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("schema_version null")
@@ -180,11 +182,11 @@ class ReportToolsTest {
     @Test
     fun `a table file without rows and a file that is no json are refused`(@TempDir tmp: Path) {
         reportA(tmp)
-        Files.writeString(tmp.resolve("gitlens_other.json"), "{\"columns\": []}")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_other.json"), "{\"columns\": []}")
         assertThatThrownBy {
             Report.load(tmp)
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_other.json has no rows array")
-        Files.writeString(tmp.resolve("gitlens_other.json"), "{\"rows\": [")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_other.json"), "{\"rows\": [")
         assertThatThrownBy {
             Report.load(tmp)
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_other.json is not valid JSON")
@@ -192,16 +194,16 @@ class ReportToolsTest {
 
     @Test
     fun `a file that is valid json but not an object is refused with a message`(@TempDir tmp: Path) {
-        Files.writeString(tmp.resolve("gitlens_summary.json"), "[1]")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_summary.json"), "[1]")
         assertThatThrownBy {
             Report.load(tmp)
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_summary.json is not a JSON object")
         reportA(tmp)
-        Files.writeString(tmp.resolve("gitlens_other.json"), "[]")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_other.json"), "[]")
         assertThatThrownBy {
             Report.load(tmp)
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_other.json is not a JSON object")
-        Files.writeString(tmp.resolve("gitlens_other.json"), "{\"rows\": [1]}")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_other.json"), "{\"rows\": [1]}")
         assertThatThrownBy {
             Report.load(tmp)
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("gitlens_other.json has a row that is not")
@@ -209,7 +211,7 @@ class ReportToolsTest {
 
     @Test
     fun `check on a report with a broken file exits with 2`(@TempDir tmp: Path) {
-        Files.writeString(tmp.resolve("gitlens_summary.json"), "[1]")
+        Files.writeString(jsonDir(tmp).resolve("gitlens_summary.json"), "[1]")
         val r = run("check", "-i", tmp.toString())
         assertThat(r.exit).isEqualTo(2)
         assertThat(r.err).contains("is not a JSON object")
@@ -218,7 +220,7 @@ class ReportToolsTest {
     @Test
     fun `a json file that is not a gitlens table is ignored`(@TempDir tmp: Path) {
         reportA(tmp)
-        Files.writeString(tmp.resolve("notes.json"), "not json at all")
+        Files.writeString(jsonDir(tmp).resolve("notes.json"), "not json at all")
         assertThat(Report.load(tmp).table("classes")).hasSize(2)
     }
 
@@ -226,7 +228,7 @@ class ReportToolsTest {
     fun `a summary value is null for a missing key, a null and a path through a value`(@TempDir tmp: Path) {
         val dir = reportA(tmp)
         Files.writeString(
-            dir.resolve("gitlens_summary.json"),
+            dir.resolve("json/gitlens_summary.json"),
             "{\"schema_version\": 1, \"nothing\": null, \"git_commit_sha\": \"abc\"}"
         )
         val report = Report.load(dir)
@@ -238,11 +240,22 @@ class ReportToolsTest {
 
     @Test
     fun `a report written without json cannot be read and says so`(@TempDir tmp: Path) {
-        SummaryWriter.write(Files.createDirectories(tmp.resolve("csv")), summary("aaaaaaaa11112222", "2026-01-31"))
-        Files.writeString(tmp.resolve("csv/gitlens_classes.csv"), "class_fqn\n")
+        SummaryWriter.write(jsonDir(tmp), summary("aaaaaaaa11112222", "2026-01-31"))
+        Files.writeString(Files.createDirectories(tmp.resolve("csv")).resolve("gitlens_classes.csv"), "class_fqn\n")
         assertThatThrownBy {
-            Report.load(tmp.resolve("csv"))
+            Report.load(tmp)
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("-f json")
+    }
+
+    @Test
+    fun `a directory of the older flat layout is refused with a message that names the layout`(@TempDir tmp: Path) {
+        SummaryWriter.write(tmp, summary("aaaaaaaa11112222", "2026-01-31"))
+        assertThatThrownBy {
+            Report.load(tmp)
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("0.3.x").hasMessageContaining("json/")
+        val r = run("check", "-i", tmp.toString())
+        assertThat(r.exit).isEqualTo(2)
+        assertThat(r.err).contains("0.3.x")
     }
 
     // ------------------------------------------------------------------ check
@@ -501,9 +514,9 @@ class ReportToolsTest {
     @Test
     fun `diff reads a report that has no classes table`(@TempDir tmp: Path) {
         val dir = tmp.resolve("tf")
-        Files.createDirectories(dir)
-        SummaryWriter.write(dir, summary("cccccccc55556666", "2026-03-31"))
-        JsonTableWriter.write(dir, Tables.truckFactor, listOf(TruckFactorRow("PROJECT", "(project)", 3, 2, 2)))
+        val json = Files.createDirectories(dir.resolve("json"))
+        SummaryWriter.write(json, summary("cccccccc55556666", "2026-03-31"))
+        JsonTableWriter.write(json, Tables.truckFactor, listOf(TruckFactorRow("PROJECT", "(project)", 3, 2, 2)))
         val r = run("diff", dir.toString(), dir.toString())
         assertThat(r.exit).isEqualTo(0)
         assertThat(r.out).contains("Classes:        0 -> 0 (0)", "Truck Factor:   2 -> 2 (0)")
@@ -564,7 +577,7 @@ class ReportToolsTest {
             out.toString()
         )
         assertThat(r.exit).isEqualTo(0)
-        assertThat(Files.readString(out.resolve("gitlens_offboarding.csv")).replace("\r\n", "\n")).isEqualTo(
+        assertThat(Files.readString(out.resolve("csv/gitlens_offboarding.csv")).replace("\r\n", "\n")).isEqualTo(
             """
             class_fqn,repo_path,authors_before,authors_after,left_without_author
             p.F1,src/F1.java,Ann,,true

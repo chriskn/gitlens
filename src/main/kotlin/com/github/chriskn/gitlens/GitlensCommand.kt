@@ -42,8 +42,8 @@ import java.time.Clock
 class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktCommand(name = "gitlens") {
     override fun help(context: Context): String =
         "Analyze the Git history of a locally checked-out branch.\n\n" +
-            "Without a subcommand it writes gitlens_summary.json and the class, package and change coupling tables " +
-            "(CSV and JSON) to the output directory."
+            "Without a subcommand it writes json/gitlens_summary.json and the class, package and change coupling " +
+            "tables (CSV and JSON) to the output directory."
 
     override val invokeWithoutSubcommand = true
 
@@ -114,7 +114,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
     private val anonSalt by option("--anon-salt", help = "File with the salt for pseudonyms.")
     private val writeMapping by option(
         "--write-mapping",
-        help = "Write gitlens_anon_mapping.csv (pseudonym to name)."
+        help = "Write gitlens_anon_mapping.csv into the output directory (pseudonym to name)."
     ).flag()
     private val noCache by option("--no-cache", help = "Do not use the snapshot cache.").flag()
     private val bugfixPatterns by option(

@@ -38,7 +38,7 @@ import java.nio.file.Path
  */
 object HtmlReportWriter {
 
-    const val FILE_NAME = "gitlens_report.html"
+    const val FILE_NAME = "index.html"
 
     fun render(summary: Summary, tables: List<TableData<*>>): String =
         "<!DOCTYPE html>\n" + createHTML(prettyPrint = false).html {

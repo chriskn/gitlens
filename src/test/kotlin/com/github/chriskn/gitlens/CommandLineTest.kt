@@ -43,7 +43,7 @@ class CommandLineTest {
     }
 
     private fun summary(out: Path): JsonObject = Json.parseToJsonElement(
-        Files.readString(out.resolve("gitlens_summary.json"))
+        Files.readString(out.resolve("json/gitlens_summary.json"))
     ).jsonObject
 
     // ------------------------------------------------------------------ exit codes
@@ -111,7 +111,7 @@ class CommandLineTest {
         val r = run("-i", repo.dir.toString(), "-o", out.toString())
         assertThat(r.exit).isEqualTo(1)
         assertThat(r.err.contains("sinc")).describedAs("%s", r.err).isTrue()
-        assertThat(!Files.exists(out.resolve("gitlens_summary.json"))).isTrue()
+        assertThat(!Files.exists(out.resolve("json/gitlens_summary.json"))).isTrue()
     }
 
     @Test
@@ -144,8 +144,8 @@ class CommandLineTest {
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv,xlsx,html")
         assertThat(r.exit).isEqualTo(0)
         assertThat(out.resolve("gitlens_report.xlsx")).isRegularFile()
-        assertThat(out.resolve("gitlens_report.html")).isRegularFile()
-        assertThat(out.resolve("gitlens_classes.json")).doesNotExist()
+        assertThat(out.resolve("html/index.html")).isRegularFile()
+        assertThat(out.resolve("json/gitlens_classes.json")).doesNotExist()
     }
 
     @Test
@@ -171,17 +171,17 @@ class CommandLineTest {
         val repo = TestRepo.twoCommits(dir)
         val r = run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "none")
         assertThat(r.exit).describedAs("%s", r.all).isEqualTo(0)
-        val names = Files.list(out).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
+        val names = relativeFiles(out)
         assertThat(names).isEqualTo(
             listOf(
-                "gitlens_change_coupling_classes.csv", "gitlens_change_coupling_classes.json",
-                "gitlens_change_coupling_packages.csv", "gitlens_change_coupling_packages.json",
-                "gitlens_classes.csv",
-                "gitlens_classes.json",
-                "gitlens_metrics_legend.csv",
-                "gitlens_metrics_legend.json",
-                "gitlens_packages.csv", "gitlens_packages.json", "gitlens_summary.json",
-            )
+                "csv/gitlens_change_coupling_classes.csv", "json/gitlens_change_coupling_classes.json",
+                "csv/gitlens_change_coupling_packages.csv", "json/gitlens_change_coupling_packages.json",
+                "csv/gitlens_classes.csv",
+                "json/gitlens_classes.json",
+                "csv/gitlens_metrics_legend.csv",
+                "json/gitlens_metrics_legend.json",
+                "csv/gitlens_packages.csv", "json/gitlens_packages.json", "json/gitlens_summary.json",
+            ).sorted()
         )
     }
 
@@ -191,9 +191,9 @@ class CommandLineTest {
         assertThat(
             run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv", "--insights", "none").exit
         ).isEqualTo(0)
-        val names = Files.list(out).use { s -> s.map { it.fileName.toString() }.toList() }
-        assertThat(names).contains("gitlens_summary.json")
-        assertThat(names.none { it.endsWith(".json") && it != "gitlens_summary.json" }).isTrue()
+        val names = relativeFiles(out)
+        assertThat(names).contains("json/gitlens_summary.json")
+        assertThat(names.none { it.endsWith(".json") && it != "json/gitlens_summary.json" }).isTrue()
         assertThat(names.size).isEqualTo(6)
     }
 
@@ -204,7 +204,7 @@ class CommandLineTest {
     ) {
         val repo = TestRepo.twoCommits(dir)
         run("-i", repo.dir.toString(), "-o", out.toString())
-        val csv = Files.readString(out.resolve("gitlens_classes.csv"))
+        val csv = Files.readString(out.resolve("csv/gitlens_classes.csv"))
         assertThat(csv).startsWith("class_fqn,package_name,repo_path,commit_count_total,")
         assertThat(csv.lines().filter { it.isNotEmpty() }.size).isEqualTo(2)
         assertThat(
@@ -213,7 +213,7 @@ class CommandLineTest {
         // The change coupling tables stay empty until Phase 12.
         assertThat(
             Json.parseToJsonElement(
-                Files.readString(out.resolve("gitlens_change_coupling_packages.json"))
+                Files.readString(out.resolve("json/gitlens_change_coupling_packages.json"))
             ).jsonObject["rows"]!!.jsonArray.size
         ).isEqualTo(0)
     }
@@ -342,12 +342,10 @@ class CommandLineTest {
         val second = out.resolve("two")
         run("-i", repo.dir.toString(), "-o", first.toString())
         run("-i", repo.dir.toString(), "-o", second.toString())
-        Files.list(first).use { s ->
-            s.forEach { f ->
-                assertThat(
-                    Files.readAllBytes(f).contentEquals(Files.readAllBytes(second.resolve(f.fileName)))
-                ).describedAs("%s", f.fileName.toString()).isTrue()
-            }
+        for (name in relativeFiles(first)) {
+            assertThat(
+                Files.readAllBytes(first.resolve(name)).contentEquals(Files.readAllBytes(second.resolve(name)))
+            ).describedAs("%s", name).isTrue()
         }
     }
 
@@ -356,6 +354,6 @@ class CommandLineTest {
         val repo = TestRepo.twoCommits(dir)
         val target = out.resolve("deep/er/result")
         assertThat(run("-i", repo.dir.toString(), "-o", target.toString()).exit).isEqualTo(0)
-        assertThat(Files.exists(target.resolve("gitlens_summary.json"))).isTrue()
+        assertThat(Files.exists(target.resolve("json/gitlens_summary.json"))).isTrue()
     }
 }

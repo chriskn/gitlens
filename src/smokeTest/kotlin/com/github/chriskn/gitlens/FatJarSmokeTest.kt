@@ -87,17 +87,18 @@ class FatJarSmokeTest {
 
         assertThat(result.exitCode).isEqualTo(ExitCode.OK)
         assertThat(result.stderr).isEmpty()
-        val files = out.toFile().listFiles().orEmpty().associateBy { it.name }
+        val files = out.toFile().walkTopDown().filter { it.isFile }
+            .associateBy { it.relativeTo(out.toFile()).invariantSeparatorsPath }
         assertThat(files.keys).contains(
-            "gitlens_classes.csv", "gitlens_classes.json", "gitlens_packages.csv", "gitlens_summary.json",
-            "gitlens_metrics_legend.csv", "gitlens_insight_ownership_doa.csv", "gitlens_insight_churn_size.json",
-            "gitlens_report.xlsx", "gitlens_report.html"
+            "csv/gitlens_classes.csv", "json/gitlens_classes.json", "csv/gitlens_packages.csv",
+            "json/gitlens_summary.json", "csv/gitlens_metrics_legend.csv", "csv/gitlens_insight_ownership_doa.csv",
+            "json/gitlens_insight_churn_size.json", "gitlens_report.xlsx", "html/index.html"
         )
         assertThat(files.values.filter { it.length() == 0L }).isEmpty()
         assertThat(
             files.getValue("gitlens_report.xlsx").readBytes().take(2)
         ).containsExactly('P'.code.toByte(), 'K'.code.toByte())
-        assertThat(files.getValue("gitlens_report.html").readText()).contains("<html")
+        assertThat(files.getValue("html/index.html").readText()).contains("<html")
     }
 
     @Test
