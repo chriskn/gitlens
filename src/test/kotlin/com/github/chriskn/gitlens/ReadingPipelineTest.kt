@@ -330,6 +330,35 @@ class ReadingPipelineTest {
         assertThat(summary(out)["git_commit_sha"]!!.jsonPrimitive.content).isEqualTo(origin.head())
     }
 
+    // ------------------------------------------------------------------ an offset beyond what Java holds
+
+    @Test
+    fun `an offset beyond 18 hours is a warning with the count, also from the cache`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = TestRepo(dir)
+        repeat(2) {
+            repo.commit(
+                "feat: $it",
+                mapOf("src/p/C$it.java" to "package p;\nclass C$it {}\n"),
+                date = "2026-03-0${it + 1}T10:00:00Z",
+                committer = TestRepo.Committer(date = "2026-03-0${it + 1}T10:00:00+19:30")
+            )
+        }
+        repo.commit(
+            "feat: normal",
+            mapOf("src/p/D.java" to "package p;\nclass D {}\n"),
+            date = "2026-03-05T10:00:00Z",
+            committer = TestRepo.Committer(date = "2026-03-05T10:00:00+01:00")
+        )
+        val first = run("-i", repo.dir.toString(), "-o", out.resolve("a").toString())
+        assertThat(first.exit).describedAs("%s", first.err).isEqualTo(0)
+        assertThat(first.err).contains("2 commits have a time zone offset beyond")
+        val second = run("-i", repo.dir.toString(), "-o", out.resolve("b").toString())
+        assertThat(second.err).contains("2 commits have a time zone offset beyond")
+    }
+
     // ------------------------------------------------------------------ the leak test of PLAN-PRD 12.4
 
     private val secrets =

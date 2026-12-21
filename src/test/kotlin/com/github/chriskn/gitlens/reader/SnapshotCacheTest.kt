@@ -120,7 +120,7 @@ class SnapshotCacheTest {
                 emptyList(),
             ),
         )
-        return CachedHistory(commits, totalCommits = 1234, mergeCommits = 12, shallow = true)
+        return CachedHistory(commits, totalCommits = 1234, mergeCommits = 12, shallow = true, offsetsOutOfRange = 3)
     }
 
     @Test

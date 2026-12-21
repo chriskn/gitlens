@@ -36,7 +36,7 @@ data class HistorySource(val repo: Path, val sha: String, val window: ReadWindow
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     fun of(
         version: ToolVersion,
@@ -120,6 +120,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         o.writeInt(h.totalCommits)
         o.writeInt(h.mergeCommits)
         o.writeBoolean(h.shallow)
+        o.writeInt(h.offsetsOutOfRange)
         o.writeInt(h.commits.size)
         for (c in h.commits) {
             str(o, c.sha)
@@ -155,6 +156,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         val total = i.readInt()
         val merges = i.readInt()
         val shallow = i.readBoolean()
+        val offsets = i.readInt()
         val n = i.readInt()
         val commits = ArrayList<HistoryCommit>(n)
         repeat(n) {
@@ -191,7 +193,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             )
         }
         if (i.read() != -1) throw EOFException("trailing data")
-        return CachedHistory(commits, total, merges, shallow)
+        return CachedHistory(commits, total, merges, shallow, offsets)
     }
 
     private fun str(o: DataOutputStream, s: String) {

@@ -10,7 +10,6 @@ import java.io.Reader
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import java.time.Instant
-import java.time.OffsetDateTime
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
@@ -24,13 +23,21 @@ data class RawCommit(
     val isMerge: Boolean,
     val message: String,
     val changes: List<FileChange>,
+    /** The committer offset is beyond what Java can hold (±18:00); [committed] then carries the offset 0. */
+    val offsetOutOfRange: Boolean = false,
 )
 
 /**
  * [commits] are in the order of `git rev-list` (newest committer date first). [totalCommits] and [mergeCommits] count
  * the whole window, merges included, so the summary can say what was left out.
  */
-data class RawHistory(val commits: List<RawCommit>, val totalCommits: Int, val mergeCommits: Int, val shallow: Boolean)
+data class RawHistory(
+    val commits: List<RawCommit>,
+    val totalCommits: Int,
+    val mergeCommits: Int,
+    val shallow: Boolean,
+    val offsetsOutOfRange: Int = 0,
+)
 
 /**
  * Reads the history with parallel `git log` processes (D3, measured in Phase 8): the commit list comes from
@@ -55,7 +62,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         }
         val shas = GitCli.run(repo, listArgs).lineSequence().filter { it.isNotBlank() }.toList()
         val commits = if (shas.isEmpty()) emptyList() else readChunks(shas, ignoreMerges, processes)
-        return RawHistory(commits, total, merges, GitCli.isShallow(repo))
+        return RawHistory(commits, total, merges, GitCli.isShallow(repo), commits.count { it.offsetOutOfRange })
     }
 
     private fun windowArgs(w: ReadWindow): List<String> = buildList {
@@ -220,16 +227,34 @@ object LogParser {
     }
 
     private fun toCommit(h: List<String>, message: String, changes: List<FileChange>): RawCommit {
-        val committed = OffsetDateTime.parse(h[ISO_DATE_INDEX])
+        val offset = offsetSeconds(h[ISO_DATE_INDEX])
         return RawCommit(
             sha = h[0],
             authorName = h[1],
             authorEmail = h[2],
-            committed = GitTime(Instant.ofEpochSecond(h[EPOCH_INDEX].toLong()), committed.offset.totalSeconds),
+            committed = GitTime(Instant.ofEpochSecond(h[EPOCH_INDEX].toLong()), offset ?: 0),
             isMerge = h[5].trim().split(' ').count { it.isNotEmpty() } > 1,
             message = lineEndings(message),
             changes = changes,
+            offsetOutOfRange = offset == null,
         )
+    }
+
+    /**
+     * The offset of a strict ISO date (`...+01:00`, or `Z` for UTC) in seconds, or null if Git wrote one beyond
+     * ±18:00, which Git accepts and Java does not.
+     */
+    private fun offsetSeconds(iso: String): Int? {
+        if (iso.endsWith('Z')) return 0
+        val match = OFFSET.find(iso)
+            ?: throw GitException("Unexpected git log output: ${iso.take(SHOWN_LENGTH)} is no date.")
+        val (sign, hours, minutes) = match.destructured
+        val seconds = hours.toInt() * SECONDS_PER_HOUR + minutes.toInt() * SECONDS_PER_MINUTE
+        return when {
+            seconds > MAX_OFFSET_SECONDS || minutes.toInt() >= MINUTES_PER_HOUR -> null
+            sign == "-" -> -seconds
+            else -> seconds
+        }
     }
 
     /** The message as lines were read before: every line end is `\n`, a lone carriage return too. */
@@ -285,5 +310,10 @@ private const val READ_BUFFER_SIZE = 1 shl 16
 private const val HEADER_FIELDS = 6
 private const val NUMSTAT_FIELDS = 3
 private const val SHOWN_LENGTH = 60
+private val OFFSET = Regex("""([+-])(\d{2}):(\d{2})$""")
+private const val SECONDS_PER_HOUR = 3600
+private const val SECONDS_PER_MINUTE = 60
+private const val MINUTES_PER_HOUR = 60
+private const val MAX_OFFSET_SECONDS = 18 * SECONDS_PER_HOUR
 private const val ISO_DATE_INDEX = 4
 private const val EPOCH_INDEX = 3

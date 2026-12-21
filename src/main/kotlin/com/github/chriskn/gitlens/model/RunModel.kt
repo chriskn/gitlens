@@ -15,7 +15,8 @@ data class CachedHistory(
     val commits: List<HistoryCommit>,
     val totalCommits: Int,
     val mergeCommits: Int,
-    val shallow: Boolean
+    val shallow: Boolean,
+    val offsetsOutOfRange: Int = 0,
 )
 
 /** What the filter did, so the summary can say it (PLAN-PRD §2.3, point 6). */

@@ -57,12 +57,18 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             val commits = HistoryBuilder(options.input, settings).build(raw.commits)
             val anonymized = if (salt == null) null else Pseudonymizer(mode, salt).apply(commits)
             mapping = anonymized?.mapping.orEmpty()
-            CachedHistory(anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow)
+            CachedHistory(
+                anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow, raw.offsetsOutOfRange
+            )
                 .also { if (!options.noCache) cache.store(key, it) }
         }
         if (history.shallow) {
             warnings += "The repository is a shallow clone: the history before the clone depth is " +
                 "missing."
+        }
+        if (history.offsetsOutOfRange > 0) {
+            warnings += "${history.offsetsOutOfRange} commits have a time zone offset beyond ±18:00; their local " +
+                "time (late night, weekend) is taken as UTC."
         }
         return LoadedHistory(history, mapping, saltId)
     }

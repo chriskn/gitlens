@@ -5,6 +5,7 @@ import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.ReadWindow
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -504,9 +505,10 @@ class GitLogReaderTest {
         parents: String,
         message: String,
         raw: List<String>,
-        numstat: List<String>
+        numstat: List<String>,
+        date: String = "2023-11-14T23:13:20+01:00"
     ): String {
-        val header = listOf(sha, "Ann", "ann@x.test", "1700000000", "2023-11-14T23:13:20+01:00", parents)
+        val header = listOf(sha, "Ann", "ann@x.test", "1700000000", date, parents)
         val files = if (raw.isEmpty()) {
             ""
         } else {
@@ -536,6 +538,32 @@ class GitLogReaderTest {
         assertThat(c.changes[1].changeType).isEqualTo(ChangeType.MODIFIED)
         assertThat(c.changes[1].isBinary).isTrue()
         assertThat(c.isMerge).isFalse()
+    }
+
+    @Test
+    fun `the parser reads the offset of the committer, also the largest Java accepts`() {
+        fun offsetOf(date: String) = parse(record("abc", "p1", "m", emptyList(), emptyList(), date)).single().committed
+        assertThat(offsetOf("2023-11-14T23:13:20+01:00").offsetSeconds).isEqualTo(3600)
+        assertThat(offsetOf("2023-11-14T23:13:20-08:30").offsetSeconds).isEqualTo(-30600)
+        assertThat(offsetOf("2023-11-14T23:13:20+18:00").offsetSeconds).isEqualTo(18 * 3600)
+        assertThat(offsetOf("2023-11-14T23:13:20-18:00").offsetSeconds).isEqualTo(-18 * 3600)
+    }
+
+    @Test
+    fun `the parser takes an offset beyond 18 hours as UTC and says so`() {
+        val commits = parse(
+            record("a", "p1", "m", emptyList(), emptyList(), "2023-11-14T23:13:20+19:30") +
+                record("b", "p1", "m", emptyList(), emptyList(), "2023-11-14T23:13:20-23:00") +
+                record("c", "p1", "m", emptyList(), emptyList(), "2023-11-14T23:13:20+01:00")
+        )
+        assertThat(commits.map { it.committed.offsetSeconds }).containsExactly(0, 0, 3600)
+        assertThat(commits.map { it.offsetOutOfRange }).containsExactly(true, true, false)
+    }
+
+    @Test
+    fun `the parser rejects a date without an offset`() {
+        assertThatThrownBy { parse(record("a", "p1", "m", emptyList(), emptyList(), "yesterday")) }
+            .isInstanceOf(GitException::class.java)
     }
 
     @Test
