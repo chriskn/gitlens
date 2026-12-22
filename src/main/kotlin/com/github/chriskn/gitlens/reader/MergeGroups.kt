@@ -45,3 +45,10 @@ object MergeGroups {
         return line
     }
 }
+
+/** What the read of a history says about its merges: the analysed commit, the parents and the merges with messages. */
+class MergeStructure(val tip: String, val parents: Map<String, List<String>>, val merges: List<RawMerge>) {
+    companion object {
+        val NONE = MergeStructure("", emptyMap(), emptyList())
+    }
+}

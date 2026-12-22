@@ -1,0 +1,135 @@
+package com.github.chriskn.gitlens
+
+import com.github.chriskn.gitlens.fixtures.TestRepo
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+/** The commits of a branch belong to the feature of their merge, unless they have a key of their own. */
+class MergeFeaturesTest {
+
+    private val clock = Clock.fixed(Instant.parse("2026-11-26T12:00:00Z"), ZoneOffset.UTC)
+    private var oldHome: String? = null
+
+    @BeforeEach
+    fun isolateHome(@TempDir tmp: Path) {
+        oldHome = System.getProperty("gitlens.home")
+        System.setProperty("gitlens.home", tmp.resolve("home").toString())
+    }
+
+    @AfterEach
+    fun restoreHome() {
+        if (oldHome != null) System.setProperty("gitlens.home", oldHome!!) else System.clearProperty("gitlens.home")
+    }
+
+    private fun run(vararg args: String): Int {
+        val oldOut = System.out
+        val oldErr = System.err
+        System.setOut(PrintStream(ByteArrayOutputStream(), true, Charsets.UTF_8))
+        System.setErr(PrintStream(ByteArrayOutputStream(), true, Charsets.UTF_8))
+        try {
+            return runCli(GitlensCommand(clock), args.toList())
+        } finally {
+            System.setOut(oldOut)
+            System.setErr(oldErr)
+        }
+    }
+
+    private fun java(name: String, version: Int) = "package a;\n\npublic class $name {\n    int v = $version;\n}\n"
+
+    private fun file(name: String) = "src/main/java/a/$name.java"
+
+    /** A repository with one branch that has [messages] as commit messages and is merged with [mergeMessage]. */
+    private fun repoWithBranch(dir: Path, messages: List<String>, mergeMessage: String): TestRepo {
+        val repo = TestRepo(dir)
+        repo.commit("base", mapOf(file("Base") to java("Base", 1)), date = "2026-01-01T10:00:00Z")
+        repo.git("checkout", "-q", "-b", "feature/login")
+        messages.forEachIndexed { i, message ->
+            repo.commit(
+                message,
+                mapOf(file("Login") to java("Login", i + 1)),
+                date = "2026-01-0${i + 2}T10:00:00Z"
+            )
+        }
+        repo.git("checkout", "-q", "main")
+        repo.commit("on main", mapOf(file("Base") to java("Base", 2)), date = "2026-01-07T10:00:00Z")
+        repo.git("merge", "-q", "--no-ff", "feature/login", "-m", mergeMessage, date = "2026-01-08T10:00:00Z")
+        return repo
+    }
+
+    private fun features(out: Path): List<List<String>> =
+        Files.readAllLines(out.resolve("csv/gitlens_insight_features.csv"))
+            .drop(1).filter { it.isNotBlank() }.map { it.split(",") }
+
+    @Test
+    fun `the commits of a branch take the key of the merge when they have none`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = repoWithBranch(dir, listOf("add login", "fix login"), "Merge branch 'feature/PROJ-7'")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        val rows = features(out)
+        assertThat(rows.map { it[0] }).containsExactly("PROJ-7")
+        assertThat(rows.single()[1]).isEqualTo("2")
+        val classes = Files.readAllLines(out.resolve("csv/gitlens_insight_feature_classes.csv")).drop(1)
+        assertThat(classes.single { it.isNotBlank() }).startsWith("PROJ-7,a.Login,a,2")
+    }
+
+    @Test
+    fun `a pull request number is a key although the message of the merge is on the ignore list`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = repoWithBranch(dir, listOf("add login"), "Merge pull request #12 from org/login")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        assertThat(features(out).map { it[0] }).containsExactly("#12")
+    }
+
+    @Test
+    fun `a key in the message of a commit wins over the key of the merge`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = repoWithBranch(dir, listOf("PROJ-8 add login", "fix login"), "Merge branch 'feature/PROJ-9'")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        val byKey = features(out).associate { it[0] to it[1] }
+        assertThat(byKey).containsOnlyKeys("PROJ-8", "PROJ-9")
+        assertThat(byKey).containsEntry("PROJ-8", "1").containsEntry("PROJ-9", "1")
+    }
+
+    @Test
+    fun `a merge without a key gives no feature`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = repoWithBranch(dir, listOf("add login"), "Merge branch 'feature/login'")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        assertThat(features(out)).isEmpty()
+    }
+
+    @Test
+    fun `a second run from the cache gives the same features`(
+        @TempDir dir: Path,
+        @TempDir out: Path,
+        @TempDir out2: Path
+    ) {
+        val repo = repoWithBranch(dir, listOf("add login", "fix login"), "Merge branch 'feature/PROJ-7'")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+        assertThat(run("-i", repo.dir.toString(), "-o", out2.toString(), "-f", "csv")).isEqualTo(0)
+
+        assertThat(features(out2)).isEqualTo(features(out))
+        assertThat(features(out2).map { it[0] }).containsExactly("PROJ-7")
+    }
+}

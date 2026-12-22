@@ -117,14 +117,14 @@ fun withRiskAggregates(ctx: WorkContext, churn: List<ChurnSizeRow>, risk: List<C
 }
 
 /**
- * `features` and `feature_classes`: the commits with the same ticket key and the classes they changed (PLAN-PRD 2.5,
- * point 8).
+ * `features` and `feature_classes`: the commits with the same key and the classes they changed. A commit has the
+ * keys of its own message or, without them, the keys of the merge that brought it in.
  */
 class FeaturesInsight(private val ctx: WorkContext) {
 
     fun analyze(): Pair<List<FeatureRow>, List<FeatureClassRow>> {
         val byKey = HashMap<String, MutableList<HistoryCommit>>()
-        for (c in ctx.commits) for (key in c.features.issueKeys) byKey.getOrPut(key) { ArrayList() }.add(c)
+        for (c in ctx.commits) for (key in c.featureKeys) byKey.getOrPut(key) { ArrayList() }.add(c)
         val features = ArrayList<FeatureRow>()
         val classRows = ArrayList<FeatureClassRow>()
         for ((key, commits) in byKey) {

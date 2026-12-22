@@ -39,7 +39,7 @@ data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String)
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 4
+    const val FORMAT_VERSION = 5
 
     fun of(
         version: ToolVersion,
@@ -145,6 +145,8 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             f.coAuthors.forEach { identity(o, it) }
             o.writeInt(f.subjectLength)
             o.writeBoolean(f.hasBody)
+            o.writeInt(c.mergeKeys.size)
+            c.mergeKeys.forEach { str(o, it) }
             o.writeInt(c.changes.size)
             for (ch in c.changes) {
                 str(o, ch.path)
@@ -180,6 +182,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             val co = List(i.readInt()) { identity(i) }
             val subject = i.readInt()
             val body = i.readBoolean()
+            val mergeKeys = List(i.readInt()) { str(i) }
             val changes = List(i.readInt()) {
                 FileChange(
                     str(i),
@@ -198,7 +201,8 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
                 merge,
                 message,
                 MessageFeatures(ignored, bugfix, keys, type, co, subject, body),
-                changes
+                changes,
+                mergeKeys,
             )
         }
         if (i.read() != -1) throw EOFException("trailing data")

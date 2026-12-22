@@ -71,7 +71,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         }
         val shas = GitCli.run(repo, listArgs).lineSequence().filter { it.isNotBlank() }.toList()
         val chunk = if (shas.isEmpty()) Chunk(emptyList(), false) else readChunks(shas, ignoreMerges, processes)
-        val structure = if (merges == 0) MergeStructure(emptyMap(), emptyList()) else readStructure(windowArgs, tip)
+        val structure = if (merges == 0) ReadStructure(emptyMap(), emptyList()) else readStructure(windowArgs, tip)
         return RawHistory(
             chunk.commits,
             total,
@@ -85,7 +85,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
     }
 
     /** The parents of every commit and the merges with their messages: no diff, so it is cheap. */
-    private fun readStructure(windowArgs: List<String>, tip: String): MergeStructure {
+    private fun readStructure(windowArgs: List<String>, tip: String): ReadStructure {
         val parents = GitCli.run(repo, listOf("rev-list", "--parents") + windowArgs + tip)
             .lineSequence().filter { it.isNotBlank() }
             .map { it.trim().split(' ') }
@@ -100,10 +100,10 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
             val fields = body.split('\u0000', limit = MERGE_FIELDS)
             RawMerge(fields[0], fields[1].toLong(), fields[2])
         }
-        return MergeStructure(parents, merges)
+        return ReadStructure(parents, merges)
     }
 
-    private class MergeStructure(val parents: Map<String, List<String>>, val merges: List<RawMerge>)
+    private class ReadStructure(val parents: Map<String, List<String>>, val merges: List<RawMerge>)
 
     private fun windowArgs(w: ReadWindow): List<String> = buildList {
         w.since?.let { add("--since=${it.epochSecond}") }

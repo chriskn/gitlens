@@ -23,7 +23,7 @@ class MessageFeatureExtractor(settings: Settings) {
         return MessageFeatures(
             ignored = ignored,
             bugfix = !ignored && bugfix.any { it.containsMatchIn(message) },
-            issueKeys = issueKeysOf(message),
+            issueKeys = keysIn(message),
             conventionalType = conventionalTypeOf(subject),
             coAuthors = coAuthorsOf(lines),
             subjectLength = subject.length,
@@ -31,7 +31,8 @@ class MessageFeatureExtractor(settings: Settings) {
         )
     }
 
-    private fun issueKeysOf(message: String): List<String> {
+    /** The ticket keys of [message], upper case, in order of first appearance. */
+    fun keysIn(message: String): List<String> {
         val found = LinkedHashSet<String>()
         for (pattern in issueKeys) {
             for (m in pattern.findAll(message)) {

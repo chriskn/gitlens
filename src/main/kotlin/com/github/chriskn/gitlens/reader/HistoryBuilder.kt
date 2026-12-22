@@ -15,7 +15,16 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
 
     private val extractor = MessageFeatureExtractor(settings)
 
-    fun build(raw: List<RawCommit>): List<HistoryCommit> {
+    /**
+     * [structure] says which merges brought which commits in (see [MergeGroups]); the keys of a merge come from its
+     * message, whatever `filters.ignoreCommitMessages` says about it.
+     */
+    fun build(raw: List<RawCommit>, structure: MergeStructure = MergeStructure.NONE): List<HistoryCommit> {
+        val mergeKeys = MergeGroups.keysByCommit(
+            structure.tip,
+            structure.parents,
+            structure.merges.map { MergeKeys(it.sha, it.committedEpoch, extractor.keysIn(it.message)) }
+        )
         val withFeatures = raw.map { it to extractor.extract(it.message) }
         val coAuthors = withFeatures.flatMap { it.second.coAuthors }.distinct()
         val mapped = if (coAuthors.isEmpty()) emptyMap() else GitCli.checkMailmap(repo, coAuthors)
@@ -30,6 +39,7 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
                     message = c.message,
                     features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),
                     changes = c.changes,
+                    mergeKeys = mergeKeys[c.sha].orEmpty(),
                 )
             }
         )

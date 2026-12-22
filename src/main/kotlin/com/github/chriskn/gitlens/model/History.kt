@@ -46,7 +46,12 @@ data class HistoryCommit(
     val message: String?,
     val features: MessageFeatures,
     val changes: List<FileChange>,
-)
+    /** The keys of the merge that brought the commit in; empty when no merge with keys did (see `MergeGroups`). */
+    val mergeKeys: List<String> = emptyList(),
+) {
+    /** The keys of the feature the commit belongs to: its own keys, or without them the keys of its merge. */
+    val featureKeys: List<String> get() = features.issueKeys.ifEmpty { mergeKeys }
+}
 
 /**
  * One line of `gitlens_anon_mapping.csv`: the pseudonym and the person behind it. Written only with `--write-mapping`.
