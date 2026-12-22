@@ -138,6 +138,8 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
                 listOf(
                     "log",
                     "--stdin",
+                    // the files of the first commit, also when log.showRoot is switched off
+                    "--root",
                     "--no-walk=unsorted",
                     "--encoding=UTF-8",
                     "--no-color",

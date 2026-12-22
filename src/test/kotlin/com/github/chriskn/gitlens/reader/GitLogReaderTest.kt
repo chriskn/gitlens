@@ -1,5 +1,7 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.CliRun.text
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.Identity
@@ -584,5 +586,17 @@ class GitLogReaderTest {
         assertThat(c.authored.offsetSeconds).isEqualTo(2 * 3600)
         assertThat(c.committed.instant).isEqualTo(Instant.parse("2026-03-03T03:30:00Z"))
         assertThat(c.committed.offsetSeconds).isEqualTo(-5 * 3600)
+    }
+
+    @Test
+    fun `the first commit has its files when the user hides them in git log`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("add", mapOf("p/Foo.java" to "package p;\nclass Foo {}\n"), date = "2025-01-01T10:00:00Z")
+        repo.git("config", "log.showRoot", "false")
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out)
+
+        assertThat(CliRun.rows(out, "classes").single().text("commits")).isEqualTo("1")
     }
 }

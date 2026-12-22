@@ -39,6 +39,8 @@ object GitBlame {
         val args = ArrayList<String>()
         args.add("blame")
         args.add("--incremental")
+        // Without it git marks the first commit as a boundary and its lines are lost in a period that starts earlier.
+        args.add("--root")
         if (since != null) args.add("--since=${GitCli.date(since)}")
         args.add(sha)
         args.add("--")

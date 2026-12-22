@@ -1,5 +1,7 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.CliRun.text
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -127,5 +129,19 @@ class GitBlameTest {
         val scan = GitBlame.blameFiles(repo.dir, repo.head(), listOf("A.java", "Missing.java"), null, 2)
         assertThat(scan.failed).containsExactly("Missing.java")
         assertThat(scan.linesByCommit).containsOnlyKeys("A.java")
+    }
+
+    @Test
+    fun `with a since before the first commit the lines of that commit count`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        val five = "  int a;\n".repeat(5)
+        repo.commit("add", mapOf("p/Foo.java" to "package p;\nclass Foo {\n$five}\n"), date = "2025-01-01T10:00:00Z")
+        repo.commit("more", mapOf("p/Bar.java" to "package p;\nclass Bar {\n$five}\n"), date = "2025-01-02T10:00:00Z")
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out, "--blame", "--since", "2020-01-01")
+
+        val lines = CliRun.rows(out, "insight_ownership_doa").associate { it.text("class") to it.text("blameLines") }
+        assertThat(lines).isEqualTo(mapOf("p.Bar" to "8", "p.Foo" to "8"))
     }
 }

@@ -42,7 +42,7 @@ data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String, va
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 6
+    const val FORMAT_VERSION = 7
 
     fun of(
         version: ToolVersion,

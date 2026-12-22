@@ -20,6 +20,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **Blame cache:** a file is blamed again when any commit that touches it or its content changed. Before, the key was the newest of these commits, so a merge that brought in an older change left the cached blame.
 - **Shallow clone:** the caches know how deep a shallow clone is. After `git fetch --deepen` or `--unshallow` the history is read and blamed again; before, the cut history was reported further.
 - **Early dates:** `--since 1970-01-01`, or a duration that reaches back before it such as `60y`, read no commit at all, because git takes a small number for something else than a time. Dates are now passed in a form that git reads back exactly.
+- **First commit:** with a `--since` before the first commit the lines of that commit were missing in the blame, and with `log.showRoot=false` in the configuration of the user it had no files.
 
 ### Changed
 
