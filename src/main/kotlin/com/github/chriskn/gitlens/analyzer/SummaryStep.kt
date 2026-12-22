@@ -19,7 +19,7 @@ object SummaryStage {
 }
 
 /**
- * The summary of PRD 3.5: what was read, what the filters dropped and which insights ran. The tool version, the schema
+ * The summary: what was read, what the filters dropped and which insights ran. The tool version, the schema
  * version and the format of the timestamp come from the caller, because the analyzer must not know the export.
  */
 class SummaryStep(

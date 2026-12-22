@@ -8,13 +8,13 @@ import java.util.concurrent.Executors
 
 /**
  * The result of blaming a set of files: for every file the number of lines per commit that last changed them, and the
- * files that could not be blamed (PLAN-PRD §5, Phase 8, D3 point 7).
+ * files that could not be blamed.
  */
 class BlameScan(val linesByCommit: Map<String, Map<String, Int>>, val failed: List<String>)
 
 /**
- * Blame by the `git blame --incremental` subprocess, one process per file, [processes] of them at the same time (D32:
- * no own algorithm and no extra dependency). `git blame` follows the renames of a file by itself. With [since] the
+ * Blame by the `git blame --incremental` subprocess, one process per file, [processes] of them at the same time (no own
+ * algorithm and no extra dependency). `git blame` follows the renames of a file by itself. With [since] the
  * blame is limited to that period: lines that are older belong to the boundary commit and are not counted, so every
  * counted line is attributed to a commit inside the period. Without [since] the root commit is the only boundary and it
  * counts.

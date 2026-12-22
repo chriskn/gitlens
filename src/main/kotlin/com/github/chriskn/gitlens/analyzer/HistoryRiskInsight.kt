@@ -16,7 +16,7 @@ import kotlin.math.sqrt
  * of the number of authors by Avelino et al., the Fractal Value and `main_author_inactive`. Each component is turned
  * into a Z-score over all classes, summed with `insights.historyRisk.weights` and scaled to 0 to 10 between the worst
  * and the best class. A score above `refactorAbove` is REFACTOR, above `superviseAbove` SUPERVISE, else OK. The weights
- * are own choices without a source and the calibration is open (PLAN-PRD §6).
+ * are own choices without a source and the calibration is open.
  */
 class HistoryRiskInsight(private val settings: Settings) {
 

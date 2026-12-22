@@ -15,7 +15,7 @@ import com.github.chriskn.gitlens.pipeline.RunInput
 import com.github.chriskn.gitlens.pipeline.Step
 
 /**
- * The only place that reads the touches of [FileHistory] and removes the duplicate commits of a file (R1): a commit
+ * The only place that reads the touches of [FileHistory] and removes the duplicate commits of a file: a commit
  * that changes a file twice along a rename chain is one commit of the file but two touches, whose lines both count.
  */
 object FactsBuilder {

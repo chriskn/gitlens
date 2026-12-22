@@ -1,6 +1,6 @@
 package com.github.chriskn.gitlens.model
 
-/** The outcome of one run: the data the writers need, or a failure with the exit code to report (PLAN-PRD §2.4). */
+/** The outcome of one run: the data the writers need, or a failure with the exit code to report. */
 sealed interface AnalysisResult {
 
     data class Success(
@@ -9,7 +9,7 @@ sealed interface AnalysisResult {
         val packages: List<PackageRow>,
         val changeCouplingClasses: List<CouplingRow>,
         val changeCouplingPackages: List<CouplingRow>,
-        /** The insights that ran; the others are null (PLAN-PRD section 6). */
+        /** The insights that ran; the others are null. */
         val insights: InsightResults = InsightResults(),
         /** The commits the tables are computed from, after pseudonymization and filters. */
         val commits: List<HistoryCommit> = emptyList(),

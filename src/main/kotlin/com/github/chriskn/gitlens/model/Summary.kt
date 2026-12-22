@@ -11,7 +11,7 @@ data class FilteredByReason(
 )
 
 /**
- * `gitlens_summary.json` (PLAN-PRD §2.9). The field order is the order in the file; [config] is the resolved
+ * `gitlens_summary.json`. The field order is the order in the file; [config] is the resolved
  * configuration as a JSON tree.
  */
 @Serializable

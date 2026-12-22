@@ -9,7 +9,7 @@ import com.charleskorn.kaml.YamlNull
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** The configuration is invalid: exit code 1 (PRD 5). [errors] has one line per problem, each naming the key. */
+/** The configuration is invalid: exit code 1. [errors] has one line per problem, each naming the key. */
 class ConfigException(val errors: List<String>, cause: Throwable? = null) : RuntimeException(
     if (errors.size == 1) errors.single() else "Invalid configuration:\n" + errors.joinToString("\n") { "  - $it" },
     cause
@@ -17,7 +17,7 @@ class ConfigException(val errors: List<String>, cause: Throwable? = null) : Runt
 
 /**
  * Loads `default-gitlens.yml` (bundled), merges the user's `gitlens.yml` over it and validates the result
- * (PLAN-PRD §2.5, §2.8). Maps are merged key by key; a list or a scalar in the user's file **replaces** the default.
+ *. Maps are merged key by key; a list or a scalar in the user's file **replaces** the default.
  * Unknown keys and wrong types are errors, never a silent fallback to the defaults.
  */
 object SettingsLoader {

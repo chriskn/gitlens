@@ -5,11 +5,11 @@ import com.github.chriskn.gitlens.model.FilterResult
 import com.github.chriskn.gitlens.model.HistoryCommit
 
 /**
- * `ignoreCommitMessages` and the path filter of `analysis.includePaths` and `analysis.excludePaths` (PLAN-PRD Phase
- * 10). A commit whose message matches an ignore pattern is dropped: it counts neither as a commit nor as a bug fix. A
- * commit keeps existing when the path filter removes all its files; it then simply has no files.
+ * `ignoreCommitMessages` and the path filter of `analysis.includePaths` and `analysis.excludePaths`. A commit whose
+ * message matches an ignore pattern is dropped: it counts neither as a commit nor as a bug fix. A commit keeps
+ * existing when the path filter removes all its files; it then simply has no files.
  *
- * `maxFilesPerCommit` is not a filter here: it only applies to Change Coupling (D24).
+ * `maxFilesPerCommit` is not a filter here: it only applies to Change Coupling.
  */
 class CommitFilter(settings: Settings) {
 

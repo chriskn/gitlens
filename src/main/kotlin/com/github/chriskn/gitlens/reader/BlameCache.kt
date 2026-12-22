@@ -14,9 +14,9 @@ import java.util.zip.GZIPOutputStream
 
 /**
  * The blame of a file only changes when a commit touches the file, so the result is kept per file under the key (path,
- * the last commit that touches the file) and the period (PLAN-PRD §5, Phase 8, D3 point 7 (d)). A later run blames only
+ * the last commit that touches the file) and the period. A later run blames only
  * the files whose key changed. The cache holds paths, commit ids and line counts, no names, and lives in the user's
- * directory, never in the output (§12.2, point 10).
+ * directory, never in the output.
  */
 class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {}) {
 

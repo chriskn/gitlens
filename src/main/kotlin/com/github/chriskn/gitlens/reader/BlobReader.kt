@@ -17,7 +17,7 @@ import java.nio.file.Path
 class BlobScan<T>(val items: List<T>, val skipped: List<String>)
 
 /**
- * Reads files from the Git objects of a commit, without a checkout (PLAN-PRD §5, Phase 8, D3: JGit is only used for
+ * Reads files from the Git objects of a commit, without a checkout (JGit is only used for
  * blobs and blame). Submodules (gitlinks, whose object is not in this repository) and symbolic links are skipped. A
  * text that is not valid UTF-8 is decoded with replacement characters.
  */

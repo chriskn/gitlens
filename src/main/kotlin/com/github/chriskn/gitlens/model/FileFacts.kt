@@ -3,7 +3,7 @@ package com.github.chriskn.gitlens.model
 import java.time.LocalDate
 
 /**
- * Everything that follows from the history of one file along its renames, computed once per run (R1). Plain data:
+ * Everything that follows from the history of one file along its renames, computed once per run. Plain data:
  * no formula sits in a getter, a consumer reads the value instead of deriving it again from the commits.
  */
 data class FileFacts(
@@ -23,12 +23,12 @@ data class FileFacts(
     val firstChange: LocalDate?,
     val lastChange: LocalDate?,
     val authors: AuthorStats,
-    /** The shas of the commits that touch the file and have at most `filters.maxFilesPerCommit` files (D24). */
+    /** The shas of the commits that touch the file and have at most `filters.maxFilesPerCommit` files. */
     val couplingCommits: Set<String>,
 )
 
 /**
- * What the commits of all classes of one package give; the commits are the union, not the sum of the classes (§2.2).
+ * What the commits of all classes of one package give; the commits are the union, not the sum of the classes.
  */
 data class PackageFacts(
     val packageName: String,

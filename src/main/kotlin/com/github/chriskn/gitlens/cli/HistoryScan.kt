@@ -27,7 +27,7 @@ object HistoryScan {
     )
 
     /**
-     * [since] and [until] are durations or dates like the options of the analysis (PLAN-PRD 2.6); null reads
+     * [since] and [until] are durations or dates like the options of the analysis; null reads
      * everything.
      */
     fun read(repo: Path, ref: String, since: String?, until: String?): Result {

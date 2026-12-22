@@ -35,8 +35,8 @@ import com.github.chriskn.gitlens.model.AnalysisResult
 import java.time.Clock
 
 /**
- * Root command. Without a subcommand it runs the analysis and writes the contract files (PLAN-PRD §2.8):
- * `gitlens -i <repo> -o <out> [options]`. Exit codes (PRD 5): 0 success, 1 technical or configuration error,
+ * Root command. Without a subcommand it runs the analysis and writes the contract files:
+ * `gitlens -i <repo> -o <out> [options]`. Exit codes: 0 success, 1 technical or configuration error,
  * 2 invalid command line arguments.
  */
 class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktCommand(name = "gitlens") {

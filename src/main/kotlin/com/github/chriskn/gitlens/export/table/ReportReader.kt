@@ -21,7 +21,7 @@ class ReportException(message: String, cause: Throwable? = null) : RuntimeExcept
 
 /**
  * The result of an earlier run, read back from its directory: `gitlens_summary.json` and every `gitlens_<table>.json`.
- * `check`, `diff` and `offboard` work on this and need no repository (PLAN-PRD, D4). A table is addressed by its name
+ * `check`, `diff` and `offboard` work on this and need no repository. A table is addressed by its name
  * without the `gitlens_` prefix, for example `classes` or `insight_truck_factor`; a table that the run did not write is
  * null.
  */

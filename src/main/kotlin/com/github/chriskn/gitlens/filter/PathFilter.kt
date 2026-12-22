@@ -4,7 +4,7 @@ import com.github.chriskn.gitlens.config.InvalidValueException
 
 /*
  * One path pattern of analysis.includePaths or analysis.excludePaths, matched against paths relative to the
- * repository root with a slash as separator (PLAN-PRD section 2.8, Phase 10). The rules follow .gitignore:
+ * repository root with a slash as separator. The rules follow .gitignore:
  *
  * - A star matches any characters except the slash, a question mark one character except the slash,
  *   [abc], [a-z] and [!x] are character classes.

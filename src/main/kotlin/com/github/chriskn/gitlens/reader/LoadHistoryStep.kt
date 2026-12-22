@@ -17,7 +17,7 @@ import com.github.chriskn.gitlens.pipeline.WindowStage
 
 /**
  * `Read → Message features → Mailmap → Anonymize`, or the snapshot cache. It is one step because the cache holds the
- * history only after the anonymization (D26); splitting it would change the cache key.
+ * history only after the anonymization; splitting it would change the cache key.
  */
 class LoadHistoryStep(private val toolVersion: String, private val schemaVersion: Int) : Step<LoadedHistory> {
     override val name = "LoadHistory"

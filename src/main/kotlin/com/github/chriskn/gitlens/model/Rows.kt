@@ -1,6 +1,6 @@
 package com.github.chriskn.gitlens.model
 
-/** One row of `gitlens_classes` (PRD 3.1). A value is null when the class has no commits in the read period. */
+/** One row of `gitlens_classes`. A value is null when the class has no commits in the read period. */
 data class ClassRow(
     val classFqn: String,
     val packageName: String,
@@ -21,7 +21,7 @@ data class ClassRow(
     val fractalValue: Double?,
 )
 
-/** One row of `gitlens_packages` (PRD 3.3). */
+/** One row of `gitlens_packages`. */
 data class PackageRow(
     val packageName: String,
     val classCount: Int,
@@ -35,7 +35,7 @@ data class PackageRow(
 
 enum class CouplingType { INTRA_PACKAGE, CROSS_PACKAGE, CROSS_TECH }
 
-/** One row of `gitlens_change_coupling_classes` or `gitlens_change_coupling_packages` (PRD 3.4). */
+/** One row of `gitlens_change_coupling_classes` or `gitlens_change_coupling_packages`. */
 data class CouplingRow(
     val sourceId: String,
     val targetId: String,

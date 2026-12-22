@@ -5,11 +5,11 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 
-/** The part of the history to read: committer dates from [since] to [until], both inclusive and both optional (D25). */
+/** The part of the history to read: committer dates from [since] to [until], both inclusive and both optional. */
 data class ReadWindow(val since: Instant?, val until: Instant?)
 
 /**
- * What the cache keeps: the history after `Read → Message features → Mailmap → Anonymize`, before the filters (D26).
+ * What the cache keeps: the history after `Read → Message features → Mailmap → Anonymize`, before the filters.
  */
 data class CachedHistory(
     val commits: List<HistoryCommit>,
@@ -20,10 +20,10 @@ data class CachedHistory(
     val renameDetectionSkipped: Boolean = false,
 )
 
-/** What the filter did, so the summary can say it (PLAN-PRD §2.3, point 6). */
+/** What the filter did, so the summary can say it. */
 data class FilterResult(val commits: List<HistoryCommit>, val ignoredMessages: Int)
 
-/** The analysed commit and the read period of one run: [start] and [end] are the dates the summary names (D25). */
+/** The analysed commit and the read period of one run: [start] and [end] are the dates the summary names. */
 data class AnalysisWindow(val sha: String, val start: LocalDate?, val end: LocalDate, val readWindow: ReadWindow)
 
 /** The history of a run: as read or cached, the pseudonym mapping (only filled in a fresh read) and the salt id. */

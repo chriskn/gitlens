@@ -10,7 +10,7 @@ import com.github.chriskn.gitlens.export.table.ReportException
 import java.nio.file.Path
 
 /**
- * Compares two report directories of the same repository (PLAN-PRD, D4). Exit code 0, or 2 when a report cannot be
+ * Compares two report directories of the same repository. Exit code 0, or 2 when a report cannot be
  * read.
  */
 class DiffCommand : CliktCommand(name = "diff") {

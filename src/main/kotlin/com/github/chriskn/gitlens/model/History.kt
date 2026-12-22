@@ -1,6 +1,6 @@
 package com.github.chriskn.gitlens.model
 
-/** A person as it appears in the history. [email] is null once the identity has been pseudonymized (PLAN-PRD §12). */
+/** A person as it appears in the history. [email] is null once the identity has been pseudonymized. */
 data class Identity(val name: String, val email: String?) {
 
     /**
@@ -11,7 +11,7 @@ data class Identity(val name: String, val email: String?) {
 }
 
 /**
- * What the patterns of `gitlens.yml` say about one commit message (PLAN-PRD §2.5). Derived before the raw text can be
+ * What the patterns of `gitlens.yml` say about one commit message. Derived before the raw text can be
  * dropped.
  */
 data class MessageFeatures(
@@ -37,12 +37,12 @@ data class MessageFeatures(
 data class HistoryCommit(
     val sha: String,
     val author: Identity,
-    /** The committer date (D25): it decides the period, the order of the walk, the ages and `window_end_date`. */
+    /** The committer date: it decides the period, the order of the walk, the ages and `window_end_date`. */
     val committed: GitTime,
     /** The author date and the author's UTC offset: the local time of day and the dates of the people. */
     val authored: GitTime,
     val isMerge: Boolean,
-    /** The full message; null in an anonymized run, because free text cannot be cleaned reliably (§12.2, point 5). */
+    /** The full message; null in an anonymized run, because free text cannot be cleaned reliably. */
     val message: String?,
     val features: MessageFeatures,
     val changes: List<FileChange>,

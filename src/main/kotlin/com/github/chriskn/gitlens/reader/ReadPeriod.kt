@@ -10,7 +10,7 @@ class EmptyReadPeriodException(message: String) : IllegalArgumentException(messa
 
 /**
  * The read period of a run: [start] and [end] are the dates the summary names, [window] is what the reader asks Git
- * for. A `since` date counts from 00:00 UTC, an `until` date up to and including 23:59:59 UTC (D25).
+ * for. A `since` date counts from 00:00 UTC, an `until` date up to and including 23:59:59 UTC.
  */
 data class ReadPeriod(val start: LocalDate?, val end: LocalDate, val window: ReadWindow) {
 

@@ -9,13 +9,12 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
- * `git` is missing or too old, the path is not a repository, or a git call failed. Reported with exit code 1 (PLAN-PRD
- * §5, D3).
+ * `git` is missing or too old, the path is not a repository, or a git call failed. Reported with exit code 1.
  */
 class GitException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
 /**
- * The calls to the `git` executable (D3). Options that a user's `~/.gitconfig` could change are set explicitly by the
+ * The calls to the `git` executable. Options that a user's `~/.gitconfig` could change are set explicitly by the
  * callers, so the same repository gives the same numbers on every machine.
  */
 // one function per git call
@@ -149,7 +148,7 @@ object GitCli {
         return run(repo, "rev-parse", "--verify", "--end-of-options", "$ref^{commit}").trim()
     }
 
-    /** The committer date of [sha] (D25: all time values use the committer date). */
+    /** The committer date of [sha] (all time values use the committer date). */
     fun committerDate(repo: Path, sha: String): Instant =
         Instant.ofEpochSecond(run(repo, "log", "-1", "--format=%ct", sha).trim().toLong())
 

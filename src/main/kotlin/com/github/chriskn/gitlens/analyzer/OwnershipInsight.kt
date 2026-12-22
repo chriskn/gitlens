@@ -36,7 +36,7 @@ fun blameByAuthor(
 }
 
 /**
- * DoA and Truck Factor exactly after Avelino et al. (2016), `ownership_doa` (PLAN-PRD §2.7, points 1 and 2, D22):
+ * DoA and Truck Factor exactly after Avelino et al. (2016), `ownership_doa`:
  * `DoA = 3.293 + 1.098·FA + 0.164·DL − 0.321·ln(1 + AC)` with `FA` = 1 for the author of the first change in the read
  * period (the creator when the whole history is read), `DL` the number of changes by the author and `AC` the number of
  * changes by all others. An author of a file has a DoA of at least 3.293 and more than 0.75 of the highest DoA of the

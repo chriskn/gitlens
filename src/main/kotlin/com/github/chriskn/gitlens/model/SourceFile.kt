@@ -4,8 +4,8 @@ package com.github.chriskn.gitlens.model
 const val DEFAULT_PACKAGE = "(default)"
 
 /**
- * A `.java` or `.kt` file at the analysed commit (PLAN-PRD §4). [classFqn] is the package plus the file name, the key
- * that joins to jarlens (PRD 4.1); [loc] is the number of lines of the file in the commit, read from the Git object.
+ * A `.java` or `.kt` file at the analysed commit. [classFqn] is the package plus the file name, the key
+ * that joins to jarlens; [loc] is the number of lines of the file in the commit, read from the Git object.
  */
 data class SourceFile(
     val path: String,

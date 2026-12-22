@@ -1,6 +1,6 @@
 package com.github.chriskn.gitlens.config
 
-/** The command line values that replace the configuration (PLAN-PRD §2.8). A null or empty value changes nothing. */
+/** The command line values that replace the configuration. A null or empty value changes nothing. */
 data class CliOverrides(
     val branch: String? = null,
     val since: String? = null,

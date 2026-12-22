@@ -5,7 +5,7 @@ import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
 
 /**
- * Applies the configured patterns to a commit message (PLAN-PRD §2.5). There is no keyword, ticket scheme or type in
+ * Applies the configured patterns to a commit message. There is no keyword, ticket scheme or type in
  * this class: everything comes from [Settings]. Patterns are Java regular expressions used with `find()` on the whole
  * message (subject and body).
  */

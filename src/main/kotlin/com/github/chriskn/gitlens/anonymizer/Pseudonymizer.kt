@@ -34,7 +34,7 @@ object GitlensHome {
 }
 
 /**
- * The salt of the pseudonyms (PLAN-PRD §12.2, point 6). Without a file one is created once, **outside** the analysed
+ * The salt of the pseudonyms. Without a file one is created once, **outside** the analysed
  * repository and the output directory, so runs on the same machine give the same pseudonyms and the salt is never
  * published with a report.
  */
@@ -73,7 +73,7 @@ object SaltStore {
 
 /**
  * Replaces every name and e-mail address by a pseudonym and removes the raw message text. It runs once, after
- * `.mailmap` and before the filters, so analyzers and writers only ever see pseudonyms (PLAN-PRD §12.2, points 1 to 5).
+ * `.mailmap` and before the filters, so analyzers and writers only ever see pseudonyms.
  *
  * - `pseudonymize`: `author-` plus the first 8 hex characters of HMAC-SHA256(salt, canonical identity). The same salt
  *   gives the same pseudonym in every run, file and insight.

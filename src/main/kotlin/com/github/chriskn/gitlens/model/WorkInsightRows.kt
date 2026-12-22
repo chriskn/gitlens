@@ -2,7 +2,7 @@ package com.github.chriskn.gitlens.model
 
 import java.time.LocalDate
 
-/** One row of `gitlens_insight_commit_messages`: the hygiene of one commit message (PLAN-PRD section 6). */
+/** One row of `gitlens_insight_commit_messages`: the hygiene of one commit message. */
 data class CommitMessageRow(
     val commitSha: String,
     val author: String,
@@ -21,7 +21,7 @@ data class CommitMessageRow(
     val bigBang: Boolean,
 )
 
-/** One row of `gitlens_insight_commit_risk`: a heuristic score from 0 to 10, not validated (PLAN-PRD section 6). */
+/** One row of `gitlens_insight_commit_risk`: a heuristic score from 0 to 10, not validated. */
 data class CommitRiskRow(
     val commitSha: String,
     val author: String,
@@ -35,8 +35,7 @@ data class CommitRiskRow(
 )
 
 /**
- * One row of `gitlens_insight_features`: a feature is the set of commits with the same ticket key (PLAN-PRD 2.5, point
- * 8).
+ * One row of `gitlens_insight_features`: a feature is the set of commits with the same ticket key.
  */
 data class FeatureRow(
     val issueKey: String,

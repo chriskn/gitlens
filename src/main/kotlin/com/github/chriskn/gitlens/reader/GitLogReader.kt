@@ -49,7 +49,7 @@ data class RawHistory(
 )
 
 /**
- * Reads the history with parallel `git log` processes (D3, measured in Phase 8): the commit list comes from
+ * Reads the history with parallel `git log` processes: the commit list comes from
  * `git rev-list`, is cut into contiguous chunks and every chunk is read by one process. The chunks are joined in list
  * order, so the result does not depend on the number of processes.
  */
@@ -62,7 +62,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         val merges = GitCli.run(repo, listOf("rev-list", "--merges", "--count") + windowArgs + tip).trim().toInt()
         val listArgs = buildList {
             add("rev-list")
-            // Children before parents, otherwise newest committer date first: the rename chain of Phase 11 needs a
+            // Children before parents, otherwise newest committer date first: the rename chain needs a
             // parent before its child.
             add("--date-order")
             if (ignoreMerges) add("--no-merges")

@@ -58,7 +58,7 @@ private fun <R> enum(metric: Metric, f: (R) -> Enum<*>?) = column(metric, Column
 private fun <R> bool(metric: Metric, f: (R) -> Boolean?) = column(metric, ColumnType.BOOLEAN, f)
 
 /**
- * The tables of the output contract (PRD 3.1, 3.3, 3.4). Column names and order must not change without a new schema
+ * The tables of the output contract. Column names and order must not change without a new schema
  * version.
  */
 object Tables {
@@ -126,7 +126,7 @@ object Tables {
         couplingOrder
     )
 
-    // ---- Insights (PLAN-PRD section 6): files gitlens_insight_<name>, the first key is class_fqn
+    // ---- Insights: files gitlens_insight_<name>, the first key is class_fqn
 
     val churnSize = TableDef<ChurnSizeRow>(
         fileBase = "gitlens_insight_churn_size",
@@ -329,7 +329,7 @@ object Tables {
     )
 
     /**
-     * The legend of D40: every column of the tables of the run and every summary field, with the text of its registry
+     * The legend: every column of the tables of the run and every summary field, with the text of its registry
      * entry.
      */
     val legend = TableDef<LegendRow>(

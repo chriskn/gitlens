@@ -64,9 +64,8 @@ class RunOptions(
 )
 
 /**
- * `Read → Message features → Mailmap → Anonymize → Filter → …` (PLAN-PRD §2.4). Phase 10 delivers the reading side:
- * the history is read (or taken from the cache), pseudonymized and filtered, and the summary carries the counters.
- * The tables stay empty until Phases 11 and 12 compute them.
+ * `Read → Message features → Mailmap → Anonymize → Filter → …`: the history is read (or taken from the cache),
+ * pseudonymized and filtered, the metrics and insights are computed from it, and the summary carries the counters.
  */
 object AnalysisRunner {
 

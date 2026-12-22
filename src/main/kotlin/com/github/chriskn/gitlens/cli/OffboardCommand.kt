@@ -21,7 +21,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * What if these authors left (PLAN-PRD, 12.3, D11)? Reads the report of a run with `--blame` and needs no repository. A
+ * What if these authors left? Reads the report of a run with `--blame` and needs no repository. A
  * person is given as a name or pseudonym from the report, or as an e-mail address together with the salt file of the
  * run, from which the pseudonym is computed; there is no mapping file.
  */

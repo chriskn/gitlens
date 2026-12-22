@@ -9,7 +9,7 @@ import com.github.chriskn.gitlens.pipeline.Step
 import com.github.chriskn.gitlens.pipeline.StepFailure
 import com.github.chriskn.gitlens.pipeline.WindowStage
 
-/** Resolves the analysed commit and the read period from the settings (D25). Fails when the period is empty. */
+/** Resolves the analysed commit and the read period from the settings. Fails when the period is empty. */
 class ResolveWindowStep : Step<AnalysisWindow> {
     override val name = "ResolveWindow"
     override val produces: ResultKey<AnalysisWindow> = WindowStage.WINDOW

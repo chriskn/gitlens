@@ -4,11 +4,11 @@ import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.PackageRow
 
 /**
- * The columns of `gitlens_packages` (PRD 3.3). The values come from sets of commits, not from sums over files: a commit
- * that changes five classes of a package is one commit of the package (PLAN-PRD §2.2, the PoC counted it five times).
+ * The columns of `gitlens_packages`. The values come from sets of commits, not from sums over files: a commit
+ * that changes five classes of a package is one commit of the package, not five.
  * A file belongs to the package it has in the analysed commit, with its whole history.
  *
- * `co_changed_packages_count` needs the Change Coupling of Phase 12 and is 0 until then.
+ * `co_changed_packages_count` is the number of packages the package is coupled to by the Change Coupling.
  */
 class PackageMetricsAnalyzer {
 

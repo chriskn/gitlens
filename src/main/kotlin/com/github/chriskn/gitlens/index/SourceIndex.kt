@@ -4,7 +4,7 @@ import com.github.chriskn.gitlens.model.DEFAULT_PACKAGE
 import com.github.chriskn.gitlens.model.SourceFile
 
 /**
- * Finds the `package` of a Java or Kotlin file without a parser (PLAN-PRD §4: a header scanner is enough because
+ * Finds the `package` of a Java or Kotlin file without a parser (a header scanner is enough because
  * there is no method level). It skips whitespace, comments and file annotations, then reads the declaration.
  * Kotlin comments nest, Java comments do not.
  */
@@ -128,7 +128,7 @@ object HeaderScanner {
     }
 }
 
-/** Which files are source files and what the table calls them (PLAN-PRD §4, PRD 4.1). */
+/** Which files are source files and what the table calls them. */
 object SourceIndex {
 
     fun isSource(path: String): Boolean = path.endsWith(".java") || path.endsWith(".kt")

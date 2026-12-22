@@ -12,7 +12,7 @@ import com.github.chriskn.gitlens.reader.GitException
 import java.nio.file.Path
 
 /**
- * Suggests `.mailmap` lines for the people who appear under more than one name or address (PRD 5). One person with two
+ * Suggests `.mailmap` lines for the people who appear under more than one name or address. One person with two
  * names is one author only after the `.mailmap` says so; otherwise every metric counts them twice.
  */
 object MailmapSuggester {

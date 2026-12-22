@@ -11,14 +11,14 @@ enum class MetricLevel { CLASS, PACKAGE, COUPLING, COMMIT, AUTHOR, TICKET, SUMMA
 enum class MetricCategory { CHANGE, FIXES, AUTHORSHIP, COUPLING, OWNERSHIP, RISK, WORK, PROVENANCE }
 
 /**
- * The one place that names a value of the output and says what it is (R2, D38). Every column of every table and every
+ * The one place that names a value of the output and says what it is. Every column of every table and every
  * field of the summary has an entry; the tables, the summary and the legend read it. [id] is the internal name,
  * [label] the header of CSV and Excel, [key] the key of JSON and [shortLabel] the header of a narrow column. Two
  * entries may have the same id when the same name means something else in another table (`commit_count` of a ticket and
  * of an author); the legend then gives the description of the table's own entry.
  *
  * The description says what the value measures, its formula or definition, its unit and, where there is one, its
- * source: a paper or "own choice" as in `research/METRICS-VERIFICATION.md`. It has no default on purpose.
+ * source: a paper or "own choice" as the legend says. It has no default on purpose.
  */
 @Suppress("LongParameterList") // one row of a table of values, every field is a column of the legend
 enum class Metric(

@@ -100,7 +100,7 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
     }
 }
 
-/** `churn_size` gets the mean and the maximum `risk_score` of the commits that touched a class (PLAN-PRD section 6). */
+/** `churn_size` gets the mean and the maximum `risk_score` of the commits that touched a class. */
 fun withRiskAggregates(ctx: WorkContext, churn: List<ChurnSizeRow>, risk: List<CommitRiskRow>): List<ChurnSizeRow> {
     val score = risk.associate { it.commitSha to it.riskScore }
     val byClass = HashMap<String, MutableList<Double>>()

@@ -8,12 +8,12 @@ import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.SourceFile
 
 /**
- * The Change Coupling tables of PRD 3.4 and the number of coupled packages per package (`co_changed_packages_count`).
+ * The Change Coupling tables and the number of coupled packages per package (`co_changed_packages_count`).
  */
 class CouplingResult(
     val classes: List<CouplingRow>,
     val packages: List<CouplingRow>,
-    /** Commits with more than `filters.maxFilesPerCommit` files; they are left out here and only here (D24). */
+    /** Commits with more than `filters.maxFilesPerCommit` files; they are left out here and only here. */
     val excludedCommits: Int,
     val coChangedPackages: Map<String, Int>,
 )
@@ -21,7 +21,7 @@ class CouplingResult(
 /**
  * Change Coupling after Code Maat (Tornhill): two elements are coupled by the commits that change both.
  * `shared_commits`, `source_commits` and `target_commits` are counted in the same set of commits, those with at most
- * `maxFilesPerCommit` files (D24). `coupling_degree = shared / average(source_commits, target_commits)` (D8),
+ * `maxFilesPerCommit` files. `coupling_degree = shared / average(source_commits, target_commits)`,
  * `jaccard_index = shared / (source + target - shared)`. An element is a class (`class_fqn`) or, for a file without a
  * JVM class, the `repo_path`; only files of the analysed commit take part, along their renames. A pair is listed once,
  * `source_id < target_id`. A pair of packages is counted in commits, not derived from pairs of files.

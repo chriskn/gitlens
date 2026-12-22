@@ -6,7 +6,7 @@ import com.github.chriskn.gitlens.model.Identity
 import java.nio.file.Path
 
 /**
- * `Message features → Mailmap` of the pipeline (PLAN-PRD §2.4, D28): turns what `git log` returned into the history
+ * `Message features → Mailmap` of the pipeline: turns what `git log` returned into the history
  * model. The author is already mapped by `git log` (`%aN`, `%aE`); the co-authors of the trailers are mapped here with
  * `git check-mailmap`, so both kinds of identity follow the same `.mailmap` rules. The raw text is still present at
  * this point; the pseudonymizer removes it afterwards.

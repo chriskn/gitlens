@@ -10,7 +10,7 @@ import com.github.chriskn.gitlens.model.SourceFile
 import java.time.LocalDate
 
 /**
- * The people who committed in the last `analysis.activeAuthorPeriod` before the end of the period (PLAN-PRD §2.7, D6).
+ * The people who committed in the last `analysis.activeAuthorPeriod` before the end of the period.
  */
 class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd: LocalDate) {
     private val active: Set<Identity>
@@ -25,8 +25,8 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
 }
 
 /**
- * The 19 columns of `gitlens_classes` (PRD 3.1) for the source files of the analysed commit. All values are relative to
- * the period that was read (§2.3): `*_window` equals `*_total`. Days count from [windowEnd] (UTC dates), not from the
+ * The 19 columns of `gitlens_classes` for the source files of the analysed commit. All values are relative to
+ * the period that was read: `*_window` equals `*_total`. Days count from [windowEnd] (UTC dates), not from the
  * clock.
  */
 class ClassMetricsAnalyzer(

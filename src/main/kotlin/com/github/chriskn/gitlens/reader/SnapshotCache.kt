@@ -35,7 +35,7 @@ data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String)
 /**
  * The key is a SHA-256 over everything that influences the cached state: repository, commit, period, merge handling,
  * path filter, the patterns, `.mailmap`, the git version, anonymization mode, salt id, and the versions of tool and
- * cache format (D26, PLAN-PRD §2.3, point 7). A snapshot is only reused for exactly the same key.
+ * cache format. A snapshot is only reused for exactly the same key.
  */
 object CacheKey {
 
@@ -83,7 +83,7 @@ object CacheKey {
         HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray(StandardCharsets.UTF_8)))
 }
 
-/** Gzip-compressed binary files in the user's directory, never in the output directory (PLAN-PRD §12.2, point 10). */
+/** Gzip-compressed binary files in the user's directory, never in the output directory. */
 class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = {}) {
 
     // A damaged cache file can fail anywhere while it is decoded; it is dropped and the history is read again.

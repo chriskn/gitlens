@@ -8,7 +8,7 @@ import java.math.RoundingMode
 import java.time.LocalDate
 import java.util.Locale
 
-/** One rounding and formatting rule for every format: a dot as decimal separator and three decimals (PRD 5). */
+/** One rounding and formatting rule for every format: a dot as decimal separator and three decimals. */
 object MetricText {
 
     const val DECIMALS = 3

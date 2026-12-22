@@ -25,7 +25,7 @@ class AuthorGraphRows(
     val lateNight: List<LateNightRow>
 )
 
-/** The keys of the insight results. They live here, not in a step class, so no step knows another one (D37). */
+/** The keys of the insight results. They live here, not in a step class, so no step knows another one. */
 object InsightStage {
     val OWNERSHIP = ResultKey<OwnershipInsightResult>("ownership")
     val HISTORY_RISK = ResultKey<List<HistoryRiskRow>>("historyRisk")

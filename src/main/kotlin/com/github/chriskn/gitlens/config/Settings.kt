@@ -3,8 +3,8 @@ package com.github.chriskn.gitlens.config
 import kotlinx.serialization.Serializable
 
 /**
- * The configuration of PLAN-PRD §2.8. Deliberately **without default values**: every value comes from the
- * bundled `default-gitlens.yml`, so no pattern, threshold or weight lives in code (§2.5, point 1). A key missing
+ * The configuration. Deliberately **without default values**: every value comes from the
+ * bundled `default-gitlens.yml`, so no pattern, threshold or weight lives in code. A key missing
  * from the default file fails decoding, which the tests rely on.
  */
 @Serializable
@@ -114,7 +114,7 @@ data class AnonymizeSettings(
     val saltFile: String,
 )
 
-/** The names accepted in `insights.enabled` (PLAN-PRD §6). */
+/** The names accepted in `insights.enabled`. */
 val KNOWN_INSIGHTS: Set<String> = linkedSetOf(
     "churn_size", "ownership_doa", "repeat_offenders", "bugfix_storms", "commit_risk",
     "commit_messages", "features", "authors", "author_graphs", "history_risk_score",

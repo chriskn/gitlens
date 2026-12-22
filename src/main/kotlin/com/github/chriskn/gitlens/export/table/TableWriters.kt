@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Version of the output contract, written into every JSON file and the summary (PLAN-PRD §2.1). */
+/** Version of the output contract, written into every JSON file and the summary. */
 const val SCHEMA_VERSION = 2
 
 /**

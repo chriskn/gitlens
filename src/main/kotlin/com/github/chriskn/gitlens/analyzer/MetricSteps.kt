@@ -10,7 +10,7 @@ import com.github.chriskn.gitlens.pipeline.RunInput
 import com.github.chriskn.gitlens.pipeline.Step
 import com.github.chriskn.gitlens.pipeline.WindowStage
 
-/** The class table (PRD 3.1). */
+/** The class table. */
 class ClassRowsStep : Step<List<ClassRow>> {
     override val name = "ClassRows"
     override val produces: ResultKey<List<ClassRow>> = MetricsStage.CLASS_ROWS
@@ -26,7 +26,7 @@ class ClassRowsStep : Step<List<ClassRow>> {
             .analyze(results[IndexStage.SOURCES].files, results[MetricsStage.FACTS])
 }
 
-/** The Change Coupling tables (PRD 3.4). */
+/** The Change Coupling tables. */
 class CouplingStep : Step<CouplingResult> {
     override val name = "Coupling"
     override val produces: ResultKey<CouplingResult> = MetricsStage.COUPLING
@@ -49,7 +49,7 @@ class CouplingStep : Step<CouplingResult> {
     }
 }
 
-/** The package table (PRD 3.2) with the number of coupled packages from the coupling result. */
+/** The package table with the number of coupled packages from the coupling result. */
 class PackageRowsStep : Step<List<PackageRow>> {
     override val name = "PackageRows"
     override val produces: ResultKey<List<PackageRow>> = MetricsStage.PACKAGE_ROWS

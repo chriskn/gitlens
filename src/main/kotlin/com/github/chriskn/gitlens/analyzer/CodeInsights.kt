@@ -13,11 +13,11 @@ import kotlin.math.ln
 import kotlin.math.pow
 
 /**
- * `churn_size`: how often and how recently a class changed, weighted by its size (PLAN-PRD §2.7, point 8): `score =
+ * `churn_size`: how often and how recently a class changed, weighted by its size: `score =
  * commit_count_total × ln(1 + loc) × 2^(−d / halfLife)`, with `d` the days from the last change to the end of the
  * period. "Churn" is the frequency of change like in Tornhill, not `lines_churned`. This is no hotspot in his sense,
  * because no complexity is in it; the hotspot comes with the join to jarlens. The size is the number of lines of the
- * blob at the analysed commit, so the score needs no blame (D27).
+ * blob at the analysed commit, so the score needs no blame.
  */
 class ChurnSizeInsight(private val settings: Settings, private val windowEnd: LocalDate) {
 
@@ -85,7 +85,7 @@ class RepeatOffendersInsight(private val settings: Settings) {
  * `bugfix_storms`: at least `insights.bugfixStorm.minFixes` bug-fix commits of one class inside
  * `insights.bugfixStorm.window`. A storm starts at a fix and takes every fix up to the window after it, counted in UTC
  * calendar dates from the date of that first fix (`1m` after 31 January is 28 February); the next storm starts after
- * the last fix of the storm. Both parameters are own choices without a source (PLAN-PRD §6).
+ * the last fix of the storm. Both parameters are own choices without a source.
  */
 class BugfixStormsInsight(private val settings: Settings) {
 

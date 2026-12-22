@@ -2,7 +2,7 @@ package com.github.chriskn.gitlens.model
 
 import java.time.LocalDate
 
-/** One row of `gitlens_insight_churn_size` (PLAN-PRD §6 and §2.7, point 8). */
+/** One row of `gitlens_insight_churn_size`. */
 data class ChurnSizeRow(
     val classFqn: String,
     val packageName: String,
@@ -65,7 +65,7 @@ data class InsightResults(
 )
 
 /**
- * One row of `gitlens_insight_ownership_doa` (PLAN-PRD §2.7, points 1 and 2). [classFqn] is the `class_fqn` of a class
+ * One row of `gitlens_insight_ownership_doa`. [classFqn] is the `class_fqn` of a class
  * or, for a file without a JVM class, its `repo_path`. The blame columns are null when the file was not blamed.
  */
 data class OwnershipRow(

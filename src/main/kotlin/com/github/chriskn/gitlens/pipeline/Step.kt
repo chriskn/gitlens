@@ -13,7 +13,7 @@ interface Results {
 
 /**
  * One unit of work of a [Stage]. It reads the results it [needs] and produces exactly one result, [produces]. Steps
- * never call each other; results flow forward through the result store (D37).
+ * never call each other; results flow forward through the result store.
  */
 interface Step<T : Any> {
     val name: String
