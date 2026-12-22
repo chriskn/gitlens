@@ -223,4 +223,25 @@ class ArchitectureTest {
         }
         return result
     }
+
+    /** A comment gives the reason, not the number of a decision, a phase or a planning file that readers cannot see. */
+    @Test
+    fun `no source names a decision, a phase or a planning file`() {
+        val internal = Regex(
+            """PLAN-PRD|PLAN\.md|\.planning|research/|Anforderungs|\bPRD\b|\bD[0-9]{1,2}\b|""" +
+                """[Pp]hase [0-9]|\([0-9]{2}-0[0-9]"""
+        )
+        val own = setOf("ArchitectureTest.kt", "DocsColumnsTest.kt")
+        val offenders = listOf("src/main", "src/test").flatMap { root ->
+            Files.walk(Path.of(root)).use { paths ->
+                paths.filter { it.toString().endsWith(".kt") && it.fileName.toString() !in own }
+                    .flatMap { file ->
+                        Files.readAllLines(file).withIndex()
+                            .filter { internal.containsMatchIn(it.value) }
+                            .map { "$file:${it.index + 1}" }.stream()
+                    }.toList()
+            }
+        }
+        assertThat(offenders).describedAs("lines that name an internal reference").isEmpty()
+    }
 }
