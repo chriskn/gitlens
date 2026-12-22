@@ -52,12 +52,12 @@ object FactsBuilder {
     }
 
     /**
-     * The last commit that touches each of [paths], counted over [commitsNewestFirst], which are all commits and not
-     * only the filtered ones. A path no commit touches has no entry in the result of [FileHistory], hence null.
+     * The commits that touch each of [paths], counted over [commitsNewestFirst], which are all commits and not only the
+     * filtered ones. A path no commit touches has an empty list.
      */
-    fun lastTouchingCommits(commitsNewestFirst: List<HistoryCommit>, paths: Collection<String>): Map<String, String?> {
+    fun touchingCommits(commitsNewestFirst: List<HistoryCommit>, paths: Collection<String>): Map<String, List<String>> {
         val touches = FileHistory.build(commitsNewestFirst, paths.toSet())
-        return paths.associateWith { touches[it]?.lastOrNull()?.commit?.sha }
+        return paths.associateWith { path -> touches[path].orEmpty().map { it.commit.sha }.distinct() }
     }
 
     private fun fileFacts(path: String, touches: List<Touch>, couplingLimit: Int): FileFacts {

@@ -1,5 +1,7 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.CliRun.text
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ReadWindow
 import org.assertj.core.api.Assertions.assertThat
@@ -77,6 +79,32 @@ class BlameCacheTest {
         assertThat(
             run3.linesByCommit.getValue("A.java")
         ).containsExactlyInAnyOrderEntriesOf(mapOf(first to 2, second to 1))
+    }
+
+    @Test
+    fun `a merge that brings in an older change blames the file again`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        val path = "src/main/java/p/Foo.java"
+        val base = "package p;\nclass Foo {\n" + (1..60).joinToString("") { "  int f$it = $it;\n" } + "}\n"
+        repo.commit("add", mapOf(path to base), "Ann", "ann@x.test", "2025-01-01T10:00:00Z")
+        repo.git("checkout", "-q", "-b", "side")
+        val side = base.replace("f2 = 2", "f2 = 22")
+        repo.commit("side", mapOf(path to side), "Bob", "bob@x.test", "2025-01-05T10:00:00Z")
+        repo.git("checkout", "-q", "main")
+        val late = base.replace("f59 = 59", "f59 = 0")
+        repo.commit("late", mapOf(path to late), "Ann", "ann@x.test", "2025-01-10T10:00:00Z")
+        fun minor(name: String, vararg args: String): String? {
+            val out = tmp.resolve(name)
+            CliRun.analyse(tmp.resolve("home"), dir, out, "--blame", *args)
+            return CliRun.rows(out, "insight_ownership_doa").single().text("blameMinorContributors")
+        }
+        minor("before")
+        repo.git("merge", "-q", "--no-ff", "side", "-m", "merge side", date = "2025-01-12T10:00:00Z")
+
+        val fresh = minor("fresh", "--no-cache")
+
+        assertThat(fresh).isEqualTo("1")
+        assertThat(minor("cached")).isEqualTo(fresh)
     }
 
     @Test

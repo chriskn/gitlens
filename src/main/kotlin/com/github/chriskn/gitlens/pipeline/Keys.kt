@@ -38,7 +38,7 @@ object IndexStage {
 
 /** The blame chain: text files, the cache key of each file, the blame itself and its lines per author. */
 object BlameStage {
-    val TEXT_FILES = ResultKey<List<String>>("textFiles")
+    val TEXT_FILES = ResultKey<Map<String, String>>("textFiles")
     val BLAME_KEYS = ResultKey<Map<String, String?>>("blameKeys")
     val BLAME_SCAN = ResultKey<BlameScanResult>("blameScan")
     val BLAME_BY_AUTHOR = ResultKey<BlameByAuthor>("blameByAuthor")

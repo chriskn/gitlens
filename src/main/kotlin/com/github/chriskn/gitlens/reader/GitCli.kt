@@ -180,6 +180,12 @@ object GitCli {
         ).split('\u0000').filter { it.isNotEmpty() }.map { it.removePrefix(prefix) }.sorted()
     }
 
+    /** The blob id of every file of the tree of [sha] by its path. */
+    fun blobIds(repo: Path, sha: String): Map<String, String> =
+        run(repo, "ls-tree", "-r", "-z", "--full-tree", sha).split('\u0000').filter { it.isNotEmpty() }.associate {
+            it.substringAfter('\t') to it.substringBefore('\t').substringAfterLast(' ')
+        }
+
     fun isShallow(repo: Path): Boolean = run(repo, "rev-parse", "--is-shallow-repository").trim() == "true"
 
     /**

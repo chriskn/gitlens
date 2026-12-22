@@ -68,7 +68,7 @@ object InsightSteps {
         val files = r[IndexStage.SOURCES].files
         val sourcePaths = files.map { it.path }.toSet()
         val elements = files.map { OwnershipElement(it.classFqn, it.packageName, it.path) } +
-            r[BlameStage.TEXT_FILES].filter { it !in sourcePaths }.map { OwnershipElement(it, "", it) }
+            r[BlameStage.TEXT_FILES].keys.filter { it !in sourcePaths }.map { OwnershipElement(it, "", it) }
         OwnershipInsight(r[RunInput.SETTINGS], r[FilterStage.FILTERED].commits, r[WindowStage.WINDOW].end)
             .analyze(elements, r[MetricsStage.FACTS], r[BlameStage.BLAME_BY_AUTHOR].lines)
     }
