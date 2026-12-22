@@ -6,8 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * `gitlens.yml.example` in the repository root is the bundled default file with its own first line (PLAN-PRD 2.5, point
- * 7).
+ * `gitlens.yml.example` in the repository root is the bundled default file with its own first line.
  */
 class ExampleConfigTest {
 

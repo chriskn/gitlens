@@ -7,7 +7,7 @@ import com.github.chriskn.gitlens.model.camelKey
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** R2: every value of the output has one entry with a description (16-03). */
+/** Every value of the output has one entry with a description. */
 class MetricRegistryTest {
 
     /** Written by `gitlens offboard`, which has its own table outside [Tables]. */

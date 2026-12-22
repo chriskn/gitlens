@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.LocalDate
 
-/** The facts against values counted by hand (16-02, step 1). */
+/** The facts against values counted by hand. */
 class FactsBuilderTest {
 
     private val ann = Identity("Ann", null)

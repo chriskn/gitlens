@@ -23,8 +23,7 @@ import java.time.ZoneOffset
 import java.util.zip.GZIPInputStream
 
 /**
- * The reading side of the pipeline from the command line: counters, cache, pseudonyms and the leak test of PLAN-PRD
- * §12.4.
+ * The reading side of the pipeline from the command line: counters, cache, pseudonyms and the leak test.
  */
 class ReadingPipelineTest {
 
@@ -408,7 +407,7 @@ class ReadingPipelineTest {
         assertThat(column(authors, "Commits")).containsExactlyInAnyOrder("3", "1")
     }
 
-    // ------------------------------------------------------------------ the leak test of PLAN-PRD 12.4
+    // ------------------------------------------------------------------ the leak test
 
     private val secrets =
         listOf(
@@ -471,8 +470,7 @@ class ReadingPipelineTest {
         secrets.forEach { assertThat(everything.contains(it)).describedAs("found '$it'").isFalse() }
     }
 
-    // ------------------------------------------------------------------ all formats, all insights, blame (PLAN-PRD
-    // phase 15)
+    // ------------------------------------------------------------------ all formats, all insights, blame
 
     /** Every file of [dir] as text; a workbook is unzipped, because its text is compressed. */
     private fun allText(dir: Path): String = Files.walk(dir).use { s ->

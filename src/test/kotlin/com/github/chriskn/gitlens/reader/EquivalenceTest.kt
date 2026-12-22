@@ -9,7 +9,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The acceptance test of Phase 10 (PLAN-PRD, Phase 8, D3, point 6): the reader returns exactly the numbers of the
+ * The acceptance test: the reader returns exactly the numbers of the
  * measurement prototype on two real repositories at fixed commits. It needs clones of both repositories and takes about
  * half a minute, so it only runs with
  * `gradlew test -Dgitlens.equivalence=true -Dgitlens.equivalence.checkstyle=<path> -Dgitlens.equivalence.beam=<path>`.

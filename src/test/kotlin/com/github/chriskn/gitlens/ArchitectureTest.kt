@@ -13,7 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The layers of PLAN-PRD §3. Every package of the product is checked, so any new violation fails the test.
+ * The layers. Every package of the product is checked, so any new violation fails the test.
  */
 class ArchitectureTest {
 
@@ -62,13 +62,13 @@ class ArchitectureTest {
         rule.check(classes)
     }
 
-    /** R1: only the facts code reads the touches of the file history and removes duplicate commits (16-02). */
+    /** Only the facts code reads the touches of the file history and removes duplicate commits. */
     @Test
     fun `only the facts builder and the facts step use the file history and its touches`() {
         val owners = """.*\.(FactsBuilder|FactsStep|FileHistory|FileHistoryKt|Touch)(\$.*)?"""
         val rule = noClasses().that().haveNameNotMatching(owners)
             .should().dependOnClassesThat().haveNameMatching(""".*\.(FileHistory|Touch)(\$.*)?""")
-            .because("R1: the history of a file is turned into facts once, in the FactsBuilder")
+            .because("the history of a file is turned into facts once, in the FactsBuilder")
         rule.check(classes)
     }
 
@@ -97,7 +97,7 @@ class ArchitectureTest {
     }
 
     /**
-     * R2: one formatting rule per type and unit. No other file formats a number; hex of a hash (`%02x`) is no number.
+     * One formatting rule per type and unit. No other file formats a number; hex of a hash (`%02x`) is no number.
      */
     @Test
     fun `numbers are formatted only in MetricText`() {
@@ -110,7 +110,7 @@ class ArchitectureTest {
         assertThat(offenders).describedAs("files that format a number outside MetricText").isEmpty()
     }
 
-    // ---------------------------------------------------------------- steps (D37, rule 5)
+    // ---------------------------------------------------------------- steps (no step knows another one)
 
     @Test
     fun `steps live in reader, filter, index and analyzer`() {

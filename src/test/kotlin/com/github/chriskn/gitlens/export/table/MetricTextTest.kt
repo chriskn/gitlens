@@ -4,7 +4,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** The one rounding and formatting rule of the output (16-04, step 1). */
+/** The one rounding and formatting rule of the output. */
 class MetricTextTest {
 
     @Test

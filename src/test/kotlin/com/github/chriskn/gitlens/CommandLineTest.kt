@@ -210,7 +210,7 @@ class CommandLineTest {
         assertThat(
             csv.lines()[1].startsWith("a.Invoice,a,src/main/java/a/Invoice.java,2,")
         ).describedAs("%s", csv).isTrue()
-        // The change coupling tables stay empty until Phase 12.
+        // The change coupling tables are written empty when the history has no commit that changes two files.
         assertThat(
             Json.parseToJsonElement(
                 Files.readString(out.resolve("json/gitlens_change_coupling_packages.json"))

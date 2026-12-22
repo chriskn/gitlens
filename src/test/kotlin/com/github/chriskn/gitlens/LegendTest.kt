@@ -19,7 +19,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
-/** D40: the legend is always written and says what every column of the run's tables and every summary field means. */
+/** The legend is always written and says what every column of the run's tables and every summary field means. */
 class LegendTest {
 
     private val clock = Clock.fixed(Instant.parse("2026-11-26T12:00:00Z"), ZoneOffset.UTC)

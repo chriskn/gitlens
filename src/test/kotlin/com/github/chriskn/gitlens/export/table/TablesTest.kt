@@ -35,7 +35,7 @@ class TablesTest {
     // ------------------------------------------------------------------ the contract
 
     @Test
-    fun `the class table has the 17 columns of PRD 3_1 in order`() {
+    fun `the class table has the 17 columns of the contract in order`() {
         assertThat(Tables.classes.header).isEqualTo(
             listOf(
                 "Class", "Package", "File Path", "Commits", "Lines Added",
@@ -47,7 +47,7 @@ class TablesTest {
     }
 
     @Test
-    fun `the package table has the columns of PRD 3_3 in order`() {
+    fun `the package table has the columns of the contract in order`() {
         assertThat(Tables.packages.header).isEqualTo(
             listOf(
                 "Package",
@@ -63,7 +63,7 @@ class TablesTest {
     }
 
     @Test
-    fun `both change coupling tables have the columns of PRD 3_4 in order`() {
+    fun `both change coupling tables have the columns of the contract in order`() {
         val expected = listOf(
             "Source",
             "Target",

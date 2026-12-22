@@ -538,7 +538,7 @@ class GitLogReaderTest {
         // Without a window both commits are read.
         assertThat(read(repo).commits.size).isEqualTo(2)
         // Git compares the committer date of every commit with since. The tip is dated before since, so the walk stops
-        // there and the parent, which is newer, is not reached (PLAN-PRD section 2.3, point 8: rebase and clock skew).
+        // there and the parent, which is newer, is not reached (rebase and clock skew).
         val cut = read(repo, ReadWindow(Instant.parse("2026-01-08T00:00:00Z"), null))
         assertThat(cut.commits.size).isEqualTo(0)
     }
