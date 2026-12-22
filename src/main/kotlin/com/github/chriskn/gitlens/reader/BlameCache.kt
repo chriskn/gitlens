@@ -121,7 +121,8 @@ fun GitBlame.blameCached(
             }
         )
     }
-    return CachedBlameScan(result, result.size - scan.linesByCommit.size, scan.linesByCommit.size, scan.failed)
+    val fromCache = result.size - scan.linesByCommit.size
+    return CachedBlameScan(result, fromCache, scan.linesByCommit.size, scan.failed, scan.ignoreListMissing)
 }
 
 private const val FIELDS_PER_LINE = 3

@@ -42,7 +42,8 @@ class CachedBlameScan(
     val linesByCommit: Map<String, Map<String, Int>>,
     val fromCache: Int,
     val blamed: Int,
-    val failed: List<String>
+    val failed: List<String>,
+    val ignoreListMissing: Boolean = false,
 )
 
 /** The blame of a run; [scan] is null when the period has no analysed commit. */

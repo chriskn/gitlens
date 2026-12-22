@@ -10,7 +10,12 @@ import java.util.concurrent.Executors
  * The result of blaming a set of files: for every file the number of lines per commit that last changed them, and the
  * files that could not be blamed.
  */
-class BlameScan(val linesByCommit: Map<String, Map<String, Int>>, val failed: List<String>)
+class BlameScan(
+    val linesByCommit: Map<String, Map<String, Int>>,
+    val failed: List<String>,
+    /** Whether git could not read a list of commits to ignore that the repository configures. */
+    val ignoreListMissing: Boolean = false,
+)
 
 /**
  * Blame by the `git blame --incremental` subprocess, one process per file, [processes] of them at the same time (no own
@@ -28,8 +33,14 @@ object GitBlame {
             val results = pool.invokeAll(tasks).map { it.get() }
             val ok = LinkedHashMap<String, Map<String, Int>>()
             val failed = ArrayList<String>()
-            for ((path, result) in results) result.onSuccess { ok[path] = it }.onFailure { failed.add(path) }
-            return BlameScan(ok, failed)
+            var ignoreListMissing = false
+            for ((path, result) in results) {
+                result.onSuccess { ok[path] = it }.onFailure {
+                    failed.add(path)
+                    ignoreListMissing = ignoreListMissing || it.message.orEmpty().contains(MISSING_IGNORE_LIST)
+                }
+            }
+            return BlameScan(ok, failed, ignoreListMissing)
         } finally {
             pool.shutdownNow()
         }
@@ -39,17 +50,21 @@ object GitBlame {
         val args = ArrayList<String>()
         args.add("blame")
         args.add("--incremental")
+        // A list of commits to ignore would change who wrote a line; the empty name clears the configured ones.
+        args.add("--ignore-revs-file=")
         // Without it git marks the first commit as a boundary and its lines are lost in a period that starts earlier.
         args.add("--root")
         if (since != null) args.add("--since=${GitCli.date(since)}")
         args.add(sha)
         args.add("--")
         args.add(path)
-        val running = GitCli.start(repo, args)
+        val running = GitCli.start(repo, args, ownConfigOnly = true)
         val text = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8)
         running.finish()
         return parseIncremental(text, skipBoundary = since != null)
     }
+
+    private const val MISSING_IGNORE_LIST = "could not open object name list"
 
     private val hunkHeader = Regex("^([0-9a-f]{40}) \\d+ \\d+ (\\d+)$")
 

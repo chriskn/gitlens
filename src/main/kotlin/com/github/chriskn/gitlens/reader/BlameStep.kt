@@ -38,7 +38,11 @@ class BlameStep : Step<BlameScanResult> {
                 BlameCache(options.cacheDir, CacheKey.shallowHash(options.input)) { warnings += it }
             },
         )
-        if (blame.failed.isNotEmpty()) {
+        if (blame.ignoreListMissing) {
+            warnings += "git blame cannot read the file that blame.ignoreRevsFile names in the configuration of " +
+                "the repository, so ${blame.failed.size} files have no blame values. Restore the file or remove " +
+                "the setting."
+        } else if (blame.failed.isNotEmpty()) {
             warnings += "${blame.failed.size} files could not be blamed and have no blame " +
                 "values, for example ${blame.failed.first()}."
         }

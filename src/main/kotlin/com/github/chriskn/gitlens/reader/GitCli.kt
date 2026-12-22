@@ -4,8 +4,10 @@ import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.Identity
 import java.io.IOException
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
@@ -65,7 +67,7 @@ object GitCli {
     fun versionLine(): String = versionText().trim()
 
     private fun versionText(): String = try {
-        val p = ProcessBuilder(executable, "--version").redirectErrorStream(true).start()
+        val p = inEnglish(ProcessBuilder(executable, "--version")).redirectErrorStream(true).start()
         val out = String(p.inputStream.readAllBytes(), StandardCharsets.UTF_8)
         p.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         out
@@ -89,9 +91,54 @@ object GitCli {
             "-c",
             "mailmap.file=",
             "-c",
-            "mailmap.blob=",
+            // A bare repository has no .mailmap in a working tree; the one of its HEAD counts.
+            "mailmap.blob=" + if (isBare(repo)) BARE_MAILMAP else "",
             "--no-pager"
         ) + args
+
+    /** Some warnings of git are recognised by their text, so it must not be translated. */
+    private fun inEnglish(builder: ProcessBuilder): ProcessBuilder = builder.apply { environment()["LC_ALL"] = "C" }
+
+    private val bare = ConcurrentHashMap<Path, Boolean>()
+
+    /** Whether [repo] is a bare repository; false also when git cannot tell, then the next call reports why. */
+    fun isBare(repo: Path): Boolean = bare.getOrPut(repo.toAbsolutePath().normalize()) {
+        try {
+            val p = inEnglish(ProcessBuilder(executable, "-C", repo.toString(), "rev-parse", "--is-bare-repository"))
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start()
+            val out = String(p.inputStream.readAllBytes(), StandardCharsets.UTF_8)
+            p.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            out.trim() == "true"
+        } catch (e: IOException) {
+            throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}", e)
+        }
+    }
+
+    /** The blob id of the `.mailmap` that counts in a bare repository, or null if its HEAD has none. */
+    fun bareMailmap(repo: Path): String? {
+        val running = start(repo, listOf("ls-tree", "HEAD", "--", ".mailmap"))
+        val out = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8)
+        running.finish()
+        return out.substringBefore('\t').substringAfterLast(' ').ifEmpty { null }
+    }
+
+    private val emptyConfig: Path by lazy {
+        Files.createTempFile("gitlens-gitconfig", ".txt").apply { toFile().deleteOnExit() }
+    }
+
+    /**
+     * The process of one git call. With [ownConfigOnly] git reads the configuration of the repository but not the
+     * global one of the user. That file also lists the directories the user trusts, so this repository is named here;
+     * the earlier calls of a run have passed git's own check.
+     */
+    fun builder(repo: Path, args: List<String>, ownConfigOnly: Boolean = false): ProcessBuilder {
+        val command = base(repo, args)
+        if (!ownConfigOnly) return inEnglish(ProcessBuilder(command))
+        val trusted = repo.toAbsolutePath().normalize().toString().replace('\\', '/')
+        val own = command.take(1) + listOf("-c", "safe.directory=$trusted") + command.drop(1)
+        return inEnglish(ProcessBuilder(own)).apply { environment()["GIT_CONFIG_GLOBAL"] = emptyConfig.toString() }
+    }
 
     /** A started process whose standard error is collected for the error message. */
     class Running(val process: Process, private val description: String) {
@@ -123,9 +170,9 @@ object GitCli {
         }
     }
 
-    fun start(repo: Path, args: List<String>): Running {
+    fun start(repo: Path, args: List<String>, ownConfigOnly: Boolean = false): Running {
         val process = try {
-            ProcessBuilder(base(repo, args)).redirectErrorStream(false).start()
+            builder(repo, args, ownConfigOnly).redirectErrorStream(false).start()
         } catch (e: IOException) {
             throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}", e)
         }
@@ -238,6 +285,7 @@ internal fun Settings.readProcessCount(): Int =
 private const val MAX_READ_PROCESSES = 8
 internal const val WRITER_JOIN_MILLIS = 5000L
 private const val SHOWN_VERSION_LENGTH = 80
+private const val BARE_MAILMAP = "HEAD:.mailmap"
 private const val FINISH_TIMEOUT_FACTOR = 30
 private const val ERR_JOIN_MILLIS = 2000L
 private const val DESCRIBED_ARGUMENTS = 3

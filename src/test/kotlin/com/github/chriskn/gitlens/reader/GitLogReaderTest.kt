@@ -599,4 +599,37 @@ class GitLogReaderTest {
 
         assertThat(CliRun.rows(out, "classes").single().text("commits")).isEqualTo("1")
     }
+
+    @Test
+    fun `the mailmap of a bare repository is applied`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        repo.write(".mailmap", "Ann Smith <ann@x.test> Annie <annie@y.test>\n")
+        repo.commit(
+            "add",
+            mapOf("p/Foo.java" to "package p;\nclass Foo {}\n"),
+            "Annie",
+            "annie@y.test",
+            "2025-01-01T10:00:00Z"
+        )
+        val bare = tmp.resolve("bare.git")
+        repo.git("clone", "-q", "--bare", dir.toString(), bare.toString())
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), bare, out)
+
+        assertThat(CliRun.rows(out, "insight_authors").single().text("author")).isEqualTo("Ann Smith")
+    }
+
+    @Test
+    fun `git answers in English and blame reads no configuration of the user`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+
+        val plain = GitCli.builder(repo.dir, listOf("log"))
+        val blame = GitCli.builder(repo.dir, listOf("blame"), ownConfigOnly = true)
+
+        assertThat(plain.environment()["LC_ALL"]).isEqualTo("C")
+        assertThat(blame.environment()["LC_ALL"]).isEqualTo("C")
+        assertThat(Files.size(Path.of(blame.environment().getValue("GIT_CONFIG_GLOBAL")))).isZero()
+        assertThat(blame.command()).anyMatch { it.startsWith("safe.directory=") }
+    }
 }

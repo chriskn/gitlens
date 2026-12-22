@@ -144,4 +144,46 @@ class GitBlameTest {
         val lines = CliRun.rows(out, "insight_ownership_doa").associate { it.text("class") to it.text("blameLines") }
         assertThat(lines).isEqualTo(mapOf("p.Bar" to "8", "p.Foo" to "8"))
     }
+
+    private fun repoWithIgnoreList(dir: Path, file: String): TestRepo {
+        val repo = TestRepo(dir)
+        val path = "p/Foo.java"
+        repo.commit(
+            "add",
+            mapOf(path to "package p;\nclass Foo {\n  int beta = 1;\n}\n"),
+            date = "2025-01-01T10:00:00Z"
+        )
+        repo.commit(
+            "format",
+            mapOf(path to "package p;\nclass Foo {\n  int beta = 2;\n}\n"),
+            "Bob",
+            "bob@x.test",
+            "2025-01-02T10:00:00Z"
+        )
+        repo.write("revs", repo.head() + "\n")
+        repo.git("config", "blame.ignoreRevsFile", file)
+        return repo
+    }
+
+    @Test
+    fun `a list of ignored commits that the repository configures changes nothing`(
+        @TempDir dir: Path,
+        @TempDir tmp: Path
+    ) {
+        repoWithIgnoreList(dir, "revs")
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out, "--blame", "--since", "2025-01-02")
+
+        assertThat(CliRun.rows(out, "insight_ownership_doa").single().text("blameLines")).isEqualTo("1")
+    }
+
+    @Test
+    fun `a list of ignored commits that is missing is named in the warning`(@TempDir dir: Path, @TempDir tmp: Path) {
+        repoWithIgnoreList(dir, "not-there")
+
+        val run = CliRun.analyse(tmp.resolve("home"), dir, tmp.resolve("out"), "--blame")
+
+        assertThat(run.out + run.err).contains("blame.ignoreRevsFile")
+    }
 }

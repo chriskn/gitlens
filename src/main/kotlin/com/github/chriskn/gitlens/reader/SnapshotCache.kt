@@ -42,7 +42,7 @@ data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String, va
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 7
+    const val FORMAT_VERSION = 8
 
     fun of(
         version: ToolVersion,
@@ -70,8 +70,9 @@ object CacheKey {
         return sha256(parts.joinToString("\u0000"))
     }
 
-    /** Hash of the `.mailmap` file at the repository root, or `none`. */
-    fun mailmapHash(repo: Path): String = fileHash(repo.resolve(".mailmap"))
+    /** Hash of the `.mailmap` that counts (the file at the root, or the blob of a bare repository), or `none`. */
+    fun mailmapHash(repo: Path): String =
+        if (GitCli.isBare(repo)) GitCli.bareMailmap(repo) ?: "none" else fileHash(repo.resolve(".mailmap"))
 
     /** Hash of the list of commits at which a shallow clone ends, or `none` for a complete clone. */
     fun shallowHash(repo: Path): String =

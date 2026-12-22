@@ -37,12 +37,12 @@ A rename chain ends at the start of the read period. A file that was renamed bef
 
 ## Renames
 
-The history of a file follows its renames inside the read period. GitLens reads the history with a rename limit of 7000 for every commit (the default of Git is 1000), so a commit that moves more than about a thousand files keeps its renames. If Git still gives up the exhaustive detection for a commit, the run says so. Settings of the user such as `diff.renameLimit` or `mailmap.file` do not change the result.
+The history of a file follows its renames inside the read period. GitLens reads the history with a rename limit of 7000 for every commit (the default of Git is 1000), so a commit that moves more than about a thousand files keeps its renames. If Git still gives up the exhaustive detection for a commit, the run says so. Settings of the user such as `diff.renameLimit`, `mailmap.file` or `log.showRoot` do not change the result. `git blame` does not read the global configuration of the user (with Git 2.31 it still does, because that needs Git 2.32) and clears a `blame.ignoreRevsFile` of the repository. If the repository names a file there that is missing, there are no blame values and the run says so.
 
 ## People
 
 - A person is the lower-case e-mail address, or the name when there is none. One person who wrote under two spellings of the name is one person; two people with the same name and different addresses are two. The name that is shown is the most frequent one of that key.
-- The `.mailmap` file of the repository is applied. `gitlens suggest-mailmap` prints lines for people who appear under several names or addresses; you review them and add them yourself.
+- The `.mailmap` file of the repository is applied, in a bare repository the one of its `HEAD`. `gitlens suggest-mailmap` prints lines for people who appear under several names or addresses; you review them and add them yourself.
 - Unless you pass `--anonymize off`, names and addresses are replaced by pseudonyms before anything is counted; see [Privacy](privacy.md).
 
 ## Which time
