@@ -42,6 +42,8 @@ Every format writes into a folder of its name inside the output directory: `csv/
 
 ### Durations and dates
 
+A directory inside the repository can be given as `--input`; the whole repository is analysed, and `gitlens.yml` is still looked for in the given directory.
+
 A duration is a whole number and a unit: `d` (days), `w` (weeks of seven days), `m` (calendar months) or `y` (years): `90d`, `20w`, `6m`, `2y`. There are no combinations and no spaces. The units `t` and `j` of version 0.3 are an error; write `d` and `y`. `--since` and `--until` also take an ISO date such as `2025-01-01`.
 
 A duration is counted back from the date of the tip of the branch. When the day does not exist in the target month, the last day of that month counts: 31 March minus `1m` is the 28th or 29th of February.

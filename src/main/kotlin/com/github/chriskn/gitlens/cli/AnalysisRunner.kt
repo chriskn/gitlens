@@ -37,6 +37,7 @@ import com.github.chriskn.gitlens.pipeline.PipelineRunner
 import com.github.chriskn.gitlens.pipeline.RunInput
 import com.github.chriskn.gitlens.pipeline.Stage
 import com.github.chriskn.gitlens.reader.BlameStep
+import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitException
 import com.github.chriskn.gitlens.reader.LoadHistoryStep
 import com.github.chriskn.gitlens.reader.ResolveWindowStep
@@ -82,7 +83,7 @@ object AnalysisRunner {
             .with(
                 RunInput.PARAMETERS,
                 RunParameters(
-                    options.input,
+                    GitCli.top(options.input),
                     options.output,
                     options.noCache,
                     options.writeMapping,

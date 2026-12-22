@@ -26,6 +26,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **Moves into the included paths:** a file that was renamed into the paths of the analysis lost the history it had outside of them. It now keeps those commits and lines, also the ones from an excluded folder.
 - **`--until` (changes the output of such runs):** the files, the history and `Git Commit SHA` now belong to one commit, the last one of the first-parent line up to that day, and only commits reachable from it are read. Before, the files could come from a branch that was still open then, the summary named the tip of the branch, and commits of open branches counted. A period without a commit of the branch ends with exit code 1.
 - **Two files with one class name:** in a repository with several modules the Truck Factor counted such files as one, the history risk took the ownership of the other file, the top 50 of the commit risk and `Classes` of an author mixed them up, and `offboard` showed one of the two.
+- **Input below the top of the repository:** with a directory inside the repository as `-i` there were no blame values, and a salt file elsewhere in the repository was accepted.
 
 ### Changed
 

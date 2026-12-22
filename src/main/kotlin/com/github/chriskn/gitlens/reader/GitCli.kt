@@ -189,6 +189,15 @@ object GitCli {
         return out
     }
 
+    /**
+     * The top of the working tree [repo] lies in: paths of the history count from there. [repo] itself when it is the
+     * top or a bare repository.
+     */
+    fun top(repo: Path): Path {
+        val up = run(repo, "rev-parse", "--show-cdup").trim()
+        return if (up.isEmpty()) repo else repo.toAbsolutePath().resolve(up).normalize()
+    }
+
     /** The full commit id of [ref] (branch, tag or commit), or a [GitException] with git's own message. */
     fun resolveCommit(repo: Path, ref: String): String {
         if (ref.startsWith("-")) throw GitException("Not a valid branch, tag or commit: '$ref'.")
