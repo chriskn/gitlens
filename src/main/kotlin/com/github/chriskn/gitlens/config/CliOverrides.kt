@@ -23,8 +23,8 @@ fun Settings.withOverrides(o: CliOverrides): Settings {
     return copy(
         analysis = analysis.copy(
             branch = o.branch ?: analysis.branch,
-            since = o.since?.let(DurationParser::canonical) ?: analysis.since,
-            until = o.until?.let(DurationParser::canonical) ?: analysis.until,
+            since = o.since ?: analysis.since,
+            until = o.until ?: analysis.until,
         ),
         filters = filters.copy(bugfixPatterns = o.bugfixPatterns.ifEmpty { filters.bugfixPatterns }),
         insights = insights.copy(

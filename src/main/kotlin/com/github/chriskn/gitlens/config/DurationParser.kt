@@ -14,7 +14,7 @@ enum class DurationUnit(val symbol: Char) {
     YEARS('y'),
 }
 
-/** `<n><unit>` such as `90d`, `20w`, `6m` or `2y`; `t` (days) and `j` (years) are accepted as older spellings. */
+/** `<n><unit>` such as `90d`, `20w`, `6m` or `2y`. */
 data class GitDuration(val amount: Int, val unit: DurationUnit) {
 
     /**
@@ -56,9 +56,7 @@ sealed interface TimeSpec {
 
 object DurationParser {
 
-    private val UNITS = DurationUnit.entries.associateBy {
-        it.symbol
-    } + mapOf('t' to DurationUnit.DAYS, 'j' to DurationUnit.YEARS)
+    private val UNITS = DurationUnit.entries.associateBy { it.symbol }
     private val SHAPE = Regex("""[0-9]+[a-zA-Z]""")
 
     fun parseDuration(text: String): GitDuration {
@@ -97,16 +95,6 @@ object DurationParser {
     /** A duration or an ISO date (`2025-01-01`). */
     private fun looksLikeDate(text: String): Boolean =
         text.length >= MIN_DATE_LENGTH && text[0].isDigit() && text.contains('-')
-
-    /** The text with an older unit written in the English one (`90t` is `90d`); text that is no duration is kept. */
-    fun canonical(text: String): String = try {
-        when (val spec = parseSpec(text)) {
-            is TimeSpec.Relative -> spec.duration.toString()
-            is TimeSpec.Absolute -> text
-        }
-    } catch (_: InvalidValueException) {
-        text
-    }
 
     fun parseSpec(text: String): TimeSpec {
         if (looksLikeDate(text)) {

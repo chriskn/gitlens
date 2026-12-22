@@ -9,38 +9,24 @@ class DurationParserTest {
 
     @Test
     fun `all four units are parsed`() {
-        assertThat(DurationParser.parseDuration("90t")).isEqualTo(GitDuration(90, DurationUnit.DAYS))
+        assertThat(DurationParser.parseDuration("90d")).isEqualTo(GitDuration(90, DurationUnit.DAYS))
         assertThat(DurationParser.parseDuration("20w")).isEqualTo(GitDuration(20, DurationUnit.WEEKS))
         assertThat(DurationParser.parseDuration("6m")).isEqualTo(GitDuration(6, DurationUnit.MONTHS))
-        assertThat(DurationParser.parseDuration("2j")).isEqualTo(GitDuration(2, DurationUnit.YEARS))
-    }
-
-    @Test
-    fun `the English units d and y are parsed`() {
-        assertThat(DurationParser.parseDuration("90d")).isEqualTo(GitDuration(90, DurationUnit.DAYS))
         assertThat(DurationParser.parseDuration("2y")).isEqualTo(GitDuration(2, DurationUnit.YEARS))
     }
 
     @Test
-    fun `the older units t and j give the same duration and print the English unit`() {
-        assertThat(DurationParser.parseDuration("90t")).isEqualTo(DurationParser.parseDuration("90d"))
-        assertThat(DurationParser.parseDuration("2j")).isEqualTo(DurationParser.parseDuration("2y"))
-        assertThat(DurationParser.parseDuration("90t").toString()).isEqualTo("90d")
-        assertThat(DurationParser.parseDuration("2j").toString()).isEqualTo("2y")
-    }
-
-    @Test
-    fun `canonical rewrites older units and keeps dates and invalid text`() {
-        assertThat(DurationParser.canonical("2j")).isEqualTo("2y")
-        assertThat(DurationParser.canonical("6m")).isEqualTo("6m")
-        assertThat(DurationParser.canonical("2025-01-01")).isEqualTo("2025-01-01")
-        assertThat(DurationParser.canonical("soon")).isEqualTo("soon")
+    fun `the older units t and j are no longer accepted`() {
+        val e = assertThrows<InvalidValueException> { DurationParser.parseDuration("90t") }
+        assertThat(e.message).contains("Unknown unit 't'", "Use d (days), w (weeks), m (months) or y (years)")
+        assertThrows<InvalidValueException> { DurationParser.parseDuration("2j") }
+        assertThrows<InvalidValueException> { DurationParser.parseSpec("30t") }
     }
 
     @Test
     fun `days and weeks count back exactly`() {
         val ref = LocalDate.of(2026, 3, 31)
-        assertThat(DurationParser.parseDuration("30t").before(ref)).isEqualTo(LocalDate.of(2026, 3, 1))
+        assertThat(DurationParser.parseDuration("30d").before(ref)).isEqualTo(LocalDate.of(2026, 3, 1))
         assertThat(DurationParser.parseDuration("2w").before(ref)).isEqualTo(LocalDate.of(2026, 3, 17))
     }
 
@@ -60,17 +46,17 @@ class DurationParserTest {
     @Test
     fun `leap day minus a year is the last day of February`() {
         assertThat(
-            DurationParser.parseDuration("1j").before(LocalDate.of(2024, 2, 29))
+            DurationParser.parseDuration("1y").before(LocalDate.of(2024, 2, 29))
         ).isEqualTo(LocalDate.of(2023, 2, 28))
         assertThat(
-            DurationParser.parseDuration("4j").before(LocalDate.of(2024, 2, 29))
+            DurationParser.parseDuration("4y").before(LocalDate.of(2024, 2, 29))
         ).isEqualTo(LocalDate.of(2020, 2, 29))
     }
 
     @Test
     fun `zero and negative durations are rejected`() {
-        assertThrows<InvalidValueException> { DurationParser.parseDuration("0t") }
-        assertThrows<InvalidValueException> { DurationParser.parseDuration("-5t") }
+        assertThrows<InvalidValueException> { DurationParser.parseDuration("0d") }
+        assertThrows<InvalidValueException> { DurationParser.parseDuration("-5d") }
     }
 
     @Test
@@ -91,7 +77,7 @@ class DurationParserTest {
 
     @Test
     fun `a number beyond the integer range is rejected with a clear message`() {
-        val e = assertThrows<InvalidValueException> { DurationParser.parseDuration("99999999999t") }
+        val e = assertThrows<InvalidValueException> { DurationParser.parseDuration("99999999999d") }
         assertThat(e.message!!.contains("too large")).isTrue()
     }
 
@@ -127,8 +113,8 @@ class DurationParserTest {
     fun `toString round trips`() {
         assertThat(DurationParser.parseDuration("90d").toString()).isEqualTo("90d")
         assertThat(
-            DurationParser.parseDuration(DurationParser.parseDuration("2j").toString())
-        ).isEqualTo(DurationParser.parseDuration("2j"))
+            DurationParser.parseDuration(DurationParser.parseDuration("2y").toString())
+        ).isEqualTo(DurationParser.parseDuration("2y"))
     }
 
     @Test
@@ -146,10 +132,10 @@ class DurationParserTest {
             DurationParser.parseDuration("2w").after(LocalDate.of(2026, 3, 1))
         ).isEqualTo(LocalDate.of(2026, 3, 15))
         assertThat(
-            DurationParser.parseDuration("90t").after(LocalDate.of(2026, 1, 1))
+            DurationParser.parseDuration("90d").after(LocalDate.of(2026, 1, 1))
         ).isEqualTo(LocalDate.of(2026, 4, 1))
         assertThat(
-            DurationParser.parseDuration("1j").after(LocalDate.of(2024, 2, 29))
+            DurationParser.parseDuration("1y").after(LocalDate.of(2024, 2, 29))
         ).isEqualTo(LocalDate.of(2025, 2, 28))
     }
 }

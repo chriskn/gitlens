@@ -15,15 +15,11 @@ class SettingsLoaderTest {
         assertThrows<ConfigException> { load(user) }.errors
 
     @Test
-    fun `older duration units are written in English and keep the hash`() {
-        val older = load("analysis:\n  since: 90t\n  activeAuthorPeriod: 1j")
-        val english = load("analysis:\n  since: 90d\n  activeAuthorPeriod: 1y")
-        assertThat(older.analysis.since).isEqualTo("90d")
-        assertThat(older.analysis.activeAuthorPeriod).isEqualTo("1y")
-        val overridden = older.withOverrides(CliOverrides(since = "30t", until = "1j"))
-        assertThat(overridden.analysis.since).isEqualTo("30d")
-        assertThat(overridden.analysis.until).isEqualTo("1y")
-        assertThat(older.hash()).isEqualTo(english.hash())
+    fun `the older duration units are an error that names the key`() {
+        val errors = errorsOf("analysis:\n  since: 90t\n  activeAuthorPeriod: 1j")
+        assertThat(errors).hasSize(2)
+        assertThat(errors[0]).startsWith("analysis.since")
+        assertThat(errors[1]).startsWith("analysis.activeAuthorPeriod")
     }
 
     @Test
@@ -262,7 +258,7 @@ class SettingsLoaderTest {
     @Test
     fun `an explicit file wins over the one in the input directory`(@TempDir dir: Path) {
         Files.writeString(dir.resolve("gitlens.yml"), "analysis:\n  activeAuthorPeriod: 8w\n")
-        val other = Files.writeString(dir.resolve("other.yml"), "analysis:\n  activeAuthorPeriod: 1j\n")
+        val other = Files.writeString(dir.resolve("other.yml"), "analysis:\n  activeAuthorPeriod: 1y\n")
         assertThat(SettingsLoader.resolveUserFile(other, dir)).isEqualTo(other)
     }
 

@@ -25,7 +25,7 @@ walk for blame if very large repositories stay too slow.
 
 ### Changed
 
-- **Durations in English units:** a duration is written with `d` (days), `w`, `m` and `y` (years). `t` and `j` are still accepted and are written as `d` and `y` when the settings are loaded, so `90t` and `90d` give the same `config` echo and the same `config_hash`. The echo and the hash of a default run differ from 0.3.1 once, because the default `90t` is now `90d`.
+- **Durations in English units (breaking):** a duration is written with `d` (days), `w` (weeks), `m` (months) and `y` (years). The units `t` and `j` of 0.3 are no longer accepted; a file with `90t` or `2j` stops the run with a message that names the key. Write `90d` and `2y`. The `config` echo and the `config_hash` of a default run differ from 0.3.1 because the default `90t` is now `90d`.
 - **Output folders per format (breaking):** every format writes into a folder of its name. `check`, `diff` and `offboard` read `json/` and refuse a directory of 0.3.x with a message.
 
   | Output | 0.3.1 | now |

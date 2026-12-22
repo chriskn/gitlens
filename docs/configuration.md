@@ -81,4 +81,4 @@ The weights and limits of the heuristics are own choices, not results of a study
 
 ## Keys of an older version
 
-`insights.historyRisk.refactorBelow` and `superviseBelow` of version 0.3 are still read. They are turned (`10 - x`, because the history risk now counts from calm to critical), and one warning per key names the new key. A file that holds the old and the new key of one limit stops the run. The older duration units `t` and `j` are accepted as well.
+`insights.historyRisk.refactorBelow` and `superviseBelow` of version 0.3 are still read. They are turned (`10 - x`, because the history risk now counts from calm to critical), and one warning per key names the new key. A file that holds the old and the new key of one limit stops the run. The older duration units `t` and `j` are not: `90t` is an error that names the key, write `90d`.

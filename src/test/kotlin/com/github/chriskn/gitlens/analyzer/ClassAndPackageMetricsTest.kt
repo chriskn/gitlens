@@ -323,10 +323,10 @@ class ClassAndPackageMetricsTest {
             end,
             "analysis:\n  activeAuthorPeriod: $period\n"
         ).single().activeAuthorsRatio!!
-        assertThat(ratio("20t")).isCloseTo(0.5, within(1e-9))
+        assertThat(ratio("20d")).isCloseTo(0.5, within(1e-9))
         assertThat(ratio("5w")).isCloseTo(1.0, within(1e-9))
         assertThat(ratio("1m")).isCloseTo(1.0, within(1e-9))
-        assertThat(ratio("1j")).isCloseTo(1.0, within(1e-9))
+        assertThat(ratio("1y")).isCloseTo(1.0, within(1e-9))
         assertThat(ratio("1w")).isCloseTo(0.0, within(1e-9))
     }
 

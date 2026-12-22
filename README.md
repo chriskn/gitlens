@@ -49,7 +49,7 @@ java -jar gitlens-0.3.1.jar offboard -i out --remove author-1a2b3c4d
 | `--bugfix-pattern <regex>` | replaces `filters.bugfixPatterns`, repeatable | |
 | `--issue-key-pattern <regex>` | replaces `insights.issueKeyPatterns`, repeatable | |
 
-A duration is a whole number plus `d` (days), `w` (weeks), `m` (calendar months) or `y` (years): `90d`, `20w`, `6m`, `2y`. `t` and `j` are accepted as older spellings of `d` and `y`.
+A duration is a whole number plus `d` (days), `w` (weeks), `m` (calendar months) or `y` (years): `90d`, `20w`, `6m`, `2y`. The units `t` and `j` of version 0.3 are an error; write `d` and `y`.
 `--since` and `--until` also take an ISO date. Dates are UTC days; the committer date decides the read period, `window_end_date` and the ages, the author date decides the time of day, the weekend and the dates of the people.
 
 Exit codes: 0 success, 1 technical or configuration error, 2 invalid command line.

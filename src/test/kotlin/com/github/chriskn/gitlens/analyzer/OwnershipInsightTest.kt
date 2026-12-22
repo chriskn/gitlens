@@ -201,7 +201,7 @@ class OwnershipInsightTest {
         val row = run(
             listOf(c),
             listOf(el("A.java")),
-            yaml = "insights:\n  mainAuthorInactivePeriod: 30t\n"
+            yaml = "insights:\n  mainAuthorInactivePeriod: 30d\n"
         ).rows.single()
         assertThat(row.mainAuthorInactive).isTrue()
     }

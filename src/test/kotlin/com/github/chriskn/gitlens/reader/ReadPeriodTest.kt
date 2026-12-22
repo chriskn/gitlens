@@ -21,7 +21,7 @@ class ReadPeriodTest {
 
     @Test
     fun `a since duration counts back from the tip and starts at midnight UTC`() {
-        val period = ReadPeriod.resolve(tip, "30t", null)
+        val period = ReadPeriod.resolve(tip, "30d", null)
         assertThat(period.start).isEqualTo(LocalDate.parse("2026-03-01"))
         assertThat(period.window.since).isEqualTo(Instant.parse("2026-03-01T00:00:00Z"))
         assertThat(period.window.until).isNull()

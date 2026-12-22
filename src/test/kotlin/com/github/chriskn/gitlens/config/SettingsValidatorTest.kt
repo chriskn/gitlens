@@ -41,7 +41,7 @@ class SettingsValidatorTest {
     fun `since and until must be a duration or a date`() {
         assertThat(analysis { it.copy(since = "soon") }.single()).startsWith("analysis.since:")
         assertThat(analysis { it.copy(until = "2026-13-45") }.single()).startsWith("analysis.until:")
-        assertThat(analysis { it.copy(since = "90t", until = "2026-03-31") }).isEmpty()
+        assertThat(analysis { it.copy(since = "90d", until = "2026-03-31") }).isEmpty()
     }
 
     @Test
@@ -139,7 +139,7 @@ class SettingsValidatorTest {
             insights { it.copy(repeatOffenders = RepeatOffenderSettings(0)) }.single()
         ).startsWith("insights.repeatOffenders.minCommits:")
         assertThat(
-            insights { it.copy(bugfixStorm = BugfixStormSettings(0, "30t")) }.single()
+            insights { it.copy(bugfixStorm = BugfixStormSettings(0, "30d")) }.single()
         ).startsWith("insights.bugfixStorm.minFixes:")
     }
 
@@ -164,7 +164,7 @@ class SettingsValidatorTest {
         ).startsWith("insights.mainAuthorInactivePeriod:")
         assertThat(insights { it.copy(stableMeanPeriod = "") }.single()).startsWith("insights.stableMeanPeriod:")
         assertThat(
-            insights { it.copy(churnSize = ChurnSizeSettings("0t")) }.single()
+            insights { it.copy(churnSize = ChurnSizeSettings("0d")) }.single()
         ).startsWith("insights.churnSize.halfLife:")
         assertThat(
             insights { it.copy(bugfixStorm = BugfixStormSettings(3, "month")) }.single()
