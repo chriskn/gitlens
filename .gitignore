@@ -20,3 +20,6 @@ report/
 out-*/
 app-data.json
 *.local.yml
+
+# Generated from CHANGELOG.md by the docs workflow
+docs/changelog.md
