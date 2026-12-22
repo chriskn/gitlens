@@ -58,6 +58,6 @@ gitlens offboard -i out --remove "Ann Smith,Bob Jones" -o out-offboard
 
 `offboard` simulates that people leave. It works on the authors by degree of authorship (the `DoA Authors` of every file) and needs a report from a run with `--blame`. It prints how many files had an author among the removed people, how many files are **left without an author**, and the Truck Factor before and after, computed again with the same procedure and the coverage of the report. It lists the first 20 files.
 
-- `--remove` takes a name or a pseudonym that is in the report, repeated or separated by commas. An unknown name stops the run (exit code 1).
-- With pseudonyms, an **e-mail address** can be given as well, together with `--anon-salt <file>` of the run: GitLens computes the pseudonym and checks that the report has a file for it. The salt must belong to the report (`Salt ID`).
+- `--remove` takes a name or a pseudonym that is in the report, repeated or separated by commas; a value that is a name of the report is taken whole, also with a comma or a semicolon in it. An unknown name stops the run (exit code 1).
+- With pseudonyms, an **e-mail address** can be given as well, together with `--anon-salt <file>` of the run: GitLens computes the pseudonym and checks that the report has a file for it. A salt file that does not exist is an error; `offboard` creates none. The salt must belong to the report (`Salt ID`).
 - `-o <dir>` writes the affected files to `csv/gitlens_offboarding.csv` there, with `Class`, `File Path`, `Authors Before`, `Authors After` and `Left Without Author`.

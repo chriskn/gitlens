@@ -28,9 +28,9 @@ object HistoryScan {
 
     /**
      * [since] and [until] are durations or dates like the options of the analysis; null reads
-     * everything.
+     * everything. Without [onePerPerson] the names are those of the commits.
      */
-    fun read(repo: Path, ref: String, since: String?, until: String?): Result {
+    fun read(repo: Path, ref: String, since: String?, until: String?, onePerPerson: Boolean = true): Result {
         GitCli.requireVersion()
         val settings = SettingsLoader.defaults()
         val tipSha = GitCli.resolveCommit(repo, ref)
@@ -47,7 +47,7 @@ object HistoryScan {
         val raw = GitLogReader(repo).read(sha, period.window, true, processes)
         return Result(
             sha,
-            HistoryBuilder(repo, settings).build(raw.commits),
+            HistoryBuilder(repo, settings).build(raw.commits, onePerPerson = onePerPerson),
             raw.totalCommits,
             raw.mergeCommits,
             raw.shallow

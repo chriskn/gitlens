@@ -265,6 +265,8 @@ object Offboarding {
                 "json/gitlens_insight_ownership_doa.json; run gitlens with --blame first."
         )
         val withHistory = table.filter { it.text(Metric.DOA_MAIN_AUTHOR) != null }
+        val names = removed + withHistory.mapNotNull { it.text(Metric.DOA_MAIN_AUTHOR) }
+        fun authorsOf(row: JsonObject) = authorsOf(row, names)
         val owners: Map<String, Set<String>> =
             withHistory.associate { it.text(Metric.REPO_PATH)!! to authorsOf(it).toSet() }
         val ids = owners.keys.sorted()
@@ -290,13 +292,20 @@ object Offboarding {
     }
 
     /** The names of the authors of every file, or an empty set for a report without them. */
-    fun knownAuthors(
-        report: Report
-    ): Set<String> = report.table("insight_ownership_doa").orEmpty().flatMap { authorsOf(it) }.toSet()
+    fun knownAuthors(report: Report, asked: Collection<String> = emptyList()): Set<String> =
+        report.table("insight_ownership_doa").orEmpty().flatMap { authorsOf(it, asked) }.toSet()
 
-    private fun authorsOf(row: JsonObject): List<String> = row.text(
-        Metric.DOA_AUTHORS
-    )?.split(';')?.filter { it.isNotEmpty() }.orEmpty()
+    /** Whether [name] stands as a whole among the authors of a file. */
+    fun isAuthor(report: Report, name: String): Boolean = name.isNotEmpty() &&
+        report.table("insight_ownership_doa").orEmpty().any { ";${it.text(Metric.DOA_AUTHORS)};".contains(";$name;") }
+
+    /** The authors of a file; the names in [whole] stay one author although they hold the separator. */
+    private fun authorsOf(row: JsonObject, whole: Collection<String>): List<String> {
+        var rest = ";${row.text(Metric.DOA_AUTHORS).orEmpty()};"
+        val found = whole.filter { ';' in it && rest.contains(";$it;") }
+        found.forEach { rest = rest.replace(";$it;", ";") }
+        return (found + rest.split(';').filter { it.isNotEmpty() }).sorted()
+    }
 }
 
 private const val SHORT_SHA_LENGTH = 8

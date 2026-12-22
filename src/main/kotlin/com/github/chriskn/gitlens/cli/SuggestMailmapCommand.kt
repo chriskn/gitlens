@@ -23,7 +23,8 @@ object MailmapSuggester {
      * proper one.
      */
     fun suggest(commits: List<HistoryCommit>): List<String> {
-        val counts = commits.groupingBy { it.author }.eachCount()
+        // an address counts whatever its case, as in .mailmap
+        val counts = commits.groupingBy { it.author.copy(email = it.author.email?.trim()?.lowercase()) }.eachCount()
         val lines = sortedSetOf<String>()
 
         // the same address under different names
@@ -62,7 +63,7 @@ class SuggestMailmapCommand : CliktCommand(name = "suggest-mailmap") {
 
     override fun run() {
         val scan = try {
-            HistoryScan.read(input, branch, null, null)
+            HistoryScan.read(input, branch, null, null, onePerPerson = false)
         } catch (e: InvalidValueException) {
             throw invalidValue(e)
         } catch (e: GitException) {

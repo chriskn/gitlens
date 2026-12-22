@@ -17,9 +17,14 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
 
     /**
      * [structure] says which merges brought which commits in (see [MergeGroups]); the keys of a merge come from its
-     * message, whatever `filters.ignoreCommitMessages` says about it.
+     * message, whatever `filters.ignoreCommitMessages` says about it. Without [onePerPerson] every commit keeps the
+     * name and address it came with.
      */
-    fun build(raw: List<RawCommit>, structure: MergeStructure = MergeStructure.NONE): List<HistoryCommit> {
+    fun build(
+        raw: List<RawCommit>,
+        structure: MergeStructure = MergeStructure.NONE,
+        onePerPerson: Boolean = true
+    ): List<HistoryCommit> {
         val mergeKeys = MergeGroups.keysByCommit(
             structure.tip,
             structure.parents,
@@ -28,20 +33,19 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
         val withFeatures = raw.map { it to extractor.extract(it.message) }
         val coAuthors = withFeatures.flatMap { it.second.coAuthors }.distinct()
         val mapped = if (coAuthors.isEmpty()) emptyMap() else GitCli.checkMailmap(repo, coAuthors)
-        return PersonKeys.unify(
-            withFeatures.map { (c, f) ->
-                HistoryCommit(
-                    sha = c.sha,
-                    author = Identity(c.authorName, c.authorEmail),
-                    committed = c.committed,
-                    authored = c.authored,
-                    isMerge = c.isMerge,
-                    message = c.message,
-                    features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),
-                    changes = c.changes,
-                    mergeKeys = mergeKeys[c.sha].orEmpty(),
-                )
-            }
-        )
+        val commits = withFeatures.map { (c, f) ->
+            HistoryCommit(
+                sha = c.sha,
+                author = Identity(c.authorName, c.authorEmail),
+                committed = c.committed,
+                authored = c.authored,
+                isMerge = c.isMerge,
+                message = c.message,
+                features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),
+                changes = c.changes,
+                mergeKeys = mergeKeys[c.sha].orEmpty(),
+            )
+        }
+        return if (onePerPerson) PersonKeys.unify(commits) else commits
     }
 }

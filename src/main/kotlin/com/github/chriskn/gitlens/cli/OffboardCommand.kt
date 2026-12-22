@@ -7,6 +7,7 @@ import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
+import com.github.chriskn.gitlens.anonymizer.GitlensHome
 import com.github.chriskn.gitlens.anonymizer.Pseudonymizer
 import com.github.chriskn.gitlens.anonymizer.SaltStore
 import com.github.chriskn.gitlens.config.ConfigException
@@ -51,9 +52,12 @@ class OffboardCommand : CliktCommand(name = "offboard") {
     override fun run() {
         try {
             val report = Report.load(input)
-            val tokens = remove.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
+            // A value that is a name of the report stays whole, so a name may hold a comma or a semicolon.
+            val tokens = remove.map { it.trim() }
+                .flatMap { if (Offboarding.isAuthor(report, it)) listOf(it) else it.split(',') }
+                .map { it.trim() }.filter { it.isNotEmpty() }
             if (tokens.isEmpty()) throw OffboardException("--remove needs at least one author.")
-            val known = Offboarding.knownAuthors(report)
+            val known = Offboarding.knownAuthors(report, tokens)
             if (known.isEmpty()) {
                 throw OffboardException(
                     "The report has no authors per file; run gitlens with --blame first."
@@ -121,6 +125,10 @@ class OffboardCommand : CliktCommand(name = "offboard") {
     }
 
     private fun saltOf(report: Report, saltFile: Path): ByteArray {
+        // The store would create a missing file, which after a typing error is a new salt in a new place.
+        if (!Files.isRegularFile(GitlensHome.expand(saltFile.toString()))) {
+            throw OffboardException("The salt file $saltFile does not exist.")
+        }
         val salt = SaltStore.load(saltFile.toString(), input, input)
         if (SaltStore.id(salt) != report.summaryValue(Metric.SALT_ID)) {
             throw OffboardException("The salt file does not belong to this report (the salt id differs).")

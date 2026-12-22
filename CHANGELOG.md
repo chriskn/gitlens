@@ -32,6 +32,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **Output that cannot be written:** for example a workbook that is open in Excel ended the run with a stack trace; it is now a message that names the file, with exit code 1.
 - **Very long texts and the workbook:** a value above 32,767 characters, for example thousands of ticket keys in one commit, stopped the run. The cell is now cut and ends with `...`.
 - **Control characters in a merge message:** the character U+0001 in the message of a merge stopped the run.
+- **`suggest-mailmap` and `offboard`:** `suggest-mailmap` never named two names under one address. `offboard` created a salt file when the given one did not exist, and did not find a name with a comma or a semicolon.
 
 ### Changed
 

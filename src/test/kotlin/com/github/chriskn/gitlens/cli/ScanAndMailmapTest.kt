@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.cli
 
 import com.github.chriskn.gitlens.GitlensCommand
+import com.github.chriskn.gitlens.fixtures.CliRun
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
@@ -176,5 +177,18 @@ class ScanAndMailmapTest {
         assertThat(
             run("suggest-mailmap", "-i", repo.dir.toString()).out
         ).contains("No author appears under more than one name or address.")
+    }
+
+    @Test
+    fun `suggest-mailmap names a person with two names under one address`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("a", mapOf("p/Foo.java" to "1\n"), "Ann Smith", "ann@x.test", "2025-01-01T10:00:00Z")
+        repo.commit("b", mapOf("p/Foo.java" to "2\n"), "Ann Smith", "Ann@X.test", "2025-01-02T10:00:00Z")
+        repo.commit("c", mapOf("p/Foo.java" to "3\n"), "asmith", "ann@x.test", "2025-01-03T10:00:00Z")
+
+        val result = CliRun.run("suggest-mailmap", "-i", dir.toString())
+
+        assertThat(result.out.lines().filter { '<' in it })
+            .containsExactly("Ann Smith <ann@x.test> asmith <ann@x.test>")
     }
 }
