@@ -205,9 +205,12 @@ object GitCli {
      */
     fun date(time: Instant): String = "@${maxOf(time.epochSecond, 0)} +0000"
 
-    /** The newest commit reachable from [tip] with a committer date of at most [until], or null if there is none. */
+    /**
+     * The last commit of the first-parent line of [tip] with a committer date of at most [until], or null if there is
+     * none: what the branch of [tip] held then, without the branches that were still open.
+     */
     fun lastCommitUntil(repo: Path, tip: String, until: Instant): String? =
-        run(repo, "rev-list", "-1", "--until=${date(until)}", tip).trim().ifEmpty { null }
+        run(repo, "rev-list", "-1", "--first-parent", "--until=${date(until)}", tip).trim().ifEmpty { null }
 
     /**
      * The paths of the text files of the tree of [sha]: `git grep -I` skips binary files, `-e ''` matches every

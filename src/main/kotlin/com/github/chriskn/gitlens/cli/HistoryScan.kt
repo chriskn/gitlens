@@ -33,13 +33,16 @@ object HistoryScan {
     fun read(repo: Path, ref: String, since: String?, until: String?): Result {
         GitCli.requireVersion()
         val settings = SettingsLoader.defaults()
-        val sha = GitCli.resolveCommit(repo, ref)
-        val tip = GitCli.committerDate(repo, sha).utcDate()
+        val tipSha = GitCli.resolveCommit(repo, ref)
+        val tip = GitCli.committerDate(repo, tipSha).utcDate()
         val period = try {
             ReadPeriod.resolve(tip, since, until)
         } catch (e: EmptyReadPeriodException) {
             throw InvalidValueException(e.message.orEmpty(), e)
         }
+        val end = period.window.until
+        // Without a commit up to the end nothing is in the period, and the scan reports no commits.
+        val sha = end?.let { GitCli.lastCommitUntil(repo, tipSha, it) } ?: tipSha
         val processes = settings.readProcessCount()
         val raw = GitLogReader(repo).read(sha, period.window, true, processes)
         return Result(

@@ -13,7 +13,7 @@ The fields in file order, each with its label and its key in JSON:
 |---|---|---|
 | `Schema Version` | `schemaVersion` | the version of the output contract, 2 |
 | `Tool Version` | `toolVersion` | the version of GitLens that wrote the report |
-| `Git Commit SHA` | `gitCommitSha` | the full SHA of the analysed commit |
+| `Git Commit SHA` | `gitCommitSha` | the full SHA of the analysed commit, the one whose files the report describes (with `--until` not the tip of the branch) |
 | `Branch` | `branch` | the reference that was analysed, as given |
 | `Analysis Timestamp` | `analysisTimestamp` | the UTC time of the run, whole seconds |
 | `Read Period Start` | `readPeriodStart` | the first day of the read period (UTC), `null` when the whole history was read |

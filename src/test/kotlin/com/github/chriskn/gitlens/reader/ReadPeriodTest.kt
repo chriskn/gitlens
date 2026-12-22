@@ -66,4 +66,54 @@ class ReadPeriodTest {
             assertThat(CliRun.rows(out, "classes").single().text("commits")).describedAs(since).isEqualTo("2")
         }
     }
+
+    /** A branch that was still open on 2025-01-05 and is merged later. */
+    private fun repoWithOpenBranch(dir: Path): TestRepo {
+        val repo = TestRepo(dir)
+        fun source(name: String) = mapOf("p/$name.java" to "package p;\nclass $name {}\n")
+        repo.commit("foo", source("Foo"), date = "2025-01-01T10:00:00Z")
+        repo.git("branch", "side")
+        repo.commit("bar", source("Bar"), date = "2025-01-03T10:00:00Z")
+        repo.git("checkout", "-q", "side")
+        repo.commit("side", source("Side"), date = "2025-01-04T10:00:00Z")
+        repo.git("checkout", "-q", "main")
+        repo.git("merge", "-q", "--no-ff", "side", "-m", "merge", date = "2025-01-10T10:00:00Z")
+        return repo
+    }
+
+    @Test
+    fun `until takes the files and commits of the analysed branch only`(@TempDir dir: Path, @TempDir tmp: Path) {
+        repoWithOpenBranch(dir)
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out, "--until", "2025-01-05")
+
+        assertThat(CliRun.rows(out, "classes").map { it.text("class") }).containsExactlyInAnyOrder("p.Foo", "p.Bar")
+        assertThat(CliRun.summary(out).text("totalCommitsScanned")).isEqualTo("2")
+    }
+
+    @Test
+    fun `with until the summary names the commit whose files are described`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        val old = repo.commit("foo", mapOf("p/Foo.java" to "class Foo {}\n"), date = "2025-01-01T10:00:00Z")
+        repo.commit("bar", mapOf("p/Bar.java" to "class Bar {}\n"), date = "2025-02-01T10:00:00Z")
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out, "--until", "2025-01-05")
+
+        assertThat(CliRun.summary(out).text("gitCommitSha")).isEqualTo(old)
+    }
+
+    @Test
+    fun `an until before the first commit is reported and ends with exit code 1`(
+        @TempDir dir: Path,
+        @TempDir tmp: Path
+    ) {
+        TestRepo.twoCommits(dir)
+
+        val run = CliRun.run("-i", dir.toString(), "-o", tmp.resolve("out").toString(), "--until", "2020-01-01")
+
+        assertThat(run.exit).isEqualTo(1)
+        assertThat(run.out + run.err).contains("No commit up to 2020-01-01")
+    }
 }

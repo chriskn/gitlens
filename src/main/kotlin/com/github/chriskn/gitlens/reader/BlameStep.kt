@@ -26,7 +26,7 @@ class BlameStep : Step<BlameScanResult> {
     override fun run(results: Results): BlameScanResult {
         val options = results[RunInput.PARAMETERS]
         val warnings = results[RunInput.WARNINGS]
-        val analysed = results[IndexStage.SOURCES].analysed ?: return BlameScanResult(null)
+        val analysed = results[IndexStage.SOURCES].analysed
         val processes = results[RunInput.SETTINGS].readProcessCount()
         val blame = GitBlame.blameCached(
             HistorySource(options.input, analysed, results[WindowStage.WINDOW].readWindow),

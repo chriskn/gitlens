@@ -32,11 +32,8 @@ data class AnalysisWindow(val sha: String, val start: LocalDate?, val end: Local
 /** The history of a run: as read or cached, the pseudonym mapping (only filled in a fresh read) and the salt id. */
 data class LoadedHistory(val history: CachedHistory, val mapping: List<MappingRow>, val saltId: String?)
 
-/**
- * The source files of the analysed commit and the paths of its other files. [analysed] is the last commit of the
- * period, null when the period has none; [files] are sorted by path.
- */
-data class SourceSet(val analysed: String?, val files: List<SourceFile>, val otherPaths: List<String>)
+/** The source files of the analysed commit [analysed] and the paths of its other files; [files] are sorted by path. */
+data class SourceSet(val analysed: String, val files: List<SourceFile>, val otherPaths: List<String>)
 
 /**
  * What `GitBlame.blameCached` did: the lines per commit of every file, how many came from the cache, and the failures.

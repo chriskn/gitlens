@@ -13,9 +13,10 @@ GitLens analyses one commit: the tip of `--branch` (`HEAD` by default). The file
 
 The **read period** is the part of the history that is counted.
 
-- Without `--since` the whole history up to the analysed commit is read.
-- `--since` and `--until` take a duration or a date. A duration (`90d`, `20w`, `6m`, `2y`) is counted back from the date of the analysed commit, not from the clock, so a run can be repeated. A date is a UTC day: a `--since` date counts from 00:00 UTC, an `--until` date up to and including 23:59:59 UTC.
-- With `--until` before the analysed commit the report describes the files of the last commit in the period.
+- The analysed commit is the one whose files the report describes: the tip of the branch, or with `--until` the last commit of its first-parent line up to that day. Only commits reachable from it are read, so a branch that was still open then does not count.
+- Without `--since` the whole history of the analysed commit is read.
+- `--since` and `--until` take a duration or a date. A duration (`90d`, `20w`, `6m`, `2y`) is counted back from the date of the tip of the branch, not from the clock, so a run can be repeated. A date is a UTC day: a `--since` date counts from 00:00 UTC, an `--until` date up to and including 23:59:59 UTC.
+- When the first-parent line has no commit up to `--until`, the run ends with exit code 1.
 - The summary names the period (`Read Period Start`, `Read Period End`). Every count and every age is relative to it: with a start of the read period, `Commits` means commits since that day, without it commits since the file was created.
 
 A rename chain ends at the start of the read period. A file that was renamed before `--since` has its earlier history under the old path, and that part is not assigned to it.

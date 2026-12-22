@@ -21,7 +21,7 @@ gitlens check | diff | offboard         work on a report of an earlier run
 | `-o`, `--output` | the directory for the result files, created if missing | required |
 | `-c`, `--config` | the [configuration file](configuration.md) | `<input>/gitlens.yml` if present |
 | `-s`, `--since` | start of the read period, a duration or a date | full history |
-| `--until` | end of the read period, a duration or a date | the analysed commit |
+| `--until` | end of the read period, a duration or a date | the tip of the branch |
 | `-b`, `--branch` | branch, tag or commit to analyse | `HEAD` |
 | `-f`, `--formats` | comma-separated list of `csv`, `json`, `xlsx`, `html` | `csv,json` |
 | `--insights <list or none>` | the insights that replace the standard set | the standard set |
@@ -44,7 +44,7 @@ Every format writes into a folder of its name inside the output directory: `csv/
 
 A duration is a whole number and a unit: `d` (days), `w` (weeks of seven days), `m` (calendar months) or `y` (years): `90d`, `20w`, `6m`, `2y`. There are no combinations and no spaces. The units `t` and `j` of version 0.3 are an error; write `d` and `y`. `--since` and `--until` also take an ISO date such as `2025-01-01`.
 
-A duration is counted back from the date of the analysed commit. When the day does not exist in the target month, the last day of that month counts: 31 March minus `1m` is the 28th or 29th of February.
+A duration is counted back from the date of the tip of the branch. When the day does not exist in the target month, the last day of that month counts: 31 March minus `1m` is the 28th or 29th of February.
 
 ## Subcommands
 

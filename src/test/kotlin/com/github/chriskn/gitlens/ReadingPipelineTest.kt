@@ -154,22 +154,14 @@ class ReadingPipelineTest {
     }
 
     @Test
-    fun `an empty period gives zero counters and no ratio`(@TempDir dir: Path, @TempDir out: Path) {
+    fun `a run without a commit that counts gives no ratio`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithEverything(dir)
-        run(
-            "-i",
-            repo.dir.toString(),
-            "-o",
-            out.toString(),
-            "--until",
-            "2025-01-01",
-            "-b",
-            repo.git("rev-list", "--max-parents=0", "HEAD").trim()
-        )
-        // The first commit is from 2026, so a period ending in 2025 is empty.
-        val s = summary(out)
-        assertThat(num(s, "totalCommitsScanned")).isEqualTo("0")
-        assertThat(s["commitsWithIssueKeyRatio"]).isEqualTo(JsonNull)
+        val config = out.resolve("c.yml")
+        Files.writeString(config, "filters:\n  ignoreCommitMessages: ['.*']\n")
+
+        run("-i", repo.dir.toString(), "-o", out.toString(), "-c", config.toString())
+
+        assertThat(summary(out)["commitsWithIssueKeyRatio"]).isEqualTo(JsonNull)
     }
 
     // ------------------------------------------------------------------ pseudonyms

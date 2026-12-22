@@ -66,13 +66,13 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
     private val since by option(
         "-s",
         "--since",
-        help = "Start of the read period: a duration before the analysed commit (90d, 20w, 6m, 2y) or a date " +
+        help = "Start of the read period: a duration before the tip of the branch (90d, 20w, 6m, 2y) or a date " +
             "(2025-01-01). Default: full history."
     )
         .convert { spec(it) }
     private val until by option(
         "--until",
-        help = "End of the read period: a duration before the analysed commit or a date. Default: the analysed commit."
+        help = "End of the read period: a duration before the tip of the branch or a date. Default: the tip."
     )
         .convert { spec(it) }
     private val branch by option("-b", "--branch", help = "Branch, tag or commit to analyse. Default: HEAD.")

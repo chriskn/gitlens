@@ -20,7 +20,7 @@ class TextFilesStep : Step<Map<String, String>> {
 
     override fun run(results: Results): Map<String, String> {
         val analysis = results[RunInput.SETTINGS].analysis
-        val analysed = results[IndexStage.SOURCES].analysed ?: return emptyMap()
+        val analysed = results[IndexStage.SOURCES].analysed
         val input = results[RunInput.PARAMETERS].input
         val paths = PathFilter(analysis.includePaths, analysis.excludePaths)
         val blobs = GitCli.blobIds(input, analysed)
