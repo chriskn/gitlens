@@ -31,6 +31,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **Bad path patterns and durations:** an unclosed bracket or a reversed range in a path pattern, and a duration beyond the calendar, ended with a stack trace. They are now messages that name the key or the option; a duration is at most 1000 years.
 - **Output that cannot be written:** for example a workbook that is open in Excel ended the run with a stack trace; it is now a message that names the file, with exit code 1.
 - **Very long texts and the workbook:** a value above 32,767 characters, for example thousands of ticket keys in one commit, stopped the run. The cell is now cut and ends with `...`.
+- **Control characters in a merge message:** the character U+0001 in the message of a merge stopped the run.
 
 ### Changed
 

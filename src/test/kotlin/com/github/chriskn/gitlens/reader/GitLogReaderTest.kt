@@ -632,4 +632,27 @@ class GitLogReaderTest {
         assertThat(Files.size(Path.of(blame.environment().getValue("GIT_CONFIG_GLOBAL")))).isZero()
         assertThat(blame.command()).anyMatch { it.startsWith("safe.directory=") }
     }
+
+    @Test
+    fun `messages with control characters are read`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        val message = tmp.resolve("message.txt")
+        fun source(name: String) = mapOf("p/$name.java" to "package p;\nclass $name {}\n")
+        repo.commit("add", source("Foo"), date = "2025-01-01T10:00:00Z")
+        repo.git("checkout", "-q", "-b", "side")
+        Files.writeString(message, "PROJ-1 side \u0001 one \u0002 two\n\nbody \u0001 \u0002 PROJ-2\n")
+        repo.write("p/Bar.java", "package p;\nclass Bar {}\n")
+        repo.git("add", "-A")
+        repo.git("commit", "-q", "-F", message.toString(), date = "2025-01-02T10:00:00Z")
+        repo.git("checkout", "-q", "main")
+        Files.writeString(message, "merge \u0001 side \u0002 PROJ-3\n")
+        repo.git("merge", "-q", "--no-ff", "side", "-F", message.toString(), date = "2025-01-03T10:00:00Z")
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out)
+
+        assertThat(CliRun.summary(out).text("totalCommitsScanned")).isEqualTo("3")
+        assertThat(CliRun.rows(out, "insight_features").map { it.text("issueKey") })
+            .containsExactlyInAnyOrder("PROJ-1", "PROJ-2")
+    }
 }

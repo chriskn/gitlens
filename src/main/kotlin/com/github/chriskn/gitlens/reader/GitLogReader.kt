@@ -90,14 +90,13 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
             .lineSequence().filter { it.isNotBlank() }
             .map { it.trim().split(' ') }
             .associate { it.first() to it.drop(1) }
+        // NUL ends every field and every record: it is the one character a message cannot hold.
         val log = GitCli.run(
             repo,
-            listOf("log", "--merges", "--encoding=UTF-8", "--no-color", "--format=%x01%H%x00%ct%x00%B%x02") +
+            listOf("log", "--merges", "-z", "--encoding=UTF-8", "--no-color", "--format=%H%x00%ct%x00%B") +
                 windowArgs + tip
         )
-        val merges = log.split('\u0001').filter { it.isNotBlank() }.map { record ->
-            val body = record.substringBefore('\u0002')
-            val fields = body.split('\u0000', limit = MERGE_FIELDS)
+        val merges = log.split('\u0000').chunked(MERGE_FIELDS).filter { it.size == MERGE_FIELDS }.map { fields ->
             RawMerge(fields[0], fields[1].toLong(), fields[2])
         }
         return ReadStructure(parents, merges)
