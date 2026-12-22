@@ -1,6 +1,6 @@
-# gitlens
+# GitLens
 
-gitlens reads the history of a local Git repository and reports how often, by whom and together with what every file, class and package changed. The tables are written as CSV, JSON, Excel and HTML, and they join with the output of [jarlens](https://github.com/chriskn/jarlens), its sister tool for the code itself.
+GitLens reads the history of a local Git repository and reports how often, by whom and together with what every file, class and package changed. The tables are written as CSV, JSON, Excel and HTML, and they join with the output of [jarlens](https://github.com/chriskn/jarlens), its sister tool for the code itself.
 
 The analysis runs as a pipeline. It reads the history with `git log`, applies the `.mailmap`, filters merges and ignored messages, maps the files to classes and packages, computes the metrics and writes the tables. Names and e-mail addresses become pseudonyms unless you ask for the real ones. The repository is only read.
 
@@ -55,12 +55,12 @@ The definitions follow the literature where there is one, for example Avelino et
 
 ## Responsible use
 
-A Git history names people. gitlens replaces names and e-mail addresses by pseudonyms by default; whoever turns that off is responsible for the lawful use of the result, including data protection law. See [privacy](docs/privacy.md).
+A Git history names people. GitLens replaces names and e-mail addresses by pseudonyms by default; whoever turns that off is responsible for the lawful use of the result, including data protection law. See [privacy](docs/privacy.md).
 
 ## Disclaimer
 
-> gitlens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on multiple repositories. There is no guarantee of any kind.
+> GitLens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on multiple repositories. There is no guarantee of any kind.
 
 ## License
 
-gitlens is released under the [MIT License](LICENSE). The libraries it bundles are listed in [NOTICE](NOTICE).
+GitLens is released under the [MIT License](LICENSE). The libraries it bundles are listed in [NOTICE](NOTICE).
