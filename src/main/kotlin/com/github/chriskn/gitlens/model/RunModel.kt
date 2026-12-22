@@ -20,8 +20,11 @@ data class CachedHistory(
     val renameDetectionSkipped: Boolean = false,
 )
 
-/** What the filter did, so the summary can say it. */
-data class FilterResult(val commits: List<HistoryCommit>, val ignoredMessages: Int)
+/**
+ * What the filter did, so the summary can say it: [commits] are the ones that count, [chain] are all commits, which the
+ * rename chain of a file is built from.
+ */
+data class FilterResult(val commits: List<HistoryCommit>, val ignoredMessages: Int, val chain: List<HistoryCommit>)
 
 /** The analysed commit and the read period of one run: [start] and [end] are the dates the summary names. */
 data class AnalysisWindow(val sha: String, val start: LocalDate?, val end: LocalDate, val readWindow: ReadWindow)

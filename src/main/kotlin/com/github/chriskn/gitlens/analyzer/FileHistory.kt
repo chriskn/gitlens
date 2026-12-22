@@ -11,9 +11,10 @@ class Touch(val commit: HistoryCommit, val change: FileChange)
 
 /**
  * The history of the files of the analysed commit along their renames: the metrics follow the rename chain of a
- * file. The commits are replayed from the oldest to the newest; a rename moves the identity of the
- * file from the old path to the new one, a deletion ends it, and a path that is added again is a new file. The chain
- * ends at the start of the read period: a rename before `since` is not seen.
+ * file. The commits are replayed from the oldest to the newest; a rename moves the identity of the file from the old
+ * path to the new one. A path that is added again after a deletion is a new file, while an add on a second branch of a
+ * path that is alive belongs to the same file. The chain ends at the start of the read period: a rename before `since`
+ * is not seen.
  *
  * [commitsNewestFirst] must list a parent after its children (`git rev-list --date-order`).
  */
@@ -36,37 +37,46 @@ object FileHistory {
     }
 
     /**
-     * The file ids by path. A path that a rename removed is remembered: a commit on another branch, listed after the
-     * rename, can still change or delete it, and that change belongs to the renamed file.
+     * The file ids by path. A path that a rename or a deletion removed is remembered: a commit on another branch,
+     * listed later, can still change, delete or rename it, and a merge can keep a file that a branch deleted.
      */
     private class Ids {
         private val byPath = HashMap<String, Int>()
         private val renamedAway = HashMap<String, Int>()
+        private val deleted = HashMap<String, Int>()
 
-        fun current(path: String): Int? = byPath[path]
+        /** The id of a path that exists in the analysed commit. */
+        fun current(path: String): Int? = byPath[path] ?: deleted[path]
 
         /** The id of the file a change belongs to; a rename keeps the id of the old path. */
         fun idOf(change: FileChange, newId: () -> Int): Int = when (change.changeType) {
-            ChangeType.ADDED -> newId().also { start(change.path, it) }
+            ChangeType.ADDED -> (byPath[change.path] ?: newId()).also { start(change.path, it) }
             ChangeType.RENAMED -> rename(change, newId)
-            ChangeType.DELETED -> byPath.remove(change.path) ?: renamedAway[change.path] ?: newId()
+            ChangeType.DELETED -> delete(change.path, newId)
             ChangeType.MODIFIED -> modify(change.path, newId)
         }
 
         private fun rename(change: FileChange, newId: () -> Int): Int {
             val old = change.oldPath
-            val id = old?.let { byPath.remove(it) ?: renamedAway[it] } ?: newId()
+            val id = old?.let { byPath.remove(it) ?: renamedAway[it] ?: deleted.remove(it) } ?: newId()
             if (old != null) renamedAway[old] = id
             start(change.path, id)
             return id
         }
 
+        private fun delete(path: String, newId: () -> Int): Int {
+            val id = byPath.remove(path) ?: return renamedAway[path] ?: deleted[path] ?: newId()
+            deleted[path] = id
+            return id
+        }
+
         private fun modify(path: String, newId: () -> Int): Int =
-            byPath[path] ?: renamedAway[path] ?: newId().also { byPath[path] = it }
+            byPath[path] ?: renamedAway[path] ?: (deleted[path] ?: newId()).also { start(path, it) }
 
         private fun start(path: String, id: Int) {
             byPath[path] = id
             renamedAway.remove(path)
+            deleted.remove(path)
         }
     }
 }

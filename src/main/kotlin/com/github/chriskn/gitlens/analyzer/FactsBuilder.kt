@@ -52,6 +52,21 @@ object FactsBuilder {
     }
 
     /**
+     * The history of [paths] along the renames of [chain], with the commits of [counted] only. A commit that the filter
+     * dropped still carries a rename forward; [counted] holds each commit with the files that count.
+     */
+    fun history(
+        chain: List<HistoryCommit>,
+        counted: List<HistoryCommit>,
+        paths: Set<String>
+    ): Map<String, List<Touch>> {
+        val bySha = counted.associateBy { it.sha }
+        return FileHistory.build(chain, paths).mapValues { (_, touches) ->
+            touches.mapNotNull { touch -> bySha[touch.commit.sha]?.let { Touch(it, touch.change) } }
+        }
+    }
+
+    /**
      * The commits that touch each of [paths], counted over [commitsNewestFirst], which are all commits and not only the
      * filtered ones. A path no commit touches has an empty list.
      */
@@ -91,8 +106,10 @@ class FactsStep : Step<Facts> {
 
     override fun run(results: Results): Facts {
         val sources = results[IndexStage.SOURCES]
-        val commits = results[FilterStage.FILTERED].commits
-        val history = FileHistory.build(commits, (sources.files.map { it.path } + sources.otherPaths).toSet())
+        val filtered = results[FilterStage.FILTERED]
+        val commits = filtered.commits
+        val paths = (sources.files.map { it.path } + sources.otherPaths).toSet()
+        val history = FactsBuilder.history(filtered.chain, commits, paths)
         return FactsBuilder.build(sources.files, history, results[RunInput.SETTINGS].filters.maxFilesPerCommit, commits)
     }
 }
