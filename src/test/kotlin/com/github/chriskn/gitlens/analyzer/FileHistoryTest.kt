@@ -157,4 +157,23 @@ class FileHistoryTest {
 
         assertThat(commitsOfTheOnlyClass(repo, tmp)).isEqualTo("2")
     }
+
+    @Test
+    fun `the history follows a rename from outside of the included paths`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("add", mapOf("old/Foo.java" to source(20)), date = "2025-01-01T10:00:00Z")
+        repo.commit("change", mapOf("old/Foo.java" to source(21)), date = "2025-01-02T10:00:00Z")
+        Files.createDirectories(dir.resolve("new"))
+        repo.git("mv", "old/Foo.java", "new/Foo.java")
+        repo.commitAll("move", date = "2025-01-03T10:00:00Z")
+        val config = tmp.resolve("c.yml")
+        Files.writeString(config, "analysis:\n  includePaths: ['new/**']\n")
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out, "-c", config.toString())
+
+        val row = CliRun.rows(out, "classes").single()
+        assertThat(row.text("commits")).isEqualTo("3")
+        assertThat(row.text("linesAdded")).isEqualTo("24")
+    }
 }

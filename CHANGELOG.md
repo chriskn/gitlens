@@ -23,6 +23,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **First commit:** with a `--since` before the first commit the lines of that commit were missing in the blame, and with `log.showRoot=false` in the configuration of the user it had no files.
 - **Git configuration of the user, blame and bare repositories:** a `blame.ignoreRevsFile` changed who wrote a line, or left every file without blame values when the named file was missing. The `.mailmap` of a bare repository was ignored. Git is now started in English, so that its warnings are recognised.
 - **Cut histories:** a file lost its earlier history when a second branch added it as well, when a branch deleted it and the merge kept it, or when it was renamed in a commit that `ignoreCommitMessages` drops. It showed too few commits and authors, sometimes none. The numbers of such files differ from 0.3.1.
+- **Moves into the included paths:** a file that was renamed into the paths of the analysis lost the history it had outside of them. It now keeps those commits and lines, also the ones from an excluded folder.
 
 ### Changed
 
