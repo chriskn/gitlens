@@ -1,6 +1,6 @@
 ---
 title: "Insights"
-description: "The insights of gitlens one by one: what each table holds, how its values are computed and which parts are heuristics."
+description: "The insights of GitLens one by one: what each table holds, how its values are computed and which parts are heuristics."
 ---
 
 # Insights

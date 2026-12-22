@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How gitlens is built: a typed pipeline from the Git history to the tables, with a registry of values and writers that only read."
+description: "How GitLens is built: a typed pipeline from the Git history to the tables, with a registry of values and writers that only read."
 ---
 
 # Architecture
 
-gitlens reads the history of a repository and writes tables. The run is a **typed pipeline**: a sequence of steps, each of which reads results of earlier steps and produces one result under its own key. The pipeline checks the order before it runs.
+GitLens reads the history of a repository and writes tables. The run is a **typed pipeline**: a sequence of steps, each of which reads results of earlier steps and produces one result under its own key. The pipeline checks the order before it runs.
 
 ```
 Window -> History -> Filter -> Index -> Metrics -> Blame -> Insights -> Summary -> Writers

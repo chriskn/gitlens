@@ -1,6 +1,6 @@
 ---
 title: "Contributing"
-description: "Where to put a change in gitlens, how to name things, and which documentation a change must update."
+description: "Where to put a change in GitLens, how to name things, and which documentation a change must update."
 ---
 
 # Contributing

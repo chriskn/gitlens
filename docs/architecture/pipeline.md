@@ -1,6 +1,6 @@
 ---
 title: "Pipeline"
-description: "The stages of a gitlens run, the steps in each and what each step reads and produces."
+description: "The stages of a GitLens run, the steps in each and what each step reads and produces."
 ---
 
 # Pipeline

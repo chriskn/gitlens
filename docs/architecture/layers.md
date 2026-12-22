@@ -1,6 +1,6 @@
 ---
 title: "Packages and layers"
-description: "The layers of gitlens, which layer may use which, and the rules that a test enforces."
+description: "The layers of GitLens, which layer may use which, and the rules that a test enforces."
 ---
 
 # Packages and layers

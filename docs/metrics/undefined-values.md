@@ -1,6 +1,6 @@
 ---
 title: "Undefined values"
-description: "When a cell of a gitlens report is empty or null, and why."
+description: "When a cell of a GitLens report is empty or null, and why."
 ---
 
 # Undefined values

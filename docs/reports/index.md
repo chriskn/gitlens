@@ -1,6 +1,6 @@
 ---
 title: "Reports"
-description: "The files gitlens writes, in which folder, and when each of them exists."
+description: "The files GitLens writes, in which folder, and when each of them exists."
 ---
 
 # Reports

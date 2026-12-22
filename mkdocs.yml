@@ -1,4 +1,4 @@
-site_name: gitlens
+site_name: GitLens
 site_description: Git history analysis - change, ownership and coupling of files, classes and packages
 site_url: https://chriskn.github.io/gitlens/
 repo_url: https://github.com/chriskn/gitlens

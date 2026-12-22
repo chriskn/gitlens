@@ -1,6 +1,6 @@
 ---
 title: "Getting started"
-description: "Requirements, the first run of gitlens and a first look at the tables it writes."
+description: "Requirements, the first run of GitLens and a first look at the tables it writes."
 ---
 
 # Getting started

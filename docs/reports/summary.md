@@ -12,7 +12,7 @@ The fields in file order, each with its label and its key in JSON:
 | Label | Key | What it is |
 |---|---|---|
 | `Schema Version` | `schemaVersion` | the version of the output contract, 2 |
-| `Tool Version` | `toolVersion` | the version of gitlens that wrote the report |
+| `Tool Version` | `toolVersion` | the version of GitLens that wrote the report |
 | `Git Commit SHA` | `gitCommitSha` | the full SHA of the analysed commit |
 | `Branch` | `branch` | the reference that was analysed, as given |
 | `Analysis Timestamp` | `analysisTimestamp` | the UTC time of the run, whole seconds |

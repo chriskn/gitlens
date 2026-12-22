@@ -1,6 +1,6 @@
 ---
 title: "Build and test"
-description: "How to build gitlens, run its tests, the test repositories and the optional tests against large repositories."
+description: "How to build GitLens, run its tests, the test repositories and the optional tests against large repositories."
 ---
 
 # Build and test
@@ -50,7 +50,7 @@ They check the reader against a real repository, which takes about half a minute
 
 ## Comparing two builds
 
-A change that must not change the output (a refactoring) is proved by comparing the output of the old and the new build: build the old commit in a second worktree, keep its JAR outside the repository, run both JARs on the same input with every format and with `--blame`, and compare every file byte by byte, the console output and the exit code. Zero differences. Run it on gitlens itself; before a release also on a large repository.
+A change that must not change the output (a refactoring) is proved by comparing the output of the old and the new build: build the old commit in a second worktree, keep its JAR outside the repository, run both JARs on the same input with every format and with `--blame`, and compare every file byte by byte, the console output and the exit code. Zero differences. Run it on GitLens itself; before a release also on a large repository.
 
 ## The documentation
 

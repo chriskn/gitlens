@@ -1,11 +1,11 @@
 ---
 title: "Sources and related work"
-description: "The papers and tools that the definitions of gitlens follow, and the tools that do related work."
+description: "The papers and tools that the definitions of GitLens follow, and the tools that do related work."
 ---
 
 # Sources and related work
 
-gitlens takes names and definitions from the literature where there is one, and says where it does not. [Design decisions](metrics/design-decisions.md) lists what is an own choice.
+GitLens takes names and definitions from the literature where there is one, and says where it does not. [Design decisions](metrics/design-decisions.md) lists what is an own choice.
 
 ## Papers
 
@@ -34,13 +34,13 @@ gitlens takes names and definitions from the literature where there is one, and 
 
 ## Related tools
 
-| Tool | What it does | How gitlens differs |
+| Tool | What it does | How GitLens differs |
 |---|---|---|
 | [jarlens](https://github.com/chriskn/jarlens) | static analysis of the bytecode of a JAR: coupling, cycles, complexity | the sister tool for the code itself; the [join](jarlens.md) gives hotspots |
-| [Code Maat](https://github.com/adamtornhill/code-maat) | analyses of a VCS log: coupling, age, authors, communication | gitlens reads the repository itself and adds ownership by blame, class and package keys and several formats. Its `Coupling Degree` and the limit for large commits follow Code Maat |
-| [CodeScene](https://codescene.com/product/behavioral-code-analysis) | behavioural code analysis as a product | commercial, with code health and hotspots from the source; gitlens measures only the history and says so |
-| [PyDriller](https://github.com/ishepard/pydriller) | a Python framework to mine repositories | a library for your own analysis; gitlens is a ready tool with fixed outputs |
-| [git-of-theseus](https://github.com/erikbern/git-of-theseus) | how code ages, as plots | plots of survival, where gitlens writes tables |
-| [Git-Truck](https://github.com/git-truck/git-truck) | a treemap of a repository | an interactive view; gitlens writes tables to join and to filter |
+| [Code Maat](https://github.com/adamtornhill/code-maat) | analyses of a VCS log: coupling, age, authors, communication | GitLens reads the repository itself and adds ownership by blame, class and package keys and several formats. Its `Coupling Degree` and the limit for large commits follow Code Maat |
+| [CodeScene](https://codescene.com/product/behavioral-code-analysis) | behavioural code analysis as a product | commercial, with code health and hotspots from the source; GitLens measures only the history and says so |
+| [PyDriller](https://github.com/ishepard/pydriller) | a Python framework to mine repositories | a library for your own analysis; GitLens is a ready tool with fixed outputs |
+| [git-of-theseus](https://github.com/erikbern/git-of-theseus) | how code ages, as plots | plots of survival, where GitLens writes tables |
+| [Git-Truck](https://github.com/git-truck/git-truck) | a treemap of a repository | an interactive view; GitLens writes tables to join and to filter |
 
-A tool that is named here does related work. gitlens does not claim to give the same numbers as any of them.
+A tool that is named here does related work. GitLens does not claim to give the same numbers as any of them.

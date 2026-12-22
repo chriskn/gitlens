@@ -1,11 +1,11 @@
 ---
 title: "Privacy"
-description: "What gitlens does with names and e-mail addresses: pseudonyms by default, the salt, the mapping and the places where real names are shown on purpose."
+description: "What GitLens does with names and e-mail addresses: pseudonyms by default, the salt, the mapping and the places where real names are shown on purpose."
 ---
 
 # Privacy
 
-A Git history names the people who wrote the code. gitlens treats that as personal data: **by default every name and e-mail address becomes a pseudonym**, in every table of every format, in the console, in the cache.
+A Git history names the people who wrote the code. GitLens treats that as personal data: **by default every name and e-mail address becomes a pseudonym**, in every table of every format, in the console, in the cache.
 
 ## Modes
 
@@ -39,4 +39,4 @@ The pseudonym is an HMAC with a salt. The salt is created once in `~/.gitlens/sa
 
 ## Responsible use
 
-gitlens describes how code changed and who changed it. It does not measure the work of a person. The output can be read as a ranking of people; do not use it for that. If you analyse the history of a team, the processing of its data needs a legal basis in your organisation, for example under the GDPR, and you are responsible for it.
+GitLens describes how code changed and who changed it. It does not measure the work of a person. The output can be read as a ranking of people; do not use it for that. If you analyse the history of a team, the processing of its data needs a legal basis in your organisation, for example under the GDPR, and you are responsible for it.

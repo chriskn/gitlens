@@ -1,6 +1,6 @@
 ---
 title: "Model"
-description: "The data types of gitlens, the registry of values and how a table is defined once for all formats."
+description: "The data types of GitLens, the registry of values and how a table is defined once for all formats."
 ---
 
 # Model

@@ -1,6 +1,6 @@
 ---
 title: "Quality gates"
-description: "The checks that every commit of gitlens has to pass: detekt, the coverage gates, the architecture test and the smoke test."
+description: "The checks that every commit of GitLens has to pass: detekt, the coverage gates, the architecture test and the smoke test."
 ---
 
 # Quality gates

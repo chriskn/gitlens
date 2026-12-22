@@ -1,6 +1,6 @@
 ---
 title: "Scope"
-description: "Which commits, files and people gitlens reads, how a class is identified and which time every value is counted in."
+description: "Which commits, files and people GitLens reads, how a class is identified and which time every value is counted in."
 ---
 
 # Scope
@@ -9,7 +9,7 @@ This page says what goes into the tables and what does not. The values themselve
 
 ## The analysed commit and the read period
 
-gitlens analyses one commit: the tip of `--branch` (`HEAD` by default). The files that exist at that commit are the files of the report; the history of a file is its history up to that commit.
+GitLens analyses one commit: the tip of `--branch` (`HEAD` by default). The files that exist at that commit are the files of the report; the history of a file is its history up to that commit.
 
 The **read period** is the part of the history that is counted.
 
@@ -37,7 +37,7 @@ A rename chain ends at the start of the read period. A file that was renamed bef
 
 ## Renames
 
-The history of a file follows its renames inside the read period. gitlens reads the history with a rename limit of 7000 for every commit (the default of Git is 1000), so a commit that moves more than about a thousand files keeps its renames. If Git still gives up the exhaustive detection for a commit, the run says so. Settings of the user such as `diff.renameLimit` or `mailmap.file` do not change the result.
+The history of a file follows its renames inside the read period. GitLens reads the history with a rename limit of 7000 for every commit (the default of Git is 1000), so a commit that moves more than about a thousand files keeps its renames. If Git still gives up the exhaustive detection for a commit, the run says so. Settings of the user such as `diff.renameLimit` or `mailmap.file` do not change the result.
 
 ## People
 
@@ -53,6 +53,6 @@ The history of a file follows its renames inside the read period. gitlens reads 
 
 ## What is not read
 
-- Source code: gitlens reads blobs only to count lines and to find the package and the class name, and `git blame` for the ownership insights. It does not parse code.
+- Source code: GitLens reads blobs only to count lines and to find the package and the class name, and `git blame` for the ownership insights. It does not parse code.
 - Commit messages are read for patterns (bugfix, ticket keys, Conventional Commits type) and then dropped; no message text is written to a report.
 - Anything outside the analysed branch: a commit that is not reachable from the analysed commit is not read.

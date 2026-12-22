@@ -19,7 +19,7 @@ Two tables hold it: `gitlens_change_coupling_classes` for pairs of files and `gi
 | `Jaccard Index` | `Shared Commits` divided by the commits of either element, `Commits Of Source + Commits Of Target - Shared Commits`, 0 to 1 |
 | `Coupling Type` | where the pair lies, see below |
 
-`Coupling Degree` is the degree of Code Maat, which writes it as a whole percent from 0 to 100. gitlens writes the ratio. It equals the Sørensen-Dice coefficient. `Jaccard Index` is the standard Jaccard coefficient of the two sets of commits.
+`Coupling Degree` is the degree of Code Maat, which writes it as a whole percent from 0 to 100. GitLens writes the ratio. It equals the Sørensen-Dice coefficient. `Jaccard Index` is the standard Jaccard coefficient of the two sets of commits.
 
 ## Which pairs are listed
 
@@ -39,4 +39,4 @@ The table of packages has only `CROSS_PACKAGE`: a pair of packages is two packag
 
 ## What it tells and what it does not
 
-A high degree between two classes that sit in different packages shows a dependency that the package structure does not show. A pair with few shared commits and a high degree is often two files of a young feature. Neither says that the coupling is bad. gitlens counts commits, not releases as Gall et al. do, and not the size of a change.
+A high degree between two classes that sit in different packages shows a dependency that the package structure does not show. A pair with few shared commits and a high degree is often two files of a young feature. Neither says that the coupling is bad. GitLens counts commits, not releases as Gall et al. do, and not the size of a change.

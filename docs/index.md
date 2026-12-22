@@ -1,14 +1,14 @@
 ---
-title: "gitlens"
-description: "gitlens reads the Git history of a local repository and reports how often, by whom and together with what every file, class and package changed."
+title: "GitLens"
+description: "GitLens reads the Git history of a local repository and reports how often, by whom and together with what every file, class and package changed."
 ---
 
-# gitlens
+# GitLens
 
-gitlens reads the history of a local Git repository and writes tables about it: per file, class and package how often and by whom it changed, which files change together, who owns them, and where the history looks risky. It runs from the command line, only reads the repository, and writes CSV, JSON, Excel and HTML.
+GitLens reads the history of a local Git repository and writes tables about it: per file, class and package how often and by whom it changed, which files change together, who owns them, and where the history looks risky. It runs from the command line, only reads the repository, and writes CSV, JSON, Excel and HTML.
 
 !!! warning
-    gitlens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on multiple repositories. There is no guarantee of any kind.
+    GitLens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on multiple repositories. There is no guarantee of any kind.
 
 ## What it answers
 
@@ -21,7 +21,7 @@ gitlens reads the history of a local Git repository and writes tables about it: 
 
 ## What it is not
 
-gitlens measures the history, not the code. It reads no source for complexity, runs no tests and counts no defects. A bugfix is a commit whose message matches a pattern. Its keys for classes and packages are chosen so that its tables join with the output of [jarlens](https://github.com/chriskn/jarlens), which analyses the bytecode of the same code; nothing in gitlens needs jarlens. See [Join with jarlens](jarlens.md).
+GitLens measures the history, not the code. It reads no source for complexity, runs no tests and counts no defects. A bugfix is a commit whose message matches a pattern. Its keys for classes and packages are chosen so that its tables join with the output of [jarlens](https://github.com/chriskn/jarlens), which analyses the bytecode of the same code; nothing in GitLens needs jarlens. See [Join with jarlens](jarlens.md).
 
 ## Where to go
 
@@ -33,4 +33,4 @@ gitlens measures the history, not the code. It reads no source for complexity, r
 | understand a file or a column | [Reports](reports/index.md) |
 | understand a value, its formula and its source | [Metrics](metrics/index.md) |
 | know what happens to names and e-mail addresses | [Privacy](privacy.md) |
-| change gitlens | [Architecture](architecture/index.md) and [Development](development/contributing.md) |
+| change GitLens | [Architecture](architecture/index.md) and [Development](development/contributing.md) |

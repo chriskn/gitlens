@@ -1,4 +1,4 @@
-gitlens is released under the MIT License (see LICENSE).
+GitLens is released under the MIT License (see LICENSE).
 
 The jar file gitlens-<version>.jar bundles the libraries below. Each keeps its own
 license. The list is the runtime classpath of the Gradle build.

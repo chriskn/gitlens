@@ -1,6 +1,6 @@
 ---
 title: "CLI reference"
-description: "Every option and subcommand of gitlens, the duration format and the exit codes."
+description: "Every option and subcommand of GitLens, the duration format and the exit codes."
 ---
 
 # CLI reference

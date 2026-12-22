@@ -1,6 +1,6 @@
 ---
 title: "Files and columns"
-description: "Every file gitlens writes with its key and its columns, in the order of the files."
+description: "Every file GitLens writes with its key and its columns, in the order of the files."
 ---
 
 # Files and columns

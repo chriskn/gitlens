@@ -5,7 +5,7 @@ description: "Every key of gitlens.yml with its meaning and default, and the rul
 
 # Configuration
 
-gitlens needs no configuration file. A file `gitlens.yml` changes the defaults for a project; `-c <file>` names another file, and without it `<input>/gitlens.yml` is used when it exists. [`gitlens.yml.example`](https://github.com/chriskn/gitlens/blob/main/gitlens.yml.example) lists every key with its default, and a test keeps it equal to the defaults inside the JAR.
+GitLens needs no configuration file. A file `gitlens.yml` changes the defaults for a project; `-c <file>` names another file, and without it `<input>/gitlens.yml` is used when it exists. [`gitlens.yml.example`](https://github.com/chriskn/gitlens/blob/main/gitlens.yml.example) lists every key with its default, and a test keeps it equal to the defaults inside the JAR.
 
 ## How the sources combine
 
@@ -38,7 +38,7 @@ A **duration** is a whole number and `d`, `w`, `m` or `y` (`90d`, `6m`); see [CL
 | `ignoreCommitMessages` | `^\[maven-release-plugin\]`, `^Merge pull request` | patterns of commits that are dropped before anything else is counted |
 | `bugfixPatterns` | `(?i)\bfix(es\|ed)?\b`, `(?i)\bbug\b`, `(?i)\bhotfix\b` | a commit is a bugfix when one pattern matches |
 
-The patterns are neutral on purpose. Put the keys and words of your project into your own file. gitlens counts commits whose message looks like a fix; it does not verify defects.
+The patterns are neutral on purpose. Put the keys and words of your project into your own file. GitLens counts commits whose message looks like a fix; it does not verify defects.
 
 ## changeCoupling
 
