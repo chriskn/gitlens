@@ -174,7 +174,7 @@ object ExcelWriter {
 private const val CHAR_WIDTH = 256
 private const val COMMENT_COLUMNS = 4
 private const val COMMENT_ROWS = 6
-private const val COMMENT_AUTHOR = "gitlens"
+private const val COMMENT_AUTHOR = "GitLens"
 private const val KEY_COLUMN_CHARS = 40
 private const val VALUE_COLUMN_CHARS = 60
 private const val TEXT_COLUMN_CHARS = 40

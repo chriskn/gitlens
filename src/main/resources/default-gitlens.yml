@@ -1,4 +1,4 @@
-# gitlens defaults (bundled in the jar, template for gitlens.yml.example).
+# GitLens defaults (bundled in the jar, template for gitlens.yml.example).
 # Precedence: this file < gitlens.yml (-c or <input>/gitlens.yml) < command line.
 # A list in gitlens.yml replaces the list below completely. Unknown keys and wrong types are errors.
 # Durations: <n><unit> with d = days, w = weeks, m = calendar months, y = years (90d, 20w, 6m, 2y).

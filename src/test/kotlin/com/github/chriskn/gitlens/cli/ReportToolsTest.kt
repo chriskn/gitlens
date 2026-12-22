@@ -175,7 +175,7 @@ class ReportToolsTest {
     fun `a directory without a summary is not a report`(@TempDir tmp: Path) {
         assertThatThrownBy {
             Report.load(tmp)
-        }.isInstanceOf(ReportException::class.java).hasMessageContaining("not a gitlens report")
+        }.isInstanceOf(ReportException::class.java).hasMessageContaining("not a GitLens report")
         assertThatThrownBy {
             Report.load(tmp.resolve("missing"))
         }.isInstanceOf(ReportException::class.java).hasMessageContaining("does not exist")
@@ -236,7 +236,7 @@ class ReportToolsTest {
     }
 
     @Test
-    fun `a json file that is not a gitlens table is ignored`(@TempDir tmp: Path) {
+    fun `a json file that is not a GitLens table is ignored`(@TempDir tmp: Path) {
         reportA(tmp)
         Files.writeString(jsonDir(tmp).resolve("notes.json"), "not json at all")
         assertThat(Report.load(tmp).table("classes")).hasSize(2)
@@ -366,7 +366,7 @@ class ReportToolsTest {
     fun `check on a directory that is no report exits with 2`(@TempDir tmp: Path) {
         val r = run("check", "-i", tmp.toString())
         assertThat(r.exit).isEqualTo(2)
-        assertThat(r.err).contains("not a gitlens report")
+        assertThat(r.err).contains("not a GitLens report")
     }
 
     // ------------------------------------------------------------------ diff

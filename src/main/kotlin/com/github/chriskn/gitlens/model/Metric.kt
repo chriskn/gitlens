@@ -841,7 +841,7 @@ enum class Metric(
         MetricCategory.RISK,
         "Written within the late-night hours of the run in the local time of the author as the commit " +
             "records it. Eyolfson et al. 2011 found commits between midnight and 4 AM buggier in two " +
-            "projects, a correlation and no proof of cause; gitlens does not measure bugs"
+            "projects, a correlation and no proof of cause; GitLens does not measure bugs"
     ),
     CHURN_SIZE_TOUCH(
         "churn_size_touch",
@@ -1148,7 +1148,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.SUMMARY,
         MetricCategory.PROVENANCE,
-        "Version of gitlens that wrote the report"
+        "Version of GitLens that wrote the report"
     ),
     GIT_COMMIT_SHA(
         "git_commit_sha",

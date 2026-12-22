@@ -60,7 +60,7 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
             val jsonDir = dir.resolve("json")
             if (!Files.isDirectory(jsonDir) && Files.isRegularFile(dir.resolve(SummaryWriter.FILE_NAME))) {
                 throw ReportException(
-                    "$dir holds a report of gitlens 0.3.x (the files are not in json/); run gitlens again."
+                    "$dir holds a report of GitLens 0.3.x (the files are not in json/); run gitlens again."
                 )
             }
             return jsonDir
@@ -69,7 +69,7 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
         private fun summaryFileOf(dir: Path): Path {
             val summaryFile = dir.resolve(SummaryWriter.FILE_NAME)
             if (!Files.isRegularFile(summaryFile)) {
-                throw ReportException("$dir has no ${SummaryWriter.FILE_NAME}; it is not a gitlens report.")
+                throw ReportException("$dir has no ${SummaryWriter.FILE_NAME}; it is not a GitLens report.")
             }
             return summaryFile
         }
@@ -80,7 +80,7 @@ class Report(val dir: Path, val summary: JsonObject, private val tables: Map<Str
             val version = summary[Metric.SCHEMA_VERSION.key]?.asIntOrNull()
             if (version != SCHEMA_VERSION) {
                 throw ReportException(
-                    "$summaryFile has schemaVersion $version; this gitlens reads version $SCHEMA_VERSION. " +
+                    "$summaryFile has schemaVersion $version; this GitLens reads version $SCHEMA_VERSION. " +
                         "Run gitlens again to write a report of this version."
                 )
             }

@@ -46,11 +46,11 @@ object HtmlReportWriter {
             head {
                 meta(charset = "utf-8")
                 meta(name = "viewport", content = "width=device-width, initial-scale=1")
-                title("Gitlens report")
+                title("GitLens report")
                 style { unsafe { +CSS } }
             }
             body {
-                h1 { +"Gitlens report" }
+                h1 { +"GitLens report" }
                 p("meta") {
                     +(
                         "Commit ${summary.gitCommitSha.take(SHA_LENGTH)} on ${summary.branch}, window " +

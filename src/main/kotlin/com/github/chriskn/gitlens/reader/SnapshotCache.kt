@@ -240,7 +240,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
 }
 
 private fun checkHeader(i: DataInputStream) {
-    if (i.readInt() != MAGIC) throw IOException("not a gitlens cache file")
+    if (i.readInt() != MAGIC) throw IOException("not a GitLens cache file")
     val version = i.readInt()
     if (version != CacheKey.FORMAT_VERSION) throw IOException("cache format $version")
 }

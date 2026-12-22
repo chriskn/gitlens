@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes of gitlens. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow
+All notable changes of GitLens. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow
 [Semantic Versioning](https://semver.org/). The columns and file names of the output are a contract (`schema_version` in every JSON file and in
 `gitlens_summary.json`); a change of a column name or order raises the schema version and is listed here.
 
@@ -20,6 +20,7 @@ All notable changes of gitlens. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- **Name:** the tool is written GitLens in its texts: the HTML report, the author of the comments in the workbook, the legend, messages and the documentation. The command, the JAR, the files and the configuration keep the lower-case `gitlens`.
 - **Durations in English units (breaking):** a duration is written with `d` (days), `w` (weeks), `m` (months) and `y` (years). The units `t` and `j` of 0.3 are no longer accepted; a file with `90t` or `2j` stops the run with a message that names the key. Write `90d` and `2y`. The `config` echo and the `config_hash` of a default run differ from 0.3.1 because the default `90t` is now `90d`.
 - **Output folders per format (breaking):** every format writes into a folder of its name. `check`, `diff` and `offboard` read `json/` and refuse a directory of 0.3.x with a message.
 
@@ -181,7 +182,7 @@ equal to 0.3.0; `schema_version` stays 1.
 
 ## [0.3.0] - 2026-12-01
 
-Architecture release. The output is the same as in 0.2.0 except for one new file; `schema_version` stays 1. Compared byte for byte with the 0.2.0 jar on gitlens,
+Architecture release. The output is the same as in 0.2.0 except for one new file; `schema_version` stays 1. Compared byte for byte with the 0.2.0 jar on GitLens,
 Checkstyle and Apache Beam (default run, `--blame`, subsets of the insights), the only differences are the legend and the places that list it.
 
 ### Added
@@ -219,7 +220,7 @@ First release. It replaces the prototype (version 0.1.0-SNAPSHOT, never released
 - **Subcommands:** `check` (limits on a report, exit code 1 on violation), `diff` (two reports), `offboard` (what if authors leave), `scan` and `suggest-mailmap`.
   `check`, `diff` and `offboard` read the JSON files of an earlier run and need no repository.
 - **Configuration:** `gitlens.yml` with `gitlens.yml.example` (every key and its default, kept equal to the defaults in the jar by a test); durations as `90t`, `20w`, `6m`, `2j`.
-- **Join with jarlens** 0.14.0 on `class_fqn` or on package and `Source File`: 100 % of the classes with source on Checkstyle 14.4.0 and on gitlens itself (Kotlin).
+- **Join with jarlens** 0.14.0 on `class_fqn` or on package and `Source File`: 100 % of the classes with source on Checkstyle 14.4.0 and on GitLens itself (Kotlin).
   Run jarlens with `--merge-nested` (see the README).
 
 ### Changed

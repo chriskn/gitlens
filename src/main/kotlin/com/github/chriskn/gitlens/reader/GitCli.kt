@@ -25,7 +25,7 @@ object GitCli {
 
     /**
      * The `diff.renameLimit` of every run. Git's own default is 1000; a commit that moves more files than that loses
-     * its renames there, so gitlens chooses 7000 and pins it, so that a setting of the user changes nothing.
+     * its renames there, so GitLens chooses 7000 and pins it, so that a setting of the user changes nothing.
      */
     private const val RENAME_LIMIT = 7000
 
@@ -56,7 +56,7 @@ object GitCli {
         )
         if (version < MIN_VERSION) {
             throw GitException(
-                "git $version is too old; gitlens needs git $MIN_VERSION or newer."
+                "git $version is too old; GitLens needs git $MIN_VERSION or newer."
             )
         }
     }
