@@ -17,6 +17,9 @@ class DocsColumnsTest {
 
     private val name = Regex("""`([A-Z][A-Za-z0-9 -]*)`""")
 
+    /** The target of a link to another site: its address may hold a word like `research`. */
+    private val links = Regex("""\]\(https?://[^)]*\)""")
+
     private fun docColumns(): Set<String> {
         val lines = Files.readAllLines(Path.of("docs/reports/files.md"))
         val start = lines.indexOfFirst { it.startsWith("| File | Key | Columns |") }
@@ -54,7 +57,7 @@ class DocsColumnsTest {
             Regex("""(?i)prototype|phase [0-9]"""),
         )
         val offences = pages().flatMap { page ->
-            val text = Files.readString(page)
+            val text = Files.readString(page).replace(links, "")
             val found = internal.filter { it in text } + patterns.mapNotNull { it.find(text)?.value } +
                 oldIds.filter { Regex("""\b$it\b""").containsMatchIn(text) }
             found.map { "${page.fileName}: $it" }
