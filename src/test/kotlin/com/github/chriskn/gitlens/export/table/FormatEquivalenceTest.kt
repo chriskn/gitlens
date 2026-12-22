@@ -1,5 +1,7 @@
 package com.github.chriskn.gitlens.export.table
 
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.ColumnType
@@ -237,5 +239,36 @@ class FormatEquivalenceTest {
             assertThat(wb.getSheet("classes").getRow(0).physicalNumberOfCells).isEqualTo(17)
         }
         assertThat(HtmlReportWriter.render(summary, empty)).contains("File Path")
+    }
+
+    @Test
+    fun `a run removes the reports of an earlier run that it does not write`(@TempDir dir: Path, @TempDir tmp: Path) {
+        TestRepo.twoCommits(dir)
+        val home = tmp.resolve("home")
+        val out = tmp.resolve("out")
+        CliRun.analyse(home, dir, out, "--blame", "-f", "csv,json,xlsx,html")
+        val foreign = listOf("csv/gitlens_notes.csv", "csv/gitlens_offboarding.csv", "gitlens_anon_mapping.csv")
+        foreign.forEach { Files.writeString(out.resolve(it), "mine") }
+
+        CliRun.analyse(home, dir, out, "-f", "json")
+
+        assertThat(out.resolve("json/gitlens_insight_ownership_doa.json")).doesNotExist()
+        assertThat(out.resolve("csv/gitlens_classes.csv")).doesNotExist()
+        assertThat(out.resolve("gitlens_report.xlsx")).doesNotExist()
+        assertThat(out.resolve("html/index.html")).doesNotExist()
+        foreign.forEach { assertThat(out.resolve(it)).exists() }
+        assertThat(CliRun.run("check", "-i", out.toString()).out).contains("SKIP  truck-factor-min")
+    }
+
+    @Test
+    fun `an index page that is no report stays`(@TempDir dir: Path, @TempDir tmp: Path) {
+        TestRepo.twoCommits(dir)
+        val page = tmp.resolve("out/html/index.html")
+        Files.createDirectories(page.parent)
+        Files.writeString(page, "<title>My site</title>")
+
+        CliRun.analyse(tmp.resolve("home"), dir, tmp.resolve("out"), "-f", "csv")
+
+        assertThat(page).exists()
     }
 }

@@ -19,6 +19,7 @@ import com.github.chriskn.gitlens.export.table.ExcelWriter
 import com.github.chriskn.gitlens.export.table.HtmlReportWriter
 import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
+import com.github.chriskn.gitlens.export.table.StaleReports
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
 import com.github.chriskn.gitlens.filter.FilterCommitsStep
@@ -156,6 +157,7 @@ object AnalysisRunner {
                 writeMapping(options.output, result.mapping)
             )
         }
+        StaleReports.remove(options.output, written)
         return written
     }
 

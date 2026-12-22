@@ -24,6 +24,7 @@ out/
 ```
 
 - The **summary** is always written, also when you ask for `csv` only. `check`, `diff` and `offboard` read the `json/` folder, so a report that is to be checked later needs `-f json`, which is part of the default.
+- A run deletes the tables and reports of an earlier run that it does not write itself, for example the blame tables after a run without `--blame`. It deletes by the exact names of GitLens only; the file of `offboard`, the mapping and files of your own stay.
 - The **workbook** and the **pseudonym mapping** lie in the output folder itself. The mapping holds real names, so it never sits in a folder that you pass on.
 - A table that an insight would write is missing when the insight did not run. The summary lists the insights that ran (`Insights Run`).
 

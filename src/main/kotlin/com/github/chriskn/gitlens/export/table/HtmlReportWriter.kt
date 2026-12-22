@@ -39,6 +39,7 @@ import java.nio.file.Path
 object HtmlReportWriter {
 
     const val FILE_NAME = "index.html"
+    const val TITLE = "GitLens report"
 
     fun render(summary: Summary, tables: List<TableData<*>>): String =
         "<!DOCTYPE html>\n" + createHTML(prettyPrint = false).html {
@@ -46,11 +47,11 @@ object HtmlReportWriter {
             head {
                 meta(charset = "utf-8")
                 meta(name = "viewport", content = "width=device-width, initial-scale=1")
-                title("GitLens report")
+                title(TITLE)
                 style { unsafe { +CSS } }
             }
             body {
-                h1 { +"GitLens report" }
+                h1 { +TITLE }
                 p("meta") {
                     +(
                         "Commit ${summary.gitCommitSha.take(SHA_LENGTH)} on ${summary.branch}, window " +
