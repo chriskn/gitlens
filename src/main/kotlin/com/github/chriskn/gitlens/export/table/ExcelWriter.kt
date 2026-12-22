@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.export.table
 import com.github.chriskn.gitlens.model.ColumnType
 import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.Summary
+import org.apache.poi.ss.SpreadsheetVersion
 import org.apache.poi.ss.usermodel.FillPatternType
 import org.apache.poi.ss.usermodel.IndexedColors
 import org.apache.poi.xssf.usermodel.XSSFCellStyle
@@ -79,7 +80,7 @@ object ExcelWriter {
             SummaryText.pairs(summary).forEachIndexed { i, (k, v) ->
                 val row = sheet.createRow(i + 1)
                 row.createCell(0).setCellValue(k)
-                row.createCell(1).setCellValue(v)
+                row.createCell(1).setCellValue(fit(v))
             }
             addLimits(sheet, summary, head)
             sheet.setColumnWidth(0, KEY_COLUMN_CHARS * CHAR_WIDTH)
@@ -89,6 +90,12 @@ object ExcelWriter {
             Files.newOutputStream(file).use { wb.write(it) }
         }
         return file
+    }
+
+    /** A cell holds no more text than this; CSV and JSON keep the whole value. */
+    private fun fit(text: String): String {
+        val max = SpreadsheetVersion.EXCEL2007.maxTextLength
+        return if (text.length <= max) text else text.take(max - CUT_MARK.length) + CUT_MARK
     }
 
     /** The limits of the run below the summary: the descriptions name none, so the sheet carries them. */
@@ -158,7 +165,7 @@ object ExcelWriter {
                         cellStyle = decimal
                     }
                     is Number -> excel.createCell(c).setCellValue(v.toDouble())
-                    else -> excel.createCell(c).setCellValue(MetricText.cell(v))
+                    else -> excel.createCell(c).setCellValue(fit(MetricText.cell(v)))
                 }
             }
         }
@@ -171,6 +178,7 @@ object ExcelWriter {
     }
 }
 
+private const val CUT_MARK = "..."
 private const val CHAR_WIDTH = 256
 private const val COMMENT_COLUMNS = 4
 private const val COMMENT_ROWS = 6

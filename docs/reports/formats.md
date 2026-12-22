@@ -39,7 +39,7 @@ All four formats show the same values. They differ in how they present them.
 `-f xlsx` writes `gitlens_report.xlsx`.
 
 - The first sheet is `summary`. Below it the limits that the run applied are listed. After it come one sheet per table, named like the table.
-- Integers and decimals are numbers (a decimal is rounded like the CSV text and shown with three decimals), text is text, an undefined value is an empty cell.
+- Integers and decimals are numbers (a decimal is rounded like the CSV text and shown with three decimals), text is text, an undefined value is an empty cell. A cell holds at most 32,767 characters; a longer text, for example the keys of a release commit, is cut and ends with `...`. CSV and JSON keep the whole value.
 - The header row is bold, frozen and has a filter. **Every header cell has a comment** with the description of the value, the same text as the legend.
 
 ## HTML

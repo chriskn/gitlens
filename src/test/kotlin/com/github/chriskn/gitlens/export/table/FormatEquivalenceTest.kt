@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.export.table
 
 import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.CliRun.text
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
@@ -270,5 +271,27 @@ class FormatEquivalenceTest {
         CliRun.analyse(tmp.resolve("home"), dir, tmp.resolve("out"), "-f", "csv")
 
         assertThat(page).exists()
+    }
+
+    @Test
+    fun `a text too long for a cell is cut in the workbook only`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        repo.write("p/Foo.java", "package p;\nclass Foo {}\n")
+        val message = tmp.resolve("message.txt")
+        Files.writeString(message, "release\n\n" + (10000..14000).joinToString("\n") { "PROJ-$it" })
+        repo.git("add", "-A")
+        repo.git("commit", "-q", "-F", message.toString(), date = "2025-01-01T10:00:00Z")
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out, "-f", "json,xlsx")
+
+        val whole = CliRun.rows(out, "insight_commit_messages").single().text("issueKeys")!!
+        assertThat(whole).hasSizeGreaterThan(32_767).endsWith("PROJ-14000")
+        XSSFWorkbook(out.resolve("gitlens_report.xlsx").toFile()).use { wb ->
+            val sheet = wb.getSheet("insight_commit_messages")
+            val column = sheet.getRow(0).indexOfFirst { it.stringCellValue == "Issue Keys" }
+            val cell = sheet.getRow(1).getCell(column).stringCellValue
+            assertThat(cell).hasSize(32_767).endsWith("...")
+        }
     }
 }
