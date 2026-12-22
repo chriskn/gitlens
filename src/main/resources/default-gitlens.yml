@@ -15,7 +15,7 @@ analysis:
     - '**/build/**'
     - '**/target/**'
     - '**/node_modules/**'
-  activeAuthorPeriod: 2m       # an author is active if they committed within this period before window_end_date
+  activeAuthorPeriod: 2m       # an author is active if they committed within this period before the end of the read period
   readProcesses: null          # parallel git log processes; empty = min(cores, 8)
 
 filters:
