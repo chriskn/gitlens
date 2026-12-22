@@ -32,7 +32,11 @@ class BlameStep : Step<BlameScanResult> {
             HistorySource(options.input, analysed, results[WindowStage.WINDOW].readWindow),
             results[BlameStage.BLAME_KEYS],
             processes,
-            if (options.noCache) null else BlameCache(options.cacheDir) { warnings += it },
+            if (options.noCache) {
+                null
+            } else {
+                BlameCache(options.cacheDir, CacheKey.shallowHash(options.input)) { warnings += it }
+            },
         )
         if (blame.failed.isNotEmpty()) {
             warnings += "${blame.failed.size} files could not be blamed and have no blame " +

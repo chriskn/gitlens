@@ -44,7 +44,11 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             ToolVersion(toolVersion, schemaVersion),
             HistorySource(options.input, sha, window),
             settings,
-            ReaderEnvironment(CacheKey.mailmapHash(options.input), GitCli.versionLine()),
+            ReaderEnvironment(
+                CacheKey.mailmapHash(options.input),
+                GitCli.versionLine(),
+                CacheKey.shallowHash(options.input)
+            ),
             saltId
         )
         val cache = SnapshotCache(options.cacheDir) { warnings += it }

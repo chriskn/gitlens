@@ -1,6 +1,9 @@
 package com.github.chriskn.gitlens.reader
 
 import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.CliRun.text
+import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.CachedHistory
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
@@ -190,5 +193,28 @@ class SnapshotCacheTest {
         val warnings = mutableListOf<String>()
         SnapshotCache(blocker.resolve("cache")) { warnings += it }.store("k1", history())
         assertThat(warnings.size).isEqualTo(1)
+    }
+
+    @Test
+    fun `a clone that is no longer shallow is read and blamed again`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        val path = "src/main/java/p/Foo.java"
+        for (i in 1..3) {
+            val lines = (1..i).joinToString("") { "  int f$it;\n" }
+            val text = "package p;\nclass Foo {\n$lines}\n"
+            repo.commit("c$i", mapOf(path to text), date = "2025-01-0${i}T10:00:00Z")
+        }
+        val clone = tmp.resolve("clone")
+        repo.git("clone", "-q", "--depth", "1", dir.toUri().toString(), clone.toString())
+        val home = tmp.resolve("home")
+        CliRun.analyse(home, clone, tmp.resolve("shallow"), "--blame")
+
+        repo.git("-C", clone.toString(), "fetch", "-q", "--unshallow")
+        CliRun.analyse(home, clone, tmp.resolve("full"), "--blame")
+        CliRun.analyse(home, clone, tmp.resolve("fresh"), "--blame", "--no-cache")
+
+        assertThat(CliRun.rows(tmp.resolve("full"), "classes").single().text("commits")).isEqualTo("3")
+        assertThat(CliRun.rows(tmp.resolve("full"), "insight_ownership_doa"))
+            .isEqualTo(CliRun.rows(tmp.resolve("fresh"), "insight_ownership_doa"))
     }
 }

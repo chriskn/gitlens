@@ -28,7 +28,7 @@ On a laptop with a Core Ultra 7 165U, the standard path, cold:
 
 Two caches live in `~/.gitlens/cache`, outside the repository and outside the output:
 
-- The **snapshot cache** keeps what was read from the history, before the filters. A run with the same key reuses it. The key holds everything that changes the read history: the path of the repository, the analysed commit, the read period, the path filters, blame on or off, the patterns, the mailmap, the anonymization mode and salt, the version of GitLens and the version of Git. A run with a `--since` is not derived from a full snapshot, because the rename chain ends at the start of the period and the result would depend on the state of the cache.
+- The **snapshot cache** keeps what was read from the history, before the filters. A run with the same key reuses it. The key holds everything that changes the read history: the path of the repository, the analysed commit, the read period, the path filters, blame on or off, the patterns, the mailmap, the anonymization mode and salt, the version of GitLens, the version of Git and the depth of a shallow clone. A run with a `--since` is not derived from a full snapshot, because the rename chain ends at the start of the period and the result would depend on the state of the cache.
 - The **blame cache** keeps the blame per file, so later runs blame only the files that changed: a file is blamed again when its content or the commits that touch it differ.
 
 `--no-cache` uses and writes neither. In a run with pseudonyms the caches hold no names. A corrupt cache file is replaced and the run goes on.

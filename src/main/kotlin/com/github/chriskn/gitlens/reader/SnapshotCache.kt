@@ -29,17 +29,20 @@ data class ToolVersion(val tool: String, val schema: Int)
 /** What a snapshot was read from: the commit [sha] of [repo] within [window]. */
 data class HistorySource(val repo: Path, val sha: String, val window: ReadWindow)
 
-/** What outside the repository history and the settings changes what is read: the `.mailmap` and the git program. */
-data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String)
+/**
+ * What outside the repository history and the settings changes what is read: the `.mailmap`, the git program and the
+ * depth of a shallow clone.
+ */
+data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String, val shallowHash: String = "none")
 
 /**
  * The key is a SHA-256 over everything that influences the cached state: repository, commit, period, merge handling,
- * path filter, the patterns, `.mailmap`, the git version, anonymization mode, salt id, and the versions of tool and
- * cache format. A snapshot is only reused for exactly the same key.
+ * path filter, the patterns, `.mailmap`, the git version, the shallow state, anonymization mode, salt id, and the
+ * versions of tool and cache format. A snapshot is only reused for exactly the same key.
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 5
+    const val FORMAT_VERSION = 6
 
     fun of(
         version: ToolVersion,
@@ -60,6 +63,7 @@ object CacheKey {
             "issueKeys=${s.insights.issueKeyPatterns}",
             "types=${s.insights.conventionalCommits.types.map { it.lowercase() }.sorted()}",
             "mailmap=${environment.mailmapHash}", "git=${environment.gitVersion}",
+            "shallow=${environment.shallowHash}",
             "anonymize=${s.anonymize.mode}", "salt=${saltId.orEmpty()}",
             "blame=false",
         )
@@ -67,16 +71,16 @@ object CacheKey {
     }
 
     /** Hash of the `.mailmap` file at the repository root, or `none`. */
-    fun mailmapHash(repo: Path): String {
-        val file = repo.resolve(".mailmap")
-        return if (Files.isRegularFile(
-                file
-            )
-        ) {
-            sha256(String(Files.readAllBytes(file), StandardCharsets.UTF_8))
-        } else {
-            "none"
-        }
+    fun mailmapHash(repo: Path): String = fileHash(repo.resolve(".mailmap"))
+
+    /** Hash of the list of commits at which a shallow clone ends, or `none` for a complete clone. */
+    fun shallowHash(repo: Path): String =
+        fileHash(repo.resolve(GitCli.run(repo, "rev-parse", "--git-path", "shallow").trim()))
+
+    private fun fileHash(file: Path): String = if (Files.isRegularFile(file)) {
+        sha256(String(Files.readAllBytes(file), StandardCharsets.UTF_8))
+    } else {
+        "none"
     }
 
     private fun sha256(text: String): String =

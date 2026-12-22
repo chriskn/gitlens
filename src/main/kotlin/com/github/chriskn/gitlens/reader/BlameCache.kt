@@ -18,12 +18,16 @@ import java.util.zip.GZIPOutputStream
  * the files whose key changed. The cache holds paths, commit ids and line counts, no names, and lives in the user's
  * directory, never in the output.
  */
-class BlameCache(private val dir: Path, private val warn: (String) -> Unit = {}) {
+class BlameCache(
+    private val dir: Path,
+    private val shallowHash: String = "none",
+    private val warn: (String) -> Unit = {},
+) {
 
     class Entry(val key: String, val lines: Map<String, Int>)
 
     private fun file(repo: Path, since: Instant?): Path {
-        val id = "${repo.toAbsolutePath().normalize()}|${since?.epochSecond}|v$FORMAT_VERSION"
+        val id = "${repo.toAbsolutePath().normalize()}|${since?.epochSecond}|$shallowHash|v$FORMAT_VERSION"
         val hash = HexFormat.of().formatHex(
             MessageDigest.getInstance("SHA-256").digest(id.toByteArray(StandardCharsets.UTF_8))
         )
