@@ -30,6 +30,7 @@ data class Summary(
     val bugfixPatternCount: Int,
     val bugfixCommitsMatched: Int,
     val commitsWithIssueKeyRatio: Double?,
+    val commitsKeyedByMerge: Int,
     val insightsRun: List<String>,
     val anonymizationMode: String,
     val saltId: String?,

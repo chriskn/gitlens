@@ -41,9 +41,15 @@ data class PackageFacts(
 )
 
 /**
- * What the filtered commits give for the summary: how many there are, how many fix a bug and how many name a ticket.
+ * What the filtered commits give for the summary: how many there are, how many fix a bug, how many name a
+ * ticket and how many take the ticket of their merge.
  */
-data class CommitFacts(val count: Int, val bugfixCommits: Int, val commitsWithIssueKey: Int)
+data class CommitFacts(
+    val count: Int,
+    val bugfixCommits: Int,
+    val commitsWithIssueKey: Int,
+    val commitsKeyedByMerge: Int = 0,
+)
 
 /** The facts of a run: for every file of the analysed commit, for every package and for the commits as a whole. */
 class Facts(private val byPath: Map<String, FileFacts>, val packages: List<PackageFacts>, val commits: CommitFacts) {

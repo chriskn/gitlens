@@ -29,6 +29,7 @@ object SummaryText {
         Metric.BUGFIX_PATTERN_COUNT.label to summary.bugfixPatternCount.toString(),
         Metric.BUGFIX_COMMITS_MATCHED.label to summary.bugfixCommitsMatched.toString(),
         Metric.COMMITS_WITH_ISSUE_KEY_RATIO.label to MetricText.cell(summary.commitsWithIssueKeyRatio),
+        Metric.COMMITS_KEYED_BY_MERGE.label to summary.commitsKeyedByMerge.toString(),
         Metric.INSIGHTS_RUN.label to summary.insightsRun.joinToString(", "),
         Metric.ANONYMIZATION_MODE.label to summary.anonymizationMode,
         Metric.SALT_ID.label to summary.saltId.orEmpty(),

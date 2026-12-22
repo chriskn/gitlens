@@ -77,6 +77,7 @@ class ReportToolsTest {
         bugfixPatternCount = 3,
         bugfixCommitsMatched = 1,
         commitsWithIssueKeyRatio = 0.5,
+        commitsKeyedByMerge = 0,
         insightsRun = listOf("ownership_doa"),
         anonymizationMode = mode,
         saltId = saltId,

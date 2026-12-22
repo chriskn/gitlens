@@ -1278,6 +1278,16 @@ enum class Metric(
         MetricCategory.WORK,
         "Commits that name a ticket key / commits after the filters, 0 to 1; empty without commits"
     ),
+    COMMITS_KEYED_BY_MERGE(
+        "commits_keyed_by_merge",
+        "Commits Keyed By Merge",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters that name no ticket key themselves and take the key of the merge that " +
+            "brought them in; the features list them under that key"
+    ),
     INSIGHTS_RUN(
         "insights_run",
         "Insights Run",

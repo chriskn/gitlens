@@ -84,6 +84,7 @@ class MergeFeaturesTest {
         assertThat(rows.single()[1]).isEqualTo("2")
         val classes = Files.readAllLines(out.resolve("csv/gitlens_insight_feature_classes.csv")).drop(1)
         assertThat(classes.single { it.isNotBlank() }).startsWith("PROJ-7,a.Login,a,2")
+        assertThat(Files.readString(out.resolve("json/gitlens_summary.json"))).contains("\"commitsKeyedByMerge\": 2")
     }
 
     @Test
@@ -96,6 +97,7 @@ class MergeFeaturesTest {
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
 
         assertThat(features(out).map { it[0] }).containsExactly("#12")
+        assertThat(Files.readString(out.resolve("json/gitlens_summary.json"))).contains("\"commitsKeyedByMerge\": 1")
     }
 
     @Test

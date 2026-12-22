@@ -45,7 +45,8 @@ object FactsBuilder {
             commits.count {
                 it.features.bugfix
             },
-            commits.count { it.features.issueKeys.isNotEmpty() }
+            commits.count { it.features.issueKeys.isNotEmpty() },
+            commits.count { it.features.issueKeys.isEmpty() && it.mergeKeys.isNotEmpty() },
         )
         return Facts(byPath, packages, commitFacts)
     }

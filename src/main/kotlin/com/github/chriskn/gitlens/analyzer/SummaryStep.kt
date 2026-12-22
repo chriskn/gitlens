@@ -78,6 +78,7 @@ class SummaryStep(
             } else {
                 commitFacts.commitsWithIssueKey.toDouble() / commitFacts.count
             },
+            commitsKeyedByMerge = commitFacts.commitsKeyedByMerge,
             insightsRun = KNOWN_INSIGHTS.filter { it in ran },
             anonymizationMode = settings.anonymize.mode,
             saltId = loaded.saltId,
