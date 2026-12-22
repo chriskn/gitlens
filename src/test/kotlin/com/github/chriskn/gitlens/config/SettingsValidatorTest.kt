@@ -108,20 +108,6 @@ class SettingsValidatorTest {
         ).startsWith("insights.conventionalCommits.types:")
     }
 
-    @Test
-    fun `a feature tag needs a name and keywords`() {
-        assertThat(
-            insights { it.copy(featureTags = mapOf("" to listOf("x"))) }.single()
-        ).startsWith("insights.featureTags:")
-        assertThat(
-            insights { it.copy(featureTags = mapOf("billing" to emptyList())) }.single()
-        ).startsWith("insights.featureTags.billing:")
-        assertThat(
-            insights { it.copy(featureTags = mapOf("billing" to listOf("invoice", " "))) }.single()
-        ).startsWith("insights.featureTags.billing:")
-        assertThat(insights { it.copy(featureTags = mapOf("billing" to listOf("invoice"))) }).isEmpty()
-    }
-
     // ------------------------------------------------------------------ limits and periods
 
     @Test

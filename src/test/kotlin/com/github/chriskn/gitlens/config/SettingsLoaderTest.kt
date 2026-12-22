@@ -143,9 +143,9 @@ class SettingsLoaderTest {
     }
 
     @Test
-    fun `feature tags are read as a map of lists`() {
-        val s = load("insights:\n  featureTags:\n    billing: [invoice, payment]\n")
-        assertThat(s.insights.featureTags).isEqualTo(mapOf("billing" to listOf("invoice", "payment")))
+    fun `the removed key featureTags is an unknown key`() {
+        val errors = errorsOf("insights:\n  featureTags:\n    billing: [invoice, payment]\n")
+        assertThat(errors.single()).contains("featureTags")
     }
 
     // ------------------------------------------------------------------ errors are visible

@@ -76,7 +76,7 @@ defaults completely. Unknown keys and wrong types are errors. The groups:
 - `analysis`: `branch`, `since`, `until`, `includePaths`, `excludePaths` (tests, `generated`, `build`, `target`, `node_modules` are excluded by default), `activeAuthorPeriod`, `readProcesses`.
 - `filters`: `ignoreMergeCommits`, `maxFilesPerCommit` (only for Change Coupling), `ignoreCommitMessages`, `bugfixPatterns`.
 - `changeCoupling`: `minSharedCommits`, `minCouplingDegree`, `maxPairs`.
-- `insights`: which insights run, ticket key patterns, Conventional Commit types, feature tags, big-bang limits, ownership and Truck Factor settings, windows and weights of the heuristics.
+- `insights`: which insights run, ticket key patterns, Conventional Commit types, big-bang limits, ownership and Truck Factor settings, windows and weights of the heuristics.
 - `anonymize`: `mode`, `saltFile`.
 
 ## Output files

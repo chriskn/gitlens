@@ -67,7 +67,6 @@ class SnapshotCacheTest {
             "ignore patterns" to key(yaml("filters:\n  ignoreCommitMessages: []\n")),
             "issue key patterns" to key(yaml("insights:\n  issueKeyPatterns: ['K-\\\\d+']\n")),
             "commit types" to key(yaml("insights:\n  conventionalCommits:\n    types: [feat]\n")),
-            "feature tags" to key(yaml("insights:\n  featureTags:\n    a: [b]\n")),
             "mailmap" to key(mailmap = "ffff"),
             "git version" to key(git = "git version 2.46.0"),
             "anonymization mode" to key(yaml("anonymize:\n  mode: role-only\n")),

@@ -50,7 +50,6 @@ data class InsightSettings(
     val enabled: List<String>,
     val issueKeyPatterns: List<String>,
     val conventionalCommits: ConventionalCommitSettings,
-    val featureTags: Map<String, List<String>>,
     val bigBang: BigBangSettings,
     val commitMessages: CommitMessageSettings,
     val ownership: OwnershipSettings,

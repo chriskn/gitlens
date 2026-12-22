@@ -59,7 +59,6 @@ object CacheKey {
             "bugfix=${s.filters.bugfixPatterns}", "ignore=${s.filters.ignoreCommitMessages}",
             "issueKeys=${s.insights.issueKeyPatterns}",
             "types=${s.insights.conventionalCommits.types.map { it.lowercase() }.sorted()}",
-            "tags=${s.insights.featureTags.toSortedMap()}",
             "mailmap=${environment.mailmapHash}", "git=${environment.gitVersion}",
             "anonymize=${s.anonymize.mode}", "salt=${saltId.orEmpty()}",
             "blame=false",

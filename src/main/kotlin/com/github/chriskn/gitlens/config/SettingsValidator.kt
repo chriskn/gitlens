@@ -103,12 +103,6 @@ internal class SettingsValidator(private val s: Settings) {
         if (i.conventionalCommits.types.any { it.isBlank() }) {
             e.add("insights.conventionalCommits.types: a type must not be empty.")
         }
-        i.featureTags.forEach { (tag, words) ->
-            if (tag.isBlank()) e.add("insights.featureTags: a tag name must not be empty.")
-            if (words.isEmpty() || words.any { it.isBlank() }) {
-                e.add("insights.featureTags.$tag: needs at least one non-empty keyword.")
-            }
-        }
     }
 
     /** The limits, shares and periods of the single insights. */
