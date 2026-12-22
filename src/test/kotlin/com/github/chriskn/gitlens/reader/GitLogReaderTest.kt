@@ -396,6 +396,31 @@ class GitLogReaderTest {
         assertThat(merge.changes.map { it.path }).isEqualTo(listOf("b.txt"))
     }
 
+    @Test
+    fun `the parents and the messages of the merges are read although merges are left out`(@TempDir dir: Path) {
+        val repo = repoWithMerge(dir)
+
+        val h = read(repo)
+
+        val merge = h.merges.single()
+        assertThat(merge.message.trim()).isEqualTo("Merge branch feature")
+        assertThat(h.parents.getValue(merge.sha)).hasSize(2)
+        assertThat(h.parents).hasSize(4)
+        assertThat(h.commits.none { it.isMerge }).isTrue()
+    }
+
+    @Test
+    fun `a history without a merge reads no parents`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("a", mapOf("a.txt" to "1\n"), date = "2026-01-01T10:00:00Z")
+        repo.commit("b", mapOf("a.txt" to "2\n"), date = "2026-01-02T10:00:00Z")
+
+        val h = read(repo)
+
+        assertThat(h.parents).isEmpty()
+        assertThat(h.merges).isEmpty()
+    }
+
     // ------------------------------------------------------------------ chunks and processes
 
     @Test

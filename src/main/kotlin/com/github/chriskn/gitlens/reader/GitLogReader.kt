@@ -28,6 +28,9 @@ data class RawCommit(
     val offsetOutOfRange: Boolean = false,
 )
 
+/** A merge commit with its message: the message names the branch or the pull request that was merged. */
+data class RawMerge(val sha: String, val committedEpoch: Long, val message: String)
+
 /**
  * [commits] are in the order of `git rev-list` (newest committer date first). [totalCommits] and [mergeCommits] count
  * the whole window, merges included, so the summary can say what was left out.
@@ -39,6 +42,10 @@ data class RawHistory(
     val shallow: Boolean,
     val offsetsOutOfRange: Int = 0,
     val renameDetectionSkipped: Boolean = false,
+    /** The parents of every commit of the read period, merges included; empty when the period holds no merge. */
+    val parents: Map<String, List<String>> = emptyMap(),
+    /** The merge commits of the read period with their messages, also when [commits] leaves merges out. */
+    val merges: List<RawMerge> = emptyList(),
 )
 
 /**
@@ -64,6 +71,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         }
         val shas = GitCli.run(repo, listArgs).lineSequence().filter { it.isNotBlank() }.toList()
         val chunk = if (shas.isEmpty()) Chunk(emptyList(), false) else readChunks(shas, ignoreMerges, processes)
+        val structure = if (merges == 0) MergeStructure(emptyMap(), emptyList()) else readStructure(windowArgs, tip)
         return RawHistory(
             chunk.commits,
             total,
@@ -71,8 +79,31 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
             GitCli.isShallow(repo),
             chunk.commits.count { it.offsetOutOfRange },
             chunk.renameDetectionSkipped,
+            structure.parents,
+            structure.merges,
         )
     }
+
+    /** The parents of every commit and the merges with their messages: no diff, so it is cheap. */
+    private fun readStructure(windowArgs: List<String>, tip: String): MergeStructure {
+        val parents = GitCli.run(repo, listOf("rev-list", "--parents") + windowArgs + tip)
+            .lineSequence().filter { it.isNotBlank() }
+            .map { it.trim().split(' ') }
+            .associate { it.first() to it.drop(1) }
+        val log = GitCli.run(
+            repo,
+            listOf("log", "--merges", "--encoding=UTF-8", "--no-color", "--format=%x01%H%x00%ct%x00%B%x02") +
+                windowArgs + tip
+        )
+        val merges = log.split('\u0001').filter { it.isNotBlank() }.map { record ->
+            val body = record.substringBefore('\u0002')
+            val fields = body.split('\u0000', limit = MERGE_FIELDS)
+            RawMerge(fields[0], fields[1].toLong(), fields[2])
+        }
+        return MergeStructure(parents, merges)
+    }
+
+    private class MergeStructure(val parents: Map<String, List<String>>, val merges: List<RawMerge>)
 
     private fun windowArgs(w: ReadWindow): List<String> = buildList {
         w.since?.let { add("--since=${it.epochSecond}") }
@@ -147,6 +178,8 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
          * saves.
          */
         const val MIN_CHUNK = 300
+
+        private const val MERGE_FIELDS = 3
 
         /** Git writes this warning to standard error when `diff.renameLimit` is exceeded. */
         fun renameDetectionSkipped(stderr: String): Boolean = "rename detection was skipped" in stderr
