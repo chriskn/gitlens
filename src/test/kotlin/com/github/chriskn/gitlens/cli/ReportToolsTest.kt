@@ -392,7 +392,7 @@ class ReportToolsTest {
             Resolved risk classes (1)
               - p.C2
 
-            Biggest churn gainers (lines_churned)
+            Biggest churn gainers (Lines Churned)
               p.C1  100 -> 150 (+50)
               p.C3  0 -> 30 (+30)
 

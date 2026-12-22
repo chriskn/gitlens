@@ -145,7 +145,7 @@ class ReportDelta(
 /**
  * `gitlens diff`: compares two report directories. A class is a new risk when it is REFACTOR in B but was not in A (or
  * did not exist) or when its main author is inactive in B but was not in A; resolved is the opposite. The biggest churn
- * gainers are the classes with the largest rise of `lines_churned`. Reports of different periods are compared as they
+ * gainers are the classes with the largest rise of `Lines Churned`. Reports of different periods are compared as they
  * are and the note says so.
  */
 class ReportDiff(private val a: Report, private val b: Report) {

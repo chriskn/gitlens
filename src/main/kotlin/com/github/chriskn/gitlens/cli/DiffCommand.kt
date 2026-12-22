@@ -64,7 +64,7 @@ class DiffCommand : CliktCommand(name = "diff") {
         }
         if (delta.churnGainers.isNotEmpty()) {
             echo("")
-            echo("Biggest churn gainers (lines_churned)")
+            echo("Biggest churn gainers (Lines Churned)")
             delta.churnGainers.forEach { (cls, before, after) ->
                 echo(
                     "  $cls  $before -> $after (+${after - before})"
