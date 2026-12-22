@@ -70,3 +70,4 @@ nav:
       - Contributing: development/contributing.md
       - Build and test: development/build-and-test.md
       - Quality gates: development/quality-gates.md
+  - Changelog: changelog.md
