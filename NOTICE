@@ -1,0 +1,25 @@
+gitlens is released under the MIT License (see LICENSE).
+
+The jar file gitlens-<version>.jar bundles the libraries below. Each keeps its own
+license. The list is the runtime classpath of the Gradle build.
+
+BSD 3-Clause (Eclipse Distribution License 1.0)
+  JGit (org.eclipse.jgit)
+  curvesapi (com.github.virtuald)
+
+MIT License
+  SLF4J (slf4j-api, slf4j-simple)
+
+LGPL 2.1 or later, or Apache License 2.0
+  JNA (net.java.dev.jna)
+
+Apache License 2.0
+  Apache POI (poi, poi-ooxml, poi-ooxml-lite), Apache XMLBeans
+  Apache Commons (codec, collections4, compress, io, lang3, math3), Apache Log4j
+  SparseBitSet, JavaEWAH
+  Clikt, Mordant, colormath
+  kaml, snakeyaml-engine-kmp
+  kotlinx-html
+  Okio, urlencoder
+  Kotlin standard library, kotlinx.serialization,
+  JetBrains annotations
