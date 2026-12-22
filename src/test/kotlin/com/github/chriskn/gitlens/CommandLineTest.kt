@@ -356,4 +356,18 @@ class CommandLineTest {
         assertThat(run("-i", repo.dir.toString(), "-o", target.toString()).exit).isEqualTo(0)
         assertThat(Files.exists(target.resolve("json/gitlens_summary.json"))).isTrue()
     }
+
+    @Test
+    fun `a report that cannot be written is a message with the file and exit code 1`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        TestRepo.twoCommits(dir)
+        Files.writeString(out.resolve("json"), "a file where the folder belongs")
+
+        val result = run("-i", dir.toString(), "-o", out.toString())
+
+        assertThat(result.exit).isEqualTo(1)
+        assertThat(result.err).contains("Cannot write", out.resolve("json").toString())
+    }
 }

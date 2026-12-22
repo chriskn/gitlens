@@ -29,6 +29,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **Input below the top of the repository:** with a directory inside the repository as `-i` there were no blame values, and a salt file elsewhere in the repository was accepted.
 - **Tables of an earlier run:** `check`, `diff` and `offboard` judged tables that an earlier run had left in the output folder, for example blame tables after a run without `--blame`. A run now deletes the GitLens tables and reports that it does not write itself.
 - **Bad path patterns and durations:** an unclosed bracket or a reversed range in a path pattern, and a duration beyond the calendar, ended with a stack trace. They are now messages that name the key or the option; a duration is at most 1000 years.
+- **Output that cannot be written:** for example a workbook that is open in Excel ended the run with a stack trace; it is now a message that names the file, with exit code 1.
 
 ### Changed
 

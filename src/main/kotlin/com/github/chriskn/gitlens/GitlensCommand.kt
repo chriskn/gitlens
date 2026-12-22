@@ -32,6 +32,7 @@ import com.github.chriskn.gitlens.config.KNOWN_INSIGHTS
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.config.withOverrides
 import com.github.chriskn.gitlens.model.AnalysisResult
+import java.io.IOException
 import java.time.Clock
 
 /**
@@ -162,14 +163,24 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
                 }
                 is AnalysisResult.Success -> {
                     result.warnings.forEach { echo("Warning: $it", err = true) }
-                    val files = AnalysisRunner.write(result, options)
-                    echo("Wrote ${files.size} files to $outputPath")
+                    write(result, options)
                 }
             }
         } catch (e: ConfigException) {
             echo("Error: ${e.message}", err = true)
             throw ProgramResult(1)
         }
+    }
+
+    private fun write(result: AnalysisResult.Success, options: RunOptions) {
+        val files = try {
+            AnalysisRunner.write(result, options)
+        } catch (e: IOException) {
+            // for example a workbook that is open in Excel, or a file where a folder belongs
+            echo("Error: Cannot write the report: ${e.message}", err = true)
+            throw ProgramResult(1)
+        }
+        echo("Wrote ${files.size} files to ${options.output}")
     }
 
     private fun spec(text: String): String = guard {
