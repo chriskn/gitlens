@@ -40,6 +40,7 @@ class ChurnSizeInsight(private val settings: Settings, private val windowEnd: Lo
         val rank = order.withIndex().associate { (i, t) -> t.first.path to i + 1 }
         return unranked.map { (file, count, rest) ->
             ChurnSizeRow(
+                repoPath = file.path,
                 classFqn = file.classFqn, packageName = file.packageName, loc = file.loc, commitCountTotal = count,
                 daysSinceLastChange = rest.first, meanDaysBetweenChanges = rest.second,
                 stable = rest.second?.let { it >= stable } ?: false,

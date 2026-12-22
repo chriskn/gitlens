@@ -82,7 +82,7 @@ object InsightSteps {
             .analyze(
                 r[IndexStage.SOURCES].files,
                 r[MetricsStage.FACTS],
-                r[InsightStage.OWNERSHIP].rows.associateBy { it.classFqn }
+                r[InsightStage.OWNERSHIP].rows.associateBy { it.repoPath }
             )
     }
 

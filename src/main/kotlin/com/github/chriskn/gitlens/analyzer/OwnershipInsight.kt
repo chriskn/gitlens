@@ -9,13 +9,16 @@ import com.github.chriskn.gitlens.model.TruckFactorRow
 import java.time.LocalDate
 import kotlin.math.ln
 
-/** A file of the ownership insight: [id] is the `class_fqn` or, without a JVM class, the `repo_path`. */
+/**
+ * A file of the ownership insight: [id] is the `class_fqn` or, without a JVM class, the `repo_path`. Two files can have
+ * the same `class_fqn`, so inside the insight a file is known by its [path].
+ */
 class OwnershipElement(val id: String, val packageName: String, val path: String)
 
 class OwnershipInsightResult(
     val rows: List<OwnershipRow>,
     val truckFactors: List<TruckFactorRow>,
-    /** The authors by Avelino et al. of every element, by element id (the input of the history risk). */
+    /** The authors by Avelino et al. of every element, by its path. */
     val owners: Map<String, Set<Identity>>,
 )
 
@@ -78,8 +81,8 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
                     it.value / max > MAIN_OWNER_SHARE && it.value >= BASE
                 }.map { it.author }.toSet()
             }
-            owners[e.id] = ownerSet
-            if (commits.isNotEmpty()) withHistory.add(e.id)
+            owners[e.path] = ownerSet
+            if (commits.isNotEmpty()) withHistory.add(e.path)
             val lines = blame?.get(e.path)
             val total = lines?.values?.sum()
             rows.add(
@@ -103,12 +106,12 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
                 ),
             )
         }
-        val byId = elements.associateBy { it.id }
+        val byPath = elements.associateBy { it.path }
         val truck = ArrayList<TruckFactorRow>()
         val all = withHistory.toList()
         truck.add(truckFactor("PROJECT", "(project)", all, owners))
         for ((pkg, ids) in all.groupBy {
-            byId.getValue(
+            byPath.getValue(
                 it
             ).packageName
         }.toSortedMap()) truck.add(truckFactor("PACKAGE", pkg, ids, owners))

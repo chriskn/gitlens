@@ -32,7 +32,7 @@ class HistoryRiskInsight(private val settings: Settings) {
     fun analyze(files: List<SourceFile>, facts: Facts, ownership: Map<String, OwnershipRow>): List<HistoryRiskRow> {
         val raws = files.map { f ->
             val fileFacts = facts[f.path]
-            val own = ownership[f.classFqn]
+            val own = ownership[f.path]
             Raw(
                 f,
                 fileFacts.linesChurned.toDouble() / max(1, f.loc),

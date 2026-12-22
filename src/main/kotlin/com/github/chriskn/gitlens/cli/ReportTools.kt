@@ -266,7 +266,7 @@ object Offboarding {
         )
         val withHistory = table.filter { it.text(Metric.DOA_MAIN_AUTHOR) != null }
         val owners: Map<String, Set<String>> =
-            withHistory.associate { it.text(Metric.CLASS_FQN)!! to authorsOf(it).toSet() }
+            withHistory.associate { it.text(Metric.REPO_PATH)!! to authorsOf(it).toSet() }
         val ids = owners.keys.sorted()
         val coverage = report.summaryValue("config.insights.truckFactor.coverage")?.toDoubleOrNull() ?: DEFAULT_COVERAGE
         val before = TruckFactorCalculator.count(ids, owners, coverage, naturalOrder())
@@ -285,7 +285,7 @@ object Offboarding {
                     authorsOf(it).filter { a -> a !in removed }
                 )
             }
-            .sortedBy { it.classFqn }
+            .sortedWith(compareBy({ it.classFqn }, { it.repoPath }))
         return OffboardResult(removed, rows, before, after, withHistory.size)
     }
 

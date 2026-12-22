@@ -124,7 +124,7 @@ class WorkInsightsTest {
     @Test
     fun `a commit with every flag has the full score of 10`() {
         val a = cls("A")
-        val churn = listOf(ChurnSizeRow("p.A", "p", 10, 1, 0, null, false, 5.0, 1))
+        val churn = listOf(ChurnSizeRow("p.A", "p", 10, 1, 0, null, false, 5.0, 1, repoPath = "src/p/A.java"))
         val commits = listOf(commit(ann, "2026-03-10T01:00:00Z", listOf(path("A"), path("B")), keys = emptyList()))
         val yaml = "insights:\n  bigBang:\n    maxFiles: 1\n    maxLines: 1000\n"
         val row = CommitRiskInsight(ctx(commits, listOf(a), yaml), churn).analyze().single()
@@ -163,7 +163,7 @@ class WorkInsightsTest {
         val c3 = commit(ann, "2026-03-11T12:00:00Z", listOf(path("A")), keys = listOf("K-1")) // 0
         val context = ctx(listOf(c1, c2, c3), listOf(a))
         val risk = CommitRiskInsight(context, emptyList()).analyze()
-        val churn = listOf(ChurnSizeRow("p.A", "p", 10, 3, 0, null, false, 1.0, 1))
+        val churn = listOf(ChurnSizeRow("p.A", "p", 10, 3, 0, null, false, 1.0, 1, repoPath = "src/p/A.java"))
         val row = withRiskAggregates(context, churn, risk).single()
         assertThat(row.avgRiskScore).isCloseTo(1.0, within(1e-9))
         assertThat(row.maxRiskScore).isCloseTo(1.5, within(1e-9))

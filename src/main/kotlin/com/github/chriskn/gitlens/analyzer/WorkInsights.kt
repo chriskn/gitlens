@@ -19,8 +19,8 @@ import java.time.LocalDate
 
 /**
  * What the work insights share: the commits of the run (after the filters), the classes of the analysed commit, the
- * history of every file along its renames, and for every commit the classes it touched. The key of a class is its
- * `class_fqn`.
+ * history of every file along its renames, and for every commit the classes it touched. A class is known by its path:
+ * two files can have the same `class_fqn`.
  */
 class WorkContext(
     val settings: Settings,
@@ -73,7 +73,7 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
 
     fun analyze(): List<CommitRiskRow> {
         val w = ctx.settings.insights.commitRisk.weights
-        val top = churnSize.filter { it.churnSizeRank <= TOP }.map { it.classFqn }.toSet()
+        val top = churnSize.filter { it.churnSizeRank <= TOP }.map { it.repoPath }.toSet()
         val seen = HashMap<Identity, MutableSet<String>>()
         val rows = ArrayList<CommitRiskRow>()
         for (c in ctx.commits.sortedWith(compareBy({ it.authored.instant }, { it.sha }))) {
@@ -83,7 +83,7 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
             known.addAll(dirs)
             val big = ctx.bigBang(c)
             val late = ctx.lateNight(c)
-            val touch = ctx.commitClasses[c.sha].orEmpty().any { it.classFqn in top }
+            val touch = ctx.commitClasses[c.sha].orEmpty().any { it.path in top }
             val noKey = c.features.issueKeys.isEmpty()
             val score = (if (big) w.bigBang else 0.0) + (if (late) w.lateNight else 0.0) +
                 (if (touch) w.churnSizeTouch else 0.0) +
@@ -106,11 +106,11 @@ fun withRiskAggregates(ctx: WorkContext, churn: List<ChurnSizeRow>, risk: List<C
     val byClass = HashMap<String, MutableList<Double>>()
     for ((sha, classes) in ctx.commitClasses) for (cls in classes) score[sha]?.let {
         byClass.getOrPut(
-            cls.classFqn
+            cls.path
         ) { ArrayList() }.add(it)
     }
     return churn.map { row ->
-        byClass[row.classFqn]?.let {
+        byClass[row.repoPath]?.let {
             row.copy(avgRiskScore = it.average(), maxRiskScore = it.max())
         } ?: row
     }
@@ -156,7 +156,7 @@ class FeaturesInsight(private val ctx: WorkContext) {
 class AuthorsInsight(private val ctx: WorkContext) {
     fun analyze(): List<AuthorRow> = ctx.commits.groupBy { it.author }.map { (author, commits) ->
         val dates = commits.map { it.authored.utcDate() }
-        val classes = commits.flatMap { ctx.commitClasses[it.sha].orEmpty() }.map { it.classFqn }.toSet()
+        val classes = commits.flatMap { ctx.commitClasses[it.sha].orEmpty() }.map { it.path }.toSet()
         AuthorRow(author.name, dates.min(), dates.max(), commits.size, classes.size)
     }
 }

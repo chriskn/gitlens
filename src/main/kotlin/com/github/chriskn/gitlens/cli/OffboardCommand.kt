@@ -138,7 +138,7 @@ class OffboardCommand : CliktCommand(name = "offboard") {
                 Column(Metric.AUTHORS_AFTER) { it.ownersAfter.joinToString(";") },
                 Column(Metric.LEFT_WITHOUT_AUTHOR) { it.orphaned },
             ),
-            order = compareBy { it.classFqn },
+            order = compareBy<OffboardRow> { it.classFqn }.thenBy { it.repoPath },
         )
     }
 }

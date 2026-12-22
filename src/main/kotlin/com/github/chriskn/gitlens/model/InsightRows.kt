@@ -18,6 +18,8 @@ data class ChurnSizeRow(
     /** Mean and maximum `risk_score` of the commits that touched the class; null unless `commit_risk` ran. */
     val avgRiskScore: Double? = null,
     val maxRiskScore: Double? = null,
+    /** Not a column: the key of the file, since two files can have the same `class_fqn`. */
+    val repoPath: String = "",
 )
 
 /** One row of `gitlens_insight_repeat_offenders`: a class with many commits of which some are bug fixes. */

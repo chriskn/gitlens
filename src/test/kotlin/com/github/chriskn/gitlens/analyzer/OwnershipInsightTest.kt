@@ -1,6 +1,9 @@
 package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.CliRun.text
+import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.GitTime
@@ -12,6 +15,8 @@ import com.github.chriskn.gitlens.model.SourceFile
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.ln
@@ -327,5 +332,58 @@ class OwnershipInsightTest {
                 settings
             ).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), 50, emptyList()), emptyMap())
         ).isEmpty()
+    }
+
+    /** Two modules with a class of the same name: Ann wrote the one and left, Bob still works on the other. */
+    private fun analyseTwins(dir: Path, tmp: Path): Path {
+        val repo = TestRepo(dir)
+        val (a, b) = "a/p/Foo.java" to "b/p/Foo.java"
+        fun source(n: Int) = "package p;\nclass Foo {\n" + (1..n).joinToString("") { "  int f$it;\n" } + "}\n"
+        repo.commit("PROJ-1 a", mapOf(a to source(5)), "Ann", "ann@x.test", "2023-01-01T10:00:00Z")
+        repo.commit("PROJ-1 b", mapOf(b to source(9)), "Bob", "bob@x.test", "2023-01-02T10:00:00Z")
+        for (i in 1..9) repo.commit("b $i", mapOf(b to source(9 + i)), "Bob", "bob@x.test", "2025-01-0${i}T10:00:00Z")
+        val out = tmp.resolve("out")
+        CliRun.analyse(tmp.resolve("home"), dir, out, "--blame")
+        return out
+    }
+
+    @Test
+    fun `the truck factor counts two files with one class name as two files`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val out = analyseTwins(dir, tmp)
+
+        val project = CliRun.rows(out, "insight_truck_factor").first { it.text("scope") == "PROJECT" }
+
+        assertThat(project.text("files")).isEqualTo("2")
+    }
+
+    @Test
+    fun `the history risk of a file uses the ownership of that file`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val out = analyseTwins(dir, tmp)
+
+        fun inactive(table: String) = CliRun.rows(out, table).map { it.text("doaMainAuthorInactive") }
+
+        assertThat(inactive("insight_history_risk_score"))
+            .containsExactlyInAnyOrderElementsOf(inactive("insight_ownership_doa"))
+    }
+
+    @Test
+    fun `an author and a ticket count two files with one class name alike`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val out = analyseTwins(dir, tmp)
+
+        val bob = CliRun.rows(out, "insight_authors").single { it.text("author") == "Bob" }
+        val ticket = CliRun.rows(out, "insight_features").single()
+        val ann = CliRun.rows(out, "insight_authors").single { it.text("author") == "Ann" }
+
+        assertThat(ticket.text("classes")).isEqualTo("2")
+        assertThat(listOf(ann.text("classes"), bob.text("classes"))).containsExactly("1", "1")
+    }
+
+    @Test
+    fun `offboard tells two files with one class name apart`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val out = analyseTwins(dir, tmp)
+
+        val run = CliRun.run("offboard", "-i", out.toString(), "--remove", "Ann")
+
+        assertThat(run.out).contains("Files with an author in the removed set: 1 of 2", "(a/p/Foo.java)")
     }
 }
