@@ -6,11 +6,6 @@ All notable changes of gitlens. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
-Open points, none of them blocks a release (details at the end of Phase 15 in [`PLAN-PRD.md`](PLAN-PRD.md)):
-calibration of `history_risk_score` (Checkstyle shows almost everything as OK), thresholds of `author_graph` (11,793 edges on Checkstyle),
-`diff` for changed classes only, a finer `CROSS_TECH` for files of one technology, a Git SHA line in the jarlens summary, and a shared backward
-walk for blame if very large repositories stay too slow.
-
 ### Fixed
 
 - **Native access warning:** every run printed four `WARNING: A restricted method ...` lines to stderr (JNA, loaded by the terminal library of the command line). The manifest of the fat JAR now carries `Enable-Native-Access: ALL-UNNAMED`; stderr stays empty on a successful run.
@@ -186,7 +181,7 @@ equal to 0.3.0; `schema_version` stays 1.
 
 ## [0.3.0] - 2026-12-01
 
-Architecture release (phase 16). The output is the same as in 0.2.0 except for one new file; `schema_version` stays 1. Compared byte for byte with the 0.2.0 jar on gitlens,
+Architecture release. The output is the same as in 0.2.0 except for one new file; `schema_version` stays 1. Compared byte for byte with the 0.2.0 jar on gitlens,
 Checkstyle and Apache Beam (default run, `--blame`, subsets of the insights), the only differences are the legend and the places that list it.
 
 ### Added
@@ -202,11 +197,11 @@ Checkstyle and Apache Beam (default run, `--blame`, subsets of the insights), th
   method; everything that follows from the history of a file is computed once (`FileFacts`); numbers are formatted in one place (`MetricText`). `check` still writes shares as whole percent.
 - The README column table names every column and every summary field.
 - Architecture tests: layers (with the new `pipeline` layer), no package cycles, where each library may be used, and source scans for duplicate removal, number formatting and
-  computing in the export. The rules and what holds them are in `.planning/codebase/CONVENTIONS.md`.
+  computing in the export.
 
 ## [0.2.0] - 2026-11-27
 
-First release. It replaces the prototype (version 0.1.0-SNAPSHOT, never released) with the pipeline of `PLAN-PRD.md`, phases 8 to 15.
+First release. It replaces the prototype (version 0.1.0-SNAPSHOT, never released) with a typed pipeline.
 `schema_version` is 1.
 
 ### Added
@@ -229,7 +224,7 @@ First release. It replaces the prototype (version 0.1.0-SNAPSHOT, never released
 
 ### Changed
 
-Names follow the literature where one exists (`research/METRICS-VERIFICATION.md`). They differ from the prototype:
+Names follow the literature where one exists. They differ from the prototype:
 
 - `age_days` is `days_since_first_commit`; the hotspot insight is `churn_size` (a hotspot needs jarlens complexity); `orphan` is `main_author_inactive`;
   `knowledge_island` is `single_author_file`; `social_gravity` is `coordination_gap_ratio`; `churn_matrix` is `cross_owner_changes`; `night` commits (UTC) are
