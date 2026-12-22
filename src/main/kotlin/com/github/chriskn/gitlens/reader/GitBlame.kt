@@ -39,7 +39,7 @@ object GitBlame {
         val args = ArrayList<String>()
         args.add("blame")
         args.add("--incremental")
-        if (since != null) args.add("--since=${since.epochSecond}")
+        if (since != null) args.add("--since=${GitCli.date(since)}")
         args.add(sha)
         args.add("--")
         args.add(path)

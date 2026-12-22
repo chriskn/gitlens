@@ -1,8 +1,13 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.CliRun.text
+import com.github.chriskn.gitlens.fixtures.TestRepo
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.time.Instant
 import java.time.LocalDate
 
@@ -47,5 +52,18 @@ class ReadPeriodTest {
         assertThat(e.message).isEqualTo(
             "The read period is empty: since (2026-03-20) is after the end of the period (2026-03-10)."
         )
+    }
+
+    @Test
+    fun `a since at or before 1970 reads the whole history`(@TempDir dir: Path, @TempDir tmp: Path) {
+        TestRepo.twoCommits(dir)
+        for ((name, since) in listOf("epoch" to "1970-01-01", "sixty-years" to "60y")) {
+            val out = tmp.resolve(name)
+
+            CliRun.analyse(tmp.resolve("home"), dir, out, "--since", since, "--blame")
+
+            assertThat(CliRun.summary(out).text("totalCommitsScanned")).describedAs(since).isEqualTo("2")
+            assertThat(CliRun.rows(out, "classes").single().text("commits")).describedAs(since).isEqualTo("2")
+        }
     }
 }

@@ -19,6 +19,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **Bugfix storm window:** `insights.bugfixStorm.window` is counted in UTC calendar dates from the date of the first fix of a storm, as every other period is. Before it was the only value counted in seconds, and a month was the length of the month before the end of the read period, so the same two fixes could be a storm or not depending on `--until`. A storm that ends exactly on the last day of the window is now found.
 - **Blame cache:** a file is blamed again when any commit that touches it or its content changed. Before, the key was the newest of these commits, so a merge that brought in an older change left the cached blame.
 - **Shallow clone:** the caches know how deep a shallow clone is. After `git fetch --deepen` or `--unshallow` the history is read and blamed again; before, the cut history was reported further.
+- **Early dates:** `--since 1970-01-01`, or a duration that reaches back before it such as `60y`, read no commit at all, because git takes a small number for something else than a time. Dates are now passed in a form that git reads back exactly.
 
 ### Changed
 

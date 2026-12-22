@@ -152,9 +152,15 @@ object GitCli {
     fun committerDate(repo: Path, sha: String): Instant =
         Instant.ofEpochSecond(run(repo, "log", "-1", "--format=%ct", sha).trim().toLong())
 
+    /**
+     * A point in time as git reads it back exactly: it takes a small bare number for something else than seconds since
+     * 1970. No commit lies before 1970, so an earlier time counts as 1970.
+     */
+    fun date(time: Instant): String = "@${maxOf(time.epochSecond, 0)} +0000"
+
     /** The newest commit reachable from [tip] with a committer date of at most [until], or null if there is none. */
     fun lastCommitUntil(repo: Path, tip: String, until: Instant): String? =
-        run(repo, "rev-list", "-1", "--until=${until.epochSecond}", tip).trim().ifEmpty { null }
+        run(repo, "rev-list", "-1", "--until=${date(until)}", tip).trim().ifEmpty { null }
 
     /**
      * The paths of the text files of the tree of [sha]: `git grep -I` skips binary files, `-e ''` matches every

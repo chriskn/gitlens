@@ -106,8 +106,8 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
     private class ReadStructure(val parents: Map<String, List<String>>, val merges: List<RawMerge>)
 
     private fun windowArgs(w: ReadWindow): List<String> = buildList {
-        w.since?.let { add("--since=${it.epochSecond}") }
-        w.until?.let { add("--until=${it.epochSecond}") }
+        w.since?.let { add("--since=${GitCli.date(it)}") }
+        w.until?.let { add("--until=${GitCli.date(it)}") }
     }
 
     private fun readChunks(shas: List<String>, ignoreMerges: Boolean, processes: Int): Chunk {
