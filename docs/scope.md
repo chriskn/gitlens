@@ -1,6 +1,58 @@
 ---
 title: "Scope"
-description: "Scope of gitlens."
+description: "Which commits, files and people gitlens reads, how a class is identified and which time every value is counted in."
 ---
 
 # Scope
+
+This page says what goes into the tables and what does not. The values themselves are on the [metrics pages](metrics/index.md).
+
+## The analysed commit and the read period
+
+gitlens analyses one commit: the tip of `--branch` (`HEAD` by default). The files that exist at that commit are the files of the report; the history of a file is its history up to that commit.
+
+The **read period** is the part of the history that is counted.
+
+- Without `--since` the whole history up to the analysed commit is read.
+- `--since` and `--until` take a duration or a date. A duration (`90d`, `20w`, `6m`, `2y`) is counted back from the date of the analysed commit, not from the clock, so a run can be repeated. A date is a UTC day: a `--since` date counts from 00:00 UTC, an `--until` date up to and including 23:59:59 UTC.
+- With `--until` before the analysed commit the report describes the files of the last commit in the period.
+- The summary names the period (`Read Period Start`, `Read Period End`). Every count and every age is relative to it: with a start of the read period, `Commits` means commits since that day, without it commits since the file was created.
+
+A rename chain ends at the start of the read period. A file that was renamed before `--since` has its earlier history under the old path, and that part is not assigned to it.
+
+## Which commits count
+
+- Merge commits are dropped by default (`filters.ignoreMergeCommits`).
+- Commits whose message matches `filters.ignoreCommitMessages` are dropped. By default these are release commits of the Maven release plugin and `Merge pull request` messages. A dropped commit counts neither as a commit nor as a bugfix.
+- The summary counts what was read and what was dropped, and why (`Total Commits Scanned`, `Commits Filtered Out`, `Commits Filtered Out By Reason`).
+- Commits that change more files than `filters.maxFilesPerCommit` stay in every class and package value. They are left out of [Change Coupling](metrics/coupling.md) only, because a mass refactoring says nothing about files that belong together. Their number is `Coupling Commits Excluded`.
+
+## Which files count
+
+- `analysis.includePaths` and `analysis.excludePaths` select files by glob. By default tests, generated sources and build output (`build`, `target`, `node_modules`) are excluded.
+- A file is a **class** when it is a Java or Kotlin source file. The class key is the fully qualified name from the `package` declaration plus the file name, for example `shop.model.Item`. The package comes from the declaration, not from the directory; a file without a declaration is in `(default)`.
+- Nested classes belong to the class of their file; there is one row per file, not per nested class.
+- Files that are not JVM classes (SQL, YAML, XML, scripts) have no class key. They use their path as key and appear only in the [Change Coupling](metrics/coupling.md) of classes (type `CROSS_TECH`) and in the ownership table.
+- A Kotlin file whose class is not named like the file (`FileNameKt`, or several classes in one file) is one row named after the file. See [Join with jarlens](jarlens.md) for how such a row is joined.
+
+## Renames
+
+The history of a file follows its renames inside the read period. gitlens reads the history with a rename limit of 7000 for every commit (the default of Git is 1000), so a commit that moves more than about a thousand files keeps its renames. If Git still gives up the exhaustive detection for a commit, the run says so. Settings of the user such as `diff.renameLimit` or `mailmap.file` do not change the result.
+
+## People
+
+- A person is the lower-case e-mail address, or the name when there is none. One person who wrote under two spellings of the name is one person; two people with the same name and different addresses are two. The name that is shown is the most frequent one of that key.
+- The `.mailmap` file of the repository is applied. `gitlens suggest-mailmap` prints lines for people who appear under several names or addresses; you review them and add them yourself.
+- Unless you pass `--anonymize off`, names and addresses are replaced by pseudonyms before anything is counted; see [Privacy](privacy.md).
+
+## Which time
+
+- The **committer date** decides the read period, the end of the read period, the ages, the order of the history and the bugfix storms. Rebase and cherry-pick set a new committer date, so old work can look young.
+- The **author date** decides the time of day (late night), the weekend and the dates of the people: the first and last commit of an author, the active authors and the order behind `Author New To Module`.
+- Days are UTC calendar days: an age is the difference of two UTC dates. Late night and weekend use the local time of the author as the commit records it.
+
+## What is not read
+
+- Source code: gitlens reads blobs only to count lines and to find the package and the class name, and `git blame` for the ownership insights. It does not parse code.
+- Commit messages are read for patterns (bugfix, ticket keys, Conventional Commits type) and then dropped; no message text is written to a report.
+- Anything outside the analysed branch: a commit that is not reachable from the analysed commit is not read.
