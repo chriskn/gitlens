@@ -152,7 +152,8 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
                     issueKeyPatterns = issueKeyPatterns,
                 )
             )
-            SettingsLoader.validate(settings).takeIf { it.isNotEmpty() }?.let { throw ConfigException(it) }
+            val errors = SettingsLoader.validate(settings) + AnalysisRunner.pathPatternErrors(settings)
+            if (errors.isNotEmpty()) throw ConfigException(errors)
             val options = RunOptions(inputPath, outputPath, formats, noCache = noCache, writeMapping = writeMapping)
             when (val result = AnalysisRunner.run(settings, options, clock)) {
                 is AnalysisResult.Failure -> {

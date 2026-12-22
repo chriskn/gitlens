@@ -1,8 +1,13 @@
 package com.github.chriskn.gitlens.config
 
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.TestRepo
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.LocalDate
 
 class DurationParserTest {
@@ -78,7 +83,7 @@ class DurationParserTest {
     @Test
     fun `a number beyond the integer range is rejected with a clear message`() {
         val e = assertThrows<InvalidValueException> { DurationParser.parseDuration("99999999999d") }
-        assertThat(e.message!!.contains("too large")).isTrue()
+        assertThat(e.message!!.contains("longer than 1000 years")).isTrue()
     }
 
     @Test
@@ -137,5 +142,25 @@ class DurationParserTest {
         assertThat(
             DurationParser.parseDuration("1y").after(LocalDate.of(2024, 2, 29))
         ).isEqualTo(LocalDate.of(2025, 2, 28))
+    }
+
+    @Test
+    fun `a duration beyond a thousand years is an error of the option or of the file`(
+        @TempDir dir: Path,
+        @TempDir tmp: Path
+    ) {
+        TestRepo.twoCommits(dir)
+        val out = tmp.resolve("out").toString()
+        val config = tmp.resolve("c.yml")
+        Files.writeString(config, "insights:\n  stableMeanPeriod: 1001y\n")
+
+        val option = CliRun.run("-i", dir.toString(), "-o", out, "--since", "2147483647y")
+        val file = CliRun.run("-i", dir.toString(), "-o", out, "-c", config.toString())
+
+        assertThat(option.exit).isEqualTo(2)
+        assertThat(option.err).contains("1000 years")
+        assertThat(file.exit).isEqualTo(1)
+        assertThat(file.err).contains("insights.stableMeanPeriod", "1000 years")
+        assertThat(DurationParser.parseDuration("1000y").amount).isEqualTo(1000)
     }
 }

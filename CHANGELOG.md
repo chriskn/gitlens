@@ -28,6 +28,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **Two files with one class name:** in a repository with several modules the Truck Factor counted such files as one, the history risk took the ownership of the other file, the top 50 of the commit risk and `Classes` of an author mixed them up, and `offboard` showed one of the two.
 - **Input below the top of the repository:** with a directory inside the repository as `-i` there were no blame values, and a salt file elsewhere in the repository was accepted.
 - **Tables of an earlier run:** `check`, `diff` and `offboard` judged tables that an earlier run had left in the output folder, for example blame tables after a run without `--blame`. A run now deletes the GitLens tables and reports that it does not write itself.
+- **Bad path patterns and durations:** an unclosed bracket or a reversed range in a path pattern, and a duration beyond the calendar, ended with a stack trace. They are now messages that name the key or the option; a duration is at most 1000 years.
 
 ### Changed
 

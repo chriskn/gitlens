@@ -23,6 +23,7 @@ import com.github.chriskn.gitlens.export.table.StaleReports
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
 import com.github.chriskn.gitlens.filter.FilterCommitsStep
+import com.github.chriskn.gitlens.filter.patternErrors
 import com.github.chriskn.gitlens.index.IndexSourcesStep
 import com.github.chriskn.gitlens.index.TextFilesStep
 import com.github.chriskn.gitlens.model.AnalysisResult
@@ -70,6 +71,11 @@ class RunOptions(
  * pseudonymized and filtered, the metrics and insights are computed from it, and the summary carries the counters.
  */
 object AnalysisRunner {
+
+    /** The path patterns are compiled before the run, so a bad one is a message about the configuration. */
+    fun pathPatternErrors(settings: Settings): List<String> =
+        patternErrors("analysis.includePaths", settings.analysis.includePaths) +
+            patternErrors("analysis.excludePaths", settings.analysis.excludePaths)
 
     fun run(settings: Settings, options: RunOptions, clock: Clock): AnalysisResult = try {
         execute(settings, options, clock)

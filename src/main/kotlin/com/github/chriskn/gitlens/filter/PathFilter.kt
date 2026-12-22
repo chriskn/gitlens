@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.filter
 
 import com.github.chriskn.gitlens.config.InvalidValueException
+import java.util.regex.PatternSyntaxException
 
 /*
  * One path pattern of analysis.includePaths or analysis.excludePaths, matched against paths relative to the
@@ -19,7 +20,14 @@ import com.github.chriskn.gitlens.config.InvalidValueException
  */
 class GlobPattern(val pattern: String) {
 
-    private val regex: Regex = Regex(translate(pattern))
+    private val regex: Regex = try {
+        Regex(translate(pattern))
+    } catch (e: PatternSyntaxException) {
+        throw InvalidValueException(
+            "Invalid path pattern '${pattern.take(SHOWN_PATTERN_LENGTH)}': ${e.description}",
+            e
+        )
+    }
 
     /** True when [path] or one of its parent directories matches. */
     fun matches(path: String): Boolean {
@@ -116,6 +124,16 @@ class PathFilter(include: List<String>, exclude: List<String>) {
 
     fun accepts(path: String): Boolean =
         (includes.isEmpty() || includes.any { it.matches(path) }) && excludes.none { it.matches(path) }
+}
+
+/** One message per pattern of the list under [key] that cannot be compiled, so a run can refuse it before it starts. */
+fun patternErrors(key: String, patterns: List<String>): List<String> = patterns.mapIndexedNotNull { i, pattern ->
+    try {
+        GlobPattern(pattern)
+        null
+    } catch (e: InvalidValueException) {
+        "$key[$i]: ${e.message}"
+    }
 }
 
 private const val SHOWN_PATTERN_LENGTH = 60

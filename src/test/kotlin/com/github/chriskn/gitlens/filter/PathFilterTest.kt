@@ -2,9 +2,14 @@ package com.github.chriskn.gitlens.filter
 
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.TestRepo
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 class PathFilterTest {
 
@@ -124,5 +129,23 @@ class PathFilterTest {
     @Test
     fun `a backslash in a path is not a separator`() {
         assertThat(PathFilter(emptyList(), listOf("src/test/**")).accepts("src\\test\\A.java")).isTrue()
+    }
+
+    @Test
+    fun `a pattern that cannot be compiled is reported with its key and position`(
+        @TempDir dir: Path,
+        @TempDir tmp: Path
+    ) {
+        TestRepo.twoCommits(dir)
+        for (bad in listOf("src/[abc", "src/[z-a]")) {
+            val config = tmp.resolve("c.yml")
+            Files.writeString(config, "analysis:\n  excludePaths: ['ok/**', '$bad']\n")
+            val out = tmp.resolve("out")
+
+            val run = CliRun.run("-i", dir.toString(), "-o", out.toString(), "-c", config.toString())
+
+            assertThat(run.exit).describedAs(bad).isEqualTo(1)
+            assertThat(run.err).describedAs(bad).contains("analysis.excludePaths[1]")
+        }
     }
 }
