@@ -64,7 +64,7 @@ object HeaderScanner {
         return i
     }
 
-    /** `@Name`, `@file:Name` and `@Name(arguments)` with balanced parentheses and simple strings. */
+    /** `@Name`, `@file:Name`, `@Name(arguments)` and `@file:[…]` with balanced brackets and simple strings. */
     // a character scanner that reads the package header without a parser; each branch is one kind of character
     @Suppress("ComplexCondition", "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount")
     private fun skipAnnotation(t: String, start: Int): Int {
@@ -72,7 +72,7 @@ object HeaderScanner {
         val n = t.length
         while (i < n && (t[i].isJavaIdentifierPart() || t[i] == '.' || t[i] == ':')) i++
         val after = skipBlanksAndComments(t, i, true)
-        if (after >= n || t[after] != '(') return i
+        if (after >= n || t[after] !in "([") return i
         var depth = 0
         var j = after
         while (j < n) {
@@ -85,8 +85,8 @@ object HeaderScanner {
                         j++
                     }
                 }
-                c == '(' -> depth++
-                c == ')' -> {
+                c == '(' || c == '[' -> depth++
+                c == ')' || c == ']' -> {
                     depth--
                     if (depth == 0) return j + 1
                 }

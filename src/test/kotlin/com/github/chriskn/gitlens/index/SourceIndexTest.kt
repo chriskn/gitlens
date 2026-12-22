@@ -125,4 +125,11 @@ class SourceIndexTest {
         assertThat(SourceIndex.lines("a\nb\n")).isEqualTo(2)
         assertThat(SourceIndex.lines("a\n\nb\n")).isEqualTo(3)
     }
+
+    @Test
+    fun `the package after a bracketed list of file annotations is found`() {
+        val text = "@file:[JvmName(\"X]\") JvmMultifileClass]\n\npackage a.b\n\nfun f() = 1\n"
+
+        assertThat(HeaderScanner.packageOf(text, true)).isEqualTo("a.b")
+    }
 }

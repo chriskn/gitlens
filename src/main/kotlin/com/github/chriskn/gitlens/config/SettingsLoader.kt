@@ -39,7 +39,8 @@ object SettingsLoader {
     fun load(userFile: Path?, warn: (String) -> Unit = {}): Settings {
         if (userFile == null) return load(null, null)
         val text = try {
-            Files.readString(userFile, Charsets.UTF_8)
+            // some Windows editors start a file with a byte order mark, which is no part of the YAML
+            Files.readString(userFile, Charsets.UTF_8).removePrefix("\uFEFF")
         } catch (e: java.io.IOException) {
             throw ConfigException(listOf("Cannot read configuration file $userFile: ${e.message}"), e)
         }

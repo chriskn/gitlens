@@ -295,4 +295,12 @@ class SettingsLoaderTest {
         assertThat(w.contains(23)).isTrue()
         assertThat(w.contains(19)).isFalse()
     }
+
+    @Test
+    fun `a configuration file with a byte order mark is read`(@TempDir dir: Path) {
+        val file = dir.resolve("gitlens.yml")
+        Files.writeString(file, "\uFEFFanalysis:\n  since: 5y\n")
+
+        assertThat(SettingsLoader.load(file).analysis.since).isEqualTo("5y")
+    }
 }
