@@ -1,0 +1,47 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":semanticCommits", ":disableDependencyDashboard"],
+  "commitMessagePrefix": "build(deps):",
+  "lockFileMaintenance": { "enabled": false },
+  "platformAutomerge": true,
+  "automergeStrategy": "squash",
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "Merge minor and patch updates once the required checks pass, major ones stay open for review",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Kotlin compiler and its serialization plugin move together",
+      "matchPackageNames": ["org.jetbrains.kotlin.jvm", "org.jetbrains.kotlin.plugin.serialization"],
+      "groupName": "kotlin"
+    },
+    {
+      "description": "detekt plugin and its dependencies (detekt-formatting) must have the same version, one pull request",
+      "matchPackageNames": ["io.gitlab.arturbosch.detekt", "io.gitlab.arturbosch.detekt{/,:}**"],
+      "groupName": "detekt"
+    },
+    {
+      "description": "POI modules share one version",
+      "matchPackageNames": ["org.apache.poi:{/,}**"],
+      "groupName": "poi"
+    },
+    {
+      "description": "Test libraries, one pull request",
+      "matchPackageNames": ["org.junit{/,.,:}**", "org.assertj{/,:}**", "com.tngtech.archunit{/,}**"],
+      "groupName": "test libraries"
+    },
+    {
+      "description": "GitHub Actions: pin by digest, one pull request",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions",
+      "pinDigests": true
+    },
+    {
+      "description": "Documentation tooling",
+      "matchManagers": ["pip_requirements"],
+      "groupName": "docs tooling"
+    }
+  ]
+}
