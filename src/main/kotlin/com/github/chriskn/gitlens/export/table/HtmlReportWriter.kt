@@ -54,7 +54,7 @@ object HtmlReportWriter {
                 h1 { +TITLE }
                 p("meta") {
                     +(
-                        "Commit ${summary.gitCommitSha.take(SHA_LENGTH)} on ${summary.branch}, window " +
+                        "Commit ${summary.gitCommitSha.take(SHA_LENGTH)} on ${summary.branch}, read period " +
                             "${summary.windowStartDate ?: "start of history"} to ${summary.windowEndDate}."
                         )
                 }

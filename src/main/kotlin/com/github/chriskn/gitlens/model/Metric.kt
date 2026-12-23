@@ -108,7 +108,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.FIXES,
-        "Commits of the file whose message matches a bug-fix pattern"
+        "Commits of the file whose message matches a bugfix pattern"
     ),
     BUGFIX_RATIO(
         "bugfix_ratio",
@@ -237,7 +237,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
         MetricCategory.FIXES,
-        "Distinct bug-fix commits that changed a file of the package"
+        "Distinct bugfix commits that changed a file of the package"
     ),
     PACKAGE_DISTINCT_AUTHORS(
         "package_distinct_authors",
@@ -345,8 +345,8 @@ enum class Metric(
         MetricLevel.COUPLING,
         MetricCategory.COUPLING,
         "Shared Commits divided by the average of Commits Of Source and Commits Of Target, 0 to 1: the " +
-            "degree of Code Maat, which reports it as a whole percent from 0 to 100; it equals the Sorensen- " +
-            "Dice coefficient"
+            "degree of Code Maat, which reports it as a whole percent from 0 to 100; it equals the " +
+            "Sorensen-Dice coefficient"
     ),
     JACCARD_INDEX(
         "jaccard_index",
@@ -421,8 +421,8 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.CLASS,
         MetricCategory.RISK,
-        "Commits x ln(1 + Lines of Code) x 2^(-d / h) with d = Days Since Last Change and h the half- " +
-            "life of the run; own choice after the change frequency of Tornhill, no complexity in it"
+        "Commits x ln(1 + Lines of Code) x 2^(-d / h) with d = Days Since Last Change and h the " +
+            "half-life of the run; own choice after the change frequency of Tornhill, no complexity in it"
     ),
     CHURN_SIZE_RANK(
         "churn_size_rank",
@@ -472,7 +472,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.FIXES,
-        "Number of storms: at least the minimum number of bug-fix commits of the class within the storm " +
+        "Number of storms: at least the minimum number of bugfix commits of the class within the storm " +
             "window of the run, a storm starts at a fix. Storms do not overlap: the next one can only start " +
             "at a fix after the last fix of the previous one; both parameters are own choices"
     ),
@@ -757,7 +757,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.FIXES,
-        "The message matches a bug-fix pattern"
+        "The message matches a bugfix pattern"
     ),
     HAS_ISSUE_KEY(
         "has_issue_key",
@@ -766,7 +766,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.WORK,
-        "The message contains a ticket key"
+        "The message contains a issue key"
     ),
     ISSUE_KEYS(
         "issue_keys",
@@ -775,7 +775,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.WORK,
-        "The ticket keys of the commit in upper case, separated by ;"
+        "The issue keys of the commit in upper case, separated by ;"
     ),
     SUBJECT_LENGTH(
         "subject_length",
@@ -811,7 +811,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.COMMIT,
         MetricCategory.WORK,
-        "Co-Authored-By trailers of the message"
+        "Persons named in the Co-Authored-By trailers of the message"
     ),
     BIG_BANG(
         "big_bang",
@@ -829,7 +829,8 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "0 to 10, and higher is riskier, as in History Risk Score: the sum of the " +
+        "Higher is riskier, as in History Risk Score; 0 to 10 with the default weights and higher with larger " +
+            "ones: the sum of the " +
             "weights of the flags that apply, with the weights of the run; a heuristic, not validated"
     ),
     LATE_NIGHT(
@@ -860,7 +861,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "The commit names no ticket key"
+        "The commit names no issue key"
     ),
     NEW_TO_MODULE(
         "new_to_module",
@@ -882,7 +883,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.TICKET,
         MetricCategory.WORK,
-        "Ticket key; a feature is the set of commits with the same key"
+        "The key of a feature, which is the set of commits with the same key"
     ),
     FEATURE_COMMIT_COUNT(
         "commit_count",
@@ -891,7 +892,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.TICKET,
         MetricCategory.WORK,
-        "Number of commits with this ticket key"
+        "Number of commits with this issue key"
     ),
     FEATURE_AUTHOR_COUNT(
         "author_count",
@@ -900,7 +901,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.TICKET,
         MetricCategory.WORK,
-        "Distinct authors of the commits with this ticket key"
+        "Distinct authors of the commits with this issue key"
     ),
     FEATURE_CLASS_COUNT(
         "class_count",
@@ -909,7 +910,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.TICKET,
         MetricCategory.WORK,
-        "Distinct classes of the analysed commit that the commits with this ticket key changed"
+        "Distinct classes of the analysed commit that the commits with this issue key changed"
     ),
     FEATURE_PACKAGE_COUNT(
         "package_count",
@@ -927,7 +928,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.TICKET,
         MetricCategory.WORK,
-        "UTC date of the first commit with this ticket key"
+        "UTC committer date of the first commit with this issue key"
     ),
     FEATURE_LAST_COMMIT_DATE(
         "last_commit_date",
@@ -936,7 +937,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.TICKET,
         MetricCategory.WORK,
-        "UTC date of the last commit with this ticket key"
+        "UTC committer date of the last commit with this issue key"
     ),
     FEATURE_CLASS_COMMIT_COUNT(
         "commit_count",
@@ -945,7 +946,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.TICKET,
         MetricCategory.WORK,
-        "Number of commits with this ticket key that changed the class"
+        "Number of commits with this issue key that changed the class"
     ),
 
     // ---- authors and the work between them
@@ -1051,7 +1052,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.AUTHOR,
         MetricCategory.OWNERSHIP,
-        "Commits of the author on files whose main author is the owner; commits of the owner himself are not counted"
+        "Commits of the author on files whose main author is the owner; commits of the owner are not counted"
     ),
     LATE_NIGHT_COMMITS(
         "late_night_commits",
@@ -1100,7 +1101,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.LEGEND,
         MetricCategory.PROVENANCE,
-        "Header of the column, or key of the summary field in its camel-case form for JSON"
+        "Header of the column, or label of the summary field"
     ),
     LEGEND_TYPE(
         "type",
@@ -1258,7 +1259,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
         MetricCategory.FIXES,
-        "Number of bug-fix patterns of the run"
+        "Number of bugfix patterns of the run"
     ),
     BUGFIX_COMMITS_MATCHED(
         "bugfix_commits_matched",
@@ -1267,7 +1268,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
         MetricCategory.FIXES,
-        "Commits whose message matches a bug-fix pattern, among the commits that remain after the filters"
+        "Commits whose message matches a bugfix pattern, among the commits that remain after the filters"
     ),
     COMMITS_WITH_ISSUE_KEY_RATIO(
         "commits_with_issue_key_ratio",
@@ -1276,7 +1277,7 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.SUMMARY,
         MetricCategory.WORK,
-        "Commits that name a ticket key / commits after the filters, 0 to 1; empty without commits"
+        "Commits that name a issue key / commits after the filters, 0 to 1; empty without commits"
     ),
     COMMITS_KEYED_BY_MERGE(
         "commits_keyed_by_merge",
@@ -1285,7 +1286,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
         MetricCategory.WORK,
-        "Commits after the filters that name no ticket key themselves and take the key of the merge that " +
+        "Commits after the filters that name no issue key themselves and take the key of the merge that " +
             "brought them in; the features list them under that key"
     ),
     INSIGHTS_RUN(

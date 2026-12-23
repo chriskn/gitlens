@@ -130,4 +130,16 @@ class MetricRegistryTest {
     fun `the summary fields are the metrics of the summary level, in file order`() {
         assertThat(Metric.entries.filter { it.level == MetricLevel.SUMMARY }.map { it.key }).isEqualTo(summaryFields())
     }
+
+    @Test
+    fun `the descriptions use one term for one thing and no word is cut by a line break of the source`() {
+        val cut = Regex("""\w- [a-zA-Z]""")
+        val other = listOf("bug-fix", "bug fix", "ticket key", "himself")
+
+        val wrong = Metric.entries.filter { m ->
+            cut.containsMatchIn(m.description) || other.any { m.description.contains(it, ignoreCase = true) }
+        }
+
+        assertThat(wrong.map { it.name }).isEmpty()
+    }
 }

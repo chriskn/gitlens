@@ -42,7 +42,7 @@ import java.time.Clock
  */
 class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktCommand(name = "gitlens") {
     override fun help(context: Context): String =
-        "Analyze the Git history of a locally checked-out branch.\n\n" +
+        "Analyse the Git history of a locally checked-out branch.\n\n" +
             "Without a subcommand it writes json/gitlens_summary.json and the class, package and change coupling " +
             "tables (CSV and JSON) to the output directory."
 
@@ -120,12 +120,12 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
     private val noCache by option("--no-cache", help = "Do not use the snapshot cache.").flag()
     private val bugfixPatterns by option(
         "--bugfix-pattern",
-        help = "Regular expression for bug fix commits; replaces filters.bugfixPatterns. Repeatable."
+        help = "Regular expression for bugfix commits; replaces filters.bugfixPatterns. Repeatable."
     )
         .convert { pattern(it) }.multiple()
     private val issueKeyPatterns by option(
         "--issue-key-pattern",
-        help = "Regular expression for ticket keys; replaces insights.issueKeyPatterns. Repeatable."
+        help = "Regular expression for issue keys; replaces insights.issueKeyPatterns. Repeatable."
     )
         .convert { pattern(it) }.multiple()
 

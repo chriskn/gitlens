@@ -307,4 +307,15 @@ class FormatEquivalenceTest {
         assertThat(page("commit_messages")).contains("<th>Big Bang Commit</th>")
         assertThat(page("author_graphs")).contains("of the local time of the author</td>")
     }
+
+    @Test
+    fun `the html report calls the read period by its name`(@TempDir dir: Path, @TempDir tmp: Path) {
+        TestRepo.twoCommits(dir)
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out, "-f", "html")
+
+        assertThat(Files.readString(out.resolve("html/index.html")))
+            .contains(", read period ").doesNotContain(", window ")
+    }
 }
