@@ -1,9 +1,11 @@
 package com.github.chriskn.gitlens.reader
 
+import com.github.chriskn.gitlens.anonymizer.Anonymized
 import com.github.chriskn.gitlens.anonymizer.Pseudonymizer
 import com.github.chriskn.gitlens.anonymizer.SaltStore
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.CachedHistory
+import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.LoadedHistory
 import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.RunParameters
@@ -60,7 +62,7 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             val raw = GitLogReader(options.input).read(sha, window, settings.filters.ignoreMergeCommits, processes)
             val commits = HistoryBuilder(options.input, settings)
                 .build(raw.commits, MergeStructure(sha, raw.parents, raw.merges))
-            val anonymized = if (salt == null) null else Pseudonymizer(mode, salt).apply(commits)
+            val anonymized = anonymize(mode, salt, commits)
             mapping = anonymized?.mapping.orEmpty()
             CachedHistory(
                 anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow, raw.offsetsOutOfRange,
@@ -83,14 +85,18 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
         return LoadedHistory(history, mapping, saltId)
     }
 
-    /** The salt of the pseudonyms, or null when the names stay as they are. */
+    /** The pseudonyms of [commits], or null when the names stay. role-only numbers the people and needs no salt. */
+    private fun anonymize(mode: String, salt: ByteArray?, commits: List<HistoryCommit>): Anonymized? =
+        if (mode == "off") null else Pseudonymizer(mode, salt ?: ByteArray(0)).apply(commits)
+
+    /** The salt of the pseudonyms, or null when there are none to compute with it. */
     private fun loadSalt(settings: Settings, options: RunParameters, warnings: Warnings): ByteArray? {
         val mode = settings.anonymize.mode
         if (options.writeMapping && mode == "off") warnings += "--write-mapping has no effect with --anonymize off."
-        return if (mode == "off") {
-            null
-        } else {
+        return if (mode == "pseudonymize") {
             SaltStore.load(settings.anonymize.saltFile, options.input, options.output)
+        } else {
+            null
         }
     }
 }

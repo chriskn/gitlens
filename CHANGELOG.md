@@ -35,6 +35,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **`suggest-mailmap` and `offboard`:** `suggest-mailmap` never named two names under one address. `offboard` created a salt file when the given one did not exist, and did not find a name with a comma or a semicolon.
 - **Kotlin file annotations and byte order mark:** a file with `@file:[...]` got the package `(default)`, and a `gitlens.yml` with a byte order mark was refused.
 - **Limits of this run:** the limit of a big-bang commit was missing when only `commit_messages` ran, the late-night hours when only `author_graphs` ran, and the ownership limits when only the history risk ran.
+- **`role-only`:** it created a salt and reported a `Salt ID`, although its pseudonyms do not depend on one; two reports with the same id named different people. `Salt ID` is now `null`.
 
 ### Changed
 

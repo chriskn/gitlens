@@ -585,4 +585,15 @@ class ReadingPipelineTest {
             files(out.resolve("none"))
         ).describedAs("no cache against miss").isEqualTo(files(out.resolve("miss")))
     }
+
+    @Test
+    fun `role-only creates no salt and reports no salt id`(@TempDir dir: Path, @TempDir out: Path) {
+        val repo = repoWithEverything(dir)
+
+        val result = run("-i", repo.dir.toString(), "-o", out.toString(), "--anonymize", "role-only")
+
+        assertThat(result.exit).isEqualTo(0)
+        assertThat(summary(out)["saltId"]).isEqualTo(JsonNull)
+        assertThat(home.resolve("salt")).doesNotExist()
+    }
 }
