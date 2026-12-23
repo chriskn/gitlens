@@ -44,8 +44,13 @@ class DocsColumnsTest {
         assertThat(unknown).describedAs("names in the table that the registry does not know").isEmpty()
     }
 
-    private fun pages(): List<Path> =
-        Files.walk(Path.of("docs")).use { it.asSequence().filter { p -> p.toString().endsWith(".md") }.toList() }
+    // docs/changelog.md is a copy of CHANGELOG.md, made to build the site; the history names the old column ids
+    private fun pages(): List<Path> {
+        val changelogCopy = Path.of("docs", "changelog.md")
+        return Files.walk(Path.of("docs")).use {
+            it.asSequence().filter { p -> p.toString().endsWith(".md") && p != changelogCopy }.toList()
+        }
+    }
 
     @Test
     fun `no page names a planning file, a decision, a local path or an old column id`() {
