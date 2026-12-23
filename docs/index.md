@@ -19,10 +19,6 @@ GitLens reads the history of a local Git repository and writes tables about it: 
 - **How risky does a commit or a class look?** Heuristics for commits and for the history of a class, always named as heuristics and never as a verdict.
 - **What belongs to a ticket?** Commits, authors and classes per issue key.
 
-## What it is not
-
-GitLens measures the history, not the code. It reads no source for complexity, runs no tests and counts no defects. A bugfix is a commit whose message matches a pattern. Its keys for classes and packages are chosen so that its tables join with the output of [jarlens](https://github.com/chriskn/jarlens), which analyses the bytecode of the same code; nothing in GitLens needs jarlens. See [Join with jarlens](jarlens.md).
-
 ## Where to go
 
 | If you want to | Read |
