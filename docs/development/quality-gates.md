@@ -11,7 +11,7 @@ description: "The checks that every commit of GitLens has to pass: detekt, the c
 |---|---|
 | **Tests** | the whole suite passes |
 | **detekt** | `maxIssues: 0`. The formatting rules correct the code locally; run `./gradlew detekt` and commit what it changed. Never format by hand or with a script. In CI the correction is off, so a formatting error fails the build |
-| **Coverage, global** | at least 95.4 % of the instructions, 85.9 % of the branches and 98.3 % of the lines are covered by the tests |
+| **Coverage, global** | at least 95.6 % of the instructions, 86.8 % of the branches and 98.3 % of the lines are covered by the tests |
 | **Coverage, per package** | at least 80 % of the instructions of every package; the root package (`Main.kt`) is left out |
 | **Architecture test** | the layers, no cycles, the library boundaries, the steps, one place for numbers and time, no calculation in the export |
 | **Smoke test** | the fat JAR starts as a process, writes its files and exits with 0 |

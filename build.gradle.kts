@@ -203,14 +203,14 @@ tasks.jacocoTestCoverageVerification {
             limit {
                 counter = "INSTRUCTION"
                 value = "COVEREDRATIO"
-                minimum = "0.954".toBigDecimal()
+                minimum = "0.956".toBigDecimal()
             }
         }
         rule {
             limit {
                 counter = "BRANCH"
                 value = "COVEREDRATIO"
-                minimum = "0.859".toBigDecimal()
+                minimum = "0.868".toBigDecimal()
             }
         }
         rule {
