@@ -32,6 +32,14 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 - The commit message is `type(scope): subject`, with `!` after the scope for a change that breaks a reader of the output.
 - A defect that you find on the way is a commit of its own.
 
+## Pull requests
+
+`main` is protected: it changes only through a pull request, the check `ci` has to pass, and the pull request is squash-merged.
+
+- The **title** becomes the commit message on `main`, so it is a conventional commit: `type: subject` or `type(scope): subject`, with the types `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore` and `revert`. A workflow checks it.
+- A pull request that adds a dependency with a known vulnerability of high severity fails.
+- The jobs of the workflows are listed under [Quality gates](quality-gates.md#continuous-integration).
+
 ## Documentation
 
 A fact has one place; other pages link to it. A change updates the pages in this table in the same commit.

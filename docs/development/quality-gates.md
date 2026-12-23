@@ -24,6 +24,19 @@ description: "The checks that every commit of GitLens has to pass: detekt, the c
 - **Suppressions have a reason.** A `@Suppress` stays next to a comment that says why. A suppression that a refactoring makes unnecessary is removed.
 - **Mutation tests are not part of the build.**
 
+## Continuous integration
+
+The workflows run the same Gradle tasks as the check before a commit.
+
+| Workflow | Job | What it runs |
+|---|---|---|
+| CI | `detekt` | `./gradlew detekt` |
+| CI | `test` | `./gradlew check -x detekt`: tests, coverage gates, architecture test and smoke test |
+| CI | `ci` | passes if `detekt` and `test` passed; the one required check |
+| Docs | `build` | `mkdocs build --strict`; on `main` the site is then published |
+| Pull request | `title`, `dependency-review` | the [title of the pull request](contributing.md#pull-requests), new dependencies |
+| Release | `release` | on a tag `v<version>` on `main`: `./gradlew check`, the fat JAR, its checksum, the build provenance and the GitHub release with the notes from the changelog |
+
 ## The hook
 
 `config/pre-commit` runs detekt only, which takes about 15 seconds. Install it by copying it to `.git/hooks/pre-commit`. The tests run by hand with `clean check` before the commit and in CI.

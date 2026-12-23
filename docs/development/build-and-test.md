@@ -16,6 +16,8 @@ You need JDK 25 and `git` 2.31 or newer. The Gradle wrapper is in the repository
 ./gradlew clean check      # everything a commit needs, see Quality gates
 ```
 
+detekt 1.23 does not run when Gradle itself runs on JDK 25. For `detekt` and `check`, let `JAVA_HOME` point to JDK 21; the code is still compiled and tested with JDK 25, which Gradle finds among the installed JDKs or downloads.
+
 To build a release, check out its tag first. The project is Kotlin with Clikt (command line), kaml (YAML), kotlinx.serialization (JSON), JGit (blobs and blame), Apache POI (Excel) and kotlinx.html (HTML). Tests use JUnit 5, AssertJ and ArchUnit; there is no mocking library.
 
 ## Tests
