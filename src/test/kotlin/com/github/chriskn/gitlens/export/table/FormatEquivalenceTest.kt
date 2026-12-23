@@ -294,4 +294,17 @@ class FormatEquivalenceTest {
             assertThat(cell).hasSize(32_767).endsWith("...")
         }
     }
+
+    @Test
+    fun `a limit is listed when an insight that shows its column ran`(@TempDir dir: Path, @TempDir tmp: Path) {
+        TestRepo.twoCommits(dir)
+        fun page(insight: String): String {
+            val out = tmp.resolve(insight)
+            CliRun.analyse(tmp.resolve("home"), dir, out, "--insights", insight, "-f", "html")
+            return Files.readString(out.resolve("html/index.html"))
+        }
+
+        assertThat(page("commit_messages")).contains("<th>Big Bang Commit</th>")
+        assertThat(page("author_graphs")).contains("of the local time of the author</td>")
+    }
 }

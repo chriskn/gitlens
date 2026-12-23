@@ -9,67 +9,73 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The limits of a run that a reader needs to judge a value: the descriptions name none, so the report lists them
- * next to the summary, from the resolved configuration of the run. A limit appears only when its insight ran.
+ * next to the summary, from the resolved configuration of the run. A limit appears only when an insight that shows its
+ * value ran.
  */
 object RunLimits {
 
-    private class Limit(val metric: Metric, val insight: String?, val template: String)
+    /** [insights] are those whose tables show the value; empty when every run shows it. */
+    private class Limit(val metric: Metric, val insights: Set<String>, val template: String)
 
     private val LIMITS = listOf(
         Limit(
             Metric.ACTIVE_AUTHORS_RATIO,
-            null,
+            emptySet(),
             "An author is active after a commit within {analysis.activeAuthorPeriod} before the end of the " +
                 "read period"
         ),
         Limit(
             Metric.SHARED_COMMITS,
-            null,
+            emptySet(),
             "Commits with more than {filters.maxFilesPerCommit} files are left out; a pair is listed from " +
                 "{changeCoupling.minSharedCommits} shared commits and a coupling degree of " +
                 "{changeCoupling.minCouplingDegree}"
         ),
-        Limit(Metric.STABLE, "churn_size", "A class is stable from a mean gap of {insights.stableMeanPeriod}"),
-        Limit(Metric.CHURN_SIZE_SCORE, "churn_size", "Half-life of {insights.churnSize.halfLife}"),
+        Limit(Metric.STABLE, setOf("churn_size"), "A class is stable from a mean gap of {insights.stableMeanPeriod}"),
+        Limit(Metric.CHURN_SIZE_SCORE, setOf("churn_size"), "Half-life of {insights.churnSize.halfLife}"),
         Limit(
             Metric.REPEAT_OFFENDER_RANK,
-            "repeat_offenders",
+            setOf("repeat_offenders"),
             "Classes with at least {insights.repeatOffenders.minCommits} commits and one fix"
         ),
         Limit(
             Metric.STORM_COUNT,
-            "bugfix_storms",
+            setOf("bugfix_storms"),
             "A storm is {insights.bugfixStorm.minFixes} fixes within {insights.bugfixStorm.window}"
         ),
         Limit(
             Metric.MAIN_AUTHOR_INACTIVE,
-            "ownership_doa",
+            setOf("ownership_doa", "history_risk_score"),
             "Inactive without a commit within {insights.mainAuthorInactivePeriod}"
         ),
         Limit(
             Metric.MINOR_CONTRIBUTORS_BLAME,
-            "ownership_doa",
+            setOf("ownership_doa", "history_risk_score"),
             "A minor contributor has less than {insights.ownership.majorCutoff} of the blamed lines"
         ),
         Limit(
             Metric.TRUCK_FACTOR,
-            "ownership_doa",
+            setOf("ownership_doa"),
             "Authors are removed until fewer than {insights.truckFactor.coverage} of the files have an author"
         ),
         Limit(
             Metric.HISTORY_RISK_CLASS,
-            "history_risk_score",
+            setOf("history_risk_score"),
             "REFACTOR above {insights.historyRisk.refactorAbove}, SUPERVISE above {insights.historyRisk.superviseAbove}"
         ),
         Limit(
             Metric.BIG_BANG,
-            "commit_risk",
+            setOf("commit_risk", "commit_messages"),
             "More than {insights.bigBang.maxFiles} files or {insights.bigBang.maxLines} lines"
         ),
-        Limit(Metric.LATE_NIGHT, "commit_risk", "Hours {insights.lateNightHours} of the local time of the author"),
+        Limit(
+            Metric.LATE_NIGHT,
+            setOf("commit_risk", "author_graphs"),
+            "Hours {insights.lateNightHours} of the local time of the author"
+        ),
         Limit(
             Metric.SHORT_MESSAGE,
-            "commit_messages",
+            setOf("commit_messages"),
             "A subject shorter than {insights.commitMessages.shortMessageLength} characters"
         ),
     )
@@ -78,7 +84,7 @@ object RunLimits {
 
     /** The label of a value and the limit that the run applied to it, for the values whose limit is set. */
     fun of(summary: Summary): List<Pair<String, String>> = LIMITS
-        .filter { it.insight == null || it.insight in summary.insightsRun }
+        .filter { limit -> limit.insights.isEmpty() || limit.insights.any { it in summary.insightsRun } }
         .mapNotNull { limit -> fill(limit.template, summary.config)?.let { limit.metric.label to it } }
 
     private fun fill(template: String, config: JsonElement): String? {
