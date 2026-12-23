@@ -182,7 +182,7 @@ class SettingsValidatorTest {
         val changed = mapOf(
             "relChurn" to w.copy(relChurn = -1.0),
             "minorCount" to w.copy(minorCount = -1.0),
-            "invTruckFactor" to w.copy(invTruckFactor = -1.0),
+            "invDoaAuthorCount" to w.copy(invDoaAuthorCount = -1.0),
             "fractalValue" to w.copy(fractalValue = Double.NaN),
             "mainAuthorInactive" to w.copy(mainAuthorInactive = -0.5),
         )

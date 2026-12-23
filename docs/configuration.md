@@ -66,7 +66,7 @@ The patterns are neutral on purpose. Put the keys and words of your project into
 | `repeatOffenders.minCommits` | `3` | a class needs this many commits to be listed |
 | `bugfixStorm.minFixes`, `bugfixStorm.window` | `3`, `30d` | a storm is this many fixes within the window |
 | `commitRisk.weights` | `bigBang` 3.0, `lateNight` 2.0, `churnSizeTouch` 2.0, `noIssueKey` 1.5, `newToModule` 1.5 | what each flag adds to `Commit Risk Score` |
-| `historyRisk.weights` | `relChurn` 0.3, `minorCount` 0.3, `invTruckFactor` 0.2, `fractalValue` 0.1, `mainAuthorInactive` 0.1 | the weights of the Z-scores in `History Risk Score` |
+| `historyRisk.weights` | `relChurn` 0.3, `minorCount` 0.3, `invDoaAuthorCount` 0.2, `fractalValue` 0.1, `mainAuthorInactive` 0.1 | the weights of the Z-scores in `History Risk Score` |
 | `historyRisk.refactorAbove`, `historyRisk.superviseAbove` | `7.0`, `4.0` | a class above the first limit is REFACTOR, above the second SUPERVISE, otherwise OK; `0` to `10`, the first larger than the second |
 
 The weights and limits of the heuristics are own choices, not results of a study. [Design decisions](metrics/design-decisions.md) says which. The limits that a run applied are listed in its HTML report and in the summary sheet of the workbook.
@@ -80,4 +80,4 @@ The weights and limits of the heuristics are own choices, not results of a study
 
 ## Keys of an older version
 
-`insights.historyRisk.refactorBelow` and `superviseBelow` of version 0.3 are still read. They are turned (`10 - x`, because the history risk now counts from calm to critical), and one warning per key names the new key. A file that holds the old and the new key of one limit stops the run. The older duration units `t` and `j` are not: `90t` is an error that names the key, write `90d`.
+`insights.historyRisk.weights.invTruckFactor` of version 0.3 is still read as `invDoaAuthorCount`, with a warning; a file with both stops the run. `insights.historyRisk.refactorBelow` and `superviseBelow` of version 0.3 are still read. They are turned (`10 - x`, because the history risk now counts from calm to critical), and one warning per key names the new key. A file that holds the old and the new key of one limit stops the run. The older duration units `t` and `j` are not: `90t` is an error that names the key, write `90d`.

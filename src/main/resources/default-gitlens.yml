@@ -80,7 +80,7 @@ insights:
     weights:
       relChurn: 0.3
       minorCount: 0.3
-      invTruckFactor: 0.2
+      invDoaAuthorCount: 0.2
       fractalValue: 0.1
       mainAuthorInactive: 0.1
     refactorAbove: 7.0

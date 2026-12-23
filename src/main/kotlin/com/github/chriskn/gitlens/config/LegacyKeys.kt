@@ -11,6 +11,8 @@ import com.charleskorn.kaml.YamlScalar
 internal object LegacyKeys {
 
     private const val MAX_RISK_SCORE = 10.0
+    private const val OLD_WEIGHT = "invTruckFactor"
+    private const val NEW_WEIGHT = "invDoaAuthorCount"
 
     /** The old key, the new key and the section they live in: the history risk used to count from calm to critical. */
     private val HISTORY_RISK_LIMITS = listOf("refactorBelow" to "refactorAbove", "superviseBelow" to "superviseAbove")
@@ -20,12 +22,30 @@ internal object LegacyKeys {
         val insights = user.entry("insights") as? YamlMap
         val history = insights?.entry("historyRisk") as? YamlMap
         if (insights == null || history == null) return user
-        val converted = HISTORY_RISK_LIMITS.fold(history) { map, (old, new) -> turn(map, old, new, source, warn) }
+        val turned = HISTORY_RISK_LIMITS.fold(history) { map, (old, new) -> turn(map, old, new, source, warn) }
+        val converted = renameWeight(turned, source, warn)
         return if (converted === history) {
             user
         } else {
             user.replace("insights", "insights", insights.replace("historyRisk", "historyRisk", converted))
         }
+    }
+
+    /** The weight was named after the Truck Factor, but it weighs the number of DoA authors of a file. */
+    private fun renameWeight(history: YamlMap, source: String, warn: (String) -> Unit): YamlMap {
+        val weights = history.entry("weights") as? YamlMap
+        val value = weights?.entry(OLD_WEIGHT)
+        if (weights == null || value == null) return history
+        if (weights.entry(NEW_WEIGHT) != null) {
+            throw ConfigException(
+                listOf(
+                    "$source: insights.historyRisk.weights has $OLD_WEIGHT and $NEW_WEIGHT; keep $NEW_WEIGHT, it " +
+                        "replaces $OLD_WEIGHT."
+                )
+            )
+        }
+        warn("$source: insights.historyRisk.weights.$OLD_WEIGHT is now called $NEW_WEIGHT.")
+        return history.replace("weights", "weights", weights.replace(OLD_WEIGHT, NEW_WEIGHT, value))
     }
 
     private fun turn(map: YamlMap, old: String, new: String, source: String, warn: (String) -> Unit): YamlMap {

@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.config
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -302,5 +303,26 @@ class SettingsLoaderTest {
         Files.writeString(file, "\uFEFFanalysis:\n  since: 5y\n")
 
         assertThat(SettingsLoader.load(file).analysis.since).isEqualTo("5y")
+    }
+
+    @Test
+    fun `the old name of the weight of the DoA author count is read with a warning`() {
+        val warnings = ArrayList<String>()
+        val yaml = "insights:\n  historyRisk:\n    weights:\n      invTruckFactor: 0.7\n"
+
+        val settings = SettingsLoader.load(yaml, "gitlens.yml") { warnings += it }
+
+        assertThat(settings.insights.historyRisk.weights.invDoaAuthorCount).isEqualTo(0.7)
+        assertThat(warnings.single()).contains("invTruckFactor", "invDoaAuthorCount")
+    }
+
+    @Test
+    fun `the old and the new name of the weight together stop the run`() {
+        val yaml = "insights:\n  historyRisk:\n    weights:\n      invTruckFactor: 0.7\n      invDoaAuthorCount: 0.2\n"
+
+        assertThatThrownBy { SettingsLoader.load(yaml, "gitlens.yml") }
+            .isInstanceOf(ConfigException::class.java)
+            .hasMessageContaining("invTruckFactor")
+            .hasMessageContaining("invDoaAuthorCount")
     }
 }

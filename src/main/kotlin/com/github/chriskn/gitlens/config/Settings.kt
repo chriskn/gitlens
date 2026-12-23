@@ -103,7 +103,7 @@ data class HistoryRiskSettings(
 data class HistoryRiskWeights(
     val relChurn: Double,
     val minorCount: Double,
-    val invTruckFactor: Double,
+    val invDoaAuthorCount: Double,
     val fractalValue: Double,
     val mainAuthorInactive: Double,
 )

@@ -39,6 +39,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- **`insights.historyRisk.weights.invDoaAuthorCount`:** the new name of `invTruckFactor`, because the weight is applied to the number of DoA authors of a file and not to the Truck Factor. The old key is still read and reported on stderr; a file with both stops the run. `config` and `Config Hash` differ.
 - **Name:** the tool is written GitLens in its texts: the HTML report, the author of the comments in the workbook, the legend, messages and the documentation. The command, the JAR, the files and the configuration keep the lower-case `gitlens`.
 - **Durations in English units (breaking):** a duration is written with `d` (days), `w` (weeks), `m` (months) and `y` (years). The units `t` and `j` of 0.3 are no longer accepted; a file with `90t` or `2j` stops the run with a message that names the key. Write `90d` and `2y`. The `config` echo and the `config_hash` of a default run differ from 0.3.1 because the default `90t` is now `90d`.
 - **Output folders per format (breaking):** every format writes into a folder of its name. `check`, `diff` and `offboard` read `json/` and refuse a directory of 0.3.x with a message.

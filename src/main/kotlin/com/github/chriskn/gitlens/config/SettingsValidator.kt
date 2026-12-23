@@ -134,7 +134,7 @@ internal class SettingsValidator(private val s: Settings) {
         val hw = i.historyRisk.weights
         e.nonNegative("insights.historyRisk.weights.relChurn", hw.relChurn)
         e.nonNegative("insights.historyRisk.weights.minorCount", hw.minorCount)
-        e.nonNegative("insights.historyRisk.weights.invTruckFactor", hw.invTruckFactor)
+        e.nonNegative("insights.historyRisk.weights.invDoaAuthorCount", hw.invDoaAuthorCount)
         e.nonNegative("insights.historyRisk.weights.fractalValue", hw.fractalValue)
         e.nonNegative("insights.historyRisk.weights.mainAuthorInactive", hw.mainAuthorInactive)
         val h = i.historyRisk
