@@ -7,15 +7,15 @@ The analysis runs as a pipeline. It reads the history with `git log`, applies th
 ## What it does
 
 - **Change** per file, class and package: commits, lines churned, age and idle time, bugfix commits.
-- **Ownership:** main author by commits, degree of authorship from `git blame` (optional), Truck Factor of the project and of every package, files whose main author has left.
+- **Ownership:** main author by commits, degree of authorship from the commits, minor contributors from `git blame` (optional), Truck Factor of the project and of every package, files whose main author has left.
 - **Change Coupling** between classes and between packages: which files change together.
-- **Insights:** bugfix storms, late-night and weekend work, features per ticket key, risk of a commit and of the history of a class, always named as heuristics.
+- **Insights:** bugfix storms, late-night and weekend work, features per issue key, risk of a commit and of the history of a class, always named as heuristics.
 - **Tools on a report:** `check` against limits, `diff` of two reports, `offboard` for the files of a person who leaves.
 
 ## Requirements
 
 - Java 25 or newer to run it, and `git` 2.31 or newer on the `PATH`.
-- A local Git repository to analyze.
+- A local Git repository to analyse.
 - JDK 25 to build it from source.
 
 ## Usage

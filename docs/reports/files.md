@@ -21,7 +21,7 @@ Tables are written as `csv/gitlens_<name>.csv` and `json/gitlens_<name>.json`; t
 | `gitlens_insight_history_risk_score` (`--blame`, beta) | `Class` | `Package`, `Relative Churn`, `Blame Minor Contributors`, `DoA Author Count`, `Fractal Value`, `DoA Main Author Inactive`, `History Risk Score` (0 to 10, 10 is the highest risk), `History Risk Class` |
 | `gitlens_insight_commit_messages` | `Commit SHA` | `Author`, `Commit Date`, `Files Changed`, `Lines Changed`, `Conventional Type`, `Bugfix`, `Has Issue Key`, `Issue Keys`, `Subject Length`, `Short Subject`, `Has Message Body`, `Co-Authors`, `Big Bang Commit`: the hygiene of each message |
 | `gitlens_insight_commit_risk` | `Commit SHA` | `Author`, `Commit Date`, `Commit Risk Score` (0 to 10, a heuristic, not validated), `Big Bang Commit`, `Late Night`, `Touches Top Churn Size Class`, `No Issue Key`, `Author New To Module` |
-| `gitlens_insight_features` | `Issue Key` | `Commits`, `Authors`, `Classes`, `Packages`, `First Commit Date`, `Last Commit Date`: one row per ticket |
+| `gitlens_insight_features` | `Issue Key` | `Commits`, `Authors`, `Classes`, `Packages`, `First Commit Date`, `Last Commit Date`: one row per issue key |
 | `gitlens_insight_feature_classes` | `Issue Key`, `Class` | `Package`, `Commits`: the join table from ticket to class |
 | `gitlens_insight_authors` | `Author` | `First Commit Date`, `Last Commit Date`, `Commits`, `Classes` |
 | `gitlens_insight_author_graph` | `Author A`, `Author B` | `Shared Files`, `Co-Authored Commits`, `Coordination Gap Ratio` |
@@ -40,9 +40,9 @@ Tables are written as `csv/gitlens_<name>.csv` and `json/gitlens_<name>.json`; t
 
 - **`classes` and `packages`** have a row for every class and package of the analysed commit, also those without a commit in the read period. Their values are then 0 or empty.
 - **`change_coupling_classes`** lists pairs from `changeCoupling.minSharedCommits` shared commits and `changeCoupling.minCouplingDegree`. The type is `INTRA_PACKAGE` (two classes of one package), `CROSS_PACKAGE` (classes of two packages) or `CROSS_TECH` (a file without a JVM class on either side). The table of packages has only `CROSS_PACKAGE`.
-- **`insight_ownership_doa`** has a row for every file, with `Class` or, for a file without a JVM class, `File Path` as key. The columns of a file that has no history in the read period are empty.
+- **`insight_ownership_doa`** has a row for every file, with `Class` or, for a file without a JVM class, `File Path` as key. For a file without history in the read period `DoA Author Count` is 0, `DoA Main Author Inactive` and `Single Author File` are `false`, and the other columns of the ownership are empty.
 - **`insight_truck_factor`** has a row with scope `PROJECT` and one per package (scope `PACKAGE`).
 - **`insight_commit_messages`** and **`insight_commit_risk`** have a row per commit of the read period after the filters. Messages are not written; only what a pattern found in them.
-- **`insight_features`** has one row per ticket key; **`insight_feature_classes`** is the join table from ticket to class.
+- **`insight_features`** has one row per issue key; **`insight_feature_classes`** is the join table from ticket to class.
 - **`insight_authors`** and the three author tables show people as the report was written: pseudonyms unless `--anonymize off`.
 - **`gitlens_offboarding`** is written by `gitlens offboard -o` into `csv/`, not by an analysis. See [Check, diff and offboard](tools.md).

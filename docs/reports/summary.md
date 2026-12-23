@@ -24,8 +24,8 @@ The fields in file order, each with its label and its key in JSON:
 | `Coupling Commits Excluded` | `couplingCommitsExcluded` | the commits with more files than the limit for Change Coupling; every other table counts them |
 | `Bugfix Pattern Count` | `bugfixPatternCount` | the number of bugfix patterns of the run |
 | `Bugfix Commits Matched` | `bugfixCommitsMatched` | the commits that a bugfix pattern matched |
-| `Commits With Issue Key Ratio` | `commitsWithIssueKeyRatio` | the share of commits that name a ticket key, `null` without commits |
-| `Commits Keyed By Merge` | `commitsKeyedByMerge` | the commits that name no ticket key themselves and take the key of the merge that brought them in; see [Features](../metrics/insights.md#features) |
+| `Commits With Issue Key Ratio` | `commitsWithIssueKeyRatio` | the share of commits that name an issue key, `null` without commits |
+| `Commits Keyed By Merge` | `commitsKeyedByMerge` | the commits that name no issue key themselves and take the key of the merge that brought them in; see [Features](../metrics/insights.md#features) |
 | `Insights Run` | `insightsRun` | the names of the insights that ran |
 | `Anonymization Mode` | `anonymizationMode` | `pseudonymize`, `role-only` or `off` |
 | `Salt ID` | `saltId` | the first 8 hex digits of the SHA-256 of the salt; equal ids mean equal pseudonyms. `null` without pseudonyms |

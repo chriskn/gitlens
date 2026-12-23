@@ -13,11 +13,11 @@ GitLens reads the history of a local Git repository and writes tables about it: 
 ## What it answers
 
 - **Where does the code change most**, and how recently? Commits, lines churned, age and idle time per class and package.
-- **Who knows this code?** Main author by commits, degree of authorship from `git blame`, the Truck Factor of the project and of every package, files whose main author has left.
+- **Who knows this code?** Main author by commits, degree of authorship from the commits, the Truck Factor of the project and of every package, files whose main author has left.
 - **What changes together?** Change Coupling between classes and between packages, including files that are not JVM classes.
 - **Where do fixes cluster?** Bugfix commits per class, repeat offenders and bursts of fixes.
 - **How risky does a commit or a class look?** Heuristics for commits and for the history of a class, always named as heuristics and never as a verdict.
-- **What belongs to a ticket?** Commits, authors and classes per ticket key.
+- **What belongs to a ticket?** Commits, authors and classes per issue key.
 
 ## What it is not
 

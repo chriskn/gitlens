@@ -20,8 +20,8 @@ Every value GitLens writes has one entry in a registry: a label, a type, a unit,
 ## Reading a description
 
 - A **description** says what the value measures, its formula or definition, its unit and, where there is one, its source: a paper or "own choice". A description names no file, option or fixed limit; the limits of a run are in the report ([Formats](../reports/formats.md)).
-- A **unit** is one of `count`, `lines`, `days`, `ratio` (0 to 1), `score` or `none` (keys, names, flags, enumerations).
-- A name that is a **ratio** is a decimal between 0 and 1 with three decimals, never a percentage.
+- A **unit** is one of `count`, `lines`, `days`, `ratio` (a quotient), `score` or `none` (keys, names, flags, enumerations).
+- A **ratio** is a decimal with three decimals, never a percentage. It lies between 0 and 1, except `Relative Churn` and `Coordination Gap Ratio`, which can exceed 1.
 - A value is **relative to the read period** unless it says otherwise; see [Scope](../scope.md#the-analysed-commit-and-the-read-period).
 - A **heuristic** is called one. `Commit Risk Score` and `History Risk Score` combine signals with weights that nobody has calibrated; they point at where to look and decide nothing.
 - The same label in two tables can mean two things (`Commits` of a class and of a ticket). The legend gives each table its own text.

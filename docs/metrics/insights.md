@@ -87,8 +87,8 @@ Each signal becomes a Z-score over all classes of the run, the Z-scores are summ
 |---|---|---|
 | `Big Bang Commit` | the commit changes more files or lines than `insights.bigBang` allows | Size and spread of a change are risk factors in the models of Kamei et al. (2013); but Hindle et al. (2008) find that large commits are mostly restructurings, so a big commit is not a risky one by itself |
 | `Late Night` | the commit was written within `insights.lateNightHours` in the local time of the author | Eyolfson et al. (2011) found commits between midnight and 4 AM buggier in two projects, a correlation and no proof of cause |
-| `Touches Top Churn Size Class` | the commit changes one of the 50 classes with the highest `Churn Size Rank` | own choice |
-| `No Issue Key` | the commit names no ticket key | no source found; own choice |
+| `Touches Top Churn Size Class` | the commit changes one of the 50 classes with the highest `Churn Size Score` | own choice |
+| `No Issue Key` | the commit names no issue key | no source found; own choice |
 | `Author New To Module` | the author wrote no earlier commit (by author date) in the read period in a directory that the commit touches | own heuristic, after the experience measures of Mockus and Weiss (2000) |
 
 A module here is a directory. `Big Bang Commit` follows `insights.bigBang`, not `filters.maxFilesPerCommit`.

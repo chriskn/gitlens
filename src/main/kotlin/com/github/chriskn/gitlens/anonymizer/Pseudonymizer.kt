@@ -65,7 +65,7 @@ object SaltStore {
         }
     }
 
-    /** The first 8 hex characters of SHA-256 of the salt. It tells `diff` whether two reports are comparable. */
+    /** The first 8 hex characters of SHA-256 of the salt. Reports with the same id name people alike. */
     fun id(
         salt: ByteArray
     ): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(salt)).take(SALT_ID_LENGTH)

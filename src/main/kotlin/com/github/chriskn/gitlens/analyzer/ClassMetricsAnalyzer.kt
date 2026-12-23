@@ -25,9 +25,8 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
 }
 
 /**
- * The 19 columns of `gitlens_classes` for the source files of the analysed commit. All values are relative to
- * the period that was read: `*_window` equals `*_total`. Days count from [windowEnd] (UTC dates), not from the
- * clock.
+ * The columns of `gitlens_classes` for the source files of the analysed commit. All values are relative to the period
+ * that was read. Days count from [windowEnd] (UTC dates), not from the clock.
  */
 class ClassMetricsAnalyzer(
     settings: Settings,
