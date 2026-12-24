@@ -24,7 +24,7 @@ A rename chain ends at the start of the read period. A file that was renamed bef
 ## Which commits count
 
 - Merge commits are dropped by default (`filters.ignoreMergeCommits`). Their messages are still read for issue keys, and the commits of a merged branch take the key of their merge; see [Features](metrics/insights.md#features).
-- Commits whose message matches `filters.ignoreCommitMessages` are dropped. By default these are release commits of the Maven release plugin and `Merge pull request` messages. A dropped commit counts neither as a commit nor as a bugfix.
+- Commits whose message matches `filters.ignoreCommitMessages` are dropped. By default these are the release commits of the Maven release plugin. A squash commit titled `Merge pull request` counts: it is not a merge and holds the work. A dropped commit counts neither as a commit nor as a bugfix.
 - The summary counts what was read and what was dropped, and why (`Total Commits Scanned`, `Commits Filtered Out`, `Commits Filtered Out By Reason`).
 - Commits that change more files than `filters.maxFilesPerCommit` stay in every class and package value. They are left out of [Change Coupling](metrics/coupling.md) only, because a mass refactoring says nothing about files that belong together. Their number is `Coupling Commits Excluded`.
 

@@ -23,7 +23,6 @@ filters:
   maxFilesPerCommit: 30        # Change Coupling only: larger commits do not count as co-change
   ignoreCommitMessages:
     - '^\[maven-release-plugin\]'
-    - '^Merge pull request'
   bugfixPatterns:
     - '(?i)\bfix(es|ed)?\b'
     - '(?i)\bbug\b'

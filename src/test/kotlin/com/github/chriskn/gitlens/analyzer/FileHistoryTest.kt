@@ -153,7 +153,7 @@ class FileHistoryTest {
         repo.commit("add", mapOf("p/Foo.java" to source(20)), date = "2025-01-01T10:00:00Z")
         repo.commit("change", mapOf("p/Foo.java" to source(21)), date = "2025-01-02T10:00:00Z")
         repo.git("mv", "p/Foo.java", "p/Moved.java")
-        repo.commitAll("Merge pull request #7 from org/move", date = "2025-01-03T10:00:00Z")
+        repo.commitAll("[maven-release-plugin] move", date = "2025-01-03T10:00:00Z")
 
         assertThat(commitsOfTheOnlyClass(repo, tmp)).isEqualTo("2")
     }

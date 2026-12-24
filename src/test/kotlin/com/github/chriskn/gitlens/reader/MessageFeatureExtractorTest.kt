@@ -50,15 +50,22 @@ class MessageFeatureExtractorTest {
     // ------------------------------------------------------------------ ignored commits
 
     @Test
-    fun `release commits and pull request merges are ignored by default`() {
+    fun `only release commits are ignored by default`() {
         assertThat(features("[maven-release-plugin] prepare release 1.0").ignored).isTrue()
-        assertThat(features("Merge pull request #12 from org/branch").ignored).isTrue()
         assertThat(features("fix: crash").ignored).isFalse()
     }
 
     @Test
-    fun `an ignored commit is never a bug fix`() {
+    fun `a squash commit with the title of a merge is not ignored by default`() {
         val f = features("Merge pull request #12 from org/fix-crash")
+        assertThat(f.ignored).isFalse()
+        assertThat(f.bugfix).isTrue()
+        assertThat(f.issueKeys).containsExactly("#12")
+    }
+
+    @Test
+    fun `an ignored commit is never a bug fix`() {
+        val f = features("[maven-release-plugin] fix the release")
         assertThat(f.ignored).isTrue()
         assertThat(f.bugfix).isFalse()
     }

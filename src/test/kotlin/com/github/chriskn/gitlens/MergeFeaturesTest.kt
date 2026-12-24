@@ -93,11 +93,34 @@ class MergeFeaturesTest {
         @TempDir out: Path
     ) {
         val repo = repoWithBranch(dir, listOf("add login"), "Merge pull request #12 from org/login")
+        val config = out.resolve("c.yml")
+        Files.writeString(config, "filters:\n  ignoreCommitMessages: ['^Merge pull request']\n")
 
-        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+        assertThat(
+            run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv", "-c", config.toString())
+        ).isEqualTo(0)
 
         assertThat(features(out).map { it[0] }).containsExactly("#12")
         assertThat(Files.readString(out.resolve("json/gitlens_summary.json"))).contains("\"commitsKeyedByMerge\": 1")
+    }
+
+    @Test
+    fun `a squash commit with the title of a merge counts, the merge itself does not`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = repoWithBranch(dir, listOf("add login"), "Merge pull request #12 from org/login")
+        repo.commit(
+            "Merge pull request #13 from org/logout",
+            mapOf(file("Logout") to java("Logout", 1)),
+            date = "2026-01-09T10:00:00Z"
+        )
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        assertThat(features(out).associate { it[0] to it[1] }).isEqualTo(mapOf("#12" to "1", "#13" to "1"))
+        assertThat(Files.readString(out.resolve("json/gitlens_summary.json")))
+            .contains("\"merges\": 1", "\"ignoredMessages\": 0")
     }
 
     @Test

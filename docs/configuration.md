@@ -35,7 +35,7 @@ A **duration** is a whole number and `d`, `w`, `m` or `y` (`90d`, `6m`); see [CL
 |---|---|---|
 | `ignoreMergeCommits` | `true` | drops merge commits |
 | `maxFilesPerCommit` | `30` | commits with more files are left out of Change Coupling only |
-| `ignoreCommitMessages` | `^\[maven-release-plugin\]`, `^Merge pull request` | patterns of commits that are dropped before anything else is counted |
+| `ignoreCommitMessages` | `^\[maven-release-plugin\]` | patterns of commits that are dropped before anything else is counted. Merges need no pattern, `ignoreMergeCommits` drops them |
 | `bugfixPatterns` | `(?i)\bfix(es\|ed)?\b`, `(?i)\bbug\b`, `(?i)\bhotfix\b` | a commit is a bugfix when one pattern matches |
 
 The patterns are neutral on purpose. Put the keys and words of your project into your own file. GitLens counts commits whose message looks like a fix; it does not verify defects.

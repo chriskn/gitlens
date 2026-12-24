@@ -100,7 +100,7 @@ class ReadingPipelineTest {
         repo.git("checkout", "-q", "main")
         repo.git("merge", "-q", "--no-ff", "feature", "-m", "Merge branch feature", date = "2026-01-04T10:00:00Z")
         repo.commit(
-            "Merge pull request #7 from org/other",
+            "[maven-release-plugin] prepare release 1.0",
             mapOf("README.md" to "hi\n"),
             author = "Bob Builder",
             email = "bob.builder@example.test",
