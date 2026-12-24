@@ -65,6 +65,7 @@ The patterns are neutral on purpose. Put the keys and words of your project into
 | `lateNightHours` | `0-4` | the hours in the local time of the author that count as late night, `<from>` 0 to 23 and `<to>` 1 to 24, `<to>` excluded |
 | `repeatOffenders.minCommits` | `3` | a class needs this many commits to be listed |
 | `bugfixStorm.minFixes`, `bugfixStorm.window` | `3`, `30d` | a storm is this many fixes within the window |
+| `commitRisk.minIssueKeyShare` | `0.5` | the share of commits with an issue key (of their own or of their merge) from which a missing key counts, `0` to `1`; below it `No Issue Key` is empty |
 | `commitRisk.weights` | `bigBang` 3.0, `lateNight` 2.0, `churnSizeTouch` 2.0, `noIssueKey` 1.5, `newToModule` 1.5 | what each flag adds to `Commit Risk Score` |
 | `historyRisk.weights` | `relChurn` 0.3, `minorCount` 0.3, `invDoaAuthorCount` 0.2, `fractalValue` 0.1, `mainAuthorInactive` 0.1 | the weights of the Z-scores in `History Risk Score` |
 | `historyRisk.refactorAbove`, `historyRisk.superviseAbove` | `7.0`, `4.0` | a class above the first limit is REFACTOR, above the second SUPERVISE, otherwise OK; `0` to `10`, the first larger than the second |

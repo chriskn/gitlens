@@ -861,7 +861,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "The commit names no issue key"
+        "Neither the commit nor the merge that brought it in names an issue key; empty when too few commits of " +
+            "the run have a key"
     ),
     NEW_TO_MODULE(
         "new_to_module",

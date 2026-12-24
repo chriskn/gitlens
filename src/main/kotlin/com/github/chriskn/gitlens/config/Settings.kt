@@ -80,8 +80,9 @@ data class InsightSettings(
 
 @Serializable data class BugfixStormSettings(val minFixes: Int, val window: String)
 
+/** A missing issue key is a flag only when at least the share [minIssueKeyShare] of the commits has a key. */
 @Serializable
-data class CommitRiskSettings(val weights: CommitRiskWeights)
+data class CommitRiskSettings(val minIssueKeyShare: Double, val weights: CommitRiskWeights)
 
 @Serializable
 data class CommitRiskWeights(

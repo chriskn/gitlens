@@ -171,8 +171,19 @@ class SettingsValidatorTest {
             "newToModule" to w.copy(newToModule = -0.5),
         )
         for ((name, weights) in changed) {
-            val found = insights { it.copy(commitRisk = CommitRiskSettings(weights)) }.single()
+            val found = insights { it.copy(commitRisk = it.commitRisk.copy(weights = weights)) }.single()
             assertThat(found).startsWith("insights.commitRisk.weights.$name:")
+        }
+    }
+
+    @Test
+    fun `the share of commits with an issue key lies between 0 and 1`() {
+        for (share in listOf(-0.1, 1.1, Double.NaN)) {
+            val found = insights { it.copy(commitRisk = it.commitRisk.copy(minIssueKeyShare = share)) }.single()
+            assertThat(found).startsWith("insights.commitRisk.minIssueKeyShare:")
+        }
+        for (share in listOf(0.0, 1.0)) {
+            assertThat(insights { it.copy(commitRisk = it.commitRisk.copy(minIssueKeyShare = share)) }).isEmpty()
         }
     }
 

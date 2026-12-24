@@ -30,7 +30,8 @@ data class CommitRiskRow(
     val bigBang: Boolean,
     val lateNight: Boolean,
     val churnSizeTouch: Boolean,
-    val noIssueKey: Boolean,
+    /** Null when too few commits of the run have a key, so that a missing one says nothing. */
+    val noIssueKey: Boolean?,
     val newToModule: Boolean,
 )
 

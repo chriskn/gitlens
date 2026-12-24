@@ -66,14 +66,16 @@ class CommitMessagesInsight(private val ctx: WorkContext) {
  * `commit_risk`: a heuristic score from 0 to 10, the sum of the weights of the flags that apply
  * (`insights.commitRisk.weights`, default 3, 2, 2, 1.5 and 1.5). Not validated. `big_bang` by `insights.bigBang.*`,
  * `late_night` by `insights.lateNightHours` in the author's local time, `churn_size_touch` for a commit that changes
- * one of the 50 classes with the best `churn_size_rank`, `no_issue_key` without a ticket key, `new_to_module` when the
- * author wrote no earlier commit in a directory the commit touches (the directory of a file is its module).
+ * one of the 50 classes with the best `churn_size_rank`, `no_issue_key` without a key of its own or of its merge,
+ * null when fewer commits than `insights.commitRisk.minIssueKeyShare` have one, `new_to_module` when the author wrote
+ * no earlier commit in a directory the commit touches (the directory of a file is its module).
  */
 class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: List<ChurnSizeRow>) {
 
     fun analyze(): List<CommitRiskRow> {
         val w = ctx.settings.insights.commitRisk.weights
         val top = churnSize.filter { it.churnSizeRank <= TOP }.map { it.repoPath }.toSet()
+        val keysUsed = usesIssueKeys()
         val seen = HashMap<Identity, MutableSet<String>>()
         val rows = ArrayList<CommitRiskRow>()
         for (c in ctx.commits.sortedWith(compareBy({ it.authored.instant }, { it.sha }))) {
@@ -84,15 +86,21 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
             val big = ctx.bigBang(c)
             val late = ctx.lateNight(c)
             val touch = ctx.commitClasses[c.sha].orEmpty().any { it.path in top }
-            val noKey = c.features.issueKeys.isEmpty()
+            val noKey = if (keysUsed) c.featureKeys.isEmpty() else null
             val score = (if (big) w.bigBang else 0.0) + (if (late) w.lateNight else 0.0) +
                 (if (touch) w.churnSizeTouch else 0.0) +
-                (if (noKey) w.noIssueKey else 0.0) + (if (newToModule) w.newToModule else 0.0)
+                (if (noKey == true) w.noIssueKey else 0.0) + (if (newToModule) w.newToModule else 0.0)
             rows.add(
                 CommitRiskRow(c.sha, c.author.name, c.utcDate(), score, big, late, touch, noKey, newToModule)
             )
         }
         return rows
+    }
+
+    /** Whether enough commits have a key, of their own or of their merge, for a missing one to mean something. */
+    private fun usesIssueKeys(): Boolean {
+        val withKey = ctx.commits.count { it.featureKeys.isNotEmpty() }
+        return withKey >= ctx.settings.insights.commitRisk.minIssueKeyShare * ctx.commits.size
     }
 
     private companion object {

@@ -125,6 +125,7 @@ internal class SettingsValidator(private val s: Settings) {
     /** The weights of the two scores and the thresholds that turn the history risk into a class. */
     private fun insightWeights() {
         val i = s.insights
+        e.fraction("insights.commitRisk.minIssueKeyShare", i.commitRisk.minIssueKeyShare)
         val cw = i.commitRisk.weights
         e.nonNegative("insights.commitRisk.weights.bigBang", cw.bigBang)
         e.nonNegative("insights.commitRisk.weights.lateNight", cw.lateNight)

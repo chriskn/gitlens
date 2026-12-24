@@ -81,14 +81,14 @@ Each signal becomes a Z-score over all classes of the run, the Z-scores are summ
 
 ## Commit risk
 
-`gitlens_insight_commit_risk` rates each commit by flags and sums the weights of the flags that apply. **It is a heuristic and not validated.** The weights are own choices (`insights.commitRisk.weights`), and with the defaults the sum is 0 to 10.
+`gitlens_insight_commit_risk` rates each commit by flags and sums the weights of the flags that apply. **It is a heuristic and not validated.** The weights are own choices (`insights.commitRisk.weights`), and with the defaults the sum is 0 to 10 (0 to 8.5 where `No Issue Key` is empty).
 
 | Flag | Is true when | Basis |
 |---|---|---|
 | `Big Bang Commit` | the commit changes more files or lines than `insights.bigBang` allows | Size and spread of a change are risk factors in the models of Kamei et al. (2013); but Hindle et al. (2008) find that large commits are mostly restructurings, so a big commit is not a risky one by itself |
 | `Late Night` | the commit was written within `insights.lateNightHours` in the local time of the author | Eyolfson et al. (2011) found commits between midnight and 4 AM buggier in two projects, a correlation and no proof of cause |
 | `Touches Top Churn Size Class` | the commit changes one of the 50 classes with the highest `Churn Size Score` | own choice |
-| `No Issue Key` | the commit names no issue key | no source found; own choice |
+| `No Issue Key` | neither the commit nor the merge that brought it in names an issue key. Empty, and without weight, when fewer than `insights.commitRisk.minIssueKeyShare` of the commits have a key: where nobody uses keys, a missing one says nothing | no source found; own choice, the share too |
 | `Author New To Module` | the author wrote no earlier commit (by author date) in the read period in a directory that the commit touches | own heuristic, after the experience measures of Mockus and Weiss (2000) |
 
 A module here is a directory. `Big Bang Commit` follows `insights.bigBang`, not `filters.maxFilesPerCommit`.
@@ -113,7 +113,7 @@ A commit with a key of its own keeps its own keys. The summary counts the commit
 - The read period applies. A ticket whose commits lie partly before `--since` appears with fewer commits.
 - A long-lived branch that is merged with a key in its message gives all its commits that key.
 - The default pattern `[A-Z][A-Z0-9]+-\d+` also matches `UTF-8` or `SHA-256`. Narrow it to the prefixes of your project.
-- `Has Issue Key`, `Issue Keys` and `No Issue Key` in the commit tables describe the message and ignore the merge.
+- `Has Issue Key` and `Issue Keys` describe the message and ignore the merge; `No Issue Key` looks at both.
 
 ## Authors
 

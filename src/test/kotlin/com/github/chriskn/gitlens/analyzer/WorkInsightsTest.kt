@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.ChurnSizeRow
+import com.github.chriskn.gitlens.model.CommitRiskRow
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
@@ -126,9 +127,12 @@ class WorkInsightsTest {
         val a = cls("A")
         val churn = listOf(ChurnSizeRow("p.A", "p", 10, 1, 0, null, false, 5.0, 1, repoPath = "src/p/A.java"))
         val commits = listOf(commit(ann, "2026-03-10T01:00:00Z", listOf(path("A"), path("B")), keys = emptyList()))
-        val yaml = "insights:\n  bigBang:\n    maxFiles: 1\n    maxLines: 1000\n"
+        val yaml = "insights:\n  bigBang:\n    maxFiles: 1\n    maxLines: 1000\n" +
+            "  commitRisk:\n    minIssueKeyShare: 0.0\n"
         val row = CommitRiskInsight(ctx(commits, listOf(a), yaml), churn).analyze().single()
-        assertThat(row.bigBang && row.lateNight && row.churnSizeTouch && row.noIssueKey && row.newToModule).isTrue()
+        assertThat(
+            row.bigBang && row.lateNight && row.churnSizeTouch && row.noIssueKey == true && row.newToModule
+        ).isTrue()
         assertThat(row.riskScore).isCloseTo(3.0 + 2.0 + 2.0 + 1.5 + 1.5, within(1e-9))
     }
 
@@ -144,6 +148,48 @@ class WorkInsightsTest {
         assertThat(rows.getValue(first.sha).newToModule).isTrue()
         assertThat(rows.getValue(first.sha).riskScore).isCloseTo(1.5, within(1e-9))
         assertThat(rows.getValue(second.sha).riskScore).isEqualTo(0.0)
+    }
+
+    /** Commits of one author in a known directory by day, so that only the missing key can add to the score. */
+    private fun riskByKeys(vararg keysAndMergeKeys: Pair<List<String>, List<String>>): List<CommitRiskRow> {
+        val a = cls("A")
+        val known = commit(ann, "2026-03-01T12:00:00Z", listOf(path("A")), keys = listOf("K-0"))
+        val commits = keysAndMergeKeys.mapIndexed { i, (own, merge) ->
+            commit(ann, "2026-03-1${i}T12:00:00Z", listOf(path("A")), keys = own).copy(mergeKeys = merge)
+        }
+        val rows = CommitRiskInsight(ctx(listOf(known) + commits, listOf(a)), emptyList()).analyze()
+            .associateBy { it.commitSha }
+        return commits.map { rows.getValue(it.sha) }
+    }
+
+    @Test
+    fun `the key of the merge is a key for the commit risk`() {
+        val row = riskByKeys(emptyList<String>() to listOf("#12")).single()
+        assertThat(row.noIssueKey).isFalse()
+        assertThat(row.riskScore).isEqualTo(0.0)
+    }
+
+    @Test
+    fun `a missing key counts from half of the commits with a key on`() {
+        // two of four commits have a key, one of them through its merge
+        val none = emptyList<String>()
+        val rows = riskByKeys(none to listOf("#12"), none to none, none to none)
+        assertThat(rows.map { it.noIssueKey }).containsExactly(false, true, true)
+        assertThat(rows.last().riskScore).isCloseTo(1.5, within(1e-9))
+    }
+
+    @Test
+    fun `where few commits have a key the flag is empty and adds nothing`() {
+        // one of three commits has a key
+        val none = emptyList<String>()
+        val rows = riskByKeys(none to none, none to none)
+        assertThat(rows.map { it.noIssueKey }).containsOnlyNulls()
+        assertThat(rows.map { it.riskScore }).containsOnly(0.0)
+    }
+
+    @Test
+    fun `the commit risk of no commits is no row`() {
+        assertThat(CommitRiskInsight(ctx(emptyList(), listOf(cls("A"))), emptyList()).analyze()).isEmpty()
     }
 
     @Test

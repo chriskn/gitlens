@@ -69,6 +69,12 @@ object RunLimits {
             "More than {insights.bigBang.maxFiles} files or {insights.bigBang.maxLines} lines"
         ),
         Limit(
+            Metric.NO_ISSUE_KEY,
+            setOf("commit_risk"),
+            "Counts only when at least {insights.commitRisk.minIssueKeyShare} of the commits have an issue key, of " +
+                "their own or of their merge"
+        ),
+        Limit(
             Metric.LATE_NIGHT,
             setOf("commit_risk", "author_graphs"),
             "Hours {insights.lateNightHours} of the local time of the author"

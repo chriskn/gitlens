@@ -69,6 +69,7 @@ insights:
     minFixes: 3
     window: 30d
   commitRisk:
+    minIssueKeyShare: 0.5      # a missing issue key counts only if this share of the commits has one
     weights:
       bigBang: 3.0
       lateNight: 2.0
