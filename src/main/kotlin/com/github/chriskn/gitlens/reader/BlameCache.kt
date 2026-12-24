@@ -84,7 +84,7 @@ class BlameCache(
     }
 
     companion object {
-        const val FORMAT_VERSION = 3
+        const val FORMAT_VERSION = 4
     }
 }
 

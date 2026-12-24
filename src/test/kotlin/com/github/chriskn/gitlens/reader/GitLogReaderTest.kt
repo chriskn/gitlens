@@ -541,6 +541,18 @@ class GitLogReaderTest {
     }
 
     @Test
+    fun `only a commit dated before the period on top of a newer one hides commits`(@TempDir dir: Path) {
+        val since = Instant.parse("2026-01-03T00:00:00Z")
+        val repo = repoWithMerge(dir) // the merge brings in a commit of the day before the period
+        assertThat(GitLogReader(repo.dir).hidesCommits(repo.head(), since)).isFalse()
+
+        repo.commit("clock that is behind", mapOf("a.txt" to "2\n"), date = "2025-12-01T10:00:00Z")
+
+        assertThat(GitLogReader(repo.dir).hidesCommits(repo.head(), since)).isTrue()
+        assertThat(GitLogReader(repo.dir).hidesCommits(repo.head(), Instant.parse("2025-01-01T00:00:00Z"))).isFalse()
+    }
+
+    @Test
     fun `a merge below a commit dated before the period is read, with its message`(@TempDir dir: Path) {
         val repo = repoWithMerge(dir)
         repo.commit("clock that is behind", mapOf("a.txt" to "2\n"), date = "2025-12-01T10:00:00Z")

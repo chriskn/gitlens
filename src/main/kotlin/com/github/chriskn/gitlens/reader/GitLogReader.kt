@@ -79,6 +79,21 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         )
     }
 
+    /**
+     * Whether a commit dated before [since] lies on top of one that is not: every walk of git that ends at [since] then
+     * misses commits of the period.
+     */
+    fun hidesCommits(tip: String, since: Instant): Boolean {
+        val start = since.epochSecond
+        val below = HashSet<String>() // the commits that a commit from before the period reaches
+        for (commit in listCommits(tip)) { // children before parents
+            val isBelow = commit.sha in below
+            if (isBelow && commit.committedEpoch >= start) return true
+            if (isBelow || commit.committedEpoch < start) below.addAll(commit.parents)
+        }
+        return false
+    }
+
     /** A commit of the list of `git rev-list`, with the committer date in seconds since 1970. */
     private class ListedCommit(val sha: String, val committedEpoch: Long, val parents: List<String>) {
         val isMerge get() = parents.size > 1

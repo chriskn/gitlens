@@ -113,6 +113,19 @@ class GitBlameTest {
     }
 
     @Test
+    fun `a commit dated before the period does not take the lines of the newer commits below it`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        repo.commit("too old", mapOf("a.txt" to "1\n"), date = "2026-01-01T10:00:00Z")
+        val inPeriod = repo.commit("in the period", mapOf("a.txt" to "1\n2\n"), date = "2026-01-10T10:00:00Z")
+        repo.commit("clock that is behind", mapOf("a.txt" to "1\n2\n3\n"), date = "2026-01-05T10:00:00Z")
+        val tip = repo.commit("tip", mapOf("a.txt" to "1\n2\n3\n4\n"), date = "2026-01-12T10:00:00Z")
+
+        val scan = GitBlame.blameFiles(repo.dir, tip, listOf("a.txt"), Instant.parse("2026-01-08T00:00:00Z"), 1)
+
+        assertThat(scan.linesByCommit.getValue("a.txt")).isEqualTo(mapOf(inPeriod to 1, tip to 1))
+    }
+
+    @Test
     fun `text files are listed without binaries and empty files`(@TempDir dir: Path) {
         val repo = TestRepo(dir)
         repo.write("src/A.java", "x\n")
