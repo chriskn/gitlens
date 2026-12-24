@@ -42,71 +42,74 @@ data class RawHistory(
     val shallow: Boolean,
     val offsetsOutOfRange: Int = 0,
     val renameDetectionSkipped: Boolean = false,
-    /** The parents of every commit of the read period, merges included; empty when the period holds no merge. */
+    /**
+     * The parents of every commit that the analysed commit reaches, also outside the read period; empty when the
+     * period holds no merge.
+     */
     val parents: Map<String, List<String>> = emptyMap(),
     /** The merge commits of the read period with their messages, also when [commits] leaves merges out. */
     val merges: List<RawMerge> = emptyList(),
 )
 
 /**
- * Reads the history with parallel `git log` processes: the commit list comes from
- * `git rev-list`, is cut into contiguous chunks and every chunk is read by one process. The chunks are joined in list
- * order, so the result does not depend on the number of processes.
+ * Reads the history with parallel `git log` processes. The commit list comes from `git rev-list`. The read period is
+ * cut out of it here and not by git: `--since` ends the walk at a commit that is dated before the period and so loses
+ * the newer commits below it (a rebase, a clock that is behind). The list is cut into contiguous chunks and every chunk
+ * is read by one process. The chunks are joined in list order, so the result does not depend on the number of
+ * processes.
  */
 class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK) {
 
     fun read(tip: String, window: ReadWindow, ignoreMerges: Boolean, processes: Int): RawHistory {
         GitCli.requireVersion()
-        val windowArgs = windowArgs(window)
-        val total = GitCli.run(repo, listOf("rev-list", "--count") + windowArgs + tip).trim().toInt()
-        val merges = GitCli.run(repo, listOf("rev-list", "--merges", "--count") + windowArgs + tip).trim().toInt()
-        val listArgs = buildList {
-            add("rev-list")
-            // Children before parents, otherwise newest committer date first: the rename chain needs a
-            // parent before its child.
-            add("--date-order")
-            if (ignoreMerges) add("--no-merges")
-            addAll(windowArgs)
-            add(tip)
-        }
-        val shas = GitCli.run(repo, listArgs).lineSequence().filter { it.isNotBlank() }.toList()
+        val reachable = listCommits(tip)
+        val period = reachable.filter { it.isIn(window) }
+        val merges = period.filter { it.isMerge }
+        val shas = period.filterNot { ignoreMerges && it.isMerge }.map { it.sha }
         val chunk = if (shas.isEmpty()) Chunk(emptyList(), false) else readChunks(shas, ignoreMerges, processes)
-        val structure = if (merges == 0) ReadStructure(emptyMap(), emptyList()) else readStructure(windowArgs, tip)
         return RawHistory(
             chunk.commits,
-            total,
-            merges,
+            period.size,
+            merges.size,
             GitCli.isShallow(repo),
             chunk.commits.count { it.offsetOutOfRange },
             chunk.renameDetectionSkipped,
-            structure.parents,
-            structure.merges,
+            if (merges.isEmpty()) emptyMap() else reachable.associate { it.sha to it.parents },
+            if (merges.isEmpty()) emptyList() else readMerges(tip, merges.map { it.sha }.toSet()),
         )
     }
 
-    /** The parents of every commit and the merges with their messages: no diff, so it is cheap. */
-    private fun readStructure(windowArgs: List<String>, tip: String): ReadStructure {
-        val parents = GitCli.run(repo, listOf("rev-list", "--parents") + windowArgs + tip)
+    /** A commit of the list of `git rev-list`, with the committer date in seconds since 1970. */
+    private class ListedCommit(val sha: String, val committedEpoch: Long, val parents: List<String>) {
+        val isMerge get() = parents.size > 1
+
+        fun isIn(window: ReadWindow): Boolean =
+            (window.since == null || committedEpoch >= window.since.epochSecond) &&
+                (window.until == null || committedEpoch <= window.until.epochSecond)
+    }
+
+    /**
+     * Every commit that [tip] reaches: children before parents, otherwise newest committer date first, because the
+     * rename chain needs a parent before its child.
+     */
+    private fun listCommits(tip: String): List<ListedCommit> =
+        GitCli.run(repo, listOf("rev-list", "--date-order", "--parents", "--timestamp", tip))
             .lineSequence().filter { it.isNotBlank() }
-            .map { it.trim().split(' ') }
-            .associate { it.first() to it.drop(1) }
+            .map { line ->
+                val fields = line.trim().split(' ')
+                ListedCommit(fields[1], fields[0].toLong(), fields.drop(2))
+            }.toList()
+
+    /** The merges [wanted] with their messages: no diff, so it is cheap. */
+    private fun readMerges(tip: String, wanted: Set<String>): List<RawMerge> {
         // NUL ends every field and every record: it is the one character a message cannot hold.
         val log = GitCli.run(
             repo,
-            listOf("log", "--merges", "-z", "--encoding=UTF-8", "--no-color", "--format=%H%x00%ct%x00%B") +
-                windowArgs + tip
+            listOf("log", "--merges", "-z", "--encoding=UTF-8", "--no-color", "--format=%H%x00%ct%x00%B", tip)
         )
-        val merges = log.split('\u0000').chunked(MERGE_FIELDS).filter { it.size == MERGE_FIELDS }.map { fields ->
-            RawMerge(fields[0], fields[1].toLong(), fields[2])
-        }
-        return ReadStructure(parents, merges)
-    }
-
-    private class ReadStructure(val parents: Map<String, List<String>>, val merges: List<RawMerge>)
-
-    private fun windowArgs(w: ReadWindow): List<String> = buildList {
-        w.since?.let { add("--since=${GitCli.date(it)}") }
-        w.until?.let { add("--until=${GitCli.date(it)}") }
+        return log.split('\u0000').chunked(MERGE_FIELDS)
+            .filter { it.size == MERGE_FIELDS && it[0] in wanted }
+            .map { fields -> RawMerge(fields[0], fields[1].toLong(), fields[2]) }
     }
 
     private fun readChunks(shas: List<String>, ignoreMerges: Boolean, processes: Int): Chunk {

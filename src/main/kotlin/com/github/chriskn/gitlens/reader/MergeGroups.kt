@@ -6,7 +6,7 @@ class MergeKeys(val sha: String, val committedEpoch: Long, val keys: List<String
 /**
  * Which commits a merge brought into the history. The mainline is the chain of first parents from the analysed commit.
  * The commits of a merge with keys are those reachable from its second and further parents that are not on the
- * mainline: the walk stops at a mainline commit, at a commit outside the read period and at a commit that an inner
+ * mainline: the walk stops at a mainline commit, at a commit that is not in the list and at a commit that an inner
  * merge took before. Merges are handled oldest first, so a branch merged into a branch keeps the keys of the inner
  * merge. A merge without keys takes nothing, and a merge of the mainline into a branch takes nothing, because its
  * second parent is on the mainline.

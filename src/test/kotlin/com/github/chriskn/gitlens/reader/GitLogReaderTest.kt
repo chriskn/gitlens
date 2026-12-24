@@ -527,22 +527,45 @@ class GitLogReaderTest {
     }
 
     @Test
-    fun `a clock that is behind hides the newer parent at a since cut, a limit of git that the plan documents`(
-        @TempDir dir: Path
-    ) {
+    fun `a commit dated before the period does not hide the newer commits below it`(@TempDir dir: Path) {
         val repo = TestRepo(dir)
-        repo.commit("parent", mapOf("a.txt" to "1" + System.lineSeparator()), date = "2026-01-10T10:00:00Z")
-        repo.commit(
-            "child with a clock that is behind",
-            mapOf("a.txt" to "2" + System.lineSeparator()),
-            date = "2026-01-05T10:00:00Z"
-        )
-        // Without a window both commits are read.
-        assertThat(read(repo).commits.size).isEqualTo(2)
-        // Git compares the committer date of every commit with since. The tip is dated before since, so the walk stops
-        // there and the parent, which is newer, is not reached (rebase and clock skew).
-        val cut = read(repo, ReadWindow(Instant.parse("2026-01-08T00:00:00Z"), null))
-        assertThat(cut.commits.size).isEqualTo(0)
+        repo.commit("too old", mapOf("a.txt" to "0\n"), date = "2026-01-01T10:00:00Z")
+        repo.commit("in the period", mapOf("a.txt" to "1\n"), date = "2026-01-10T10:00:00Z")
+        repo.commit("clock that is behind", mapOf("a.txt" to "2\n"), date = "2026-01-05T10:00:00Z")
+        repo.commit("tip", mapOf("a.txt" to "3\n"), date = "2026-01-12T10:00:00Z")
+
+        val h = read(repo, ReadWindow(Instant.parse("2026-01-08T00:00:00Z"), null))
+
+        assertThat(h.commits.map { it.message.trim() }).containsExactly("tip", "in the period")
+        assertThat(h.totalCommits).isEqualTo(2)
+    }
+
+    @Test
+    fun `a merge below a commit dated before the period is read, with its message`(@TempDir dir: Path) {
+        val repo = repoWithMerge(dir)
+        repo.commit("clock that is behind", mapOf("a.txt" to "2\n"), date = "2025-12-01T10:00:00Z")
+        repo.commit("tip", mapOf("a.txt" to "3\n"), date = "2026-01-05T10:00:00Z")
+
+        val h = read(repo, ReadWindow(Instant.parse("2026-01-01T00:00:00Z"), null))
+
+        assertThat(h.totalCommits).isEqualTo(5)
+        assertThat(h.mergeCommits).isEqualTo(1)
+        assertThat(h.merges.single().message.trim()).isEqualTo("Merge branch feature")
+    }
+
+    @Test
+    fun `the merges of the history before the period are not read as merges of the period`(@TempDir dir: Path) {
+        val repo = repoWithMerge(dir)
+        repo.git("checkout", "-q", "-b", "second")
+        repo.commit("on second", mapOf("d.txt" to "4\n"), date = "2026-02-01T10:00:00Z")
+        repo.git("checkout", "-q", "main")
+        repo.git("merge", "-q", "--no-ff", "second", "-m", "Merge branch second", date = "2026-02-02T10:00:00Z")
+
+        val h = read(repo, ReadWindow(Instant.parse("2026-01-15T00:00:00Z"), null))
+
+        assertThat(h.merges.map { it.message.trim() }).containsExactly("Merge branch second")
+        assertThat(h.mergeCommits).isEqualTo(1)
+        assertThat(h.totalCommits).isEqualTo(2)
     }
 
     @Test

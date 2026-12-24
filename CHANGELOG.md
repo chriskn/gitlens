@@ -43,6 +43,7 @@ Numbers can differ from 0.3.1 where one of these applied.
 - **`--until`:** files, history and `Git Commit SHA` belong to one commit; commits of open branches no longer count.
 - **Squash commits** titled `Merge pull request` count; the default `filters.ignoreCommitMessages` no longer holds that pattern. A `gitlens.yml` that lists it still drops them.
 - **`No Issue Key`** also looks at the merge of a commit and is empty where fewer than half of the commits have a key (`insights.commitRisk.minIssueKeyShare`). `Commit Risk Score` is lower there.
+- **`--since`** no longer loses commits at the start of the period when a commit on top of them has an older date (a rebase, a clock that is behind).
 - **Git settings of the user** no longer change the result (rename limit, mailmap, blame ignore file, language).
 - **Dates:** early `--since` values, clock skew, odd time zone offsets, the late-night window and the bugfix storm window.
 - **Caches:** blame results and shallow clones are read again when the history changed.

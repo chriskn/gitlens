@@ -135,6 +135,28 @@ class MergeFeaturesTest {
     }
 
     @Test
+    fun `a commit dated before the period does not make commits of the mainline part of a merge`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = TestRepo(dir)
+        repo.commit("on main", mapOf(file("Base") to java("Base", 1)), date = "2026-01-01T10:00:00Z")
+        repo.git("checkout", "-q", "-b", "feature/login")
+        repo.commit("add login", mapOf(file("Login") to java("Login", 1)), date = "2026-01-02T10:00:00Z")
+        repo.git("checkout", "-q", "main")
+        repo.commit("clock behind", mapOf(file("Base") to java("Base", 2)), date = "2025-06-01T10:00:00Z")
+        repo.git("merge", "-q", "--no-ff", "feature/login", "-m", "Merge PROJ-7", date = "2026-01-04T10:00:00Z")
+
+        assertThat(
+            run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv", "--since", "2025-12-01")
+        ).isEqualTo(0)
+
+        assertThat(features(out).associate { it[0] to it[1] }).isEqualTo(mapOf("PROJ-7" to "1"))
+        assertThat(Files.readString(out.resolve("json/gitlens_summary.json")))
+            .contains("\"totalCommitsScanned\": 3", "\"commitsKeyedByMerge\": 1")
+    }
+
+    @Test
     fun `a merge without a key gives no feature`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = repoWithBranch(dir, listOf("add login"), "Merge branch 'feature/login'")
 

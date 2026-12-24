@@ -73,7 +73,7 @@ class MergeGroupsTest {
     }
 
     @Test
-    fun `the walk stops at a commit before the read period`() {
+    fun `the walk stops at a commit that is not in the list`() {
         val parents = graph(
             "M" to listOf("m2", "f2"),
             "m2" to listOf("m1"),
