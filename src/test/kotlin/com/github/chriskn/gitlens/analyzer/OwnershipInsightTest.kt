@@ -326,6 +326,37 @@ class OwnershipInsightTest {
     }
 
     @Test
+    fun `the history risk leaves a value empty that is not defined`(@TempDir dir: Path, @TempDir tmp: Path) {
+        val repo = TestRepo(dir)
+        repo.commit(
+            "old",
+            mapOf("p/Old.java" to "package p;\nclass Old {}\n"),
+            "Ann",
+            "ann@x.test",
+            "2023-01-01T10:00:00Z"
+        )
+        repo.commit(
+            "new",
+            mapOf("p/New.java" to "package p;\nclass New {}\n"),
+            "Bob",
+            "bob@x.test",
+            "2025-01-01T10:00:00Z"
+        )
+        val out = tmp.resolve("out")
+        CliRun.analyse(tmp.resolve("home"), dir, out, "--blame", "--since", "2024-01-01")
+
+        fun values(table: String, key: String) =
+            CliRun.rows(out, table).associate { it.text("class") to it[key].toString() }
+
+        val minor = values("insight_history_risk_score", "blameMinorContributors")
+        val fractal = values("insight_history_risk_score", "fractalValue")
+        assertThat(fractal).containsEntry("p.Old", "null").containsEntry("p.New", "0.000")
+        assertThat(fractal).isEqualTo(values("classes", "fractalValue"))
+        assertThat(minor).containsEntry("p.Old", "null").containsEntry("p.New", "0")
+        assertThat(minor).isEqualTo(values("insight_ownership_doa", "blameMinorContributors"))
+    }
+
+    @Test
     fun `no classes give no rows`() {
         assertThat(
             HistoryRiskInsight(

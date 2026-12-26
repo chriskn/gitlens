@@ -677,7 +677,7 @@ enum class Metric(
         "0 to 10, and 10 is the highest risk, as in Commit Risk Score: weighted Z-scores of " +
             "Relative Churn, Blame Minor Contributors, 1 / max(1, DoA Author Count), Fractal Value and DoA " +
             "Main Author Inactive with the weights of the run, scaled between the worst and the best class " +
-            "of the run, so the value is relative and not comparable between repositories; a missing blame " +
+            "of the run, so the value is relative and not comparable between repositories; an empty " +
             "value counts as 0; beta, the weights are own choices",
         shortLabel = "History Risk"
     ),
@@ -766,7 +766,7 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.WORK,
-        "The message contains a issue key"
+        "The message contains an issue key"
     ),
     ISSUE_KEYS(
         "issue_keys",
@@ -1278,7 +1278,7 @@ enum class Metric(
         MetricUnit.RATIO,
         MetricLevel.SUMMARY,
         MetricCategory.WORK,
-        "Commits that name a issue key / commits after the filters, 0 to 1; empty without commits"
+        "Commits that name an issue key / commits after the filters, 0 to 1; empty without commits"
     ),
     COMMITS_KEYED_BY_MERGE(
         "commits_keyed_by_merge",

@@ -48,6 +48,7 @@ Numbers can differ from 0.3.1 where one of these applied.
 - **Dates:** early `--since` values, clock skew, odd time zone offsets, the late-night window and the bugfix storm window.
 - **Caches:** blame results and shallow clones are read again when the history changed.
 - **Blame and ownership:** the first commit, bare repositories, a sub-directory as input and two files with the same class name.
+- **History risk:** `Blame Minor Contributors` and `Fractal Value` are empty, not 0, where they are not defined. The scores stay the same.
 - **Crashes replaced by messages:** bad path patterns or durations, output that cannot be written, very long cell values, control characters in merge messages.
 - **Subcommands:** tables of an earlier run are deleted; `suggest-mailmap` and `offboard` handle names and salt files correctly.
 - **Smaller fixes:** no Java warnings on stderr, no `Salt ID` with `role-only`, Kotlin file annotations, a byte order mark in `gitlens.yml`, texts of legend, help and report.

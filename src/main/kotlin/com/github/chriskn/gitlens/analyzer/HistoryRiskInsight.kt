@@ -15,7 +15,8 @@ import kotlin.math.sqrt
  * Components: relative churn after Nagappan and Ball (`lines_churned / loc`), `minor_contributors_blame`, the inverse
  * of the number of authors by Avelino et al., the Fractal Value and `main_author_inactive`. Each component is turned
  * into a Z-score over all classes, summed with `insights.historyRisk.weights` and scaled to 0 to 10 between the worst
- * and the best class. A score above `refactorAbove` is REFACTOR, above `superviseAbove` SUPERVISE, else OK. The weights
+ * and the best class. A value that is not defined (no blame, no commit) counts as 0 in the score and stays empty in the
+ * row. A score above `refactorAbove` is REFACTOR, above `superviseAbove` SUPERVISE, else OK. The weights
  * are own choices without a source and the calibration is open.
  */
 class HistoryRiskInsight(private val settings: Settings) {
@@ -23,9 +24,9 @@ class HistoryRiskInsight(private val settings: Settings) {
     private class Raw(
         val file: SourceFile,
         val relChurn: Double,
-        val minor: Int,
+        val minor: Int?,
         val authors: Int,
-        val fractal: Double,
+        val fractal: Double?,
         val inactive: Boolean
     )
 
@@ -36,18 +37,18 @@ class HistoryRiskInsight(private val settings: Settings) {
             Raw(
                 f,
                 fileFacts.linesChurned.toDouble() / max(1, f.loc),
-                own?.minorContributorsBlame ?: 0,
+                own?.minorContributorsBlame,
                 own?.doaAuthorCount ?: 0,
-                fileFacts.authors.fractalValue ?: 0.0,
+                fileFacts.authors.fractalValue,
                 own?.mainAuthorInactive ?: false,
             )
         }
         if (raws.isEmpty()) return emptyList()
         val w = settings.insights.historyRisk.weights
         val zRel = z(raws.map { it.relChurn })
-        val zMinor = z(raws.map { it.minor.toDouble() })
+        val zMinor = z(raws.map { (it.minor ?: 0).toDouble() })
         val zInv = z(raws.map { 1.0 / max(1, it.authors) })
-        val zFractal = z(raws.map { it.fractal })
+        val zFractal = z(raws.map { it.fractal ?: 0.0 })
         val zInactive = z(raws.map { if (it.inactive) 1.0 else 0.0 })
         val bad = raws.indices.map { i ->
             w.relChurn * zRel[i] + w.minorCount * zMinor[i] + w.invDoaAuthorCount * zInv[i] +

@@ -65,7 +65,9 @@ The insight `ownership_doa` needs `--blame` and writes two tables.
 `gitlens_insight_history_risk_score` (beta) combines five signals of the history of a class:
 
 - `Relative Churn`: `Lines Churned` divided by `Lines of Code` (by 1 for an empty file). It is inspired by the relative churn of Nagappan and Ball (2005), who divide churned lines and deleted lines separately; this column merges the two numerators and claims none of the results of the paper.
-- `Blame Minor Contributors` (0 when the file was not blamed), the inverse of `DoA Author Count` (`1 / max(1, count)`), `Fractal Value` and `DoA Main Author Inactive`.
+- `Blame Minor Contributors`, the inverse of `DoA Author Count` (`1 / max(1, count)`), `Fractal Value` and `DoA Main Author Inactive`.
+
+A value that is not defined counts as 0 in the score and stays empty in its column: `Blame Minor Contributors` of a file that was not blamed and `Fractal Value` of a class without a commit.
 
 Each signal becomes a Z-score over all classes of the run, the Z-scores are summed with the weights `insights.historyRisk.weights`, and the sum is scaled between the best and the worst class of the run to `History Risk Score`, 0 to 10, **10 is the highest risk**. The score is therefore relative: it ranks the classes of one run and cannot be compared between repositories or between runs. A run with one class gives 0.
 
