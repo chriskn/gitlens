@@ -49,17 +49,47 @@ data class PackageFacts(
 
 /**
  * What the filtered commits give for the summary: how many there are, how many fix a bug, how many name a
- * ticket and how many take the ticket of their merge.
+ * ticket, how many take the ticket of their merge and how many have one either way.
  */
 data class CommitFacts(
     val count: Int,
     val bugfixCommits: Int,
     val commitsWithIssueKey: Int,
-    val commitsKeyedByMerge: Int = 0,
+    val commitsKeyedByMerge: Int,
+    val commitsWithKey: Int,
 )
 
-/** The facts of a run: for every file of the analysed commit, for every package and for the commits as a whole. */
-class Facts(private val byPath: Map<String, FileFacts>, val packages: List<PackageFacts>, val commits: CommitFacts) {
+/**
+ * What follows from one filtered commit and the settings of the run, computed once per run. The commit messages, the
+ * risk, the features and the authors read it.
+ */
+data class CommitFact(
+    val commit: HistoryCommit,
+    /** Lines added plus lines deleted over all files of the commit. */
+    val linesChanged: Long,
+    val bugfix: Boolean,
+    /** More files or more lines than `insights.bigBang` allows. */
+    val bigBang: Boolean,
+    /** Written within `insights.lateNightHours` in the author's local time. */
+    val lateNight: Boolean,
+    /** Written on a Saturday or a Sunday in the author's local time. */
+    val weekend: Boolean,
+    /** The message of the commit itself names a key. */
+    val hasOwnKey: Boolean,
+    /** The commit has a key, its own or that of its merge. */
+    val hasKey: Boolean,
+    /** The classes of the analysed commit that the commit changed, along their renames. */
+    val classes: List<SourceFile>,
+)
+
+/** The facts of a run: for every file of the analysed commit, for every package and for the commits. */
+class Facts(
+    private val byPath: Map<String, FileFacts>,
+    val packages: List<PackageFacts>,
+    /** Every filtered commit, in the order of the history. */
+    val commits: List<CommitFact>,
+    val commitTotals: CommitFacts,
+) {
     val paths: Set<String> get() = byPath.keys
 
     /** The facts of [path]; a path without history has facts with no commits. */

@@ -163,6 +163,27 @@ class FactsBuilderTest {
     }
 
     @Test
+    fun `a commit has its lines, its marks and the classes it changed along a rename`() {
+        val commits = listOf(
+            commit("c3", "2026-03-07", ann, modified("B.java", 900, 200), bugfix = true),
+            commit("c2", "2026-03-05", bob, renamed("A.java", "B.java"), modified("conf.yml", 1000)),
+            commit("c1", "2026-03-04", ann, added("A.java")),
+        )
+        val facts = facts(commits, listOf(file("B.java", "p")))
+        val bySha = facts.commits.associateBy { it.commit.sha }
+
+        assertThat(facts.commits.map { it.commit.sha }).containsExactly("c3", "c2", "c1")
+        assertThat(facts.commits.map { it.classes.map { cls -> cls.path } }).containsOnly(listOf("B.java"))
+        assertThat(facts.commits.map { it.linesChanged }).containsExactly(1100L, 1000L, 10L)
+        assertThat(facts.commits.filter { it.bigBang }).containsExactly(bySha.getValue("c3"))
+        assertThat(facts.commits.filter { it.weekend }).containsExactly(bySha.getValue("c3"))
+        assertThat(facts.commits.filter { it.bugfix }).containsExactly(bySha.getValue("c3"))
+        assertThat(facts.commits.filter { it.lateNight || it.hasKey }).isEmpty()
+        assertThat(facts.commitTotals.count).isEqualTo(3)
+        assertThat(facts.commitTotals.bugfixCommits).isEqualTo(1)
+    }
+
+    @Test
     fun `a file without history has facts with no commits and the paths of other files are covered`() {
         val commits = listOf(commit("c1", "2026-03-01", ann, added("A.java"), added("conf.yml")))
         val facts = facts(commits, listOf(file("A.java", "p"), file("Empty.java", "p")), others = setOf("conf.yml"))

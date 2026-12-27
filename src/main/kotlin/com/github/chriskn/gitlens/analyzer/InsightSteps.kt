@@ -89,16 +89,8 @@ object InsightSteps {
     private fun workContext() = InsightStep(
         "WorkContext",
         InsightStage.WORK_CONTEXT,
-        setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FACTS, WindowStage.WINDOW),
-    ) { r ->
-        WorkContext(
-            r[RunInput.SETTINGS],
-            r[FilterStage.FILTERED].commits,
-            r[IndexStage.SOURCES].files,
-            r[MetricsStage.FACTS],
-            r[WindowStage.WINDOW].end
-        )
-    }
+        setOf(RunInput.SETTINGS, MetricsStage.FACTS),
+    ) { r -> WorkContext(r[RunInput.SETTINGS], r[MetricsStage.FACTS]) }
 
     private fun churnBase() = InsightStep(
         "ChurnBase",

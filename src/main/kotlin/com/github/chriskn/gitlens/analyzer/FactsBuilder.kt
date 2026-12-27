@@ -2,6 +2,7 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.AuthorStats
+import com.github.chriskn.gitlens.model.CommitFact
 import com.github.chriskn.gitlens.model.CommitFacts
 import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.FileFacts
@@ -15,6 +16,7 @@ import com.github.chriskn.gitlens.pipeline.Results
 import com.github.chriskn.gitlens.pipeline.RunInput
 import com.github.chriskn.gitlens.pipeline.Step
 import com.github.chriskn.gitlens.pipeline.WindowStage
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
@@ -45,16 +47,47 @@ object FactsBuilder {
                 authors = AuthorStats.of(packageCommits),
             )
         }
-        val commitFacts = CommitFacts(
-            commits.size,
-            commits.count {
-                it.features.bugfix
-            },
-            commits.count { it.features.issueKeys.isNotEmpty() },
-            commits.count { it.features.issueKeys.isEmpty() && it.mergeKeys.isNotEmpty() },
-        )
-        return Facts(byPath, packages, commitFacts)
+        val classes = classesByCommit(files, byPath)
+        val commitFacts = commits.map { commitFact(it, classes[it.sha].orEmpty(), settings) }
+        return Facts(byPath, packages, commitFacts, totals(commitFacts))
     }
+
+    /** For every commit the classes it changed, along their renames. */
+    private fun classesByCommit(
+        files: List<SourceFile>,
+        byPath: Map<String, FileFacts>
+    ): Map<String, List<SourceFile>> {
+        val result = HashMap<String, MutableList<SourceFile>>()
+        for (file in files) for (commit in byPath[file.path]?.commits.orEmpty()) {
+            result.getOrPut(commit.sha) { ArrayList() }.add(file)
+        }
+        return result
+    }
+
+    private fun commitFact(commit: HistoryCommit, classes: List<SourceFile>, settings: Settings): CommitFact {
+        val lines = commit.changes.sumOf { it.linesAdded.toLong() + it.linesDeleted }
+        val limits = settings.insights.bigBang
+        val written = commit.authored.local()
+        return CommitFact(
+            commit = commit,
+            linesChanged = lines,
+            bugfix = commit.features.bugfix,
+            bigBang = commit.changes.size > limits.maxFiles || lines > limits.maxLines,
+            lateNight = settings.typed.lateNightHours.contains(written.hour),
+            weekend = written.dayOfWeek == DayOfWeek.SATURDAY || written.dayOfWeek == DayOfWeek.SUNDAY,
+            hasOwnKey = commit.features.issueKeys.isNotEmpty(),
+            hasKey = commit.featureKeys.isNotEmpty(),
+            classes = classes,
+        )
+    }
+
+    private fun totals(commits: List<CommitFact>) = CommitFacts(
+        count = commits.size,
+        bugfixCommits = commits.count { it.bugfix },
+        commitsWithIssueKey = commits.count { it.hasOwnKey },
+        commitsKeyedByMerge = commits.count { it.hasKey && !it.hasOwnKey },
+        commitsWithKey = commits.count { it.hasKey },
+    )
 
     /**
      * The history of [paths] along the renames of [chain], with the commits of [counted] only. A commit that the filter

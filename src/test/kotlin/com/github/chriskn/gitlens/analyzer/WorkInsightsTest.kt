@@ -65,7 +65,7 @@ class WorkInsightsTest {
             settings,
             end
         )
-        return WorkContext(settings, commits, files, history, end)
+        return WorkContext(settings, history)
     }
 
     private fun path(name: String, pkg: String = "p") = "src/$pkg/$name.java"

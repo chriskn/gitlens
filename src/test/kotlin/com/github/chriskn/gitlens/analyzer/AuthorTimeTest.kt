@@ -77,7 +77,7 @@ class AuthorTimeTest {
     @Test
     fun `the first and last date of an author are author dates`() {
         val commits = listOf(rebased, recent)
-        val ctx = WorkContext(settings, commits, listOf(file), facts(commits), end)
+        val ctx = WorkContext(settings, facts(commits))
 
         val rows = AuthorsInsight(ctx).analyze().associateBy { it.author }
 
@@ -92,7 +92,7 @@ class AuthorTimeTest {
         val committedFirst = commit(ann, "2025-02-01T10:00:00Z", "2026-02-01T10:00:00Z")
         val committedSecond = commit(ann, "2025-01-01T10:00:00Z", "2026-02-02T10:00:00Z")
         val commits = listOf(committedFirst, committedSecond)
-        val ctx = WorkContext(settings, commits, listOf(file), facts(commits), end)
+        val ctx = WorkContext(settings, facts(commits))
 
         val rows = CommitRiskInsight(ctx, emptyList()).analyze().associateBy { it.commitSha }
 
@@ -104,7 +104,7 @@ class AuthorTimeTest {
     fun `late night and weekend use the author's local time`() {
         // Written at 03:00 on Saturday 7 March in UTC, committed on Monday noon.
         val written = commit(ann, "2026-03-07T03:00:00Z", "2026-03-09T12:00:00Z")
-        val ctx = WorkContext(settings, listOf(written), listOf(file), facts(listOf(written)), end)
+        val ctx = WorkContext(settings, facts(listOf(written)))
 
         val row = AuthorGraphsInsight(ctx, emptyList()).lateNight().single()
 
@@ -125,7 +125,7 @@ class AuthorTimeTest {
             MessageFeatures(false, false, emptyList(), null, emptyList(), 5, false),
             listOf(FileChange(file.path, null, ChangeType.MODIFIED, 1, 0, false)),
         )
-        val ctx = WorkContext(settings, listOf(written), listOf(file), facts(listOf(written)), end)
+        val ctx = WorkContext(settings, facts(listOf(written)))
 
         val row = AuthorGraphsInsight(ctx, emptyList()).lateNight().single()
 
