@@ -82,6 +82,11 @@ export function relativeName(name: string, root: string): string {
   return root && name.startsWith(`${root}.`) ? name.slice(root.length + 1) : name;
 }
 
+/** The first [depth] levels of a package below the root package; the root package itself keeps its whole name. */
+export function shortPackage(name: string, root: string, depth: number): string {
+  return name === root ? name : relativeName(name, root).split('.').slice(0, depth).join('.');
+}
+
 /** The root package, from the summary; names show relative to it. Empty when the page has no summary. */
 export function rootPackage(): string {
   const summary = (window as unknown as { GITLENS?: { summary?: { rootPackage?: string } } }).GITLENS?.summary;

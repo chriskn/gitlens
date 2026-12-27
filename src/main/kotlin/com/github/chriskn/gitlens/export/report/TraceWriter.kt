@@ -13,8 +13,11 @@ object TraceWriter {
 
     const val NAME = "trace"
 
-    /** The trace from issue key to commit to class, by the positions of the three in their files. */
-    fun write(dir: Path, classes: List<String>, insights: InsightResults): Path {
+    /**
+     * The trace from issue key to commit to class, by the positions of the three in their files, and for every issue
+     * key the position of the setting that gives its address, or -1.
+     */
+    fun write(dir: Path, classes: List<String>, insights: InsightResults, links: Map<String, Int>): Path {
         val work = insights.work
         val commit = positions(work.commitMessages.orEmpty().sortedWith(Tables.commitMessages.order)) { it.commitSha }
         val item = positions(work.features.orEmpty().sortedWith(Tables.features.order)) { it.issueKey }
@@ -33,7 +36,11 @@ object TraceWriter {
         return ScriptFile.write(
             dir,
             NAME,
-            ScriptFile.document("itemCommits" to lists(itemCommits), "commitClasses" to lists(commitClasses))
+            ScriptFile.document(
+                "itemCommits" to lists(itemCommits),
+                "commitClasses" to lists(commitClasses),
+                "itemLinks" to JsonArray(item.keys.map { JsonPrimitive(links[it] ?: -1) })
+            )
         )
     }
 

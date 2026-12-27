@@ -29,10 +29,18 @@ object ReportDataWriter {
     /** The names of all data files, whatever ran. */
     val names: List<String> = TABLES.map(::nameOf) + listOf("summary", "checks", TraceWriter.NAME)
 
-    fun write(dir: Path, summary: Summary, tables: List<TableData<*>>, context: ReportContext): List<Path> {
+    /** [classes] are the paths of the classes in the order of their table. */
+    fun write(
+        dir: Path,
+        summary: Summary,
+        tables: List<TableData<*>>,
+        context: ReportContext,
+        classes: List<String> = emptyList()
+    ): List<Path> {
         val ran = tables.associateBy { it.table }
         val files = LinkedHashMap<String, JsonElement>()
-        for (table in TABLES) files[nameOf(table)] = ran[table]?.let(::content) ?: missing(table)
+        val paths = classes.withIndex().associate { (i, path) -> path to i }
+        for (table in TABLES) files[nameOf(table)] = ran[table]?.let { content(it, paths) } ?: missing(table)
         files["summary"] = summary(summary, context)
         files["checks"] = checks(context.checks)
         return files.map { (name, content) -> ScriptFile.write(dir, name, content) }
@@ -40,13 +48,14 @@ object ReportDataWriter {
 
     private fun nameOf(table: TableDef<*>): String = table.fileBase.removePrefix("gitlens_")
 
-    private fun <R> content(data: TableData<R>): JsonObject = table(
-        data.table,
-        data.rows.sortedWith(data.table.order).map { row ->
-            JsonArray(data.table.columns.map { JsonTableWriter.element(it.value(row)) })
-        },
-        available = true
-    )
+    /** The rows of a table, and for a table of classes without a path the positions of their files in `classes`. */
+    private fun <R> content(data: TableData<R>, paths: Map<String, Int>): JsonObject {
+        val rows = data.rows.sortedWith(data.table.order)
+        val values = rows.map { row -> JsonArray(data.table.columns.map { JsonTableWriter.element(it.value(row)) }) }
+        val document = table(data.table, values, available = true)
+        val fileOf = data.table.fileOf ?: return document
+        return JsonObject(document + ("files" to JsonArray(rows.map { JsonPrimitive(paths[fileOf(it)] ?: -1) })))
+    }
 
     private fun missing(table: TableDef<*>): JsonObject = table(table, emptyList(), available = false)
 

@@ -30,8 +30,17 @@ export function loadTable(name: TableName, source: Window = window): Table {
     rows = rows.map((r) => ({ ...byKey.get(r[key]), ...r }) as Row);
     if (other.available) keys.push(...other.keys.filter((k) => !keys.includes(k)));
   }
+  if (first.available) rows = withPaths(TABLE_FILES[name][0], rows, source);
   for (const key of keys.filter((k) => k in WORDS)) rows = rows.map((r) => ({ ...r, [key]: WORDS[key][String(r[key])] ?? r[key] }));
   return { rows, keys, available: first.available };
+}
+
+/** A table of classes without their paths names the positions of its files in the table of the classes: every row gets its path. */
+function withPaths(file: string, rows: Row[], source: Window): Row[] {
+  const files = loadFile(file, source).files as number[] | undefined;
+  if (!files || !source.GITLENS?.classes) return rows;
+  const classes = readTable('classes', source).rows;
+  return rows.map((r, i) => ({ ...r, filePath: classes[files[i]]?.filePath }));
 }
 
 /** The data files that a page needs for its tables. */

@@ -10,7 +10,7 @@ import Kpis from '../components/Kpis.vue';
 import Layout from '../components/Layout.vue';
 import Modal from '../components/Modal.vue';
 import Tabs from '../components/Tabs.vue';
-import { relativeName, rootPackage } from '../cells';
+import { rootPackage, shortPackage } from '../cells';
 import { axis, css } from '../chart';
 import { guard, type Row } from '../data/loader';
 import { loadTable } from '../data/tables';
@@ -19,7 +19,7 @@ import { arranged, columnsFor } from '../grid';
 import { SORT_HELP, type HelpBlock } from '../help';
 import { escapeHtml } from '../html';
 import { parseParams } from '../links';
-import { simulate, type Owned } from '../offboard';
+import { simulate, splitAuthors, type Owned } from '../offboard';
 import { loadRun, num, setting, text } from '../run';
 
 const loaded = guard(() => ({ run: loadRun(), classes: loadTable('classes'), ownership: loadTable('ownership'), truck: loadTable('truck-factor'), authors: loadTable('authors') }));
@@ -28,7 +28,8 @@ const root = rootPackage();
 const available = d?.ownership.available ?? false;
 const rows = d?.ownership.rows ?? [];
 const owned = rows.filter((r) => r.doaMainAuthor);
-const authorsOf = (r: Row) => text(r, 'doaAuthors').split(';').filter(Boolean);
+const names = new Set([...rows.map((r) => text(r, 'doaMainAuthor')), ...(d?.authors.rows ?? []).map((r) => text(r, 'author'))]);
+const authorsOf = (r: Row) => splitAuthors(text(r, 'doaAuthors'), names);
 const files: Owned[] = owned.map((r) => ({ path: text(r, 'filePath'), authors: authorsOf(r) }));
 const byPath = new Map(rows.map((r) => [text(r, 'filePath'), r]));
 const coverage = d ? Number(setting(d.run, 'insights.truckFactor.coverage')) : 0.5;
@@ -54,7 +55,7 @@ const listed = computed(() => {
 const result = computed(() => simulate(files, new Set(leaving.value), coverage));
 const NO_PACKAGE = 'files without a package';
 /** The first two levels of the package below the root package. */
-const area = (r: Row | undefined) => (r && text(r, 'package') ? relativeName(text(r, 'package'), root).split('.').slice(0, 2).join('.') : NO_PACKAGE);
+const area = (r: Row | undefined) => (r && text(r, 'package') ? shortPackage(text(r, 'package'), root, 2) : NO_PACKAGE);
 const MAX_AREAS = 14;
 const areas = computed(() => {
   const m = new Map<string, { lost: number; all: number }>();
@@ -144,6 +145,7 @@ const HELP: HelpBlock[] = [
             <div><div class="kpi">{{ count(result.affected.length) }}</div><div class="kpi-label">files lose at least one author</div></div>
             <div><div class="kpi">{{ result.before }} → {{ result.after }}</div><div class="kpi-label">Truck Factor</div></div>
           </div>
+          <p v-if="project && num(project, 'truckFactor') !== result.before" class="muted small">Two people of this run have the same name and count as one here, so the first number is not the Truck Factor of the project ({{ count(num(project, 'truckFactor')) }}).</p>
           <template v-if="areas.length > 0">
             <EChart :option="bars" :height="barHeight" label="Files left without an author by package" />
             <p v-if="areas.length > MAX_AREAS" class="muted small">The {{ MAX_AREAS }} packages with the most files left without an author, of {{ count(areas.length) }}.</p>

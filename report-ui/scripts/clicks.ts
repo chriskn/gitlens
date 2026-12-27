@@ -9,8 +9,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = process.argv[2] ? resolve(process.argv[2]) : undefined;
 if (shots) mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
+type Sample = 'full' | 'plain' | 'part' | 'odd';
 let bad = 0;
-async function way(name: string, sample: 'full' | 'plain', url: string, steps: (p: Page) => Promise<unknown>) {
+async function way(name: string, sample: Sample, url: string, steps: (p: Page) => Promise<unknown>) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.setDefaultTimeout(8000);
   const errors: string[] = [];
@@ -35,7 +36,7 @@ const cell = (p: Page, text: string, column: string) => row(p, text).locator(`[c
 const equal = (what: string, actual: unknown, expected: unknown) => { if (actual !== expected) throw new Error(`${what}: ${String(actual)}, expected ${String(expected)}`); };
 const PAYMENT = 'metrics.html?class=shop.pay.Payment';
 
-const ways: [string, 'full' | 'plain', string, (p: Page) => Promise<unknown>][] = [
+const ways: [string, Sample, string, (p: Page) => Promise<unknown>][] = [
   ['summary', 'full', 'index.html', async (p) => {
     await has(p, '.meta', /Repository\s*shop/); await has(p, 'tr', /Files with an inactive main author\s*Failed\s*43%\s*≤ 30%/);
     await has(p, '.panel', 'Several ways are mixed.').catch(() => has(p, '.panel', 'Commits go directly'));
@@ -87,7 +88,33 @@ const ways: [string, 'full' | 'plain', string, (p: Page) => Promise<unknown>][] 
   ['legend', 'full', 'legend.html', async (p) => {
     await p.getByPlaceholder('Filter by name or meaning').fill('fix storms'); await has(p, 'td', /Fix Storms\s*\(Bugfix Storms\)/);
     await p.getByRole('button', { name: 'Limits of this run' }).or(p.locator('.tab').filter({ hasText: 'Limits' })).first().click(); await has(p, 'td', 'Half-life');
-  }]
+  }],
+  ['a column by its name in the files', 'full', 'legend.html', async (p) => { await p.getByPlaceholder('Filter by name or meaning').fill('Bugfix Storms'); await has(p, 'td', /Fix Storms\s*\(Bugfix Storms\)/); }],
+  ['yes and no in a filter', 'full', 'authors.html', async (p) => {
+    await p.locator('.ag-header-cell[col-id="automatedAuthor"] .ag-header-cell-filter-button').click();
+    equal('values', (await p.locator('.enum-filter label').allInnerTexts()).map((t) => t.trim()).join(' '), '(all) yes no');
+  }],
+  ['one of two classes with one name', 'odd', 'risks.html', async (p) => {
+    const first = p.locator('.ag-row').filter({ hasText: 'Task' }); equal('rows', await first.count(), 2);
+    await first.nth(1).locator('[col-id="commits"]').click(); await has(p, '.mark', '1 commit, 9 lines of code');
+    await first.nth(1).locator('a').click(); await has(p, '.facts', 'two/src/main/java/org/acme/shop/Task.java');
+    await p.getByRole('link', { name: 'Commits of this class' }).click(); await has(p, 'h2', '1 commit of 4 that changed Task');
+  }],
+  ['work items of one of two classes', 'odd', 'metrics.html?file=two/src/main/java/org/acme/shop/Task.java', async (p) => { await p.getByRole('link', { name: 'Work items of this class' }).click(); await has(p, 'h2', '0 work items that changed Task'); }],
+  ['a person with a semicolon', 'odd', 'ownership.html', async (p) => {
+    equal('people', (await p.locator('.leave li .mono').allInnerTexts()).join('|'), 'Doe; Jane|Ann');
+    equal('files without an author', (await p.locator('.figures .kpi').first().innerText()).trim(), '2');
+  }],
+  ['a key with a space', 'odd', 'commits.html', async (p) => {
+    await p.setViewportSize({ width: 2600, height: 1000 }); /* a column out of sight is not drawn */
+    await p.locator('.ag-row a').filter({ hasText: 'BIG IMPORT' }).click(); await has(p, '#item h3', 'BIG IMPORT'); equal('address', await p.getByRole('link', { name: 'Open BIG IMPORT' }).getAttribute('href'), 'https://tracker.example.org/browse/BIG%20IMPORT'); }],
+  ['an unknown work item', 'full', 'work-items.html?item=NOPE-1', async (p) => { await has(p, 'p', 'NOPE-1 is no work item of this run.'); equal('item', await p.locator('#item').count(), 0); }],
+  ['commits without the other insights', 'part', PAYMENT.replace('metrics', 'commits'), async (p) => {
+    await has(p, 'p', 'need the insight features'); await has(p, 'h2', '15 commits'); equal('risk marks', await p.locator('.flag').filter({ hasText: 'Big bang' }).count(), 0);
+  }],
+  ['work items without the insight', 'part', 'work-items.html', async (p) => { await has(p, '.empty', 'left out the insight features'); }],
+  ['risks without the insight', 'part', 'risks.html', async (p) => { await has(p, '.empty', 'left out the insight churn_size'); equal('rank', await p.getByText('Churn Size Rank').count(), 0); }],
+  ['summary without the insights', 'part', 'index.html', async (p) => { await has(p, '.shell', 'needs the insight authors'); await has(p, 'td', 'This run left out the insight churn_size.'); }]
 ];
 for (let i = 0; i < ways.length; i += 4) await Promise.all(ways.slice(i, i + 4).map((w) => way(...w)));
 await browser.close();

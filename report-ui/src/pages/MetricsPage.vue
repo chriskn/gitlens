@@ -13,13 +13,15 @@ import { arranged, columnsFor } from '../grid';
 import { SORT_HELP, fixHelp, type HelpBlock } from '../help';
 import { link, parseParams } from '../links';
 import { hasIssueTypes, loadRun, num, simple, text } from '../run';
+import { askedClasses } from '../trace';
 
 const loaded = guard(() => ({ run: loadRun(), packages: loadTable('packages'), classes: loadTable('classes') }));
 const d = loaded.value;
 const params = parseParams(window.location.search);
 const root = rootPackage();
 
-const start = d?.classes.rows.find((r) => r.class === params.class);
+const [at] = askedClasses(d?.classes.rows ?? [], params);
+const start = d?.classes.rows[at];
 const pkg = ref<string | undefined>(start ? text(start, 'package') : params.pkg);
 const chosen = ref<Row | undefined>(start);
 const packageGrid = ref<InstanceType<typeof DataGrid>>();
@@ -114,7 +116,7 @@ const HELP: HelpBlock[] = [
       <section v-if="chosen" class="panel facts">
         <h3>{{ simple(text(chosen, 'class')) }}</h3>
         <dl><div v-for="[k, v] in FACTS" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></div></dl>
-        <p class="go"><a class="btn-tool" :href="link('commits', { class: text(chosen, 'class') })">Commits of this class</a><a class="btn-tool" :href="link('work-items', { class: text(chosen, 'class') })">Work items of this class</a><a class="btn-tool" :href="link('coupling', { class: text(chosen, 'class') })">What changes with it</a></p>
+        <p class="go"><a class="btn-tool" :href="link('commits', { file: text(chosen, 'filePath') })">Commits of this class</a><a class="btn-tool" :href="link('work-items', { file: text(chosen, 'filePath') })">Work items of this class</a><a class="btn-tool" :href="link('coupling', { class: text(chosen, 'class') })">What changes with it</a></p>
       </section>
       <Modal v-if="map" full :title="mapTitle" @close="map = undefined">
         <ClassMap :packages="map === 'packages'" :rows="mapRows" :modes="map === 'packages' ? PACKAGE_MODES : MODES" height="calc(100vh - 160px)" :selected="mapSelected" @pick="pickOnMap">

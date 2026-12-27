@@ -29,10 +29,10 @@ const byTicket = s?.bugfixCommitsByTicket ?? 0;
 const KPIS: Kpi[] = d && s ? [
   { label: 'Commits', value: count(commits), note: `without ${plural(s.commitsFilteredOut, 'filtered commit', 'filtered commits')}`, href: link('commits') },
   { label: 'Classes', value: count(d.classes.rows.length), note: `in ${plural(d.packages.rows.length, 'package', 'packages')}`, href: link('metrics') },
-  { label: 'Authors', value: count(d.authors.rows.length), note: s.commitsByAutomatedAuthors ? `${count(d.authors.rows.filter((a) => a.automatedAuthor).length)} of them bots` : undefined, href: link('authors') },
+  { label: 'Authors', value: d.authors.available ? count(d.authors.rows.length) : 'not known', note: !d.authors.available ? 'needs the insight authors' : s.commitsByAutomatedAuthors ? `${count(d.authors.rows.filter((a) => a.automatedAuthor).length)} of them bots` : undefined, href: link('authors') },
   { label: 'Truck Factor', value: truck ? count(num(truck, 'truckFactor')) : 'not known', note: truck ? 'people who have to leave until too few files have an author' : 'needs a run with blame', href: link('ownership') },
   { label: 'Fixes', value: share(fixes, commits), note: hasIssueTypes(run) ? `${count(byTicket)} by ticket, ${count(fixes - byTicket)} by message` : `${count(fixes)} commits, by their message`, href: link('risks', { tab: 'offenders' }) },
-  { label: 'Work items', value: count(d.items.rows.length), note: `${share(s.commitsWithAnyKey, commits)} of the commits have one`, href: link('work-items') }
+  { label: 'Work items', value: d.items.available ? count(d.items.rows.length) : 'not known', note: `${share(s.commitsWithAnyKey, commits)} of the commits have one`, href: link('work-items') }
 ] : [];
 
 const META: [string, string][] = run && s ? [
@@ -82,8 +82,9 @@ const CHECKS = (d?.checks ?? []).filter((c) => c.rule in RULES).map((c) => {
   return { ...c, title: r.title, page: r.page, shown: value, bound: `${r.sign} ${r.show(c.limit)}` };
 });
 
-const cls = (key = 'class'): RankedColumn => ({ key, label: 'Class', show: (r) => simple(text(r, key)), href: (r) => link('metrics', { class: text(r, key) }), title: (r) => text(r, key) });
+const cls = (key = 'class'): RankedColumn => ({ key, label: 'Class', show: (r) => simple(text(r, key)), href: (r) => link('metrics', { file: text(r, 'filePath') }), title: (r) => text(r, key) });
 const top = (rows: Row[] | undefined, key: string, up = false) => [...(rows ?? [])].filter((r) => r[key] !== null).sort((a, b) => (up ? 1 : -1) * (num(a, key) - num(b, key))).slice(0, 5);
+const emptyOf = (table: { available: boolean }, insight: string) => (table.available ? undefined : `This run left out the insight ${insight}.`);
 const pkg = (key: string, label: string): RankedColumn => ({ key, label, show: (r) => relativeName(text(r, key), root), title: (r) => text(r, key) });
 
 const HELP: HelpBlock[] = [
@@ -127,13 +128,13 @@ const HELP: HelpBlock[] = [
 
       <h2>What stands out</h2>
       <div class="lists">
-        <RankedTable title="Large and often changed" question="Classes with the highest Churn Size Score" :rows="top(d.churn.rows, 'churnSizeRank', true)"
+        <RankedTable title="Large and often changed" question="Classes with the highest Churn Size Score" :rows="top(d.churn.rows, 'churnSizeRank', true)" :empty="emptyOf(d.churn, 'churn_size')"
           :columns="[cls(), { key: 'commits', label: 'Commits', numeric: true }, { key: 'linesOfCode', label: 'Lines of Code', numeric: true }]" :more="{ href: link('risks'), label: 'All classes on Risks' }" />
-        <RankedTable title="Often fixed" question="Classes with the most fixes" :rows="top(d.offenders.rows, 'repeatOffenderRank', true)"
+        <RankedTable title="Often fixed" question="Classes with the most fixes" :rows="top(d.offenders.rows, 'repeatOffenderRank', true)" :empty="emptyOf(d.offenders, 'repeat_offenders')"
           :columns="[cls(), { key: 'bugfixCommits', label: 'Fixes', numeric: true }, { key: 'commits', label: 'Commits', numeric: true }]" :more="{ href: link('risks', { tab: 'offenders' }), label: 'All on Risks' }" />
         <RankedTable title="Changed together" question="Pairs of packages with the highest Coupling Degree" :rows="top(d.coupling.rows, 'couplingDegree')"
           :columns="[pkg('source', 'Package'), pkg('target', 'Package'), { key: 'couplingDegree', label: 'Degree', numeric: true }]" :more="{ href: link('coupling'), label: 'All pairs on Coupling' }" />
-        <RankedTable title="Wide work items" question="Pull requests and tickets that changed the most classes" :rows="top(d.items.rows, 'classes')" empty="No commit names a work item."
+        <RankedTable title="Wide work items" question="Pull requests and tickets that changed the most classes" :rows="top(d.items.rows, 'classes')" :empty="d.items.available ? 'No commit names a work item.' : emptyOf(d.items, 'features')"
           :columns="[{ key: 'issueKey', label: 'Work item', href: (r) => link('work-items', { item: text(r, 'issueKey') }) }, { key: 'issueKeyKind', label: 'Kind' }, { key: 'classes', label: 'Classes', numeric: true }]" :more="{ href: link('work-items'), label: 'All on Work Items' }" />
       </div>
     </template>

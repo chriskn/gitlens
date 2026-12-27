@@ -33,12 +33,17 @@ const names = [...best].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).sl
 const at = new Map(names.map((n, i) => [n, i]));
 const cells = packageRows.filter((r) => at.has(text(r, 'source')) && at.has(text(r, 'target')));
 const from = d ? Number(setting(d.run, 'changeCoupling.minCouplingDegree')) : 0;
-const STEPS: Step[] = [{ max: 0.4499, label: `${from} to 0.45` }, { max: 0.5999, label: '0.45 to 0.6' }, { max: 0.7999, label: '0.6 to 0.8' }, { label: '0.8 or more' }];
+const STEPS: Step[] = [{ max: 0.4499, label: '' }, { max: 0.5999, label: '' }, { max: 0.7999, label: '' }, { label: '' }];
+const ENDS = [0, 0.45, 0.6, 0.8];
+// a step below the limit of the run is left out, the others keep their colours
+const PIECES = STEPS.map((s, i) => ({ s, start: Math.max(from, ENDS[i]), end: ENDS[i + 1], color: stepColours(STEPS)[i], gt: i === 0 ? undefined : STEPS[i - 1].max }))
+  .filter((p) => p.end === undefined || p.end > from)
+  .map(({ s, start, end, color, gt }) => ({ gt, lte: s.max, color, label: end === undefined ? `${start} or more` : `${start} to ${end}` }));
 const matrixHeight = `${names.length * 18 + 90}px`;
 const matrix = {
   animation: false,
   tooltip: { formatter: (p: { data: number[] }) => `${escapeHtml(relativeName(names[p.data[1]], root))}<br>${escapeHtml(relativeName(names[p.data[0]], root))}<br>Coupling Degree <b>${p.data[2]}</b>, ${count(p.data[3])} shared commits` },
-  visualMap: { type: 'piecewise', orient: 'horizontal', left: 0, top: 0, itemWidth: 12, itemHeight: 12, dimension: 2, textStyle: { color: css('--text') }, pieces: STEPS.map((s, i) => ({ gt: i === 0 ? undefined : STEPS[i - 1].max, lte: s.max, label: s.label, color: stepColours(STEPS)[i] })) },
+  visualMap: { type: 'piecewise', orient: 'horizontal', left: 0, top: 0, itemWidth: 12, itemHeight: 12, dimension: 2, textStyle: { color: css('--text') }, pieces: PIECES },
   grid: { left: 300, right: 16, top: 36, bottom: 32 },
   xAxis: axis('', { type: 'category', data: names.map((_, i) => i + 1), axisLabel: { color: css('--text-muted'), fontSize: 11, interval: 0 }, splitLine: { show: true, lineStyle: { color: css('--border') } } }),
   yAxis: axis('', { type: 'category', inverse: true, data: names.map((n, i) => `${relativeName(n, root)}  ${i + 1}`), axisLabel: { color: css('--text'), fontSize: 12, interval: 0, width: 285, overflow: 'truncate' }, splitLine: { show: true, lineStyle: { color: css('--border') } } }),

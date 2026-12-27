@@ -41,8 +41,16 @@ class Column<R>(val metric: Metric, val value: (R) -> Any?) {
 /** The rows of a table, kept together with its definition so a writer needs no cast to read one through the other. */
 class TableData<R>(val table: TableDef<R>, val rows: List<R>)
 
-/** A table with its columns in contract order, a file name without extension and a deterministic row order. */
-class TableDef<R>(val fileBase: String, val columns: List<Column<R>>, val order: Comparator<R>) {
+/**
+ * A table with its columns in contract order, a file name without extension and a deterministic row order. [fileOf] is
+ * the path of the class of a row where the columns do not hold it: two files can have one class name.
+ */
+class TableDef<R>(
+    val fileBase: String,
+    val columns: List<Column<R>>,
+    val order: Comparator<R>,
+    val fileOf: ((R) -> String)? = null,
+) {
     val header: List<String> get() = columns.map { it.label }
 }
 
@@ -149,7 +157,8 @@ object Tables {
             dec(Metric.AVG_RISK_SCORE) { it.avgRiskScore },
             dec(Metric.MAX_RISK_SCORE) { it.maxRiskScore },
         ),
-        order = compareBy { it.classFqn },
+        order = compareBy({ it.classFqn }, { it.repoPath }),
+        fileOf = { it.repoPath },
     )
 
     val repeatOffenders = TableDef<RepeatOffenderRow>(
@@ -162,7 +171,8 @@ object Tables {
             dec(Metric.BUGFIX_RATIO) { it.bugfixRatio },
             int(Metric.REPEAT_OFFENDER_RANK) { it.repeatOffenderRank },
         ),
-        order = compareBy { it.classFqn },
+        order = compareBy({ it.classFqn }, { it.repoPath }),
+        fileOf = { it.repoPath },
     )
 
     val bugfixStorms = TableDef<BugfixStormRow>(
@@ -175,7 +185,8 @@ object Tables {
             date(Metric.FIRST_STORM_START) { it.firstStormStart },
             date(Metric.LAST_STORM_END) { it.lastStormEnd },
         ),
-        order = compareBy { it.classFqn },
+        order = compareBy({ it.classFqn }, { it.repoPath }),
+        fileOf = { it.repoPath },
     )
 
     val ownershipDoa = TableDef<OwnershipRow>(
@@ -221,7 +232,8 @@ object Tables {
             dec(Metric.HISTORY_RISK_SCORE) { it.historyRiskScore },
             enum(Metric.HISTORY_RISK_CLASS) { it.historyRiskClass },
         ),
-        order = compareBy { it.classFqn },
+        order = compareBy({ it.classFqn }, { it.repoPath }),
+        fileOf = { it.repoPath },
     )
 
     // ---- Work insights: keys are commit_sha, issue_key or author

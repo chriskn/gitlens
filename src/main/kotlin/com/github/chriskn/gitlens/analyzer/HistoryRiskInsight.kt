@@ -72,7 +72,8 @@ class HistoryRiskInsight(private val settings: Settings) {
                 r.fractal,
                 r.inactive,
                 score,
-                cls
+                cls,
+                r.file.path
             )
         }
     }

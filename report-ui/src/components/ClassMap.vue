@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue';
 import { count, plural } from '../format';
 import { escapeHtml } from '../html';
-import { relativeName, rootPackage } from '../cells';
+import { relativeName, rootPackage, shortPackage } from '../cells';
 import { css, stepColours, stepOf, type Step } from '../chart';
 import { num, simple, text } from '../run';
 import type { Row } from '../data/loader';
@@ -26,7 +26,7 @@ const root = rootPackage();
 
 // Hundreds of packages leave nothing to read, so sub-packages are drawn inside their parent until the groups are few.
 const MAX_GROUPS = 60;
-const nameOf = (r: Row, depth: number) => relativeName(text(r, 'package') || '(default)', root).split('.').slice(0, depth).join('.');
+const nameOf = (r: Row, depth: number) => shortPackage(text(r, 'package') || '(default)', root, depth);
 const depth = computed(() => {
   for (let n = 12; n > 1; n--) if (new Set(drawn.value.map((r) => nameOf(r, n))).size <= MAX_GROUPS) return n;
   return 1;

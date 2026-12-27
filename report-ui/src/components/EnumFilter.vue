@@ -6,7 +6,7 @@ import type { FilterDisplayParams } from 'ag-grid-community';
 import { defineComponent, type PropType } from 'vue';
 import { fromModel, isActive, toggled, toModel, type Choice } from '../enumFilter';
 
-type EnumFilterParams = FilterDisplayParams & { values: string[]; hasEmpty?: boolean };
+type EnumFilterParams = FilterDisplayParams & { values: string[]; hasEmpty?: boolean; labels?: Record<string, string> };
 
 export default defineComponent({
   props: { params: { type: Object as PropType<EnumFilterParams>, required: true } },
@@ -49,7 +49,7 @@ export default defineComponent({
     </label>
     <label v-for="v in params.values" :key="v" :class="{ chosen: choice.values.includes(v) }">
       <input type="checkbox" :checked="choice.values.includes(v)" @change="toggle(v)" />
-      <span>{{ v }}</span>
+      <span>{{ params.labels?.[v] ?? v }}</span>
     </label>
   </div>
 </template>

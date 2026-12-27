@@ -30,6 +30,8 @@ data class RepeatOffenderRow(
     val bugfixCommitCount: Int,
     val bugfixRatio: Double,
     val repeatOffenderRank: Int,
+    /** Not a column: the key of the file, since two files can have the same `class_fqn`. */
+    val repoPath: String = "",
 )
 
 /** One row of `gitlens_insight_bugfix_storms`: a class with at least one storm of bug fixes inside the storm window. */
@@ -40,6 +42,8 @@ data class BugfixStormRow(
     val bugfixCommitCount: Int,
     val firstStormStart: LocalDate,
     val lastStormEnd: LocalDate,
+    /** Not a column: the key of the file, since two files can have the same `class_fqn`. */
+    val repoPath: String = "",
 )
 
 /**
@@ -110,4 +114,6 @@ data class HistoryRiskRow(
     val mainAuthorInactive: Boolean,
     val historyRiskScore: Double,
     val historyRiskClass: HistoryRiskClass,
+    /** Not a column: the key of the file, since two files can have the same `class_fqn`. */
+    val repoPath: String = "",
 )
