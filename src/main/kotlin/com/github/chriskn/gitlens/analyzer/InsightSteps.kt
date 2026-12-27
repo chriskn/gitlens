@@ -191,6 +191,7 @@ object InsightSteps {
                     features = features?.features,
                     featureClasses = features?.classes,
                     featureCommits = features?.commits,
+                    commitClasses = features?.commitClasses,
                     authors = pick("authors", InsightStage.AUTHORS),
                     authorEdges = graphs?.edges,
                     crossOwnerChanges = graphs?.crossOwner,

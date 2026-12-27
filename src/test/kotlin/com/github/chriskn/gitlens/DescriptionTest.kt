@@ -60,10 +60,12 @@ class DescriptionTest {
 
     @Test
     fun `ratios and sums of a class`() {
-        each("classes") { r, _ ->
+        each("classes") { r, run ->
             val commits = r.value("commits")
             near(r.num("bugfixCommitRatio"), if (commits == 0.0) null else r.value("bugfixCommits") / commits, "ratio")
             assertThat(r.value("linesChurned")).isEqualTo(r.value("linesAdded") + r.value("linesDeleted"))
+            val trace = CliRun.rows(run, "insight_commit_classes").filter { it.text("filePath") == r.text("filePath") }
+            assertThat(commits).isEqualTo(trace.size.toDouble())
         }
     }
 
@@ -76,6 +78,11 @@ class DescriptionTest {
             assertThat(r.value("classes")).isEqualTo(classes.size.toDouble())
             assertThat(r.value("linesChurned")).isEqualTo(classes.sumOf { it.value("linesChurned") })
             assertThat(r.value("coChangedPackages")).isEqualTo(pairs.toDouble())
+            assertThat(r.value("linesOfCode")).isEqualTo(classes.sumOf { it.value("linesOfCode") })
+            assertThat(r.num("daysSinceLastChange"))
+                .isEqualTo(classes.mapNotNull { it.num("daysSinceLastChange") }.minOrNull())
+            val commits = r.value("commits")
+            near(r.num("bugfixCommitRatio"), if (commits == 0.0) null else r.value("bugfixCommits") / commits, "ratio")
         }
     }
 
@@ -252,14 +259,14 @@ class DescriptionTest {
         val actual = byKey(
             "classes", "class", "commits", "linesAdded", "linesDeleted", "bugfixCommits", "daysSinceFirstCommit",
             "daysSinceLastChange", "authors", "mainAuthorByCommits", "mainAuthorCommitRatio", "majorityAuthorCount",
-            "activeAuthorsRatio", "fractalValue"
+            "activeAuthorsRatio", "fractalValue", "linesOfCode"
         )
         assertThat(actual).isEqualTo(
             mapOf(
-                "shop.order.Basket" to "3 5 0 0 813 2 2 Bob 0.667 1 0.500 0.444",
-                "shop.order.Order" to "4 7 0 1 813 2 3 Bob 0.500 2 0.667 0.625",
-                "shop.pay.Bank" to "4 7 0 3 813 70 3 Ann 0.500 2 0.667 0.625",
-                "shop.pay.Payment" to "6 9 1 4 148 2 2 Ann 0.500 2 1.000 0.500",
+                "shop.order.Basket" to "3 5 0 0 813 2 2 Bob 0.667 1 0.500 0.444 5",
+                "shop.order.Order" to "4 7 0 1 813 2 3 Bob 0.500 2 0.667 0.625 7",
+                "shop.pay.Bank" to "4 7 0 3 813 70 3 Ann 0.500 2 0.667 0.625 7",
+                "shop.pay.Payment" to "6 9 1 4 148 2 2 Ann 0.500 2 1.000 0.500 8",
             )
         )
     }

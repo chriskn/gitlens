@@ -47,6 +47,11 @@ insights:
     - '[A-Z][A-Z0-9]+-\d+'
     - '#\d+'
     - 'GH-\d+'
+  automationPatterns:          # an author whose name or e-mail address matches is a bot, not a person
+    - '(?i)\[bot\]'
+    - '(?i)\bdependabot\b'
+    - '(?i)\brenovate\b'
+    - '(?i)\bgithub-actions\b'
   conventionalCommits:
     types: [feat, fix, docs, style, refactor, test, chore, build, ci, perf, revert]
   bigBang:

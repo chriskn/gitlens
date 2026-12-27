@@ -9,8 +9,8 @@ A value that cannot be defined is **empty** in CSV, `null` in JSON and an empty 
 
 | Value | Empty when |
 |---|---|
-| `Bugfix Commit Ratio` | the file has no commit in the read period |
-| `Days Since First Commit`, `Days Since Last Change` | the file has no commit in the read period |
+| `Bugfix Commit Ratio` | the file or the package has no commit in the read period |
+| `Days Since First Commit`, `Days Since Last Change` | the file or the package has no commit in the read period |
 | `Main Author By Commits`, `Main Author Commit Ratio`, `Majority Author Count`, `Active Authors Ratio`, `Fractal Value` | the file has no commit in the read period, so it has no author |
 | `Mean Days Between Changes` | the class has fewer than two commits, so there is no gap |
 | `Stable Class` | is `false`, not empty, below two commits |

@@ -10,6 +10,9 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 
 - `insight_features` has `Issue Key Kind` (pull request, ticket or unknown), `Bugfix Commits`, `Commits From Message` and `Commits From Merge`.
 - New table `insight_feature_commits`: the trace from an issue key to its commits.
+- New table `insight_commit_classes`: the trace from a commit to the classes it changed.
+- `Lines of Code` in `classes`; `Lines of Code`, `Days Since Last Change` and `Bugfix Commit Ratio` in `packages`.
+- `Automated Author` in `insight_commit_messages` and `insight_authors` marks bots, found by the new `insights.automationPatterns`.
 
 ### Changed
 

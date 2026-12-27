@@ -1,16 +1,10 @@
 package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.Settings
-import com.github.chriskn.gitlens.model.AuthorFacts
 import com.github.chriskn.gitlens.model.AuthorStats
-import com.github.chriskn.gitlens.model.CommitFact
-import com.github.chriskn.gitlens.model.CommitFacts
-import com.github.chriskn.gitlens.model.CommitKey
 import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.FileFacts
 import com.github.chriskn.gitlens.model.HistoryCommit
-import com.github.chriskn.gitlens.model.IssueKeyKind
-import com.github.chriskn.gitlens.model.KeySource
 import com.github.chriskn.gitlens.model.PackageFacts
 import com.github.chriskn.gitlens.model.SourceFile
 import com.github.chriskn.gitlens.pipeline.FilterStage
@@ -20,7 +14,6 @@ import com.github.chriskn.gitlens.pipeline.Results
 import com.github.chriskn.gitlens.pipeline.RunInput
 import com.github.chriskn.gitlens.pipeline.Step
 import com.github.chriskn.gitlens.pipeline.WindowStage
-import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
@@ -39,21 +32,33 @@ object FactsBuilder {
         val couplingLimit = settings.filters.maxFilesPerCommit
         val byPath = LinkedHashMap<String, FileFacts>()
         for ((path, touches) in history) byPath[path] = fileFacts(path, touches, couplingLimit, windowEnd)
-        val packages = files.groupBy { it.packageName }.map { (name, members) ->
-            val packageCommits = members.flatMap { byPath[it.path]?.commits.orEmpty() }.distinctBy { it.sha }
-            PackageFacts(
-                packageName = name,
-                classCount = members.size,
-                commits = packageCommits,
-                commitCount = packageCommits.size,
-                linesChurned = members.sumOf { byPath[it.path]?.linesChurned ?: 0L },
-                bugfixCommits = packageCommits.count { it.features.bugfix },
-                authors = AuthorStats.of(packageCommits),
-            )
-        }
+        val packages = files.groupBy { it.packageName }.map { (name, members) -> packageFacts(name, members, byPath) }
         val classes = classesByCommit(files, byPath)
-        val commitFacts = commits.map { commitFact(it, classes[it.sha].orEmpty(), settings) }
-        return Facts(byPath, packages, commitFacts, totals(commitFacts), authorFacts(commitFacts))
+        val commitFacts = commits.map { CommitFactsBuilder.of(it, classes[it.sha].orEmpty(), settings) }
+        return Facts(
+            byPath,
+            packages,
+            commitFacts,
+            CommitFactsBuilder.totals(commitFacts),
+            CommitFactsBuilder.byAuthor(commitFacts)
+        )
+    }
+
+    private fun packageFacts(name: String, members: List<SourceFile>, byPath: Map<String, FileFacts>): PackageFacts {
+        val commits = members.flatMap { byPath[it.path]?.commits.orEmpty() }.distinctBy { it.sha }
+        val bugfixes = commits.count { it.features.bugfix }
+        return PackageFacts(
+            packageName = name,
+            classCount = members.size,
+            commits = commits,
+            commitCount = commits.size,
+            linesChurned = members.sumOf { byPath[it.path]?.linesChurned ?: 0L },
+            bugfixCommits = bugfixes,
+            bugfixRatio = if (commits.isEmpty()) null else bugfixes.toDouble() / commits.size,
+            linesOfCode = members.sumOf { it.loc.toLong() },
+            daysSinceLastChange = members.mapNotNull { byPath[it.path]?.daysSinceLastChange }.minOrNull(),
+            authors = AuthorStats.of(commits),
+        )
     }
 
     /** For every commit the classes it changed, along their renames. */
@@ -67,51 +72,6 @@ object FactsBuilder {
         }
         return result
     }
-
-    private fun commitFact(commit: HistoryCommit, classes: List<SourceFile>, settings: Settings): CommitFact {
-        val lines = commit.changes.sumOf { it.linesAdded.toLong() + it.linesDeleted }
-        val limits = settings.insights.bigBang
-        val written = commit.authored.local()
-        return CommitFact(
-            commit = commit,
-            linesChanged = lines,
-            bugfix = commit.features.bugfix,
-            bigBang = commit.changes.size > limits.maxFiles || lines > limits.maxLines,
-            lateNight = settings.typed.lateNightHours.contains(written.hour),
-            weekend = written.dayOfWeek == DayOfWeek.SATURDAY || written.dayOfWeek == DayOfWeek.SUNDAY,
-            hasOwnKey = commit.features.issueKeys.isNotEmpty(),
-            keys = keysOf(commit),
-            classes = classes,
-        )
-    }
-
-    private fun keysOf(commit: HistoryCommit): List<CommitKey> {
-        fun keys(names: List<String>, source: KeySource) = names.map { CommitKey(it, kindOf(it, commit), source) }
-        val own = keys(commit.features.issueKeys, KeySource.MESSAGE)
-        val named = own.map { it.kind }.toSet()
-        return own + keys(commit.mergeKeys, KeySource.MERGE)
-            .filter { it.kind !in named && it.key !in commit.features.issueKeys }
-    }
-
-    private fun kindOf(key: String, commit: HistoryCommit): IssueKeyKind = when {
-        key in commit.pullRequests -> IssueKeyKind.PULL_REQUEST
-        NUMBER.matches(key) -> IssueKeyKind.UNKNOWN
-        else -> IssueKeyKind.TICKET
-    }
-
-    private fun authorFacts(commits: List<CommitFact>): List<AuthorFacts> =
-        commits.groupBy { it.commit.author }.map { (author, own) ->
-            val dates = own.map { it.commit.authored.utcDate() }
-            AuthorFacts(author, own, dates.min(), dates.max())
-        }
-
-    private fun totals(commits: List<CommitFact>) = CommitFacts(
-        count = commits.size,
-        bugfixCommits = commits.count { it.bugfix },
-        commitsWithIssueKey = commits.count { it.hasOwnKey },
-        commitsKeyedByMerge = commits.count { it.hasKey && !it.hasOwnKey },
-        commitsWithKey = commits.count { it.hasKey },
-    )
 
     /**
      * The history of [paths] along the renames of [chain], with the commits of [counted] only. A commit that the filter
@@ -165,9 +125,6 @@ object FactsBuilder {
         )
     }
 }
-
-/** A key that is only a number says nothing about its kind: GitHub counts issues and pull requests in one line. */
-private val NUMBER = Regex("""(#|GH-)\d+""")
 
 /** The facts of the files of the analysed commit, from the history of the filtered commits along the renames. */
 class FactsStep : Step<Facts> {

@@ -114,8 +114,8 @@ class CommitterTimeTest {
     fun `the first and last date of an author are author dates in UTC`(@TempDir dir: Path, @TempDir out: Path) {
         analyse(repo(dir), out)
         assertThat(lines(out.resolve("csv/gitlens_insight_authors.csv")).drop(1)).containsExactly(
-            "Ann,2026-01-10,2026-03-07,2,2",
-            "Bob,2026-01-02,2026-01-02,1,1"
+            "Ann,2026-01-10,2026-03-07,2,2,false",
+            "Bob,2026-01-02,2026-01-02,1,1,false"
         )
     }
 
@@ -123,8 +123,8 @@ class CommitterTimeTest {
     fun `since reads the commits by committer date`(@TempDir dir: Path, @TempDir out: Path) {
         analyse(repo(dir), out, "--since", "2026-03-03")
         assertThat(lines(out.resolve("csv/gitlens_insight_authors.csv")).drop(1)).containsExactly(
-            "Ann,2026-03-07,2026-03-07,1,1",
-            "Bob,2026-01-02,2026-01-02,1,1"
+            "Ann,2026-03-07,2026-03-07,1,1,false",
+            "Bob,2026-01-02,2026-01-02,1,1,false"
         )
     }
 
@@ -132,7 +132,7 @@ class CommitterTimeTest {
     fun `until reads the commits by committer date`(@TempDir dir: Path, @TempDir out: Path) {
         analyse(repo(dir), out, "--until", "2026-03-10")
         assertThat(lines(out.resolve("csv/gitlens_insight_authors.csv")).drop(1)).containsExactly(
-            "Ann,2026-01-10,2026-03-07,2,2"
+            "Ann,2026-01-10,2026-03-07,2,2,false"
         )
     }
 

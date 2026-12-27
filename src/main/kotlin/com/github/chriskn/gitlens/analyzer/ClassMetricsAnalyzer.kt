@@ -57,6 +57,7 @@ class ClassMetricsAnalyzer(
             classMajorityAuthors = stats.majorityAuthors,
             activeAuthorsRatio = activeAuthors.ratio(stats.authors),
             fractalValue = stats.fractalValue,
+            loc = file.loc,
         )
     }
 }

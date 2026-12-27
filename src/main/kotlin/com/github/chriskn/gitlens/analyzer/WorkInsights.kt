@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.AuthorEdgeRow
 import com.github.chriskn.gitlens.model.AuthorRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
+import com.github.chriskn.gitlens.model.CommitClassRow
 import com.github.chriskn.gitlens.model.CommitFact
 import com.github.chriskn.gitlens.model.CommitKey
 import com.github.chriskn.gitlens.model.CommitMessageRow
@@ -33,6 +34,7 @@ class CommitMessagesInsight(private val ctx: WorkContext) {
             subjectLength = c.features.subjectLength,
             shortMessage = c.features.subjectLength < ctx.settings.insights.commitMessages.shortMessageLength,
             hasBody = c.features.hasBody, coAuthorCount = c.features.coAuthors.size, bigBang = fact.bigBang,
+            automatedAuthor = c.automated,
         )
     }
 }
@@ -99,8 +101,8 @@ fun withRiskAggregates(ctx: WorkContext, churn: List<ChurnSizeRow>, risk: List<C
 }
 
 /**
- * `features`, `feature_classes` and `feature_commits`: the commits with the same key, the classes they changed and the
- * trace from the key to its commits.
+ * `features`, `feature_classes`, `feature_commits` and `commit_classes`: the commits with the same key, the classes
+ * they changed, and the traces from a key to its commits and from any commit to its classes.
  */
 class FeaturesInsight(private val ctx: WorkContext) {
 
@@ -123,7 +125,10 @@ class FeaturesInsight(private val ctx: WorkContext) {
         val trace = byKey.flatMap { (key, commits) ->
             commits.map { FeatureCommitRow(key, it.fact.commit.sha, it.key.source) }
         }
-        return FeatureRows(features, classRows, trace)
+        val commitClasses = ctx.facts.commits.flatMap { fact ->
+            fact.classes.map { CommitClassRow(fact.commit.sha, it.classFqn, it.path) }
+        }
+        return FeatureRows(features, classRows, trace, commitClasses)
     }
 
     private fun feature(key: String, commits: List<Keyed>, classes: Set<SourceFile>): FeatureRow {
@@ -148,7 +153,7 @@ class FeaturesInsight(private val ctx: WorkContext) {
 class AuthorsInsight(private val ctx: WorkContext) {
     fun analyze(): List<AuthorRow> = ctx.facts.authors.map { a ->
         val classes = a.commits.flatMap { it.classes }.map { it.path }.toSet()
-        AuthorRow(a.author.name, a.firstCommit, a.lastCommit, a.commits.size, classes.size)
+        AuthorRow(a.author.name, a.firstCommit, a.lastCommit, a.commits.size, classes.size, a.automated)
     }
 }
 

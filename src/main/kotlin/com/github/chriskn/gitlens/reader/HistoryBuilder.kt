@@ -13,7 +13,17 @@ import java.nio.file.Path
  */
 class HistoryBuilder(private val repo: Path, settings: Settings) {
 
+    private val automation = settings.insights.automationPatterns.map { Regex(it) }
+
     private val extractor = MessageFeatureExtractor(settings)
+
+    /** Marks the commits of every person of whom one name or address matches: a person is a bot or none. */
+    private fun withAutomation(commits: List<HistoryCommit>, raw: List<RawCommit>): List<HistoryCommit> {
+        val bots = raw.map { Identity(it.authorName, it.authorEmail) }.toSet()
+            .filter { id -> automation.any { it.containsMatchIn(id.name) || it.containsMatchIn(id.email.orEmpty()) } }
+            .map { it.key() }.toSet()
+        return if (bots.isEmpty()) commits else commits.map { it.copy(automated = it.author.key() in bots) }
+    }
 
     /**
      * [structure] says which merges brought which commits in (see [MergeGroups]); the keys of a merge come from its
@@ -50,6 +60,6 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
                 pullRequests = (f.issueKeys + mergeKeys[c.sha].orEmpty()).filter { it in pullRequests }.toSet(),
             )
         }
-        return if (onePerPerson) PersonKeys.unify(commits) else commits
+        return withAutomation(if (onePerPerson) PersonKeys.unify(commits) else commits, raw)
     }
 }

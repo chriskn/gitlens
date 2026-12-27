@@ -49,6 +49,7 @@ data class ChangeCouplingSettings(
 data class InsightSettings(
     val enabled: List<String>,
     val issueKeyPatterns: List<String>,
+    val automationPatterns: List<String>,
     val conventionalCommits: ConventionalCommitSettings,
     val bigBang: BigBangSettings,
     val commitMessages: CommitMessageSettings,

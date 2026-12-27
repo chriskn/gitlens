@@ -88,6 +88,7 @@ class InsightsCliTest {
             "gitlens_insight_authors.csv",
             "gitlens_insight_bugfix_storms.csv",
             "gitlens_insight_churn_size.csv",
+            "gitlens_insight_commit_classes.csv",
             "gitlens_insight_commit_messages.csv",
             "gitlens_insight_commit_risk.csv",
             "gitlens_insight_cross_owner_changes.csv",

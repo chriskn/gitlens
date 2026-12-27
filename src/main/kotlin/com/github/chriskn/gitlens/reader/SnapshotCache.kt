@@ -42,7 +42,7 @@ data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String, va
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 12
+    const val FORMAT_VERSION = 13
 
     fun of(
         version: ToolVersion,
@@ -61,6 +61,7 @@ object CacheKey {
             "include=${s.analysis.includePaths}", "exclude=${s.analysis.excludePaths}",
             "bugfix=${s.filters.bugfixPatterns}", "ignore=${s.filters.ignoreCommitMessages}",
             "issueKeys=${s.insights.issueKeyPatterns}",
+            "automation=${s.insights.automationPatterns}",
             "types=${s.insights.conventionalCommits.types.map { it.lowercase() }.sorted()}",
             "mailmap=${environment.mailmapHash}", "git=${environment.gitVersion}",
             "shallow=${environment.shallowHash}",
@@ -154,6 +155,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             c.mergeKeys.forEach { str(o, it) }
             o.writeInt(c.pullRequests.size)
             c.pullRequests.forEach { str(o, it) }
+            o.writeBoolean(c.automated)
             o.writeInt(c.changes.size)
             for (ch in c.changes) {
                 str(o, ch.path)
@@ -191,6 +193,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             val body = i.readBoolean()
             val mergeKeys = List(i.readInt()) { str(i) }
             val pullRequests = List(i.readInt()) { str(i) }.toSet()
+            val automated = i.readBoolean()
             val changes = List(i.readInt()) {
                 FileChange(
                     str(i),
@@ -212,6 +215,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
                 changes,
                 mergeKeys,
                 pullRequests,
+                automated,
             )
         }
         if (i.read() != -1) throw EOFException("trailing data")

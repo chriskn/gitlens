@@ -54,6 +54,7 @@ The patterns are neutral on purpose. Put the keys and words of your project into
 |---|---|---|
 | `enabled` | `churn_size`, `repeat_offenders`, `bugfix_storms`, `commit_risk`, `commit_messages`, `features`, `authors`, `author_graphs` | the insights that run. `ownership_doa` and `history_risk_score` are added by `--blame`; `--insights` replaces the list |
 | `issueKeyPatterns` | `[A-Z][A-Z0-9]+-\d+`, `#\d+`, `GH-\d+` | patterns of issue keys. With a capture group, group 1 is the key, otherwise the whole match; keys are written in upper case. The patterns are applied to the message of a commit and to the message of a merge, see [Features](metrics/insights.md#features) |
+| `automationPatterns` | `(?i)\[bot\]`, `(?i)\bdependabot\b`, `(?i)\brenovate\b`, `(?i)\bgithub-actions\b` | an author whose name or e-mail address matches is a bot (`Automated Author`); the commits still count everywhere. The patterns are applied before the pseudonyms |
 | `conventionalCommits.types` | `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `build`, `ci`, `perf`, `revert` | the types that count as a Conventional Commits type |
 | `bigBang.maxFiles`, `bigBang.maxLines` | `20`, `1000` | a commit is a big bang above one of the two |
 | `commitMessages.shortMessageLength` | `10` | a subject shorter than this is short |

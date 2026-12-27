@@ -23,6 +23,9 @@ class PackageMetricsAnalyzer {
                 packageDistinctAuthors = p.authors.distinctAuthors,
                 packageMajorityAuthors = p.authors.majorityAuthors,
                 coChangedPackagesCount = 0,
+                linesOfCode = p.linesOfCode,
+                daysSinceLastChange = p.daysSinceLastChange,
+                bugfixRatio = p.bugfixRatio,
             )
         }
 }

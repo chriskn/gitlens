@@ -100,6 +100,7 @@ internal class SettingsValidator(private val s: Settings) {
             }
         }
         e.patterns("insights.issueKeyPatterns", i.issueKeyPatterns)
+        e.patterns("insights.automationPatterns", i.automationPatterns)
         if (i.conventionalCommits.types.any { it.isBlank() }) {
             e.add("insights.conventionalCommits.types: a type must not be empty.")
         }

@@ -97,7 +97,7 @@ A module here is a directory. `Big Bang Commit` follows `insights.bigBang`, not 
 
 ## Features
 
-`gitlens_insight_features` has a row per key, `gitlens_insight_feature_classes` a row per key and class, `gitlens_insight_feature_commits` a row per key and commit. A **feature** is the set of commits with the same key, nothing more: a ticket is not a business feature, and one feature can be several tickets. The insight serves two uses: to find the commits that belong together, and to find ticket numbers and other story or backlog identifiers.
+`gitlens_insight_features` has a row per key, `gitlens_insight_feature_classes` a row per key and class, `gitlens_insight_feature_commits` a row per key and commit. `gitlens_insight_commit_classes` continues the trace from every commit to the classes it changed. A **feature** is the set of commits with the same key, nothing more: a ticket is not a business feature, and one feature can be several tickets. The insight serves two uses: to find the commits that belong together, and to find ticket numbers and other story or backlog identifiers.
 
 **Where a key comes from**
 

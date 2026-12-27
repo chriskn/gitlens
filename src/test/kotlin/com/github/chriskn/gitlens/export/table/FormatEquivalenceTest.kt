@@ -47,17 +47,18 @@ class FormatEquivalenceTest {
             0.6666666,
             1,
             1.0,
-            0.4444
+            0.4444,
+            30
         ),
         ClassRow(
             "a.\"Odd, name\" & " +
                 "<co>",
-            "a", "src/a/Odd,Name.java", 0, 0, 0, 0, 0, null, null, null, 0, null, null, null, null, null
+            "a", "src/a/Odd,Name.java", 0, 0, 0, 0, 0, null, null, null, 0, null, null, null, null, null, 0
         ),
     )
     private val packages = listOf(
-        PackageRow("a", 2, 3, 12, 1, 2, 1, 1),
-        PackageRow("(default)", 1, 0, 0, 0, 0, null, 0)
+        PackageRow("a", 2, 3, 12, 1, 2, 1, 1, 30, 4, 1.0 / 3),
+        PackageRow("(default)", 1, 0, 0, 0, 0, null, 0, 0, null, null)
     )
     private val coupling = listOf(CouplingRow("a.B", "b.C", 4, 5, 6, 4 / 5.5, 4.0 / 7, CouplingType.CROSS_PACKAGE))
 
@@ -237,7 +238,7 @@ class FormatEquivalenceTest {
         val empty: List<TableData<*>> = listOf(TableData(Tables.classes, emptyList<ClassRow>()))
         val file = ExcelWriter.write(dir, summary, empty)
         XSSFWorkbook(Files.newInputStream(file)).use { wb ->
-            assertThat(wb.getSheet("classes").getRow(0).physicalNumberOfCells).isEqualTo(17)
+            assertThat(wb.getSheet("classes").getRow(0).physicalNumberOfCells).isEqualTo(18)
         }
         assertThat(HtmlReportWriter.render(summary, empty)).contains("File Path")
     }

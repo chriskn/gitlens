@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.model.AuthorEdgeRow
 import com.github.chriskn.gitlens.model.AuthorRow
 import com.github.chriskn.gitlens.model.BugfixStormRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
+import com.github.chriskn.gitlens.model.CommitClassRow
 import com.github.chriskn.gitlens.model.CommitMessageRow
 import com.github.chriskn.gitlens.model.CommitRiskRow
 import com.github.chriskn.gitlens.model.CrossOwnerRow
@@ -16,11 +17,12 @@ import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
 import com.github.chriskn.gitlens.pipeline.ResultKey
 
-/** The three tables `features` writes. */
+/** The four tables `features` writes. */
 class FeatureRows(
     val features: List<FeatureRow>,
     val classes: List<FeatureClassRow>,
-    val commits: List<FeatureCommitRow>
+    val commits: List<FeatureCommitRow>,
+    val commitClasses: List<CommitClassRow>
 )
 
 /** The three tables `author_graphs` writes. */

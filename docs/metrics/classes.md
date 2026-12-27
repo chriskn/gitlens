@@ -16,6 +16,7 @@ description: "How the values of the class and package tables are computed: chang
 | `Lines Churned` | `Lines Added` plus `Lines Deleted`. A changed line counts on both sides |
 | `Days Since First Commit` | days from the first commit of the file in the read period to the end of the read period |
 | `Days Since Last Change` | days from the last commit of the file to the end of the read period |
+| `Lines of Code` | the lines of the file at the analysed commit as an editor counts them, blank lines and comments included |
 
 - **Churn.** Studies often define code churn as the sum of added and deleted lines. Nagappan and Ball (2005) count added **plus changed** lines as "churned" and deleted lines separately. `Lines Churned` is not their measure.
 - **Age.** `Days Since Last Change` is the "code age" of CodeScene: a high value means rarely changed code, stable or dormant. `Days Since First Commit` is *not* the age of the file when a start of the read period is set: it is the time since the first commit **in the period**.
@@ -59,5 +60,8 @@ A package is the package of the `package` declaration; its row is the sum or uni
 | `Authors` | the distinct people behind those commits |
 | `Majority Author Count` | as for a class, over the commits of the package |
 | `Co-Changed Packages` | the number of other packages that reach the limits of [Change Coupling](coupling.md) together with this package |
+| `Lines of Code` | the sum of `Lines of Code` over its classes |
+| `Days Since Last Change` | days from the last commit of any of its classes to the end of the read period |
+| `Bugfix Commit Ratio` | `Bugfix Commits` divided by `Commits`, 0 to 1 |
 
-Apart from `Lines Churned`, a package value is not the sum of its class values: a commit that touches several classes of a package counts once, and a person is one person.
+Apart from `Lines Churned` and `Lines of Code`, a package value is not the sum of its class values: a commit that touches several classes of a package counts once, and a person is one person.

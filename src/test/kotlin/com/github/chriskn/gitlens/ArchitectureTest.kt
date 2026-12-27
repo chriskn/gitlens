@@ -91,11 +91,11 @@ class ArchitectureTest {
     @Test
     fun `values of the facts are not derived again`() {
         val owners = mapOf(
-            Regex("""features\.bugfix""") to setOf("FactsBuilder.kt"),
+            Regex("""features\.bugfix""") to setOf("FactsBuilder.kt", "CommitFactsBuilder.kt"),
             // with a date and an end; the function of the same name of a duration has one argument
             Regex("""daysBefore\([^,)]*,""") to setOf("FactsBuilder.kt", "FileHistory.kt"),
             Regex("""lateNightHours""") to setOf(
-                "FactsBuilder.kt",
+                "CommitFactsBuilder.kt",
                 "Settings.kt",
                 "SettingsValidator.kt",
                 "TypedSettings.kt",
@@ -107,7 +107,7 @@ class ArchitectureTest {
                 paths.filter { it.toString().endsWith(".kt") && codeOf(it).any(derived::containsMatchIn) }
                     .map { it.fileName.toString() }.toList()
             }
-            assertThat(users).describedAs("files that match $derived").contains("FactsBuilder.kt").isSubsetOf(allowed)
+            assertThat(users).describedAs("files that match $derived").isNotEmpty().isSubsetOf(allowed)
         }
     }
 

@@ -44,6 +44,11 @@ data class PackageFacts(
     val commitCount: Int,
     val linesChurned: Long,
     val bugfixCommits: Int,
+    /** The fixes divided by the commits; null without a commit. */
+    val bugfixRatio: Double?,
+    val linesOfCode: Long,
+    /** The days from the last change of any class to the end of the read period; null without a commit. */
+    val daysSinceLastChange: Int?,
     val authors: AuthorStats,
 )
 
@@ -93,6 +98,8 @@ data class AuthorFacts(
     val commits: List<CommitFact>,
     val firstCommit: LocalDate,
     val lastCommit: LocalDate,
+    /** The author is a bot. */
+    val automated: Boolean,
 )
 
 /** The facts of a run: for every file of the analysed commit, for every package and for the commits. */

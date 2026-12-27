@@ -99,6 +99,8 @@ class SettingsValidatorTest {
         assertThat(
             insights { it.copy(issueKeyPatterns = listOf("(")) }.single()
         ).startsWith("insights.issueKeyPatterns[0]:")
+        assertThat(insights { it.copy(automationPatterns = listOf("(")) }.single())
+            .startsWith("insights.automationPatterns[0]:")
     }
 
     @Test

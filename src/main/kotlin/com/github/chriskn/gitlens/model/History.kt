@@ -59,6 +59,8 @@ data class HistoryCommit(
     val mergeKeys: List<String> = emptyList(),
     /** Those of its own keys and of [mergeKeys] that are numbers of pull requests. */
     val pullRequests: Set<String> = emptySet(),
+    /** The author is a bot; recognised by name and address before a pseudonym replaces them. */
+    val automated: Boolean = false,
 )
 
 /**

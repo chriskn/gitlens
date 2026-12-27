@@ -68,6 +68,7 @@ class SnapshotCacheTest {
             "exclude paths" to key(yaml("analysis:\n  excludePaths: []\n")),
             "bugfix patterns" to key(yaml("filters:\n  bugfixPatterns: ['x']\n")),
             "ignore patterns" to key(yaml("filters:\n  ignoreCommitMessages: []\n")),
+            "automation patterns" to key(yaml("insights:\n  automationPatterns: ['robot']\n")),
             "issue key patterns" to key(yaml("insights:\n  issueKeyPatterns: ['K-\\\\d+']\n")),
             "commit types" to key(yaml("insights:\n  conventionalCommits:\n    types: [feat]\n")),
             "mailmap" to key(mailmap = "ffff"),
@@ -122,6 +123,7 @@ class SnapshotCacheTest {
                 ),
                 mergeKeys = listOf("#12"),
                 pullRequests = setOf("#2", "#12"),
+                automated = true,
             ),
             HistoryCommit(
                 "c2",

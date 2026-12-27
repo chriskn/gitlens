@@ -268,6 +268,35 @@ enum class Metric(
         "Number of other packages that reach the Change Coupling limits together with this package"
     ),
 
+    PACKAGE_LOC(
+        "package_loc",
+        "Lines of Code",
+        ColumnType.INTEGER,
+        MetricUnit.LINES,
+        MetricLevel.PACKAGE,
+        MetricCategory.CHANGE,
+        "Sum of Lines of Code over the classes of the package"
+    ),
+    PACKAGE_DAYS_SINCE_LAST_CHANGE(
+        "package_days_since_last_change",
+        "Days Since Last Change",
+        ColumnType.INTEGER,
+        MetricUnit.DAYS,
+        MetricLevel.PACKAGE,
+        MetricCategory.CHANGE,
+        "Days from the last commit of any class of the package to the end of the read period (UTC); " +
+            "empty without commits"
+    ),
+    PACKAGE_BUGFIX_RATIO(
+        "package_bugfix_ratio",
+        "Bugfix Commit Ratio",
+        ColumnType.DECIMAL,
+        MetricUnit.RATIO,
+        MetricLevel.PACKAGE,
+        MetricCategory.FIXES,
+        "Bugfix Commits of the package divided by its Commits, 0 to 1; empty without commits"
+    ),
+
     // ---- Change Coupling
     SOURCE_ID(
         "source_id",
@@ -710,6 +739,16 @@ enum class Metric(
         MetricCategory.AUTHORSHIP,
         "Person who wrote the commit, or the person described by the row, after the mailmap; a pseudonym " +
             "unless anonymization is off"
+    ),
+    AUTOMATED_AUTHOR(
+        "automated_author",
+        "Automated Author",
+        ColumnType.BOOLEAN,
+        MetricUnit.NONE,
+        MetricLevel.AUTHOR,
+        MetricCategory.AUTHORSHIP,
+        "The author is a bot: the name or the e-mail address matches an automation pattern of the run, " +
+            "looked up before a pseudonym replaces them"
     ),
     COMMIT_DATE(
         "commit_date",
