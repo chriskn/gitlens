@@ -161,9 +161,9 @@ class ClassTableTest {
             text(out.resolve("csv/gitlens_change_coupling_packages.csv"))
         ).isEqualTo(couplingHeader + "shop,shop.pricing,2,3,2,0.800,0.667,CROSS_PACKAGE\n")
         val packages = text(out.resolve("csv/gitlens_packages.csv")).lines()
-        assertThat(packages.first { it.startsWith("shop,") }).isEqualTo("shop,1,3,7,1,2,1,1")
-        assertThat(packages.first { it.startsWith("shop.pricing,") }).isEqualTo("shop.pricing,1,2,7,0,2,2,1")
-        assertThat(packages.first { it.startsWith("shop.model,") }).isEqualTo("shop.model,1,2,12,0,1,1,0")
+        assertThat(packages.first { it.startsWith("shop,") }).isEqualTo("shop,1,3,7,1,2,1,1,7,5,0.333")
+        assertThat(packages.first { it.startsWith("shop.pricing,") }).isEqualTo("shop.pricing,1,2,7,0,2,2,1,5,5,0.000")
+        assertThat(packages.first { it.startsWith("shop.model,") }).isEqualTo("shop.model,1,2,12,0,1,1,0,10,28,0.000")
     }
 
     @Test

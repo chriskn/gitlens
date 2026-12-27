@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.reader
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.MainBranch
 import java.nio.file.Path
 
 /**
@@ -13,7 +14,24 @@ import java.nio.file.Path
  */
 class HistoryBuilder(private val repo: Path, settings: Settings) {
 
+    private val automation = settings.insights.automationPatterns.map { Regex(it) }
+
     private val extractor = MessageFeatureExtractor(settings)
+
+    /** How the commits of the read period came onto the main branch. */
+    fun mainBranch(raw: RawHistory): MainBranch {
+        val merges = raw.merges.count { it.sha in raw.mainline }
+        val squashes = raw.commits.count { !it.isMerge && it.sha in raw.mainline && extractor.isSquash(it.message) }
+        return MainBranch(raw.mainline.size, merges, squashes)
+    }
+
+    /** Marks the commits of every person of whom one name or address matches: a person is a bot or none. */
+    private fun withAutomation(commits: List<HistoryCommit>, raw: List<RawCommit>): List<HistoryCommit> {
+        val bots = raw.map { Identity(it.authorName, it.authorEmail) }.toSet()
+            .filter { id -> automation.any { it.containsMatchIn(id.name) || it.containsMatchIn(id.email.orEmpty()) } }
+            .map { it.key() }.toSet()
+        return if (bots.isEmpty()) commits else commits.map { it.copy(automated = it.author.key() in bots) }
+    }
 
     /**
      * [structure] says which merges brought which commits in (see [MergeGroups]); the keys of a merge come from its
@@ -30,6 +48,9 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
             structure.parents,
             structure.merges.map { MergeKeys(it.sha, it.committedEpoch, extractor.keysIn(it.message)) }
         )
+        // a number is a pull request wherever it stands, once a commit or a merge of the read period landed it
+        val pullRequests = (raw.map { it.message } + structure.merges.map { it.message })
+            .mapNotNull { extractor.pullRequestIn(it) }.toSet()
         val withFeatures = raw.map { it to extractor.extract(it.message) }
         val coAuthors = withFeatures.flatMap { it.second.coAuthors }.distinct()
         val mapped = if (coAuthors.isEmpty()) emptyMap() else GitCli.checkMailmap(repo, coAuthors)
@@ -44,8 +65,9 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
                 features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),
                 changes = c.changes,
                 mergeKeys = mergeKeys[c.sha].orEmpty(),
+                pullRequests = (f.issueKeys + mergeKeys[c.sha].orEmpty()).filter { it in pullRequests }.toSet(),
             )
         }
-        return if (onePerPerson) PersonKeys.unify(commits) else commits
+        return withAutomation(if (onePerPerson) PersonKeys.unify(commits) else commits, raw)
     }
 }

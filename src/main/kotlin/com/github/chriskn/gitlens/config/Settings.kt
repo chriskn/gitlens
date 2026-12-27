@@ -13,6 +13,7 @@ data class Settings(
     val filters: FilterSettings,
     val changeCoupling: ChangeCouplingSettings,
     val insights: InsightSettings,
+    val links: LinkSettings,
     val anonymize: AnonymizeSettings,
 ) {
     /** The durations and the late-night window as typed values; not part of the file. */
@@ -49,6 +50,8 @@ data class ChangeCouplingSettings(
 data class InsightSettings(
     val enabled: List<String>,
     val issueKeyPatterns: List<String>,
+    val automationPatterns: List<String>,
+    val issueTypes: IssueTypeSettings,
     val conventionalCommits: ConventionalCommitSettings,
     val bigBang: BigBangSettings,
     val commitMessages: CommitMessageSettings,
@@ -62,6 +65,15 @@ data class InsightSettings(
     val bugfixStorm: BugfixStormSettings,
     val commitRisk: CommitRiskSettings,
     val historyRisk: HistoryRiskSettings,
+)
+
+/** The CSV [file] with the types of the tickets, its two columns, and the types that make a commit a fix. */
+@Serializable
+data class IssueTypeSettings(
+    val file: String?,
+    val keyColumn: String,
+    val typeColumn: String,
+    val bugTypes: List<String>,
 )
 
 @Serializable data class ConventionalCommitSettings(val types: List<String>)
@@ -108,6 +120,14 @@ data class HistoryRiskWeights(
     val fractalValue: Double,
     val mainAuthorInactive: Double,
 )
+
+/** The addresses that the report puts behind a commit and an issue key; nothing is taken from the repository. */
+@Serializable
+data class LinkSettings(val commit: String?, val issueKeys: List<IssueKeyLink>)
+
+/** The address [url] of the keys that match [pattern]. */
+@Serializable
+data class IssueKeyLink(val pattern: String, val url: String)
 
 @Serializable
 data class AnonymizeSettings(

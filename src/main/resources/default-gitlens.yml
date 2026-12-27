@@ -47,6 +47,16 @@ insights:
     - '[A-Z][A-Z0-9]+-\d+'
     - '#\d+'
     - 'GH-\d+'
+  automationPatterns:          # an author whose name or e-mail address matches is a bot, not a person
+    - '(?i)\[bot\]'
+    - '(?i)\bdependabot\b'
+    - '(?i)\brenovate\b'
+    - '(?i)\bgithub-actions\b'
+  issueTypes:                  # the types of the tickets, exported from the tracker: a commit is a fix when its ticket is a bug
+    file: null                 # CSV with a header, comma or semicolon; ~/ is your home; empty = the message alone decides
+    keyColumn: Issue key
+    typeColumn: Issue Type
+    bugTypes: [Bug]
   conventionalCommits:
     types: [feat, fix, docs, style, refactor, test, chore, build, ci, perf, revert]
   bigBang:
@@ -85,6 +95,12 @@ insights:
       mainAuthorInactive: 0.1
     refactorAbove: 7.0
     superviseAbove: 4.0
+
+links:                         # addresses for the HTML report, http or https; without one a value is plain text
+  commit: null                 # for example https://github.com/owner/repo/commit/{sha}
+  issueKeys: []                # the first pattern that matches a key gives its address; {key} is the key, {number} its digits
+  #  - pattern: '^SHOP-\d+$'
+  #    url: 'https://tracker.example.org/browse/{key}'
 
 anonymize:
   mode: pseudonymize           # pseudonymize | role-only | off

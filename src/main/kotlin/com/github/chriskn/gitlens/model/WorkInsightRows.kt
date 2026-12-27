@@ -19,6 +19,9 @@ data class CommitMessageRow(
     val hasBody: Boolean,
     val coAuthorCount: Int,
     val bigBang: Boolean,
+    val automatedAuthor: Boolean,
+    val issueType: String?,
+    val fixSource: FixSource?,
 )
 
 /** One row of `gitlens_insight_commit_risk`: a heuristic score from 0 to 10, not validated. */
@@ -46,6 +49,12 @@ data class FeatureRow(
     val packageCount: Int,
     val firstCommitDate: LocalDate,
     val lastCommitDate: LocalDate,
+    val kind: IssueKeyKind,
+    val bugfixCommits: Int,
+    val commitsFromMessage: Int,
+    val commitsFromMerge: Int,
+    /** The type of the key in the file of issue types. */
+    val issueType: String?,
 )
 
 /** One row of `gitlens_insight_feature_classes`, the join table from tickets to classes. */
@@ -56,6 +65,20 @@ data class FeatureClassRow(
     val commitCount: Int,
 )
 
+/** One row of `gitlens_insight_feature_commits`, the trace from a key to its commits. */
+data class FeatureCommitRow(
+    val issueKey: String,
+    val commitSha: String,
+    val source: KeySource,
+)
+
+/** One row of `gitlens_insight_commit_classes`, the trace from a commit to the classes it changed. */
+data class CommitClassRow(
+    val commitSha: String,
+    val classFqn: String,
+    val repoPath: String,
+)
+
 /** One row of `gitlens_insight_authors`: the life cycle of an author in the read period. */
 data class AuthorRow(
     val author: String,
@@ -63,6 +86,7 @@ data class AuthorRow(
     val lastCommitDate: LocalDate,
     val commitCount: Int,
     val classCount: Int,
+    val automatedAuthor: Boolean,
 )
 
 /** One edge of `gitlens_insight_author_graph`: two authors who worked on the same files (Code Maat `communication`). */
@@ -101,6 +125,8 @@ data class WorkInsightResults(
     val commitRisk: List<CommitRiskRow>? = null,
     val features: List<FeatureRow>? = null,
     val featureClasses: List<FeatureClassRow>? = null,
+    val featureCommits: List<FeatureCommitRow>? = null,
+    val commitClasses: List<CommitClassRow>? = null,
     val authors: List<AuthorRow>? = null,
     val authorEdges: List<AuthorEdgeRow>? = null,
     val crossOwnerChanges: List<CrossOwnerRow>? = null,

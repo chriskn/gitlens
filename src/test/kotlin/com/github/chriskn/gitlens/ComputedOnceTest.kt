@@ -27,9 +27,9 @@ class ComputedOnceTest {
 
         assertThat(compared).contains(
             Metric.PACKAGE_NAME, Metric.REPO_PATH, Metric.COMMIT_COUNT_TOTAL, Metric.BUGFIX_COMMIT_COUNT,
-            Metric.BUGFIX_RATIO, Metric.DAYS_SINCE_LAST_CHANGE, Metric.FRACTAL_VALUE, Metric.DOA_AUTHOR_COUNT,
-            Metric.MAIN_AUTHOR_INACTIVE, Metric.MINOR_CONTRIBUTORS_BLAME, Metric.AUTHOR, Metric.COMMIT_DATE,
-            Metric.BIG_BANG, Metric.AUTHOR_COMMIT_COUNT,
+            Metric.BUGFIX_RATIO, Metric.LOC, Metric.DAYS_SINCE_LAST_CHANGE, Metric.FRACTAL_VALUE,
+            Metric.DOA_AUTHOR_COUNT, Metric.MAIN_AUTHOR_INACTIVE, Metric.MINOR_CONTRIBUTORS_BLAME, Metric.AUTHOR,
+            Metric.COMMIT_DATE, Metric.BIG_BANG, Metric.AUTHOR_COMMIT_COUNT,
         )
     }
 

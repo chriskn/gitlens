@@ -10,6 +10,7 @@ import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.MainBranch
 import com.github.chriskn.gitlens.model.MessageFeatures
 import com.github.chriskn.gitlens.model.ReadWindow
 import org.assertj.core.api.Assertions.assertThat
@@ -68,6 +69,7 @@ class SnapshotCacheTest {
             "exclude paths" to key(yaml("analysis:\n  excludePaths: []\n")),
             "bugfix patterns" to key(yaml("filters:\n  bugfixPatterns: ['x']\n")),
             "ignore patterns" to key(yaml("filters:\n  ignoreCommitMessages: []\n")),
+            "automation patterns" to key(yaml("insights:\n  automationPatterns: ['robot']\n")),
             "issue key patterns" to key(yaml("insights:\n  issueKeyPatterns: ['K-\\\\d+']\n")),
             "commit types" to key(yaml("insights:\n  conventionalCommits:\n    types: [feat]\n")),
             "mailmap" to key(mailmap = "ffff"),
@@ -120,6 +122,9 @@ class SnapshotCacheTest {
                     FileChange("src/New.java", "src/Old.java", ChangeType.RENAMED, 1, 2, false),
                     FileChange("img.png", null, ChangeType.MODIFIED, 0, 0, true),
                 ),
+                mergeKeys = listOf("#12"),
+                pullRequests = setOf("#2", "#12"),
+                automated = true,
             ),
             HistoryCommit(
                 "c2",
@@ -138,7 +143,8 @@ class SnapshotCacheTest {
             mergeCommits = 12,
             shallow = true,
             offsetsOutOfRange = 3,
-            renameDetectionSkipped = true
+            renameDetectionSkipped = true,
+            mainBranch = MainBranch(commits = 9, merges = 4, squashes = 3)
         )
     }
 

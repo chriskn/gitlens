@@ -134,6 +134,71 @@ class MergeFeaturesTest {
         assertThat(byKey).containsEntry("PROJ-8", "1").containsEntry("PROJ-9", "1")
     }
 
+    /** The kind, the commits by message and by merge, and the fixes of every key. */
+    private fun kinds(out: Path): Map<String, List<String>> =
+        features(out).associate { it[0] to listOf(it[7], it[9], it[10], it[8]) }
+
+    @Test
+    fun `a commit with a ticket also belongs to the pull request that brought it in`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val messages = listOf("PROJ-8 add login", "fix login", "see #3")
+        val repo = repoWithBranch(dir, messages, "Merge pull request #12 from org/login")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        assertThat(kinds(out)).isEqualTo(
+            mapOf(
+                "PROJ-8" to listOf("TICKET", "1", "0", "0"),
+                "#12" to listOf("PULL_REQUEST", "0", "3", "1"),
+                "#3" to listOf("UNKNOWN", "1", "0", "0"),
+            )
+        )
+        val trace = Files.readAllLines(out.resolve("csv/gitlens_insight_feature_commits.csv"))
+        assertThat(trace.first()).isEqualTo("Issue Key,Commit SHA,Key Source")
+        assertThat(trace.count { it.startsWith("#12,") && it.endsWith(",MERGE") }).isEqualTo(3)
+        assertThat(trace.count { it.endsWith(",MESSAGE") }).isEqualTo(2)
+    }
+
+    @Test
+    fun `the summary says how commits came onto the main branch and what they name`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = repoWithBranch(dir, listOf("PROJ-8 add login", "fix login"), "Merge pull request #12 from org/login")
+        repo.commit("Add logout (#13)", mapOf(file("Logout") to java("Logout", 1)), date = "2026-01-09T10:00:00Z")
+        repo.commit("see #3", mapOf(file("Logout") to java("Logout", 2)), date = "2026-01-10T10:00:00Z")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        // on the main branch: two commits, the merge, the squash and one more commit; the branch has two
+        val summary = Files.readString(out.resolve("json/gitlens_summary.json"))
+        assertThat(summary).contains(
+            "\"mainBranchCommits\": 5",
+            "\"mainBranchMergeCommits\": 1",
+            "\"mainBranchSquashCommits\": 1",
+            "\"mainBranchDirectCommits\": 3",
+            "\"commitsWithTicket\": 1",
+            "\"commitsWithPullRequest\": 3",
+            "\"commitsWithAnyKey\": 4",
+            "\"commitsByAutomatedAuthors\": 0"
+        )
+    }
+
+    @Test
+    fun `a commit keeps its own ticket and does not take the ticket of the merge`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val messages = listOf("PROJ-8 add login")
+        val repo = repoWithBranch(dir, messages, "Merge pull request #12 from org/PROJ-9")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        assertThat(kinds(out).keys).containsExactlyInAnyOrder("PROJ-8", "#12")
+    }
+
     @Test
     fun `a commit dated before the period does not make commits of the mainline part of a merge`(
         @TempDir dir: Path,

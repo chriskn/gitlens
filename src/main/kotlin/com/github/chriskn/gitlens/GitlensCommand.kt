@@ -162,7 +162,8 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
                     throw ProgramResult(result.exitCode)
                 }
                 is AnalysisResult.Success -> {
-                    result.warnings.forEach { echo("Warning: $it", err = true) }
+                    (result.warnings + AnalysisRunner.formatWarnings(result, options))
+                        .forEach { echo("Warning: $it", err = true) }
                     write(result, options)
                 }
             }

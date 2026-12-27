@@ -35,7 +35,7 @@ out/
 | `classes`, `packages`, `change_coupling_classes`, `change_coupling_packages` | always |
 | `insight_churn_size`, `insight_repeat_offenders`, `insight_bugfix_storms` | the insights `churn_size`, `repeat_offenders` and `bugfix_storms` run (default) |
 | `insight_commit_messages`, `insight_commit_risk` | the insights `commit_messages` and `commit_risk` run (default) |
-| `insight_features`, `insight_feature_classes` | the insight `features` runs (default) |
+| `insight_features`, `insight_feature_classes`, `insight_feature_commits`, `insight_commit_classes` | the insight `features` runs (default) |
 | `insight_authors` | the insight `authors` runs (default) |
 | `insight_author_graph`, `insight_cross_owner_changes`, `insight_late_night_commits` | the insight `author_graphs` runs (default) |
 | `insight_ownership_doa`, `insight_truck_factor` | `--blame` |

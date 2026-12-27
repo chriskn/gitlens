@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.math.ln
 import kotlin.math.pow
@@ -35,7 +36,14 @@ class DescriptionTest {
         val late = tmp.resolve("late")
         CliRun.analyse(tmp.resolve("home"), repo, full, "--blame", "-f", "json")
         CliRun.analyse(tmp.resolve("home"), repo, late, "--blame", "--since", "2026-03-29", "-f", "json")
-        runs = listOf(full, late)
+        val typed = tmp.resolve("typed")
+        val types = tmp.resolve(
+            "types.csv"
+        ).also { Files.writeString(it, "Issue key,Issue Type\nSHOP-1,Bug\nSHOP-2,Task\n") }
+        val config = tmp.resolve("types.yml")
+        Files.writeString(config, "insights:\n  issueTypes:\n    file: '${types.toString().replace('\\', '/')}'\n")
+        CliRun.analyse(tmp.resolve("home"), repo, typed, "--blame", "-c", config.toString(), "-f", "json")
+        runs = listOf(full, late, typed)
     }
 
     private fun JsonObject.num(key: String): Double? = text(key)?.toDouble()
@@ -60,10 +68,15 @@ class DescriptionTest {
 
     @Test
     fun `ratios and sums of a class`() {
-        each("classes") { r, _ ->
+        each("classes") { r, run ->
             val commits = r.value("commits")
             near(r.num("bugfixCommitRatio"), if (commits == 0.0) null else r.value("bugfixCommits") / commits, "ratio")
             assertThat(r.value("linesChurned")).isEqualTo(r.value("linesAdded") + r.value("linesDeleted"))
+            val trace = CliRun.rows(run, "insight_commit_classes").filter { it.text("filePath") == r.text("filePath") }
+            assertThat(commits).isEqualTo(trace.size.toDouble())
+            val fixes = CliRun.rows(run, "insight_commit_messages").filter { it.text("fixSource") != null }
+                .map { it.text("commitSha") }
+            assertThat(r.value("bugfixCommits")).isEqualTo(trace.count { it.text("commitSha") in fixes }.toDouble())
         }
     }
 
@@ -76,6 +89,11 @@ class DescriptionTest {
             assertThat(r.value("classes")).isEqualTo(classes.size.toDouble())
             assertThat(r.value("linesChurned")).isEqualTo(classes.sumOf { it.value("linesChurned") })
             assertThat(r.value("coChangedPackages")).isEqualTo(pairs.toDouble())
+            assertThat(r.value("linesOfCode")).isEqualTo(classes.sumOf { it.value("linesOfCode") })
+            assertThat(r.num("daysSinceLastChange"))
+                .isEqualTo(classes.mapNotNull { it.num("daysSinceLastChange") }.minOrNull())
+            val commits = r.value("commits")
+            near(r.num("bugfixCommitRatio"), if (commits == 0.0) null else r.value("bugfixCommits") / commits, "ratio")
         }
     }
 
@@ -133,6 +151,7 @@ class DescriptionTest {
             ).isEqualTo(r.value("filesChanged") > 20 || r.value("linesChanged") > 1000)
             assertThat(r.flag("shortSubject")).isEqualTo(r.value("subjectLength") < 10)
             assertThat(r.flag("hasIssueKey")).isEqualTo(r.text("issueKeys") != "")
+            assertThat(r.flag("bugfix")).isEqualTo(r.text("fixSource") != null)
         }
     }
 
@@ -157,6 +176,14 @@ class DescriptionTest {
                 .filter { it.text("issueKey") == r.text("issueKey") }
             assertThat(r.value("classes")).isEqualTo(classes.size.toDouble())
             assertThat(r.value("packages")).isEqualTo(classes.map { it.text("package") }.toSet().size.toDouble())
+            val trace = CliRun.rows(run, "insight_feature_commits").filter { it.text("issueKey") == r.text("issueKey") }
+            val fixes = CliRun.rows(run, "insight_commit_messages").filter { it.flag("bugfix") }
+                .map { it.text("commitSha") }
+            assertThat(r.value("commits")).isEqualTo(trace.size.toDouble())
+            assertThat(r.value("commits")).isEqualTo(r.value("commitsFromMessage") + r.value("commitsFromMerge"))
+            assertThat(r.value("commitsFromMerge"))
+                .isEqualTo(trace.count { it.text("keySource") == "MERGE" }.toDouble())
+            assertThat(r.value("bugfixCommits")).isEqualTo(trace.count { it.text("commitSha") in fixes }.toDouble())
         }
         each("insight_authors") { r, run ->
             val commits = CliRun.rows(run, "insight_commit_messages").count { it.text("author") == r.text("author") }
@@ -224,6 +251,11 @@ class DescriptionTest {
             val commits = CliRun.rows(run, "insight_commit_messages")
             val keyed = commits.count { it.flag("hasIssueKey") }
             assertThat(summary.value("bugfixCommitsMatched")).isEqualTo(commits.count { it.flag("bugfix") }.toDouble())
+            val main = listOf("Merge", "Squash", "Direct").sumOf { summary.value("mainBranch${it}Commits") }
+            assertThat(main).isEqualTo(summary.value("mainBranchCommits"))
+            assertThat(summary.value("commitsWithAnyKey")).isEqualTo(keyed + summary.value("commitsKeyedByMerge"))
+            assertThat(summary.value("commitsByAutomatedAuthors"))
+                .isEqualTo(commits.count { it.flag("automatedAuthor") }.toDouble())
             near(summary.num("commitsWithIssueKeyRatio"), keyed.toDouble() / commits.size, "ratio")
             assertThat(summary.value("totalCommitsScanned") - summary.value("commitsFilteredOut"))
                 .isEqualTo(commits.size.toDouble())
@@ -244,14 +276,14 @@ class DescriptionTest {
         val actual = byKey(
             "classes", "class", "commits", "linesAdded", "linesDeleted", "bugfixCommits", "daysSinceFirstCommit",
             "daysSinceLastChange", "authors", "mainAuthorByCommits", "mainAuthorCommitRatio", "majorityAuthorCount",
-            "activeAuthorsRatio", "fractalValue"
+            "activeAuthorsRatio", "fractalValue", "linesOfCode"
         )
         assertThat(actual).isEqualTo(
             mapOf(
-                "shop.order.Basket" to "3 5 0 0 813 2 2 Bob 0.667 1 0.500 0.444",
-                "shop.order.Order" to "4 7 0 1 813 2 3 Bob 0.500 2 0.667 0.625",
-                "shop.pay.Bank" to "4 7 0 3 813 70 3 Ann 0.500 2 0.667 0.625",
-                "shop.pay.Payment" to "6 9 1 4 148 2 2 Ann 0.500 2 1.000 0.500",
+                "shop.order.Basket" to "3 5 0 0 813 2 2 Bob 0.667 1 0.500 0.444 5",
+                "shop.order.Order" to "4 7 0 1 813 2 3 Bob 0.500 2 0.667 0.625 7",
+                "shop.pay.Bank" to "4 7 0 3 813 70 3 Ann 0.500 2 0.667 0.625 7",
+                "shop.pay.Payment" to "6 9 1 4 148 2 2 Ann 0.500 2 1.000 0.500 8",
             )
         )
     }
@@ -326,6 +358,8 @@ class DescriptionTest {
                     "SHOP-3" to "1 1 2026-01-20 2026-01-20",
                 )
             )
+        assertThat(byKey("insight_features", "issueKey", "issueKeyKind", "bugfixCommits", "commitsFromMessage"))
+            .isEqualTo(mapOf("SHOP-1" to "TICKET 1 2", "SHOP-2" to "TICKET 2 2", "SHOP-3" to "TICKET 1 1"))
         assertThat(byKey("insight_authors", "author", "firstCommitDate", "lastCommitDate", "commits", "classes"))
             .isEqualTo(
                 mapOf(

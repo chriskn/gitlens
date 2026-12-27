@@ -6,8 +6,10 @@ import com.github.chriskn.gitlens.model.BlameByAuthor
 import com.github.chriskn.gitlens.model.BlameScanResult
 import com.github.chriskn.gitlens.model.FilterResult
 import com.github.chriskn.gitlens.model.LoadedHistory
+import com.github.chriskn.gitlens.model.LoadedIssueTypes
 import com.github.chriskn.gitlens.model.RunParameters
 import com.github.chriskn.gitlens.model.SourceSet
+import com.github.chriskn.gitlens.model.TypedCommits
 import com.github.chriskn.gitlens.model.Warnings
 
 // The keys of the results whose types live in Model, so that steps of every layer can read them. A key never lives in
@@ -30,6 +32,12 @@ object HistoryStage {
 
 object FilterStage {
     val FILTERED = ResultKey<FilterResult>("filteredHistory")
+}
+
+/** The file of issue types and the commits after it has decided which of them are fixes. */
+object IssueTypeStage {
+    val LOADED = ResultKey<LoadedIssueTypes>("issueTypes")
+    val COMMITS = ResultKey<TypedCommits>("typedCommits")
 }
 
 object IndexStage {

@@ -31,6 +31,18 @@ object SummaryText {
         Metric.BUGFIX_COMMITS_MATCHED.label to summary.bugfixCommitsMatched.toString(),
         Metric.COMMITS_WITH_ISSUE_KEY_RATIO.label to MetricText.cell(summary.commitsWithIssueKeyRatio),
         Metric.COMMITS_KEYED_BY_MERGE.label to summary.commitsKeyedByMerge.toString(),
+        Metric.COMMITS_WITH_TICKET.label to summary.commitsWithTicket.toString(),
+        Metric.COMMITS_WITH_PULL_REQUEST.label to summary.commitsWithPullRequest.toString(),
+        Metric.COMMITS_WITH_ANY_KEY.label to summary.commitsWithAnyKey.toString(),
+        Metric.COMMITS_BY_AUTOMATED_AUTHORS.label to summary.commitsByAutomatedAuthors.toString(),
+        Metric.MAIN_BRANCH_COMMITS.label to summary.mainBranchCommits.toString(),
+        Metric.MAIN_BRANCH_MERGE_COMMITS.label to summary.mainBranchMergeCommits.toString(),
+        Metric.MAIN_BRANCH_SQUASH_COMMITS.label to summary.mainBranchSquashCommits.toString(),
+        Metric.MAIN_BRANCH_DIRECT_COMMITS.label to summary.mainBranchDirectCommits.toString(),
+        Metric.COMMITS_WITH_ISSUE_TYPE.label to summary.commitsWithIssueType?.toString().orEmpty(),
+        Metric.BUGFIX_COMMITS_BY_TICKET.label to summary.bugfixCommitsByTicket?.toString().orEmpty(),
+        Metric.ISSUE_TYPES_IN_FILE.label to summary.issueTypesInFile?.toString().orEmpty(),
+        Metric.ISSUE_TYPES_NOT_IN_HISTORY.label to summary.issueTypesNotInHistory?.toString().orEmpty(),
         Metric.INSIGHTS_RUN.label to summary.insightsRun.joinToString(", "),
         Metric.ANONYMIZATION_MODE.label to summary.anonymizationMode,
         Metric.SALT_ID.label to summary.saltId.orEmpty(),
@@ -45,6 +57,9 @@ object SummaryText {
 object ExcelWriter {
 
     const val FILE_NAME = "gitlens_report.xlsx"
+
+    /** The rows of a sheet below its header. */
+    private val MAX_ROWS = SpreadsheetVersion.EXCEL2007.maxRows - 1
 
     init {
         // POI brings only log4j-api. Without a factory it prints "could not find a logging implementation" on every
@@ -91,6 +106,10 @@ object ExcelWriter {
         }
         return file
     }
+
+    /** The tables with more rows than a sheet can hold; their sheet ends at the limit, CSV and JSON have every row. */
+    fun cutTables(tables: List<TableData<*>>): List<String> =
+        tables.filter { it.rows.size > MAX_ROWS }.map { it.table.fileBase.removePrefix("gitlens_") }
 
     /** A cell holds no more text than this; CSV and JSON keep the whole value. */
     private fun fit(text: String): String {
@@ -151,7 +170,7 @@ object ExcelWriter {
             val minimum = if (col.type == ColumnType.TEXT) TEXT_COLUMN_CHARS else OTHER_COLUMN_CHARS
             sheet.setColumnWidth(c, (maxOf(col.label.length, minimum) + 2).coerceAtMost(MAX_COLUMN_CHARS) * CHAR_WIDTH)
         }
-        rows.sortedWith(table.order).forEachIndexed { r, row ->
+        rows.sortedWith(table.order).take(MAX_ROWS).forEachIndexed { r, row ->
             val excel = sheet.createRow(r + 1)
             table.columns.forEachIndexed { c, col ->
                 when (val v = col.value(row)) {
@@ -172,7 +191,7 @@ object ExcelWriter {
         sheet.createFreezePane(0, 1)
         if (table.columns.isNotEmpty()) {
             sheet.setAutoFilter(
-                org.apache.poi.ss.util.CellRangeAddress(0, maxOf(rows.size, 1), 0, table.columns.size - 1)
+                org.apache.poi.ss.util.CellRangeAddress(0, rows.size.coerceIn(1, MAX_ROWS), 0, table.columns.size - 1)
             )
         }
     }

@@ -108,7 +108,8 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.CLASS,
         MetricCategory.FIXES,
-        "Commits of the file whose message matches a bugfix pattern"
+        "Commits of the file that are fixes: a ticket of the commit has a bug type in the file of issue types, " +
+            "or no ticket has a known type and the message matches a bugfix pattern"
     ),
     BUGFIX_RATIO(
         "bugfix_ratio",
@@ -237,7 +238,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.PACKAGE,
         MetricCategory.FIXES,
-        "Distinct bugfix commits that changed a file of the package"
+        "Distinct commits that are fixes and changed a file of the package, by the same rule as for a class"
     ),
     PACKAGE_DISTINCT_AUTHORS(
         "package_distinct_authors",
@@ -266,6 +267,35 @@ enum class Metric(
         MetricLevel.PACKAGE,
         MetricCategory.COUPLING,
         "Number of other packages that reach the Change Coupling limits together with this package"
+    ),
+
+    PACKAGE_LOC(
+        "package_loc",
+        "Lines of Code",
+        ColumnType.INTEGER,
+        MetricUnit.LINES,
+        MetricLevel.PACKAGE,
+        MetricCategory.CHANGE,
+        "Sum of Lines of Code over the classes of the package"
+    ),
+    PACKAGE_DAYS_SINCE_LAST_CHANGE(
+        "package_days_since_last_change",
+        "Days Since Last Change",
+        ColumnType.INTEGER,
+        MetricUnit.DAYS,
+        MetricLevel.PACKAGE,
+        MetricCategory.CHANGE,
+        "Days from the last commit of any class of the package to the end of the read period (UTC); " +
+            "empty without commits"
+    ),
+    PACKAGE_BUGFIX_RATIO(
+        "package_bugfix_ratio",
+        "Bugfix Commit Ratio",
+        ColumnType.DECIMAL,
+        MetricUnit.RATIO,
+        MetricLevel.PACKAGE,
+        MetricCategory.FIXES,
+        "Bugfix Commits of the package divided by its Commits, 0 to 1; empty without commits"
     ),
 
     // ---- Change Coupling
@@ -711,6 +741,16 @@ enum class Metric(
         "Person who wrote the commit, or the person described by the row, after the mailmap; a pseudonym " +
             "unless anonymization is off"
     ),
+    AUTOMATED_AUTHOR(
+        "automated_author",
+        "Automated Author",
+        ColumnType.BOOLEAN,
+        MetricUnit.NONE,
+        MetricLevel.AUTHOR,
+        MetricCategory.AUTHORSHIP,
+        "The author is a bot: the name or the e-mail address matches an automation pattern of the run, " +
+            "looked up before a pseudonym replaces them"
+    ),
     COMMIT_DATE(
         "commit_date",
         "Commit Date",
@@ -757,7 +797,30 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.COMMIT,
         MetricCategory.FIXES,
-        "The message matches a bugfix pattern"
+        "The commit is a fix: one of its tickets has a bug type in the file of issue types, or no ticket has a known " +
+            "type and the message matches a bugfix pattern; Fix Source says which"
+    ),
+    ISSUE_TYPE(
+        "issue_type",
+        "Issue Type",
+        ColumnType.TEXT,
+        MetricUnit.NONE,
+        MetricLevel.COMMIT,
+        MetricCategory.FIXES,
+        "Type of the ticket of the commit in the file of issue types: a bug type when one of several " +
+            "tickets has one, otherwise that of the first; the opinion of whoever reported it. Empty without" +
+            " a known ticket"
+    ),
+    FIX_SOURCE(
+        "fix_source",
+        "Fix Source",
+        ColumnType.ENUM,
+        MetricUnit.NONE,
+        MetricLevel.COMMIT,
+        MetricCategory.FIXES,
+        "Why the commit is a fix: TICKET when a ticket of the commit has a bug type in the file of issue" +
+            " types, MESSAGE when no ticket has a known type and the message matches a bugfix pattern; empty" +
+            " for a commit that is no fix"
     ),
     HAS_ISSUE_KEY(
         "has_issue_key",
@@ -948,6 +1011,67 @@ enum class Metric(
         MetricLevel.TICKET,
         MetricCategory.WORK,
         "Number of commits with this issue key that changed the class"
+    ),
+
+    ISSUE_KEY_KIND(
+        "issue_key_kind",
+        "Issue Key Kind",
+        ColumnType.ENUM,
+        MetricUnit.NONE,
+        MetricLevel.TICKET,
+        MetricCategory.WORK,
+        "PULL_REQUEST for a number that closes the subject of a commit, as in (#12), or stands in the " +
+            "message of the merge of a pull request, both within the read period; TICKET for a key that is " +
+            "more than a number, such as PROJ-12; UNKNOWN for any other number, which can be an issue or a " +
+            "pull request"
+    ),
+    FEATURE_BUGFIX_COMMITS(
+        "bugfix_commits",
+        "Bugfix Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.TICKET,
+        MetricCategory.FIXES,
+        "Commits with this issue key that are fixes, by the type of a ticket or by a bugfix pattern"
+    ),
+    COMMITS_FROM_MESSAGE(
+        "commits_from_message",
+        "Commits From Message",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.TICKET,
+        MetricCategory.WORK,
+        "Those of the Commits that name the issue key in their own message"
+    ),
+    COMMITS_FROM_MERGE(
+        "commits_from_merge",
+        "Commits From Merge",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.TICKET,
+        MetricCategory.WORK,
+        "Those of the Commits that have the issue key from the merge that brought them in, because their" +
+            " own message names no key of this kind"
+    ),
+    FEATURE_ISSUE_TYPE(
+        "issue_type",
+        "Issue Type",
+        ColumnType.TEXT,
+        MetricUnit.NONE,
+        MetricLevel.TICKET,
+        MetricCategory.FIXES,
+        "Type of this issue key in the file of issue types, the opinion of whoever reported it; empty " +
+            "without a known type"
+    ),
+    KEY_SOURCE(
+        "key_source",
+        "Key Source",
+        ColumnType.ENUM,
+        MetricUnit.NONE,
+        MetricLevel.TICKET,
+        MetricCategory.WORK,
+        "MESSAGE when the commit names the issue key itself, MERGE when the key comes from the merge " +
+            "that brought the commit in"
     ),
 
     // ---- authors and the work between them
@@ -1269,7 +1393,7 @@ enum class Metric(
         MetricUnit.COUNT,
         MetricLevel.SUMMARY,
         MetricCategory.FIXES,
-        "Commits whose message matches a bugfix pattern, among the commits that remain after the filters"
+        "Commits after the filters that are fixes, by the type of a ticket or by a bugfix pattern"
     ),
     COMMITS_WITH_ISSUE_KEY_RATIO(
         "commits_with_issue_key_ratio",
@@ -1289,6 +1413,123 @@ enum class Metric(
         MetricCategory.WORK,
         "Commits after the filters that name no issue key themselves and take the key of the merge that " +
             "brought them in; the features list them under that key"
+    ),
+    COMMITS_WITH_TICKET(
+        "commits_with_ticket",
+        "Commits With Ticket",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters that have at least one issue key of the kind TICKET, from their own " +
+            "message or from their merge"
+    ),
+    COMMITS_WITH_PULL_REQUEST(
+        "commits_with_pull_request",
+        "Commits With Pull Request",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters that belong to a pull request, by their own message or by the merge " +
+            "that brought them in"
+    ),
+    COMMITS_WITH_ANY_KEY(
+        "commits_with_any_key",
+        "Commits With Any Key",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters that have an issue key of any kind, from their own message or from " +
+            "their merge"
+    ),
+    COMMITS_BY_AUTOMATED_AUTHORS(
+        "commits_by_automated_authors",
+        "Commits By Automated Authors",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters whose author is a bot"
+    ),
+    MAIN_BRANCH_COMMITS(
+        "main_branch_commits",
+        "Main Branch Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits of the read period on the chain of first parents from the analysed commit, merges " +
+            "included and before the filters"
+    ),
+    MAIN_BRANCH_MERGE_COMMITS(
+        "main_branch_merge_commits",
+        "Main Branch Merge Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Those of the Main Branch Commits that are merge commits"
+    ),
+    MAIN_BRANCH_SQUASH_COMMITS(
+        "main_branch_squash_commits",
+        "Main Branch Squash Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Those of the Main Branch Commits that are no merge and close their subject with the number of a" +
+            " pull request, as in (#12)"
+    ),
+    MAIN_BRANCH_DIRECT_COMMITS(
+        "main_branch_direct_commits",
+        "Main Branch Direct Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Those of the Main Branch Commits that are neither; a rebase merge looks the same, because it " +
+            "leaves no trace"
+    ),
+    COMMITS_WITH_ISSUE_TYPE(
+        "commits_with_issue_type",
+        "Commits With Issue Type",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.FIXES,
+        "Commits after the filters with a ticket whose type is known from the file of issue types; empty" +
+            " without such a file"
+    ),
+    BUGFIX_COMMITS_BY_TICKET(
+        "bugfix_commits_by_ticket",
+        "Bugfix Commits By Ticket",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.FIXES,
+        "Those of the Bugfix Commits Matched that are fixes because of the type of their ticket; empty " +
+            "without a file of issue types"
+    ),
+    ISSUE_TYPES_IN_FILE(
+        "issue_types_in_file",
+        "Issue Types In File",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.FIXES,
+        "Tickets with a type in the file of issue types; empty without such a file"
+    ),
+    ISSUE_TYPES_NOT_IN_HISTORY(
+        "issue_types_not_in_history",
+        "Issue Types Not In History",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.FIXES,
+        "Those of the Issue Types In File whose key no commit after the filters has; empty without such " +
+            "a file"
     ),
     INSIGHTS_RUN(
         "insights_run",

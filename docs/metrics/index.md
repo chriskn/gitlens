@@ -29,6 +29,6 @@ Every value GitLens writes has one entry in a registry: a label, a type, a unit,
 ## What GitLens does not measure
 
 - **Quality of the code.** `History Risk Score` is not a code health score. It says nothing about the code itself, only about its history.
-- **Defects.** A bugfix is a commit whose message matches a pattern. Studies that link fixes to bug reports use more than the message.
+- **Defects.** A bugfix is a commit whose ticket is a bug or, without a known ticket, whose message matches a pattern; see [Fixes](classes.md#fixes). Neither proves a defect.
 - **Hotspots in the sense of change frequency times complexity.** GitLens has no complexity. Join the tables with [jarlens](../jarlens.md) to get one.
 - **Communication between people.** The author graph shows files that two people both changed and commits that name a co-author, not what they said to each other.

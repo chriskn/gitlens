@@ -49,6 +49,8 @@ data class RawHistory(
     val parents: Map<String, List<String>> = emptyMap(),
     /** The merge commits of the read period with their messages, also when [commits] leaves merges out. */
     val merges: List<RawMerge> = emptyList(),
+    /** The commits of the read period on the chain of first parents from the analysed commit, merges included. */
+    val mainline: Set<String> = emptySet(),
 )
 
 /**
@@ -76,7 +78,14 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
             chunk.renameDetectionSkipped,
             if (merges.isEmpty()) emptyMap() else reachable.associate { it.sha to it.parents },
             if (merges.isEmpty()) emptyList() else readMerges(tip, merges.map { it.sha }.toSet()),
+            mainline(tip, reachable, period),
         )
+    }
+
+    private fun mainline(tip: String, reachable: List<ListedCommit>, period: List<ListedCommit>): Set<String> {
+        val firstParent = reachable.associate { it.sha to it.parents.firstOrNull() }
+        val line = generateSequence(tip) { firstParent[it] }.toSet()
+        return period.map { it.sha }.filter { it in line }.toSet()
     }
 
     /**

@@ -97,14 +97,22 @@ A module here is a directory. `Big Bang Commit` follows `insights.bigBang`, not 
 
 ## Features
 
-`gitlens_insight_features` has a row per key, `gitlens_insight_feature_classes` a row per key and class. A **feature** is the set of commits with the same key, nothing more: a ticket is not a business feature, and one feature can be several tickets. The insight serves two uses: to find the commits that belong together, and to find ticket numbers and other story or backlog identifiers.
+`gitlens_insight_features` has a row per key, `gitlens_insight_feature_classes` a row per key and class, `gitlens_insight_feature_commits` a row per key and commit. `gitlens_insight_commit_classes` continues the trace from every commit to the classes it changed. A **feature** is the set of commits with the same key, nothing more: a ticket is not a business feature, and one feature can be several tickets. The insight serves two uses: to find the commits that belong together, and to find ticket numbers and other story or backlog identifiers.
 
 **Where a key comes from**
 
 - **The message of the commit.** The keys come from `insights.issueKeyPatterns` applied to the message. With a capture group, group 1 is the key, so a pattern such as `\[(STORY-\d+)\]` or `(?i)\b(checkout)\b` makes any identifier or topic a key; keys are written in upper case, so `proj-1` and `PROJ-1` are one. `#12` and `GH-12` are two keys.
-- **The merge that brought the commit in.** A commit without a key of its own takes the keys of its merge. The keys of a merge come from its message with the same patterns, for example `Merge branch 'feature/PROJ-123'` or `Merge pull request #12 from org/login`. This works even when the commits themselves say nothing, and `filters.ignoreCommitMessages` does not hide the message of a merge for this purpose. The commits of one pull request are one feature through its number.
+- **The merge that brought the commit in.** A commit takes from its merge the keys of every kind that its own message does not name: a commit `PROJ-1 ...` that arrived with pull request `#12` belongs to both. The keys of a merge come from its message with the same patterns, for example `Merge branch 'feature/PROJ-123'` or `Merge pull request #12 from org/login`. This works even when the commits themselves say nothing, and `filters.ignoreCommitMessages` does not hide the message of a merge for this purpose. The commits of one pull request are one feature through its number.
 
-A commit with a key of its own keeps its own keys. The summary counts the commits that took their key from a merge (`Commits Keyed By Merge`), so you can see how much of the result rests on it.
+`Key Source` in `feature_commits`, and `Commits From Message` and `Commits From Merge` per key, say which way it was. The summary counts the commits that have a key only through their merge (`Commits Keyed By Merge`), so you can see how much of the result rests on it.
+
+**What a key stands for** (`Issue Key Kind`)
+
+| Kind | When |
+|---|---|
+| `PULL_REQUEST` | the number closes the subject of a commit, as in `Add login (#12)`, or stands in `Merge pull request #12`, anywhere in the read period |
+| `TICKET` | the key is more than a number: `PROJ-12`, or whatever your own pattern finds |
+| `UNKNOWN` | any other `#12` or `GH-12`: GitHub counts issues and pull requests together, and the message does not say which it is |
 
 **Which commits a merge brought in.** The mainline is the chain of first parents from the analysed commit. A merge takes the commits that are reachable from its second and further parents and are not on the mainline. A branch merged into a branch keeps the key of its inner merge, and a merge of the mainline into a branch takes nothing. A merge without a key takes nothing. Squash and rebase workflows leave no merge commit, so their commits have a feature only through a key in the message.
 

@@ -45,6 +45,18 @@ class MessageFeatureExtractor(settings: Settings) {
         return found.toList()
     }
 
+    /**
+     * The number of the pull request that [message] is the commit of: `(#12)` at the end of the subject, as a squash
+     * merge writes it, or `Merge pull request #12`. Another `#12` can be an issue as well.
+     */
+    fun pullRequestIn(message: String): String? {
+        val subject = message.lineSequence().firstOrNull()?.trim().orEmpty()
+        return (SQUASHED.find(subject) ?: MERGED.find(subject))?.let { "#${it.groupValues[1]}" }
+    }
+
+    /** Whether [message] is that of a squash merge: `(#12)` closes the subject. */
+    fun isSquash(message: String): Boolean = SQUASHED.containsMatchIn(message.lineSequence().first().trim())
+
     private fun conventionalTypeOf(subject: String): String? {
         val m = CONVENTIONAL.find(subject) ?: return null
         val type = m.groupValues[1].lowercase()
@@ -62,6 +74,8 @@ class MessageFeatureExtractor(settings: Settings) {
 
     private companion object {
         val CONVENTIONAL = Regex("""^([A-Za-z]+)(\([^)]*\))?!?:\s""")
+        val SQUASHED = Regex("""\(#(\d+)\)$""")
+        val MERGED = Regex("""^Merge pull request #(\d+)""")
         val CO_AUTHOR = Regex("""(?i)co-authored-by:\s*(.+?)\s*<([^>]*)>""")
     }
 }

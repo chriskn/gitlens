@@ -4,19 +4,23 @@ import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.AuthorEdgeRow
 import com.github.chriskn.gitlens.model.AuthorRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
+import com.github.chriskn.gitlens.model.CommitClassRow
 import com.github.chriskn.gitlens.model.CommitFact
+import com.github.chriskn.gitlens.model.CommitKey
 import com.github.chriskn.gitlens.model.CommitMessageRow
 import com.github.chriskn.gitlens.model.CommitRiskRow
 import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.FeatureClassRow
+import com.github.chriskn.gitlens.model.FeatureCommitRow
 import com.github.chriskn.gitlens.model.FeatureRow
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.KeySource
 import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.SourceFile
 
 /** What the work insights share: the settings and the facts of the commits and files. */
-class WorkContext(val settings: Settings, val facts: Facts)
+class WorkContext(val settings: Settings, val facts: Facts, val issueTypes: Map<String, String> = emptyMap())
 
 /** `commit_messages`: Conventional Commits, hygiene and big-bang commits per commit. */
 class CommitMessagesInsight(private val ctx: WorkContext) {
@@ -30,6 +34,7 @@ class CommitMessagesInsight(private val ctx: WorkContext) {
             subjectLength = c.features.subjectLength,
             shortMessage = c.features.subjectLength < ctx.settings.insights.commitMessages.shortMessageLength,
             hasBody = c.features.hasBody, coAuthorCount = c.features.coAuthors.size, bigBang = fact.bigBang,
+            automatedAuthor = c.automated, issueType = c.issueType, fixSource = c.fixSource,
         )
     }
 }
@@ -96,36 +101,52 @@ fun withRiskAggregates(ctx: WorkContext, churn: List<ChurnSizeRow>, risk: List<C
 }
 
 /**
- * `features` and `feature_classes`: the commits with the same key and the classes they changed. A commit has the
- * keys of its own message or, without them, the keys of the merge that brought it in.
+ * `features`, `feature_classes`, `feature_commits` and `commit_classes`: the commits with the same key, the classes
+ * they changed, and the traces from a key to its commits and from any commit to its classes.
  */
 class FeaturesInsight(private val ctx: WorkContext) {
 
-    fun analyze(): Pair<List<FeatureRow>, List<FeatureClassRow>> {
-        val byKey = HashMap<String, MutableList<CommitFact>>()
-        for (fact in ctx.facts.commits) for (key in fact.commit.featureKeys) {
-            byKey.getOrPut(key) { ArrayList() }.add(fact)
+    /** A commit of a feature with the way it got the key. */
+    private class Keyed(val fact: CommitFact, val key: CommitKey)
+
+    fun analyze(): FeatureRows {
+        val byKey = HashMap<String, MutableList<Keyed>>()
+        for (fact in ctx.facts.commits) for (key in fact.keys) {
+            byKey.getOrPut(key.key) { ArrayList() }.add(Keyed(fact, key))
         }
         val features = ArrayList<FeatureRow>()
         val classRows = ArrayList<FeatureClassRow>()
         for ((key, commits) in byKey) {
             val counts = HashMap<SourceFile, Int>()
-            for (fact in commits) for (cls in fact.classes) counts.merge(cls, 1, Int::plus)
-            val dates = commits.map { it.commit.utcDate() }
-            features.add(
-                FeatureRow(
-                    key,
-                    commits.size,
-                    commits.map { it.commit.author }.toSet().size,
-                    counts.size,
-                    counts.keys.map { it.packageName }.toSet().size,
-                    dates.min(),
-                    dates.max(),
-                ),
-            )
+            for (commit in commits) for (cls in commit.fact.classes) counts.merge(cls, 1, Int::plus)
+            features.add(feature(key, commits, counts.keys))
             for ((cls, n) in counts) classRows.add(FeatureClassRow(key, cls.classFqn, cls.packageName, n))
         }
-        return features to classRows
+        val trace = byKey.flatMap { (key, commits) ->
+            commits.map { FeatureCommitRow(key, it.fact.commit.sha, it.key.source) }
+        }
+        val commitClasses = ctx.facts.commits.flatMap { fact ->
+            fact.classes.map { CommitClassRow(fact.commit.sha, it.classFqn, it.path) }
+        }
+        return FeatureRows(features, classRows, trace, commitClasses)
+    }
+
+    private fun feature(key: String, commits: List<Keyed>, classes: Set<SourceFile>): FeatureRow {
+        val dates = commits.map { it.fact.commit.utcDate() }
+        return FeatureRow(
+            issueKey = key,
+            commitCount = commits.size,
+            authorCount = commits.map { it.fact.commit.author }.toSet().size,
+            classCount = classes.size,
+            packageCount = classes.map { it.packageName }.toSet().size,
+            firstCommitDate = dates.min(),
+            lastCommitDate = dates.max(),
+            kind = commits.first().key.kind,
+            bugfixCommits = commits.count { it.fact.bugfix },
+            commitsFromMessage = commits.count { it.key.source == KeySource.MESSAGE },
+            commitsFromMerge = commits.count { it.key.source == KeySource.MERGE },
+            issueType = ctx.issueTypes[key],
+        )
     }
 }
 
@@ -133,7 +154,7 @@ class FeaturesInsight(private val ctx: WorkContext) {
 class AuthorsInsight(private val ctx: WorkContext) {
     fun analyze(): List<AuthorRow> = ctx.facts.authors.map { a ->
         val classes = a.commits.flatMap { it.classes }.map { it.path }.toSet()
-        AuthorRow(a.author.name, a.firstCommit, a.lastCommit, a.commits.size, classes.size)
+        AuthorRow(a.author.name, a.firstCommit, a.lastCommit, a.commits.size, classes.size, a.automated)
     }
 }
 

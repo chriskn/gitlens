@@ -7,6 +7,7 @@ import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.MainBranch
 import com.github.chriskn.gitlens.model.MessageFeatures
 import com.github.chriskn.gitlens.model.ReadWindow
 import java.io.DataInputStream
@@ -42,7 +43,7 @@ data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String, va
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 11
+    const val FORMAT_VERSION = 14
 
     fun of(
         version: ToolVersion,
@@ -61,6 +62,7 @@ object CacheKey {
             "include=${s.analysis.includePaths}", "exclude=${s.analysis.excludePaths}",
             "bugfix=${s.filters.bugfixPatterns}", "ignore=${s.filters.ignoreCommitMessages}",
             "issueKeys=${s.insights.issueKeyPatterns}",
+            "automation=${s.insights.automationPatterns}",
             "types=${s.insights.conventionalCommits.types.map { it.lowercase() }.sorted()}",
             "mailmap=${environment.mailmapHash}", "git=${environment.gitVersion}",
             "shallow=${environment.shallowHash}",
@@ -130,6 +132,9 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         o.writeBoolean(h.shallow)
         o.writeInt(h.offsetsOutOfRange)
         o.writeBoolean(h.renameDetectionSkipped)
+        o.writeInt(h.mainBranch.commits)
+        o.writeInt(h.mainBranch.merges)
+        o.writeInt(h.mainBranch.squashes)
         o.writeInt(h.commits.size)
         for (c in h.commits) {
             str(o, c.sha)
@@ -152,6 +157,9 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             o.writeBoolean(f.hasBody)
             o.writeInt(c.mergeKeys.size)
             c.mergeKeys.forEach { str(o, it) }
+            o.writeInt(c.pullRequests.size)
+            c.pullRequests.forEach { str(o, it) }
+            o.writeBoolean(c.automated)
             o.writeInt(c.changes.size)
             for (ch in c.changes) {
                 str(o, ch.path)
@@ -171,6 +179,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         val shallow = i.readBoolean()
         val offsets = i.readInt()
         val renamesSkipped = i.readBoolean()
+        val mainBranch = MainBranch(i.readInt(), i.readInt(), i.readInt())
         val n = i.readInt()
         val commits = ArrayList<HistoryCommit>(n)
         repeat(n) {
@@ -188,6 +197,8 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             val subject = i.readInt()
             val body = i.readBoolean()
             val mergeKeys = List(i.readInt()) { str(i) }
+            val pullRequests = List(i.readInt()) { str(i) }.toSet()
+            val automated = i.readBoolean()
             val changes = List(i.readInt()) {
                 FileChange(
                     str(i),
@@ -208,10 +219,12 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
                 MessageFeatures(ignored, bugfix, keys, type, co, subject, body),
                 changes,
                 mergeKeys,
+                pullRequests,
+                automated,
             )
         }
         if (i.read() != -1) throw EOFException("trailing data")
-        return CachedHistory(commits, total, merges, shallow, offsets, renamesSkipped)
+        return CachedHistory(commits, total, merges, shallow, offsets, renamesSkipped, mainBranch)
     }
 
     private fun str(o: DataOutputStream, s: String) {

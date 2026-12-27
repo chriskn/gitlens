@@ -4,6 +4,7 @@ import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.WorkInsightResults
 import com.github.chriskn.gitlens.pipeline.BlameStage
 import com.github.chriskn.gitlens.pipeline.IndexStage
+import com.github.chriskn.gitlens.pipeline.IssueTypeStage
 import com.github.chriskn.gitlens.pipeline.ResultKey
 import com.github.chriskn.gitlens.pipeline.Results
 import com.github.chriskn.gitlens.pipeline.RunInput
@@ -87,8 +88,11 @@ object InsightSteps {
     private fun workContext() = InsightStep(
         "WorkContext",
         InsightStage.WORK_CONTEXT,
-        setOf(RunInput.SETTINGS, MetricsStage.FACTS),
-    ) { r -> WorkContext(r[RunInput.SETTINGS], r[MetricsStage.FACTS]) }
+        setOf(RunInput.SETTINGS, MetricsStage.FACTS, IssueTypeStage.LOADED),
+    ) { r ->
+        val types = r[IssueTypeStage.LOADED].types?.byKey.orEmpty()
+        WorkContext(r[RunInput.SETTINGS], r[MetricsStage.FACTS], types)
+    }
 
     private fun churnBase() = InsightStep(
         "ChurnBase",
@@ -145,7 +149,7 @@ object InsightSteps {
         "Features",
         InsightStage.FEATURES,
         setOf(InsightStage.WORK_CONTEXT),
-    ) { r -> FeaturesInsight(r[InsightStage.WORK_CONTEXT]).analyze().let { FeatureRows(it.first, it.second) } }
+    ) { r -> FeaturesInsight(r[InsightStage.WORK_CONTEXT]).analyze() }
 
     private fun authors() = InsightStep(
         "Authors",
@@ -190,6 +194,8 @@ object InsightSteps {
                     commitRisk = pick("commit_risk", InsightStage.COMMIT_RISK),
                     features = features?.features,
                     featureClasses = features?.classes,
+                    featureCommits = features?.commits,
+                    commitClasses = features?.commitClasses,
                     authors = pick("authors", InsightStage.AUTHORS),
                     authorEdges = graphs?.edges,
                     crossOwnerChanges = graphs?.crossOwner,

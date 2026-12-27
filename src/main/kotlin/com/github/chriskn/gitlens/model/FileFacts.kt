@@ -44,6 +44,11 @@ data class PackageFacts(
     val commitCount: Int,
     val linesChurned: Long,
     val bugfixCommits: Int,
+    /** The fixes divided by the commits; null without a commit. */
+    val bugfixRatio: Double?,
+    val linesOfCode: Long,
+    /** The days from the last change of any class to the end of the read period; null without a commit. */
+    val daysSinceLastChange: Int?,
     val authors: AuthorStats,
 )
 
@@ -57,6 +62,11 @@ data class CommitFacts(
     val commitsWithIssueKey: Int,
     val commitsKeyedByMerge: Int,
     val commitsWithKey: Int,
+    val commitsWithTicket: Int,
+    val commitsWithPullRequest: Int,
+    val commitsByAutomatedAuthors: Int,
+    val commitsWithIssueType: Int,
+    val bugfixCommitsByTicket: Int,
 )
 
 /**
@@ -76,11 +86,18 @@ data class CommitFact(
     val weekend: Boolean,
     /** The message of the commit itself names a key. */
     val hasOwnKey: Boolean,
-    /** The commit has a key, its own or that of its merge. */
-    val hasKey: Boolean,
+    /**
+     * The keys of the message, then those keys of the merge whose kind the message does not name: a commit with a
+     * ticket still belongs to the pull request that brought it in.
+     */
+    val keys: List<CommitKey>,
     /** The classes of the analysed commit that the commit changed, along their renames. */
     val classes: List<SourceFile>,
-)
+) {
+    val hasKey: Boolean get() = keys.isNotEmpty()
+
+    fun has(kind: IssueKeyKind): Boolean = keys.any { it.kind == kind }
+}
 
 /** The filtered commits of one author, in the order of the history; the dates are UTC author dates. */
 data class AuthorFacts(
@@ -88,6 +105,8 @@ data class AuthorFacts(
     val commits: List<CommitFact>,
     val firstCommit: LocalDate,
     val lastCommit: LocalDate,
+    /** The author is a bot. */
+    val automated: Boolean,
 )
 
 /** The facts of a run: for every file of the analysed commit, for every package and for the commits. */

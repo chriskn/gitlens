@@ -16,6 +16,7 @@ description: "How the values of the class and package tables are computed: chang
 | `Lines Churned` | `Lines Added` plus `Lines Deleted`. A changed line counts on both sides |
 | `Days Since First Commit` | days from the first commit of the file in the read period to the end of the read period |
 | `Days Since Last Change` | days from the last commit of the file to the end of the read period |
+| `Lines of Code` | the lines of the file at the analysed commit as an editor counts them, blank lines and comments included |
 
 - **Churn.** Studies often define code churn as the sum of added and deleted lines. Nagappan and Ball (2005) count added **plus changed** lines as "churned" and deleted lines separately. `Lines Churned` is not their measure.
 - **Age.** `Days Since Last Change` is the "code age" of CodeScene: a high value means rarely changed code, stable or dormant. `Days Since First Commit` is *not* the age of the file when a start of the read period is set: it is the time since the first commit **in the period**.
@@ -25,10 +26,15 @@ description: "How the values of the class and package tables are computed: chang
 
 | Label | Definition |
 |---|---|
-| `Bugfix Commits` | the commits of the file whose message matches a bugfix pattern |
+| `Bugfix Commits` | the commits of the file that are fixes, see below |
 | `Bugfix Commit Ratio` | `Bugfix Commits` divided by `Commits`, 0 to 1 |
 
-A bugfix is **a heuristic**: a pattern on the message (`filters.bugfixPatterns`). Śliwerski, Zimmermann and Zeller (2005) link bug reports of a bug database to changes through bug numbers in the message; GitLens has no bug database. A pattern that is too wide counts commits that are no fix, and a project that does not write "fix" in its messages gets no fixes at all. Set the patterns of your project, see [Configuration](../configuration.md).
+**One rule says what a fix is:** the type of the ticket decides, and only when no ticket of the commit has a known type does the message.
+
+- **By the message** (always): a pattern matches (`filters.bugfixPatterns`). This is a heuristic. A pattern that is too wide counts commits that are no fix, and a project that does not write "fix" in its messages gets no fixes at all. Set the patterns of your project.
+- **By the ticket** (with a file of issue types): one of the tickets of the commit is a bug. Śliwerski, Zimmermann and Zeller (2005) link bug reports of a bug database to changes through bug numbers in the message; this is the same link with an export of your tracker. The type is the opinion of whoever reported the ticket.
+
+`Fix Source` in `gitlens_insight_commit_messages` says for every commit which of the two it was. See [Configuration](../configuration.md#types-of-tickets).
 
 ## Authors
 
@@ -59,5 +65,8 @@ A package is the package of the `package` declaration; its row is the sum or uni
 | `Authors` | the distinct people behind those commits |
 | `Majority Author Count` | as for a class, over the commits of the package |
 | `Co-Changed Packages` | the number of other packages that reach the limits of [Change Coupling](coupling.md) together with this package |
+| `Lines of Code` | the sum of `Lines of Code` over its classes |
+| `Days Since Last Change` | days from the last commit of any of its classes to the end of the read period |
+| `Bugfix Commit Ratio` | `Bugfix Commits` divided by `Commits`, 0 to 1 |
 
-Apart from `Lines Churned`, a package value is not the sum of its class values: a commit that touches several classes of a package counts once, and a person is one person.
+Apart from `Lines Churned` and `Lines of Code`, a package value is not the sum of its class values: a commit that touches several classes of a package counts once, and a person is one person.

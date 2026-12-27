@@ -19,6 +19,7 @@ data class ClassRow(
     val classMajorityAuthors: Int?,
     val activeAuthorsRatio: Double?,
     val fractalValue: Double?,
+    val loc: Int,
 )
 
 /** One row of `gitlens_packages`. */
@@ -31,6 +32,9 @@ data class PackageRow(
     val packageDistinctAuthors: Int,
     val packageMajorityAuthors: Int?,
     val coChangedPackagesCount: Int,
+    val linesOfCode: Long,
+    val daysSinceLastChange: Int?,
+    val bugfixRatio: Double?,
 )
 
 enum class CouplingType { INTRA_PACKAGE, CROSS_PACKAGE, CROSS_TECH }

@@ -7,11 +7,13 @@ import com.github.chriskn.gitlens.model.BugfixStormRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.ColumnType
+import com.github.chriskn.gitlens.model.CommitClassRow
 import com.github.chriskn.gitlens.model.CommitMessageRow
 import com.github.chriskn.gitlens.model.CommitRiskRow
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.FeatureClassRow
+import com.github.chriskn.gitlens.model.FeatureCommitRow
 import com.github.chriskn.gitlens.model.FeatureRow
 import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.InsightResults
@@ -83,6 +85,7 @@ object Tables {
             int(Metric.CLASS_MAJORITY_AUTHORS) { it.classMajorityAuthors },
             dec(Metric.ACTIVE_AUTHORS_RATIO) { it.activeAuthorsRatio },
             dec(Metric.FRACTAL_VALUE) { it.fractalValue },
+            int(Metric.LOC) { it.loc },
         ),
         order = compareBy<ClassRow> { it.classFqn }.thenBy { it.repoPath },
     )
@@ -98,6 +101,9 @@ object Tables {
             int(Metric.PACKAGE_DISTINCT_AUTHORS) { it.packageDistinctAuthors },
             int(Metric.PACKAGE_MAJORITY_AUTHORS) { it.packageMajorityAuthors },
             int(Metric.CO_CHANGED_PACKAGES_COUNT) { it.coChangedPackagesCount },
+            int(Metric.PACKAGE_LOC) { it.linesOfCode },
+            int(Metric.PACKAGE_DAYS_SINCE_LAST_CHANGE) { it.daysSinceLastChange },
+            dec(Metric.PACKAGE_BUGFIX_RATIO) { it.bugfixRatio },
         ),
         order = compareBy { it.packageName },
     )
@@ -237,6 +243,9 @@ object Tables {
             bool(Metric.HAS_BODY) { it.hasBody },
             int(Metric.CO_AUTHOR_COUNT) { it.coAuthorCount },
             bool(Metric.BIG_BANG) { it.bigBang },
+            bool(Metric.AUTOMATED_AUTHOR) { it.automatedAuthor },
+            text(Metric.ISSUE_TYPE) { it.issueType },
+            enum(Metric.FIX_SOURCE) { it.fixSource },
         ),
         order = compareBy { it.commitSha },
     )
@@ -267,6 +276,11 @@ object Tables {
             int(Metric.FEATURE_PACKAGE_COUNT) { it.packageCount },
             date(Metric.FEATURE_FIRST_COMMIT_DATE) { it.firstCommitDate },
             date(Metric.FEATURE_LAST_COMMIT_DATE) { it.lastCommitDate },
+            enum(Metric.ISSUE_KEY_KIND) { it.kind },
+            int(Metric.FEATURE_BUGFIX_COMMITS) { it.bugfixCommits },
+            int(Metric.COMMITS_FROM_MESSAGE) { it.commitsFromMessage },
+            int(Metric.COMMITS_FROM_MERGE) { it.commitsFromMerge },
+            text(Metric.FEATURE_ISSUE_TYPE) { it.issueType },
         ),
         order = compareBy { it.issueKey },
     )
@@ -282,6 +296,26 @@ object Tables {
         order = compareBy<FeatureClassRow> { it.issueKey }.thenBy { it.classFqn },
     )
 
+    val featureCommits = TableDef<FeatureCommitRow>(
+        fileBase = "gitlens_insight_feature_commits",
+        columns = listOf(
+            text(Metric.ISSUE_KEY) { it.issueKey },
+            text(Metric.COMMIT_SHA) { it.commitSha },
+            enum(Metric.KEY_SOURCE) { it.source },
+        ),
+        order = compareBy<FeatureCommitRow> { it.issueKey }.thenBy { it.commitSha },
+    )
+
+    val commitClasses = TableDef<CommitClassRow>(
+        fileBase = "gitlens_insight_commit_classes",
+        columns = listOf(
+            text(Metric.COMMIT_SHA) { it.commitSha },
+            text(Metric.CLASS_FQN) { it.classFqn },
+            text(Metric.REPO_PATH) { it.repoPath },
+        ),
+        order = compareBy<CommitClassRow> { it.commitSha }.thenBy { it.classFqn }.thenBy { it.repoPath },
+    )
+
     val authors = TableDef<AuthorRow>(
         fileBase = "gitlens_insight_authors",
         columns = listOf(
@@ -290,6 +324,7 @@ object Tables {
             date(Metric.AUTHOR_LAST_COMMIT_DATE) { it.lastCommitDate },
             int(Metric.AUTHOR_COMMIT_COUNT) { it.commitCount },
             int(Metric.AUTHOR_CLASS_COUNT) { it.classCount },
+            bool(Metric.AUTOMATED_AUTHOR) { it.automatedAuthor },
         ),
         order = compareBy { it.author },
     )
@@ -385,6 +420,8 @@ object Tables {
         commitRisk,
         features,
         featureClasses,
+        featureCommits,
+        commitClasses,
         authors,
         authorGraph,
         crossOwnerChanges,
@@ -418,6 +455,8 @@ object Tables {
         w.commitRisk?.let { add(TableData(commitRisk, it)) }
         w.features?.let { add(TableData(features, it)) }
         w.featureClasses?.let { add(TableData(featureClasses, it)) }
+        w.featureCommits?.let { add(TableData(featureCommits, it)) }
+        w.commitClasses?.let { add(TableData(commitClasses, it)) }
         w.authors?.let { add(TableData(authors, it)) }
         w.authorEdges?.let { add(TableData(authorGraph, it)) }
         w.crossOwnerChanges?.let { add(TableData(crossOwnerChanges, it)) }

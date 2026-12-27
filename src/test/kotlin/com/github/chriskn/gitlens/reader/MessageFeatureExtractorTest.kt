@@ -169,4 +169,16 @@ class MessageFeatureExtractorTest {
         assertThat(f.ignored).isFalse()
         assertThat(f.issueKeys).isEmpty()
     }
+
+    @Test
+    fun `a number is a pull request where a squash or a merge writes it`() {
+        val extractor = MessageFeatureExtractor(SettingsLoader.defaults())
+
+        assertThat(extractor.pullRequestIn("Add login (#12)\n\nsee #3")).isEqualTo("#12")
+        assertThat(extractor.pullRequestIn("Merge pull request #13 from org/login")).isEqualTo("#13")
+        assertThat(extractor.pullRequestIn("Merge pull request #13 from org/x (#14)")).isEqualTo("#14")
+        assertThat(extractor.pullRequestIn("Fix #12")).isNull()
+        assertThat(extractor.pullRequestIn("Add (#12) login\n\n(#13)")).isNull()
+        assertThat(extractor.pullRequestIn("")).isNull()
+    }
 }

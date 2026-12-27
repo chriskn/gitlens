@@ -4,6 +4,8 @@ import java.util.regex.PatternSyntaxException
 
 private const val SHOWN_PATTERN_LENGTH = 60
 private const val MAX_RISK_SCORE = 10.0
+private val ADDRESS = Regex("""https?://[^\s/"'<>{}]+(/[^\s"'<>]*)?""")
+private val PLACEHOLDER = Regex("""\{[^}]*}""")
 
 /** Collects the messages of the checks; each helper checks one kind of value and adds a message when it fails. */
 internal class ErrorCollector {
@@ -24,12 +26,14 @@ internal class ErrorCollector {
     fun duration(key: String, value: String) = check(key) { DurationParser.parseDuration(value) }
 
     fun patterns(key: String, values: List<String>) {
-        values.forEachIndexed { i, p ->
-            try {
-                Regex(p)
-            } catch (e: PatternSyntaxException) {
-                add("$key[$i]: invalid regular expression '${p.take(SHOWN_PATTERN_LENGTH)}': ${e.description}")
-            }
+        values.forEachIndexed { i, p -> pattern("$key[$i]", p) }
+    }
+
+    fun pattern(key: String, value: String) {
+        try {
+            Regex(value)
+        } catch (e: PatternSyntaxException) {
+            add("$key: invalid regular expression '${value.take(SHOWN_PATTERN_LENGTH)}': ${e.description}")
         }
     }
 
@@ -61,6 +65,7 @@ internal class SettingsValidator(private val s: Settings) {
         insightLists()
         insightLimits()
         insightWeights()
+        links()
         anonymize()
         return e.errors
     }
@@ -100,6 +105,14 @@ internal class SettingsValidator(private val s: Settings) {
             }
         }
         e.patterns("insights.issueKeyPatterns", i.issueKeyPatterns)
+        e.patterns("insights.automationPatterns", i.automationPatterns)
+        val t = i.issueTypes
+        if (t.file?.isBlank() == true) e.add("insights.issueTypes.file: must not be empty; leave it out for no file.")
+        if (t.keyColumn.isBlank()) e.add("insights.issueTypes.keyColumn: must not be empty.")
+        if (t.typeColumn.isBlank()) e.add("insights.issueTypes.typeColumn: must not be empty.")
+        if (t.bugTypes.isEmpty() || t.bugTypes.any { it.isBlank() }) {
+            e.add("insights.issueTypes.bugTypes: must name at least one type and no empty one.")
+        }
         if (i.conventionalCommits.types.any { it.isBlank() }) {
             e.add("insights.conventionalCommits.types: a type must not be empty.")
         }
@@ -146,6 +159,29 @@ internal class SettingsValidator(private val s: Settings) {
                 "insights.historyRisk: refactorAbove and superviseAbove must lie between 0 and 10 and " +
                     "refactorAbove must be larger (was ${h.refactorAbove} and ${h.superviseAbove})."
             )
+        }
+    }
+
+    private fun links() {
+        s.links.commit?.let { address("links.commit", it, "{sha}") }
+        s.links.issueKeys.forEachIndexed { i, link ->
+            e.pattern("links.issueKeys[$i].pattern", link.pattern)
+            address("links.issueKeys[$i].url", link.url, "{key}", "{number}")
+        }
+    }
+
+    /** An address is http or https with a host, and holds at least one of [placeholders] and no other. */
+    private fun address(key: String, url: String, vararg placeholders: String) {
+        if (!ADDRESS.matches(url)) {
+            e.add(
+                "$key: must be an address that starts with http:// or https://, was '${url.take(
+                    SHOWN_PATTERN_LENGTH
+                )}'."
+            )
+        }
+        val used = PLACEHOLDER.findAll(url).map { it.value }.toSet()
+        if (used.isEmpty() || !placeholders.toSet().containsAll(used)) {
+            e.add("$key: must hold ${placeholders.joinToString(" or ")} and no other placeholder.")
         }
     }
 

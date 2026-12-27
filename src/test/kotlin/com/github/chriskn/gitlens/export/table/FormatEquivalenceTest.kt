@@ -47,17 +47,18 @@ class FormatEquivalenceTest {
             0.6666666,
             1,
             1.0,
-            0.4444
+            0.4444,
+            30
         ),
         ClassRow(
             "a.\"Odd, name\" & " +
                 "<co>",
-            "a", "src/a/Odd,Name.java", 0, 0, 0, 0, 0, null, null, null, 0, null, null, null, null, null
+            "a", "src/a/Odd,Name.java", 0, 0, 0, 0, 0, null, null, null, 0, null, null, null, null, null, 0
         ),
     )
     private val packages = listOf(
-        PackageRow("a", 2, 3, 12, 1, 2, 1, 1),
-        PackageRow("(default)", 1, 0, 0, 0, 0, null, 0)
+        PackageRow("a", 2, 3, 12, 1, 2, 1, 1, 30, 4, 1.0 / 3),
+        PackageRow("(default)", 1, 0, 0, 0, 0, null, 0, 0, null, null)
     )
     private val coupling = listOf(CouplingRow("a.B", "b.C", 4, 5, 6, 4 / 5.5, 4.0 / 7, CouplingType.CROSS_PACKAGE))
 
@@ -65,6 +66,7 @@ class FormatEquivalenceTest {
         1, "0.2.0", "0123456789abcdef", "main", "2026-11-27T10:00:00Z", null, "2026-11-26", 10, 2,
         FilteredByReason(1, 1),
         0, 3, 1, 0.5, 2,
+        4, 3, 5, 1, 7, 2, 3, 2, 3, 1, 9, null,
         listOf("churn_size"), "pseudonymize", "salt1", "hash", JsonObject(emptyMap()),
     )
 
@@ -237,7 +239,7 @@ class FormatEquivalenceTest {
         val empty: List<TableData<*>> = listOf(TableData(Tables.classes, emptyList<ClassRow>()))
         val file = ExcelWriter.write(dir, summary, empty)
         XSSFWorkbook(Files.newInputStream(file)).use { wb ->
-            assertThat(wb.getSheet("classes").getRow(0).physicalNumberOfCells).isEqualTo(17)
+            assertThat(wb.getSheet("classes").getRow(0).physicalNumberOfCells).isEqualTo(18)
         }
         assertThat(HtmlReportWriter.render(summary, empty)).contains("File Path")
     }

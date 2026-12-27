@@ -6,6 +6,22 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- `insight_features` has `Issue Key Kind` (pull request, ticket or unknown), `Bugfix Commits`, `Commits From Message` and `Commits From Merge`.
+- New table `insight_feature_commits`: the trace from an issue key to its commits.
+- New table `insight_commit_classes`: the trace from a commit to the classes it changed.
+- `Lines of Code` in `classes`; `Lines of Code`, `Days Since Last Change` and `Bugfix Commit Ratio` in `packages`.
+- `Automated Author` in `insight_commit_messages` and `insight_authors` marks bots, found by the new `insights.automationPatterns`.
+- The summary says how the repository works: commits of the main branch by merge, squash and direct, commits with a ticket, a pull request or any key, commits by bots.
+- `links` in the configuration takes addresses for commits and issue keys, for the HTML report.
+- `insights.issueTypes` reads the types of the tickets from a CSV export: the ticket then decides what a fix is, the message only without a known ticket. New: `Issue Type` and `Fix Source` in `insight_commit_messages`, `Issue Type` in `insight_features`, four fields in the summary.
+
+### Changed
+
+- A commit that names a ticket also belongs to the pull request that brought it in, so `insight_features` lists more keys and some have more commits.
+- A table with more rows than a sheet of Excel holds is cut in the workbook, with a warning.
+
 ## [0.4.0] - 2026-12-27
 
 ### Breaking changes

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Collections
 
 class TablesTest {
 
@@ -29,19 +30,20 @@ class TablesTest {
         commitCountTotal = 12, linesAdded = 400, linesDeleted = 150, linesChurned = 550,
         bugfixCommitCount = 3, bugfixRatio = ratio, daysSinceFirstCommit = 700, daysSinceLastChange = 12,
         distinctAuthorsTotal = 4, mainAuthor = "author-1a2b3c4d", ownershipRatio = 0.5,
-        classMajorityAuthors = 2, activeAuthorsRatio = 1.0, fractalValue = 0.625,
+        classMajorityAuthors = 2, activeAuthorsRatio = 1.0, fractalValue = 0.625, loc = 120,
     )
 
     // ------------------------------------------------------------------ the contract
 
     @Test
-    fun `the class table has the 17 columns of the contract in order`() {
+    fun `the class table has the 18 columns of the contract in order`() {
         assertThat(Tables.classes.header).isEqualTo(
             listOf(
                 "Class", "Package", "File Path", "Commits", "Lines Added",
                 "Lines Deleted", "Lines Churned", "Bugfix Commits", "Bugfix Commit Ratio", "Days Since First Commit",
                 "Days Since Last Change", "Authors", "Main Author By Commits",
                 "Main Author Commit Ratio", "Majority Author Count", "Active Authors Ratio", "Fractal Value",
+                "Lines of Code",
             )
         )
     }
@@ -58,6 +60,9 @@ class TablesTest {
                 "Authors",
                 "Majority Author Count",
                 "Co-Changed Packages",
+                "Lines of Code",
+                "Days Since Last Change",
+                "Bugfix Commit Ratio",
             )
         )
     }
@@ -110,7 +115,7 @@ class TablesTest {
         val csv = CsvWriter.render(Tables.classes, listOf(classRow())).lines()[1]
         assertThat(csv.contains(",0.250,")).describedAs("%s", csv).isTrue()
         assertThat(csv.contains(",0.500,")).describedAs("%s", csv).isTrue()
-        assertThat(csv.endsWith(",1.000,0.625")).describedAs("%s", csv).isTrue()
+        assertThat(csv.endsWith(",1.000,0.625,120")).describedAs("%s", csv).isTrue()
         assertThat(csv.contains(",400,150,550,")).describedAs("%s", csv).isTrue()
     }
 
@@ -180,7 +185,9 @@ class TablesTest {
 
     @Test
     fun `json carries the schema version, the table name, the columns and the rows`() {
-        val doc = parse(JsonTableWriter.render(Tables.packages, listOf(PackageRow("a.b", 3, 10, 500, 2, 4, 2, 1))))
+        val doc = parse(
+            JsonTableWriter.render(Tables.packages, listOf(PackageRow("a.b", 3, 10, 500, 2, 4, 2, 1, 900, 5, 0.2)))
+        )
         assertThat(doc["schemaVersion"]!!.jsonPrimitive.content.toInt()).isEqualTo(SCHEMA_VERSION)
         assertThat(doc["table"]!!.jsonPrimitive.content).isEqualTo("packages")
         assertThat(
@@ -244,5 +251,15 @@ class TablesTest {
     fun `a metric that is not a number fails loudly`() {
         assertThrows<IllegalArgumentException> { MetricText.decimal(Double.NaN) }
         assertThrows<IllegalArgumentException> { MetricText.decimal(Double.POSITIVE_INFINITY) }
+    }
+
+    @Test
+    fun `a table that does not fit into a sheet is named`() {
+        val row = PackageRow("a", 1, 1, 1, 0, 1, 1, 0, 1, 0, 0.0)
+        val fits = TableData(Tables.packages, Collections.nCopies(1_048_575, row))
+        val tooLong = TableData(Tables.packages, Collections.nCopies(1_048_576, row))
+
+        assertThat(ExcelWriter.cutTables(listOf(fits))).isEmpty()
+        assertThat(ExcelWriter.cutTables(listOf(tooLong))).containsExactly("packages")
     }
 }

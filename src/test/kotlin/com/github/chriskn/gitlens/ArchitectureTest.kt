@@ -85,17 +85,18 @@ class ArchitectureTest {
     }
 
     /**
-     * What a fix is, how many days a date is old and which hour is late is decided in the facts builder. An insight
-     * reads the value; the files besides the builder define the function, or read, check and explain the setting.
+     * What a fix is, is decided in the model and by the file of issue types; how many days a date is old and which
+     * hour is late, in the facts builders. An insight reads the value; the other files define the function, or read,
+     * check and explain the setting.
      */
     @Test
     fun `values of the facts are not derived again`() {
         val owners = mapOf(
-            Regex("""features\.bugfix""") to setOf("FactsBuilder.kt"),
+            Regex("""features\.bugfix""") to setOf("History.kt"),
             // with a date and an end; the function of the same name of a duration has one argument
             Regex("""daysBefore\([^,)]*,""") to setOf("FactsBuilder.kt", "FileHistory.kt"),
             Regex("""lateNightHours""") to setOf(
-                "FactsBuilder.kt",
+                "CommitFactsBuilder.kt",
                 "Settings.kt",
                 "SettingsValidator.kt",
                 "TypedSettings.kt",
@@ -107,7 +108,7 @@ class ArchitectureTest {
                 paths.filter { it.toString().endsWith(".kt") && codeOf(it).any(derived::containsMatchIn) }
                     .map { it.fileName.toString() }.toList()
             }
-            assertThat(users).describedAs("files that match $derived").contains("FactsBuilder.kt").isSubsetOf(allowed)
+            assertThat(users).describedAs("files that match $derived").isNotEmpty().isSubsetOf(allowed)
         }
     }
 
