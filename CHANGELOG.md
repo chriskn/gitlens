@@ -6,12 +6,14 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
 ### Breaking changes
 
 - **Schema version 2:** `check`, `diff` and `offboard` refuse reports of version 1.
 - **Labels instead of ids:** CSV, Excel and HTML headers are labels (`lines_churned` is `Lines Churned`), JSON keys are their camel-case form (`linesChurned`). A JSON table lists its columns with `key`, `label` and `type`; all columns are in [Files and columns](https://chriskn.github.io/gitlens/reports/files/). Names that changed their wording:
 
-  | 0.3.1 | now |
+  | 0.3.1 | 0.4.0 |
   |---|---|
   | `class_fqn`, `package_name`, `repo_path` | Class, Package, File Path |
   | `commit_count_total`, `distinct_authors_total` | Commits, Authors |
