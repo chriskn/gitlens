@@ -25,7 +25,7 @@ private class InsightStep<T : Any>(
  * The steps of the insights that are enabled: one step per insight, the shared ones (ownership, work context, churn
  * base) once, and a last step that collects the rows in [InsightResults]. A disabled insight has no step, so its input
  * is not computed. The order of the list is the order in which the steps run; the needs of a step are checked by the
- * pipeline, so `history_risk_score` after `ownership_doa` follows from its inputs and not from a hand-made chain.
+ * pipeline, so `churn_size` after `commit_risk` follows from its inputs and not from a hand-made chain.
  */
 // one factory function per insight; the list is the catalogue of the insights
 @Suppress("TooManyFunctions")
@@ -33,12 +33,11 @@ object InsightSteps {
 
     private val WORK = setOf("commit_risk", "commit_messages", "features", "authors", "author_graphs")
 
-    /** True when a step of the blame chain is needed: both ownership insights read the blame. */
-    fun needsBlame(enabled: Set<String>): Boolean = "ownership_doa" in enabled || "history_risk_score" in enabled
+    /** True when the blame chain is needed: only the ownership reads the blame. */
+    fun needsBlame(enabled: Set<String>): Boolean = "ownership_doa" in enabled
 
     fun of(enabled: Set<String>): List<Step<*>> = buildList {
         if (needsBlame(enabled)) add(ownership())
-        if ("history_risk_score" in enabled) add(historyRisk())
         if (enabled.any { it in WORK }) add(workContext())
         if ("churn_size" in enabled || "commit_risk" in enabled) add(churnBase())
         if ("commit_risk" in enabled) add(commitRisk())
@@ -70,19 +69,6 @@ object InsightSteps {
             r[BlameStage.TEXT_FILES].keys.filter { it !in sourcePaths }.map { OwnershipElement(it, "", it) }
         OwnershipInsight(r[RunInput.SETTINGS], r[WindowStage.WINDOW].end)
             .analyze(elements, r[MetricsStage.FACTS], r[BlameStage.BLAME_BY_AUTHOR].lines)
-    }
-
-    private fun historyRisk() = InsightStep(
-        "HistoryRisk",
-        InsightStage.HISTORY_RISK,
-        setOf(RunInput.SETTINGS, IndexStage.SOURCES, MetricsStage.FACTS, InsightStage.OWNERSHIP),
-    ) { r ->
-        HistoryRiskInsight(r[RunInput.SETTINGS])
-            .analyze(
-                r[IndexStage.SOURCES].files,
-                r[MetricsStage.FACTS],
-                r[InsightStage.OWNERSHIP].rows.associateBy { it.repoPath }
-            )
     }
 
     private fun workContext() = InsightStep(
@@ -169,7 +155,6 @@ object InsightSteps {
     /** The insight names that [collect] gathers, with the stage that produces each, in the order of the contract. */
     private val COLLECTED: Map<String, ResultKey<*>> = linkedMapOf(
         "ownership_doa" to InsightStage.OWNERSHIP,
-        "history_risk_score" to InsightStage.HISTORY_RISK,
         "churn_size" to InsightStage.CHURN_SIZE,
         "repeat_offenders" to InsightStage.REPEAT_OFFENDERS,
         "bugfix_storms" to InsightStage.BUGFIX_STORMS,
@@ -203,7 +188,6 @@ object InsightSteps {
                 ),
                 ownershipDoa = ownership?.rows,
                 truckFactor = ownership?.truckFactors,
-                historyRisk = pick("history_risk_score", InsightStage.HISTORY_RISK),
                 churnSize = pick("churn_size", InsightStage.CHURN_SIZE),
                 repeatOffenders = pick("repeat_offenders", InsightStage.REPEAT_OFFENDERS),
                 bugfixStorms = pick("bugfix_storms", InsightStage.BUGFIX_STORMS),

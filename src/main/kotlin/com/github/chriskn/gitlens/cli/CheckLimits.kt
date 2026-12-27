@@ -18,12 +18,11 @@ internal fun CheckSettings.thresholds() = CheckThresholds(
     minTruckFactor = minTruckFactor,
     inactive = inactiveRatio.limits(),
     singleAuthor = ShareLimits(singleAuthorRatio.warn, null),
-    refactor = refactorRatio.limits(),
 )
 
 private fun RatioLimits.limits() = ShareLimits(warn, fail)
 
-/** The limits of the run that wrote [report]; a report from before they were in the configuration gets the defaults. */
+/** The limits of the run that wrote [report]; a summary without them gets the defaults. */
 internal fun limitsOf(report: Report): CheckThresholds {
     val section = (report.summary["config"] as? JsonObject)?.get("check")
         ?: return SettingsLoader.defaults().check.thresholds()

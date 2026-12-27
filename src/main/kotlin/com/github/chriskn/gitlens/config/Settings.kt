@@ -65,7 +65,6 @@ data class InsightSettings(
     val repeatOffenders: RepeatOffenderSettings,
     val bugfixStorm: BugfixStormSettings,
     val commitRisk: CommitRiskSettings,
-    val historyRisk: HistoryRiskSettings,
 )
 
 /** The CSV [file] with the types of the tickets, its two columns, and the types that make a commit a fix. */
@@ -106,29 +105,12 @@ data class CommitRiskWeights(
     val newToModule: Double,
 )
 
-@Serializable
-data class HistoryRiskSettings(
-    val weights: HistoryRiskWeights,
-    val refactorAbove: Double,
-    val superviseAbove: Double,
-)
-
-@Serializable
-data class HistoryRiskWeights(
-    val relChurn: Double,
-    val minorCount: Double,
-    val invDoaAuthorCount: Double,
-    val fractalValue: Double,
-    val mainAuthorInactive: Double,
-)
-
 /** The limits that `gitlens check` and the checks of the HTML report apply to the numbers of a run. */
 @Serializable
 data class CheckSettings(
     val minTruckFactor: Int,
     val inactiveRatio: RatioLimits,
     val singleAuthorRatio: RatioWarning,
-    val refactorRatio: RatioLimits,
 )
 
 /** A share above [warn] is a warning, above [fail] a failure; null is no limit. */
@@ -153,7 +135,7 @@ data class AnonymizeSettings(
 /** The names accepted in `insights.enabled`. */
 val KNOWN_INSIGHTS: Set<String> = linkedSetOf(
     "churn_size", "ownership_doa", "repeat_offenders", "bugfix_storms", "commit_risk",
-    "commit_messages", "features", "authors", "author_graphs", "history_risk_score",
+    "commit_messages", "features", "authors", "author_graphs",
 )
 
 val ANONYMIZE_MODES: Set<String> = linkedSetOf("pseudonymize", "role-only", "off")

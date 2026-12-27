@@ -40,28 +40,16 @@ code, .mono { font-family: var(--mono); font-size: 0.93em; }
 .lv-low { background: var(--level-low-bg); color: var(--level-low); }
 .lv-good { background: var(--level-good-bg); color: var(--level-good); }
 .lv-ok { background: var(--level-ok-bg); color: var(--level-ok); }
-/* a number in a table cell takes the colour of its level; the background stays */
-.lt-critical { color: var(--level-critical); }
-.lt-high { color: var(--level-high); }
-.lt-medium { color: var(--level-medium); }
-.lt-low { color: var(--level-low); }
-.lt-critical a, .lt-high a, .lt-medium a { color: inherit; }
 .lvf-critical { background: var(--level-critical); }
 .lvf-high { background: var(--level-high); }
 .lvf-medium { background: var(--level-medium-fill); }
 .lvf-low { background: var(--level-low); }
 .lvf-good { background: var(--level-good); }
 .lvf-ok { background: var(--level-ok); }
-.chip.shape-critical::before, .sev.shape-critical::before { content: '▲ '; }
-.chip.shape-high::before, .sev.shape-high::before { content: '◆ '; }
-.chip.shape-medium::before, .sev.shape-medium::before { content: '■ '; }
-.chip.shape-low::before, .sev.shape-low::before { content: '● '; }
-/* severity in a table: the badge of the summary (shape, text and tint) */
-.sev { display: inline-block; padding: 0 var(--space-2); line-height: 22px; border-radius: 11px; font-size: var(--fs-1); font-weight: 600; letter-spacing: 0.02em; }
-.sev.lt-critical { background: var(--level-critical-bg); }
-.sev.lt-high { background: var(--level-high-bg); }
-.sev.lt-medium { background: var(--level-medium-bg); }
-.sev.lt-low { background: var(--level-low-bg); }
+.chip.shape-critical::before { content: '▲ '; }
+.chip.shape-high::before { content: '◆ '; }
+.chip.shape-medium::before { content: '■ '; }
+.chip.shape-low::before { content: '● '; }
 
 /* controls share one height, frame, hover and focus, so a toolbar lines up. The states use :where(), so the own
    style of a component (a class) always wins over them */

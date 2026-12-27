@@ -13,13 +13,13 @@ import { hasIssueTypes, loadRun, setting } from '../run';
 const loaded = guard(() => ({ legend: loadFile('metrics_legend'), run: loadRun() }));
 const files = legendFiles();
 const TITLES: Record<string, string> = {
-  'coupling-packages': 'Coupling of packages', 'coupling-classes': 'Coupling of classes', 'churn-size': 'Churn size', 'repeat-offenders': 'Repeat offenders', 'bugfix-storms': 'Fix storms', 'history-risk': 'History risk',
+  'coupling-packages': 'Coupling of packages', 'coupling-classes': 'Coupling of classes', 'churn-size': 'Churn size', 'repeat-offenders': 'Repeat offenders', 'bugfix-storms': 'Fix storms',
   'truck-factor': 'Truck factor', 'author-graph': 'Pairs of authors', 'cross-owner': 'Changes on files of others', 'late-night': 'Late night and weekend', 'work-items': 'Work items', metrics_legend: 'Legend'
 };
 const title = (file: string) => TITLES[file] ?? file.charAt(0).toUpperCase() + file.slice(1);
 // the order of the pages: where a table is shown
-const ORDER = ['classes', 'packages', 'churn-size', 'repeat-offenders', 'bugfix-storms', 'history-risk', 'coupling-packages', 'coupling-classes', 'ownership', 'truck-factor', 'authors', 'author-graph', 'cross-owner', 'late-night', 'commits', 'work-items', 'summary', 'metrics_legend'];
-const PAGE_OF: Record<string, string> = { classes: 'metrics', packages: 'metrics', 'churn-size': 'risks', 'repeat-offenders': 'risks', 'bugfix-storms': 'risks', 'history-risk': 'risks', 'coupling-packages': 'coupling', 'coupling-classes': 'coupling', ownership: 'ownership', 'truck-factor': 'ownership', authors: 'authors', 'author-graph': 'authors', 'cross-owner': 'authors', 'late-night': 'authors', commits: 'commits', 'work-items': 'work-items' };
+const ORDER = ['classes', 'packages', 'churn-size', 'repeat-offenders', 'bugfix-storms', 'coupling-packages', 'coupling-classes', 'ownership', 'truck-factor', 'authors', 'author-graph', 'cross-owner', 'late-night', 'commits', 'work-items', 'summary', 'metrics_legend'];
+const PAGE_OF: Record<string, string> = { classes: 'metrics', packages: 'metrics', 'churn-size': 'risks', 'repeat-offenders': 'risks', 'bugfix-storms': 'risks', 'coupling-packages': 'coupling', 'coupling-classes': 'coupling', ownership: 'ownership', 'truck-factor': 'ownership', authors: 'authors', 'author-graph': 'authors', 'cross-owner': 'authors', 'late-night': 'authors', commits: 'commits', 'work-items': 'work-items' };
 
 const tab = ref(parseParams(window.location.search).tab === 'limits' ? 'limits' : 'columns');
 const words = ref('');
@@ -48,8 +48,6 @@ const LIMITS: [string, string, string][] = [
   ['DoA Main Author Inactive', 'Inactive without a commit within this time', 'insights.mainAuthorInactivePeriod'],
   ['Blame Minor Contributors', 'A minor contributor has a smaller share of the lines', 'insights.ownership.majorCutoff'],
   ['Truck Factor', 'Authors are removed until a smaller share of the files has an author', 'insights.truckFactor.coverage'],
-  ['History Risk Class', 'REFACTOR above', 'insights.historyRisk.refactorAbove'],
-  ['History Risk Class', 'SUPERVISE above', 'insights.historyRisk.superviseAbove'],
   ['Big Bang Commit', 'More files than', 'insights.bigBang.maxFiles'],
   ['Big Bang Commit', 'or more lines than', 'insights.bigBang.maxLines'],
   ['No Issue Key', 'Counts from this share of commits with a key', 'insights.commitRisk.minIssueKeyShare'],

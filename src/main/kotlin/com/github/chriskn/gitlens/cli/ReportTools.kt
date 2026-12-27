@@ -15,9 +15,8 @@ import com.github.chriskn.gitlens.model.OwnershipFlags
 import kotlinx.serialization.json.JsonObject
 
 /**
- * `gitlens check`: limits on the numbers of a report. `truck-factor-min` and the inactive and single-author ratios need
- * `ownership_doa` (a run with `--blame`), `history-risk-refactor-ratio` needs `history_risk_score`. A rule whose
- * insight is not in the report is skipped and named, it is not passed silently.
+ * `gitlens check`: limits on the numbers of a report. The rules need `ownership_doa` (a run with `--blame`). A rule
+ * whose insight is not in the report is skipped and named, it is not passed silently.
  */
 class ReportChecker(private val report: Report, private val limits: CheckThresholds) {
 
@@ -27,8 +26,6 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
                 ?.let { it.int(Metric.TRUCK_FACTOR) ?: 0 },
             ownership = report.table("insight_ownership_doa")?.filter { it.text(Metric.DOA_MAIN_AUTHOR) != null }
                 ?.map { OwnershipFlags(it.flag(Metric.MAIN_AUTHOR_INACTIVE), it.flag(Metric.SINGLE_AUTHOR_FILE)) },
-            refactor = report.table("insight_history_risk_score")
-                ?.map { it.text(Metric.HISTORY_RISK_CLASS) == "REFACTOR" },
         )
     )
 }
@@ -39,27 +36,27 @@ private fun projectTruckFactor(report: Report): Int? = report.table("insight_tru
 /** A value in report A and in report B. */
 class BeforeAfter<T>(val before: T, val after: T)
 
-/** The classes that became a risk in report B and the classes that stopped being one. */
-class RiskMovement(val new: List<String>, val resolved: List<String>)
+/** The classes whose main author is inactive only in report B and those whose main author no longer is. */
+class InactiveMovement(val new: List<String>, val resolved: List<String>)
 
 /** The numbers of the summary of `gitlens diff`, each in report A and in report B. */
-class SummaryChange(val classes: BeforeAfter<Int>, val truckFactor: BeforeAfter<Int?>, val refactor: BeforeAfter<Int?>)
+class SummaryChange(val classes: BeforeAfter<Int>, val truckFactor: BeforeAfter<Int?>)
 
 /** What changed between two reports of the same repository (`gitlens diff`). */
 class ReportDelta(
     val labels: BeforeAfter<String>,
     val notes: List<String>,
     val summary: SummaryChange,
-    val risk: RiskMovement,
+    val inactive: InactiveMovement,
     val churnGainers: List<Triple<String, Long, Long>>,
 )
 
 /**
- * `gitlens diff`: compares two report directories. A class is a new risk when it is REFACTOR in B but was not in A (or
- * did not exist) or when its main author is inactive in B but was not in A; resolved is the opposite. The biggest churn
- * gainers are the classes with the largest rise of `Lines Churned`. The classes are compared by name: the files of one
- * name are one class with the sum of their churn, REFACTOR when one of them is. The summary counts every file. Reports
- * of different periods are compared as they are and the note says so.
+ * `gitlens diff`: compares two report directories. A class is new with an inactive main author when that holds in B
+ * but not in A (or it did not exist there); resolved is the opposite. The biggest churn gainers are the classes with
+ * the largest rise of `Lines Churned`. The classes are compared by name: the files of one name are one class with the
+ * sum of their churn, and one file with an inactive main author is enough. The summary counts every file. Reports of
+ * different periods are compared as they are and the note says so.
  */
 class ReportDiff(private val a: Report, private val b: Report) {
 
@@ -71,25 +68,14 @@ class ReportDiff(private val a: Report, private val b: Report) {
         .groupBy { it.text(Metric.CLASS_FQN)!! }
         .mapValues { (_, files) -> files.sumOf { it.number(Metric.LINES_CHURNED)?.toLong() ?: 0L } }
 
-    /** Whether a file is REFACTOR, by class name with an entry for every file. */
-    private fun risk(r: Report): Map<String, List<Boolean>>? = r.table("insight_history_risk_score")
-        ?.groupBy({ it.text(Metric.CLASS_FQN)!! }, { it.text(Metric.HISTORY_RISK_CLASS) == "REFACTOR" })
-
     /** Whether the main author of a file is inactive, by class name or path with an entry for every file. */
     private fun inactive(r: Report): Map<String, List<Boolean>>? = r.table("insight_ownership_doa")
         ?.groupBy({ it.text(Metric.CLASS_FQN)!! }, { it.flag(Metric.MAIN_AUTHOR_INACTIVE) })
 
     fun diff(): ReportDelta {
-        val riskA = risk(a)
-        val riskB = risk(b)
         val inactiveA = inactive(a)
         val inactiveB = inactive(b)
-        val notes = notes(riskA == null || riskB == null, inactiveA == null || inactiveB == null)
-
-        val newRisk = sortedSetOf<String>()
-        val resolved = sortedSetOf<String>()
-        if (riskA != null && riskB != null) movements(riskA, riskB, newRisk, resolved)
-        if (inactiveA != null && inactiveB != null) movements(inactiveA, inactiveB, newRisk, resolved)
+        val notes = notes(inactiveA == null || inactiveB == null)
 
         return ReportDelta(
             labels = BeforeAfter(label(a), label(b)),
@@ -97,23 +83,16 @@ class ReportDiff(private val a: Report, private val b: Report) {
             summary = SummaryChange(
                 classes = BeforeAfter(a.table("classes").orEmpty().size, b.table("classes").orEmpty().size),
                 truckFactor = BeforeAfter(projectTruckFactor(a), projectTruckFactor(b)),
-                refactor = BeforeAfter(
-                    riskA?.values?.sumOf { files -> files.count { it } },
-                    riskB?.values?.sumOf { files -> files.count { it } }
-                ),
             ),
-            risk = RiskMovement(newRisk.toList(), resolved.toList()),
+            inactive = movement(inactiveA, inactiveB),
             churnGainers = gainers(churnOf(a), churnOf(b)),
         )
     }
 
-    private fun notes(riskMissing: Boolean, ownershipMissing: Boolean): List<String> {
+    private fun notes(ownershipMissing: Boolean): List<String> {
         val notes = ArrayList<String>()
         if (a.summaryValue(Metric.WINDOW_START_DATE) != b.summaryValue(Metric.WINDOW_START_DATE)) {
             notes.add("The periods start on different days; churn values are not directly comparable.")
-        }
-        if (riskMissing) {
-            notes.add("History risk is not in both reports; REFACTOR counts and risk changes are left out.")
         }
         if (ownershipMissing) {
             notes.add("Ownership is not in both reports; inactive main authors are left out.")
@@ -121,16 +100,14 @@ class ReportDiff(private val a: Report, private val b: Report) {
         return notes
     }
 
-    /** What became a risk and what stopped being one although it still exists. */
-    private fun movements(
-        before: Map<String, List<Boolean>>,
-        after: Map<String, List<Boolean>>,
-        newRisk: MutableSet<String>,
-        resolved: MutableSet<String>,
-    ) {
-        fun Map<String, List<Boolean>>.isRisk(name: String) = this[name].orEmpty().any { it }
-        for (name in after.keys) if (after.isRisk(name) && !before.isRisk(name)) newRisk.add(name)
-        for (name in before.keys) if (before.isRisk(name) && name in after && !after.isRisk(name)) resolved.add(name)
+    /** What became inactive and what stopped being so although it still exists; nothing without both tables. */
+    private fun movement(before: Map<String, List<Boolean>>?, after: Map<String, List<Boolean>>?): InactiveMovement {
+        if (before == null || after == null) return InactiveMovement(emptyList(), emptyList())
+        fun Map<String, List<Boolean>>.isInactive(name: String) = this[name].orEmpty().any { it }
+        return InactiveMovement(
+            new = after.keys.filter { after.isInactive(it) && !before.isInactive(it) }.sorted(),
+            resolved = before.keys.filter { before.isInactive(it) && it in after && !after.isInactive(it) }.sorted(),
+        )
     }
 
     private fun gainers(before: Map<String, Long>, after: Map<String, Long>) = after.mapNotNull { (cls, churn) ->

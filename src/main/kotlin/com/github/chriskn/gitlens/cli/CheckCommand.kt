@@ -50,14 +50,6 @@ class CheckCommand : CliktCommand(name = "check") {
         "--warn-inactive-ratio",
         help = "Warn above this share."
     ).double().restrictTo(0.0..1.0)
-    private val failRefactor by option(
-        "--fail-refactor-ratio",
-        help = "Fail above this share of REFACTOR classes (deprecated, no limit by default)."
-    ).double().restrictTo(0.0..1.0)
-    private val warnRefactor by option(
-        "--warn-refactor-ratio",
-        help = "Warn above this share (deprecated, no limit by default)."
-    ).double().restrictTo(0.0..1.0)
     private val warnSingleAuthor by option(
         "--warn-single-author-ratio",
         help = "Warn above this share of single-author files."
@@ -89,7 +81,6 @@ class CheckCommand : CliktCommand(name = "check") {
         minTruckFactor = minTruckFactor ?: limits.minTruckFactor,
         inactive = ShareLimits(warnInactive ?: limits.inactive.warn, failInactive ?: limits.inactive.fail),
         singleAuthor = ShareLimits(warnSingleAuthor ?: limits.singleAuthor.warn, limits.singleAuthor.fail),
-        refactor = ShareLimits(warnRefactor ?: limits.refactor.warn, failRefactor ?: limits.refactor.fail),
     )
 
     /** One violation as a line: how bad, which rule, what it means, the value and the limit. */
@@ -107,7 +98,6 @@ class CheckCommand : CliktCommand(name = "check") {
 
     private fun meaning(rule: CheckRule): String = when (rule) {
         CheckRule.INACTIVE_MAIN_AUTHOR -> "of the files have a main author without recent commits"
-        CheckRule.SINGLE_AUTHOR_FILE -> "of the files were changed by one author only"
-        else -> "of the classes have a history risk class REFACTOR"
+        else -> "of the files were changed by one author only"
     }
 }

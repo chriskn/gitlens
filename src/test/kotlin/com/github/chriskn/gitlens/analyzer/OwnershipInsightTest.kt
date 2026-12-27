@@ -10,10 +10,8 @@ import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
-import com.github.chriskn.gitlens.model.HistoryRiskClass
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MessageFeatures
-import com.github.chriskn.gitlens.model.SourceFile
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
@@ -23,7 +21,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.ln
 
-/** DoA, Truck Factor, the ownership flags and the history risk, worked out by hand after Avelino et al. (2016). */
+/** DoA, Truck Factor, and the ownership flags, worked out by hand after Avelino et al. (2016). */
 class OwnershipInsightTest {
 
     private val ann = Identity("Ann", null)
@@ -247,127 +245,29 @@ class OwnershipInsightTest {
         assertThat(result.getValue("A.java")).containsExactlyInAnyOrderEntriesOf(mapOf(ann to 7, bob to 3))
     }
 
-    // ------------------------------------------------------------------ history risk
-
-    private fun file(name: String, loc: Int) = SourceFile("$name.java", "p", "p.$name", loc)
+    // ------------------------------------------------------------------ two files of one name
 
     @Test
-    fun `the class with all risk components high gets the highest score and the calm one the lowest`() {
-        val risky = file("Risky", 10)
-        val calm = file("Calm", 1000)
-        val commits = (1..6).map {
-            commit("Risky.java", if (it % 2 == 0) ann else bob, "2026-01-0$it", lines = 20)
-        } + commit("Calm.java", ann, "2026-02-01")
-        val files = listOf(risky, calm)
-        val history = FactsBuilder.build(
-            files,
-            FileHistory.build(
-                commits.sortedByDescending {
-                    it.committed.instant
-                },
-                files.map { it.path }.toSet()
-            ),
-            commits,
-            settings,
-            end
-        )
-        val ownership = OwnershipInsight(settings, end).analyze(
-            files.map {
-                OwnershipElement(it.classFqn, "p", it.path)
-            },
-            history,
-            mapOf("Risky.java" to mapOf(ann to 5, bob to 5, cy to 1))
-        )
-        val rows = HistoryRiskInsight(settings).analyze(
-            files,
-            history,
-            ownership.rows.associateBy {
-                it.classFqn
-            }
-        ).associateBy { it.classFqn }
-        assertThat(rows.getValue("p.Risky").historyRiskScore).isCloseTo(10.0, within(1e-9))
-        assertThat(rows.getValue("p.Risky").historyRiskClass).isEqualTo(HistoryRiskClass.REFACTOR)
-        assertThat(rows.getValue("p.Calm").historyRiskScore).isCloseTo(0.0, within(1e-9))
-        assertThat(rows.getValue("p.Calm").historyRiskClass).isEqualTo(HistoryRiskClass.OK)
-        assertThat(rows.getValue("p.Risky").relChurn).isCloseTo(120.0 / 10, within(1e-9))
-    }
-
-    @Test
-    fun `a score above a limit of the run is in the class of that limit`() {
-        val files = listOf(file("Risky", 10), file("Calm", 1000))
-        val commits = (1..6).map { commit("Risky.java", if (it % 2 == 0) ann else bob, "2026-01-0$it", lines = 20) } +
-            commit("Calm.java", ann, "2026-02-01")
-        val history = FactsBuilder.build(
-            files,
-            FileHistory.build(commits, files.map { it.path }.toSet()),
-            commits,
-            settings,
-            end
-        )
-        fun classOf(refactorAbove: Double, superviseAbove: Double): Map<String, HistoryRiskClass> {
-            val limits = settings.insights.historyRisk.copy(
-                refactorAbove = refactorAbove,
-                superviseAbove = superviseAbove
-            )
-            val own = settings.copy(insights = settings.insights.copy(historyRisk = limits))
-            return HistoryRiskInsight(
-                own
-            ).analyze(files, history, emptyMap()).associate { it.classFqn to it.historyRiskClass }
-        }
-        assertThat(
-            classOf(7.0, 4.0)
-        ).containsEntry("p.Risky", HistoryRiskClass.REFACTOR).containsEntry("p.Calm", HistoryRiskClass.OK)
-        assertThat(classOf(10.0, 4.0)).containsEntry("p.Risky", HistoryRiskClass.SUPERVISE)
-        assertThat(classOf(10.0, 10.0)).containsEntry("p.Risky", HistoryRiskClass.OK)
-    }
-
-    @Test
-    fun `a single class has the calmest score`() {
-        val a = file("A", 10)
-        val c = listOf(commit("A.java", ann, "2026-01-01"))
-        val history = FactsBuilder.build(listOf(a), FileHistory.build(c, setOf("A.java")), c, settings, end)
-        val row = HistoryRiskInsight(settings).analyze(listOf(a), history, emptyMap()).single()
-        assertThat(row.historyRiskScore).isCloseTo(0.0, within(1e-9))
-    }
-
-    @Test
-    fun `the history risk leaves a value empty that is not defined`(@TempDir dir: Path, @TempDir tmp: Path) {
+    fun `a value that is not defined stays empty`(@TempDir dir: Path, @TempDir tmp: Path) {
         val repo = TestRepo(dir)
-        repo.commit(
-            "old",
-            mapOf("p/Old.java" to "package p;\nclass Old {}\n"),
-            "Ann",
-            "ann@x.test",
-            "2023-01-01T10:00:00Z"
+        fun add(name: String, author: String, date: String) = repo.commit(
+            name,
+            mapOf("p/$name.java" to "package p;\nclass $name {}\n"),
+            author,
+            "$author@x.test",
+            date
         )
-        repo.commit(
-            "new",
-            mapOf("p/New.java" to "package p;\nclass New {}\n"),
-            "Bob",
-            "bob@x.test",
-            "2025-01-01T10:00:00Z"
-        )
+        add("Old", "ann", "2023-01-01T10:00:00Z")
+        add("New", "bob", "2025-01-01T10:00:00Z")
         val out = tmp.resolve("out")
         CliRun.analyse(tmp.resolve("home"), dir, out, "--blame", "--since", "2024-01-01")
 
         fun values(table: String, key: String) =
             CliRun.rows(out, table).associate { it.text("class") to it[key].toString() }
 
-        val minor = values("insight_history_risk_score", "blameMinorContributors")
-        val fractal = values("insight_history_risk_score", "fractalValue")
-        assertThat(fractal).containsEntry("p.Old", "null").containsEntry("p.New", "0.000")
-        assertThat(fractal).isEqualTo(values("classes", "fractalValue"))
-        assertThat(minor).containsEntry("p.Old", "null").containsEntry("p.New", "0")
-        assertThat(minor).isEqualTo(values("insight_ownership_doa", "blameMinorContributors"))
-    }
-
-    @Test
-    fun `no classes give no rows`() {
-        assertThat(
-            HistoryRiskInsight(
-                settings
-            ).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), emptyList(), settings, end), emptyMap())
-        ).isEmpty()
+        assertThat(values("classes", "fractalValue")).containsEntry("p.Old", "null").containsEntry("p.New", "0.000")
+        assertThat(values("insight_ownership_doa", "blameMinorContributors"))
+            .containsEntry("p.Old", "null").containsEntry("p.New", "0")
     }
 
     /** Two modules with a class of the same name: Ann wrote the one and left, Bob still works on the other. */
@@ -390,16 +290,6 @@ class OwnershipInsightTest {
         val project = CliRun.rows(out, "insight_truck_factor").first { it.text("scope") == "PROJECT" }
 
         assertThat(project.text("files")).isEqualTo("2")
-    }
-
-    @Test
-    fun `the history risk of a file uses the ownership of that file`(@TempDir dir: Path, @TempDir tmp: Path) {
-        val out = analyseTwins(dir, tmp)
-
-        fun inactive(table: String) = CliRun.rows(out, table).map { it.text("doaMainAuthorInactive") }
-
-        assertThat(inactive("insight_history_risk_score"))
-            .containsExactlyInAnyOrderElementsOf(inactive("insight_ownership_doa"))
     }
 
     @Test

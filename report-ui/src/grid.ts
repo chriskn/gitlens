@@ -3,7 +3,6 @@ import { ENUM_FILTER, REGEX_FILTER } from './filters';
 import { legendFiles, words } from './labels';
 import type { Row } from './data/loader';
 import { compareCells, fillWidth, formatCell, isEmpty, listedValues, relativeName, rootPackage, widthOf } from './cells';
-import { riskLevel } from './levels';
 
 export interface ColumnOptions {
   /** The data file of the rows: its legend gives the header and its tooltip. */
@@ -39,14 +38,6 @@ function linkRenderer(href: (row: Row) => string | undefined) {
     }
     return a;
   };
-}
-
-function riskRenderer(params: ICellRendererParams) {
-  const badge = document.createElement('span');
-  const level = riskLevel(String(params.value));
-  badge.className = `sev lt-${level} shape-${level}`;
-  badge.textContent = String(params.value ?? '');
-  return badge;
 }
 
 /** One column per key; numbers get the number filter, names the regex filter, few distinct values a list, the rest text. */
@@ -89,7 +80,6 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
       }
     }
     def.width = Math.min(widthOf(label, rows.map((r) => shown(r[key])), named), named ? MAX_NAME_WIDTH : 320);
-    if (key === 'historyRiskClass') def.cellRenderer = riskRenderer;
     const href = options.href?.[key];
     if (href) def.cellRenderer = linkRenderer(href);
     if (key === sortKey) def.sort = options.sort!.startsWith('+') ? 'asc' : 'desc';

@@ -15,7 +15,6 @@ import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.FeatureClassRow
 import com.github.chriskn.gitlens.model.FeatureCommitRow
 import com.github.chriskn.gitlens.model.FeatureRow
-import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.LegendRow
@@ -219,23 +218,6 @@ object Tables {
         order = compareBy<TruckFactorRow> { it.scope }.thenBy { it.name },
     )
 
-    val historyRisk = TableDef<HistoryRiskRow>(
-        fileBase = "gitlens_insight_history_risk_score",
-        columns = listOf(
-            text(Metric.CLASS_FQN) { it.classFqn },
-            text(Metric.PACKAGE_NAME) { it.packageName },
-            dec(Metric.REL_CHURN) { it.relChurn },
-            int(Metric.MINOR_CONTRIBUTORS_BLAME) { it.minorContributorsBlame },
-            int(Metric.DOA_AUTHOR_COUNT) { it.doaAuthorCount },
-            dec(Metric.FRACTAL_VALUE) { it.fractalValue },
-            bool(Metric.MAIN_AUTHOR_INACTIVE) { it.mainAuthorInactive },
-            dec(Metric.HISTORY_RISK_SCORE) { it.historyRiskScore },
-            enum(Metric.HISTORY_RISK_CLASS) { it.historyRiskClass },
-        ),
-        order = compareBy({ it.classFqn }, { it.repoPath }),
-        fileOf = { it.repoPath },
-    )
-
     // ---- Work insights: keys are commit_sha, issue_key or author
 
     val commitMessages = TableDef<CommitMessageRow>(
@@ -427,7 +409,6 @@ object Tables {
         bugfixStorms,
         ownershipDoa,
         truckFactor,
-        historyRisk,
         commitMessages,
         commitRisk,
         features,
@@ -459,7 +440,6 @@ object Tables {
         insights.bugfixStorms?.let { add(TableData(bugfixStorms, it)) }
         insights.ownershipDoa?.let { add(TableData(ownershipDoa, it)) }
         insights.truckFactor?.let { add(TableData(truckFactor, it)) }
-        insights.historyRisk?.let { add(TableData(historyRisk, it)) }
     }
 
     private fun MutableList<TableData<*>>.addWorkTables(w: WorkInsightResults) {

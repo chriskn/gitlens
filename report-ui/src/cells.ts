@@ -1,6 +1,5 @@
 import type { ColDef } from 'ag-grid-community';
 import type { Row } from './data/loader';
-import { bandRank } from './levels';
 
 function namedObject(v: object): string {
   const o = v as { name?: string; from?: string; to?: string };
@@ -18,8 +17,8 @@ export function formatCell(value: unknown): string {
 export const isEmpty = (value: unknown): boolean => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
 
 /**
- * The sort of every column: empty cells come last in both directions (as in Excel), bands (severity) run from
- * the most severe or best band down, numbers by value, text without regard to case and with numbers inside by value.
+ * The sort of every column: empty cells come last in both directions (as in Excel), numbers by
+ * value, text without regard to case and with numbers inside by value.
  */
 export function compareCells(a: unknown, b: unknown, descending: boolean): number {
   const emptyA = isEmpty(a);
@@ -27,11 +26,6 @@ export function compareCells(a: unknown, b: unknown, descending: boolean): numbe
   if (emptyA || emptyB) {
     // the grid reverses the result of a descending sort; a blank must stay below either way
     return emptyA && emptyB ? 0 : (emptyA ? 1 : -1) * (descending ? -1 : 1);
-  }
-  const rankA = bandRank(a);
-  const rankB = bandRank(b);
-  if (rankA !== undefined && rankB !== undefined) {
-    return rankA - rankB;
   }
   if (typeof a === 'number' && typeof b === 'number') {
     return a - b;

@@ -90,10 +90,7 @@ describe('classes of one name in two files', () => {
   const two = classes.filter((r) => r.class === 'org.acme.shop.Task');
   it('are told apart by their path in every table of classes', () => {
     expect(two.map((r) => r.commits)).toEqual([3, 1]);
-    for (const name of ['churn-size', 'history-risk'] as const) {
-      const rows = loadTable(name, odd).rows;
-      expect(rows.map((r) => r.filePath), name).toEqual(classes.map((r) => r.filePath));
-    }
+    expect(loadTable('churn-size', odd).rows.map((r) => r.filePath)).toEqual(classes.map((r) => r.filePath));
     for (const row of loadTable('repeat-offenders', full).rows) {
       expect(loadTable('classes', full).rows.find((c) => c.filePath === row.filePath)).toMatchObject({ class: row.class, commits: row.commits });
     }

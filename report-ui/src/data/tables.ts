@@ -6,7 +6,7 @@ export const TABLE_FILES = {
   packages: ['packages'], classes: ['classes'],
   'coupling-packages': ['change_coupling_packages'], 'coupling-classes': ['change_coupling_classes'],
   'churn-size': ['insight_churn_size'], 'repeat-offenders': ['insight_repeat_offenders'], 'bugfix-storms': ['insight_bugfix_storms'],
-  'history-risk': ['insight_history_risk_score'], ownership: ['insight_ownership_doa'], 'truck-factor': ['insight_truck_factor'],
+  ownership: ['insight_ownership_doa'], 'truck-factor': ['insight_truck_factor'],
   authors: ['insight_authors'], 'author-graph': ['insight_author_graph'], 'cross-owner': ['insight_cross_owner_changes'],
   'late-night': ['insight_late_night_commits'], commits: ['insight_commit_messages', 'insight_commit_risk'], 'work-items': ['insight_features']
 } as const satisfies Record<string, readonly string[]>;

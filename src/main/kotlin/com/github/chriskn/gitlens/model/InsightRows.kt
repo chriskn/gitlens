@@ -66,7 +66,6 @@ data class InsightResults(
     val bugfixStorms: List<BugfixStormRow>? = null,
     val ownershipDoa: List<OwnershipRow>? = null,
     val truckFactor: List<TruckFactorRow>? = null,
-    val historyRisk: List<HistoryRiskRow>? = null,
     val work: WorkInsightResults = WorkInsightResults(),
 )
 
@@ -99,21 +98,4 @@ data class TruckFactorRow(
     val fileCount: Int,
     val truckFactor: Int,
     val authorCount: Int,
-)
-
-enum class HistoryRiskClass { OK, SUPERVISE, REFACTOR }
-
-/** One row of `gitlens_insight_history_risk_score` (deprecated). */
-data class HistoryRiskRow(
-    val classFqn: String,
-    val packageName: String,
-    val relChurn: Double,
-    val minorContributorsBlame: Int?,
-    val doaAuthorCount: Int,
-    val fractalValue: Double?,
-    val mainAuthorInactive: Boolean,
-    val historyRiskScore: Double,
-    val historyRiskClass: HistoryRiskClass,
-    /** Not a column: the key of the file, since two files can have the same `class_fqn`. */
-    val repoPath: String = "",
 )

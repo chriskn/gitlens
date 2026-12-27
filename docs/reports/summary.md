@@ -11,7 +11,7 @@ The fields in file order, each with its label and its key in JSON:
 
 | Label | Key | What it is |
 |---|---|---|
-| `Schema Version` | `schemaVersion` | the version of the output contract, 2 |
+| `Schema Version` | `schemaVersion` | the version of the output contract, 3 |
 | `Tool Version` | `toolVersion` | the version of GitLens that wrote the report |
 | `Git Commit SHA` | `gitCommitSha` | the full SHA of the analysed commit, the one whose files the report describes (with `--until` not the tip of the branch) |
 | `Branch` | `branch` | the reference that was analysed, as given |
@@ -51,5 +51,5 @@ The description of each field is in the [legend](legend.md), which lists the sum
 - **Is the period what you meant?** `Read Period Start` and `Read Period End` bound every count. Two reports are only comparable when their periods are; `gitlens diff` says so when the starts differ.
 - **How much was dropped?** `Commits Filtered Out` against `Total Commits Scanned` shows whether the filters changed the picture.
 - **How does the repository work?** `Main Branch Merge Commits`, `Main Branch Squash Commits` and `Main Branch Direct Commits` show the style. With squash merges one commit stands for a whole pull request, so counts of commits are lower and `Big Bang Commit` is more frequent than in a repository that merges.
-- **Same settings?** Two reports with the same `Config Hash` used the same settings. `Config` holds them, so the limits behind a class such as REFACTOR can be read from the report itself.
+- **Same settings?** Two reports with the same `Config Hash` used the same settings. `Config` holds them, so the limits behind a value such as `Stable Class` can be read from the report itself.
 - **Same people?** With pseudonyms, two reports with the same `Salt ID` name the same person with the same pseudonym.

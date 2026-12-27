@@ -5,7 +5,6 @@ data class CheckThresholds(
     val minTruckFactor: Int,
     val inactive: ShareLimits,
     val singleAuthor: ShareLimits,
-    val refactor: ShareLimits,
 )
 
 /** A share above [warn] is a warning, above [fail] a failure. Null is no limit; without both the rule is off. */
@@ -16,7 +15,6 @@ enum class CheckRule(val id: String) {
     TRUCK_FACTOR("truck-factor-min"),
     INACTIVE_MAIN_AUTHOR("inactive-main-author-ratio"),
     SINGLE_AUTHOR_FILE("single-author-file-ratio"),
-    HISTORY_RISK("history-risk-refactor-ratio"),
 }
 
 /** [SKIPPED]: the run lacks the insight that the rule needs. */
@@ -32,9 +30,4 @@ data class CheckOutcome(val rule: CheckRule, val result: CheckResult, val value:
 class OwnershipFlags(val mainAuthorInactive: Boolean, val singleAuthorFile: Boolean)
 
 /** The input of the rules; null means that the run did not compute it. */
-class CheckInput(
-    val truckFactor: Int?,
-    val ownership: List<OwnershipFlags>?,
-    /** For every class whether its history risk class is REFACTOR. */
-    val refactor: List<Boolean>?,
-)
+class CheckInput(val truckFactor: Int?, val ownership: List<OwnershipFlags>?)

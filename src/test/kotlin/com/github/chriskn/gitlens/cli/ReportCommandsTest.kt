@@ -52,7 +52,7 @@ class ReportCommandsTest {
     // ------------------------------------------------------------------ diff
 
     @Test
-    fun `diff counts every file of a class name and sees the one that became a risk`() {
+    fun `diff counts every file of a class name`() {
         twoModules()
         val before = report("before", "--blame")
         changeModuleA()
@@ -60,7 +60,7 @@ class ReportCommandsTest {
 
         val diff = CliRun.run("diff", before.toString(), after.toString())
 
-        assertThat(diff.out).contains("Classes:        3 -> 3 (0)", "REFACTOR:       0 -> 1 (+1)", "+ p.Foo")
+        assertThat(diff.out).contains("Classes:        3 -> 3 (0)")
     }
 
     @Test
@@ -77,7 +77,7 @@ class ReportCommandsTest {
     }
 
     @Test
-    fun `a file without a class is a new risk and a resolved one like a class`() {
+    fun `a file without a class gets and loses an inactive main author like a class`() {
         commit("add", mapOf(file("Foo") to java("Foo"), "conf/app.yaml" to "a: 1\n"), "Ann", "2023-01-01")
         val first = report("first", "--blame")
         commit("later", mapOf(file("Bar") to java("Bar")), "Bob", "2025-01-01")
@@ -86,9 +86,9 @@ class ReportCommandsTest {
         val third = report("third", "--blame")
 
         assertThat(CliRun.run("diff", first.toString(), second.toString()).out)
-            .contains("New risk classes (2)", "+ conf/app.yaml", "+ p.Foo")
+            .contains("New with an inactive main author (2)", "+ conf/app.yaml", "+ p.Foo")
         assertThat(CliRun.run("diff", second.toString(), third.toString()).out)
-            .contains("Resolved risk classes (2)", "- conf/app.yaml", "- p.Foo")
+            .contains("No longer with an inactive main author (2)", "- conf/app.yaml", "- p.Foo")
     }
 
     // ------------------------------------------------------------------ offboard
@@ -176,7 +176,7 @@ class ReportCommandsTest {
     @Test
     fun `check takes the limits of the run and gives the result of the page`() {
         twoModules()
-        val strict = configured("strict", "  minTruckFactor: 3\n  refactorRatio: {warn: 0.0, fail: 1.0}\n")
+        val strict = configured("strict", "  minTruckFactor: 3\n")
         val calm = configured("calm", "  minTruckFactor: 1\n  singleAuthorRatio: {warn: null}\n")
 
         val violated = CliRun.run("check", "-i", strict.toString())
@@ -186,7 +186,6 @@ class ReportCommandsTest {
             "truck-factor-min" to "FAILED",
             "inactive-main-author-ratio" to "PASSED",
             "single-author-file-ratio" to "WARNING",
-            "history-risk-refactor-ratio" to "PASSED",
         )
         assertThat(CliRun.run("check", "-i", calm.toString()).out.trim()).isEqualTo("OK    All checked limits passed.")
         assertThat(page(calm)).containsExactly(

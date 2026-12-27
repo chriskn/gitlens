@@ -86,15 +86,6 @@ insights:
       churnSizeTouch: 2.0
       noIssueKey: 1.5
       newToModule: 1.5
-  historyRisk:                 # deprecated: the score does not predict fixes
-    weights:
-      relChurn: 0.3
-      minorCount: 0.3
-      invDoaAuthorCount: 0.2
-      fractalValue: 0.1
-      mainAuthorInactive: 0.1
-    refactorAbove: 7.0
-    superviseAbove: 4.0
 
 check:                         # limits of gitlens check and of the checks in the HTML report; shares from 0 to 1, empty = no limit
   minTruckFactor: 2            # fail below this Truck Factor of the project
@@ -103,9 +94,6 @@ check:                         # limits of gitlens check and of the checks in th
     fail: 0.3
   singleAuthorRatio:           # share of the files that one author changed
     warn: 0.2
-  refactorRatio:               # share of the classes with the History Risk Class REFACTOR, which is deprecated; off
-    warn: null
-    fail: null
 
 links:                         # addresses for the HTML report, http or https; without one a value is plain text
   commit: null                 # for example https://github.com/owner/repo/commit/{sha}

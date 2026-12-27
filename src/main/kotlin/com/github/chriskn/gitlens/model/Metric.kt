@@ -678,44 +678,6 @@ enum class Metric(
         "Offboarding table: the file had an author before and has none after the given authors left"
     ),
 
-    // ---- history risk (deprecated)
-    REL_CHURN(
-        "rel_churn",
-        "Relative Churn",
-        ColumnType.DECIMAL,
-        MetricUnit.RATIO,
-        MetricLevel.CLASS,
-        MetricCategory.RISK,
-        "Lines Churned divided by Lines of Code, or by 1 for a file without lines. Inspired by the " +
-            "relative churn of Nagappan and Ball 2005, who divide churned LOC (added and changed lines, " +
-            "without deleted ones) and deleted LOC separately by total LOC; this column merges the two " +
-            "numerators and claims none of the paper's results"
-    ),
-    HISTORY_RISK_SCORE(
-        "history_risk_score",
-        "History Risk Score",
-        ColumnType.DECIMAL,
-        MetricUnit.SCORE,
-        MetricLevel.CLASS,
-        MetricCategory.RISK,
-        "0 to 10, and 10 is the highest risk, as in Commit Risk Score: weighted Z-scores of " +
-            "Relative Churn, Blame Minor Contributors, 1 / max(1, DoA Author Count), Fractal Value and DoA " +
-            "Main Author Inactive with the weights of the run, scaled between the worst and the best class " +
-            "of the run, so the value is relative and not comparable between repositories; an empty " +
-            "value counts as 0; deprecated: a study found that it does not predict later fixes, Churn Size Score " +
-            "does so better"
-    ),
-    HISTORY_RISK_CLASS(
-        "history_risk_class",
-        "History Risk Class",
-        ColumnType.ENUM,
-        MetricUnit.NONE,
-        MetricLevel.CLASS,
-        MetricCategory.RISK,
-        "REFACTOR above the refactor limit of the run, SUPERVISE above the supervise limit, otherwise OK; " +
-            "deprecated like History Risk Score"
-    ),
-
     // ---- commits (commit_messages and commit_risk)
     COMMIT_SHA(
         "commit_sha",
@@ -887,7 +849,7 @@ enum class Metric(
         MetricUnit.SCORE,
         MetricLevel.COMMIT,
         MetricCategory.RISK,
-        "Higher is riskier, as in History Risk Score; 0 to 10 with the default weights and higher with larger " +
+        "Higher is riskier; 0 to 10 with the default weights and higher with larger " +
             "ones: the sum of the " +
             "weights of the flags that apply, with the weights of the run; a heuristic, not validated"
     ),

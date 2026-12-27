@@ -22,9 +22,8 @@ The limits are those of the run, see [Configuration](../configuration.md#check),
 | `truck-factor-min` | the Truck Factor of the project | | below 2 |
 | `inactive-main-author-ratio` | the share of files whose DoA main author is inactive | 15 % | above 30 % |
 | `single-author-file-ratio` | the share of files that one author changed | 20 % | |
-| `history-risk-refactor-ratio` | the share of classes in the class REFACTOR; deprecated, off without a limit of your own | | |
 
-An option of `check` replaces a limit of the run, see the [CLI reference](../cli.md#limits-of-check). A report of version 0.4 holds no limits and is judged by the defaults. A share is a number from 0 to 1 (`0.2` for 20 %). `--strict` makes a warning fail as well.
+An option of `check` replaces a limit of the run, see the [CLI reference](../cli.md#limits-of-check). A share is a number from 0 to 1 (`0.2` for 20 %). `--strict` makes a warning fail as well.
 
 ```
 FAIL  [truck-factor-min]  Truck Factor is too low  (actual=1, limit=>= 2)
@@ -32,7 +31,7 @@ WARN  [single-author-file-ratio]  More than 20.0% of the files were changed by o
 1 failure(s), 1 warning(s).
 ```
 
-All rules need a report from a run with `--blame`. When the report has no ownership or history risk table, the rules are skipped, and the output names them (`(needs a run with --blame)`). A skipped rule is no failure. Exit code 0 means no failure (and, with `--strict`, no warning), 1 a violated limit, 2 an unreadable report.
+All rules need a report from a run with `--blame`. When the report has no ownership table, the rules are skipped, and the output names them (`(needs a run with --blame)`). A skipped rule is no failure. Exit code 0 means no failure (and, with `--strict`, no warning), 1 a violated limit, 2 an unreadable report.
 
 ## diff
 
@@ -42,14 +41,14 @@ gitlens diff out-old out-new
 
 `diff` compares two reports, `A` the older and `B` the newer, and prints:
 
-- **Summary:** the number of classes, the Truck Factor of the project and the number of REFACTOR classes in each report, with the change.
-- **New risk classes:** classes that are REFACTOR in `B` and were not in `A` or did not exist, and classes whose main author is inactive in `B` and was not in `A`.
-- **Resolved risk classes:** the opposite.
+- **Summary:** the number of classes and the Truck Factor of the project in each report, with the change.
+- **New with an inactive main author:** classes whose main author is inactive in `B` and was not in `A`, or that did not exist there.
+- **No longer with an inactive main author:** the opposite, for the classes that still exist.
 - **Biggest churn gainers:** the ten classes whose `Lines Churned` rose most.
 
-Classes are compared by name. The files of one `Class` (two modules can have one) are one class here: their `Lines Churned` are added up, and the class is REFACTOR when one of them is. The numbers of the summary count every file. A file without a class takes part with its path in the comparison of the main authors.
+Classes are compared by name. The files of one `Class` (two modules can have one) are one class here: their `Lines Churned` are added up, and one file with an inactive main author is enough. The numbers of the summary count every file. A file without a class takes part with its path in the comparison of the main authors.
 
-A list of more than 20 classes shows 20 and says how many more there are. The output starts with notes when the comparison is not like for like: the two reports start their read period on different days, or one of them has no history risk or ownership table, so that part is left out.
+A list of more than 20 classes shows 20 and says how many more there are. The output starts with notes when the comparison is not like for like: the two reports start their read period on different days, or one of them has no ownership table, so that part is left out.
 
 Compare reports of the same read period and the same settings, ideally the same `--since`. A diff of a full history against a report of the last year says little.
 

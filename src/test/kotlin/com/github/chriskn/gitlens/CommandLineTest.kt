@@ -229,7 +229,7 @@ class CommandLineTest {
         assertThat(s["analysisTimestamp"]!!.jsonPrimitive.content).isEqualTo("2026-11-26T12:00:00Z")
         assertThat(s["readPeriodStart"]).isEqualTo(JsonNull)
         assertThat(s["readPeriodEnd"]!!.jsonPrimitive.content).isEqualTo("2026-03-31")
-        assertThat(s["schemaVersion"]!!.jsonPrimitive.content).isEqualTo("2")
+        assertThat(s["schemaVersion"]!!.jsonPrimitive.content).isEqualTo("3")
         assertThat(s["anonymizationMode"]!!.jsonPrimitive.content).isEqualTo("pseudonymize")
         assertThat(s["configHash"]!!.jsonPrimitive.content.length).isEqualTo(64)
         assertThat(s["bugfixPatternCount"]!!.jsonPrimitive.content).isEqualTo("3")
@@ -306,7 +306,7 @@ class CommandLineTest {
         run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "features,authors")
         assertThat(enabled()).isEqualTo(listOf("features", "authors"))
         run("-i", repo.dir.toString(), "-o", out.toString(), "--insights", "features", "--blame")
-        assertThat(enabled()).isEqualTo(listOf("features", "ownership_doa", "history_risk_score"))
+        assertThat(enabled()).isEqualTo(listOf("features", "ownership_doa"))
     }
 
     @Test

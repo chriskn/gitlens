@@ -50,23 +50,18 @@ object RunLimits {
         ),
         Limit(
             Metric.MAIN_AUTHOR_INACTIVE,
-            setOf("ownership_doa", "history_risk_score"),
+            setOf("ownership_doa"),
             "Inactive without a commit within {insights.mainAuthorInactivePeriod}"
         ),
         Limit(
             Metric.MINOR_CONTRIBUTORS_BLAME,
-            setOf("ownership_doa", "history_risk_score"),
+            setOf("ownership_doa"),
             "A minor contributor has less than {insights.ownership.majorCutoff} of the blamed lines"
         ),
         Limit(
             Metric.TRUCK_FACTOR,
             setOf("ownership_doa"),
             "Authors are removed until fewer than {insights.truckFactor.coverage} of the files have an author"
-        ),
-        Limit(
-            Metric.HISTORY_RISK_CLASS,
-            setOf("history_risk_score"),
-            "REFACTOR above {insights.historyRisk.refactorAbove}, SUPERVISE above {insights.historyRisk.superviseAbove}"
         ),
         Limit(
             Metric.BIG_BANG,

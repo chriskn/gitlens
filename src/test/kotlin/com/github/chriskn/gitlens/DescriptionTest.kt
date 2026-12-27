@@ -14,7 +14,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.math.ln
 import kotlin.math.pow
-import kotlin.math.sqrt
 
 /**
  * The values of a run follow the words of their description. A ratio, a rank, a score or a count is computed again from
@@ -203,45 +202,11 @@ class DescriptionTest {
     }
 
     @Test
-    fun `the number of authors by DoA and the relative churn`() {
+    fun `the number of authors by DoA`() {
         each("insight_ownership_doa") { r, _ ->
             val names = r.text("doaAuthors").orEmpty().split(";").filter { it.isNotEmpty() }
             assertThat(r.value("doaAuthorCount")).isEqualTo(names.size.toDouble())
         }
-        each("insight_history_risk_score") { r, run ->
-            val churned = classRow(run, "classes", r).value("linesChurned")
-            val size = classRow(run, "insight_churn_size", r).value("linesOfCode")
-            near(r.num("relativeChurn"), churned / maxOf(1.0, size), "relative churn")
-        }
-    }
-
-    @Test
-    fun `the history risk score is the weighted Z-scores between the worst and the best class`() {
-        for (run in runs) {
-            val rows = CliRun.rows(run, "insight_history_risk_score")
-            val parts = listOf<Pair<Double, (JsonObject) -> Double>>(
-                0.3 to { it.num("relativeChurn") ?: 0.0 },
-                0.3 to { it.num("blameMinorContributors") ?: 0.0 },
-                0.2 to { 1 / maxOf(1.0, it.value("doaAuthorCount")) },
-                0.1 to { it.num("fractalValue") ?: 0.0 },
-                0.1 to { if (it.flag("doaMainAuthorInactive")) 1.0 else 0.0 },
-            )
-            val scores = parts.map { (weight, part) -> zScores(rows.map(part)).map { weight * it } }
-            val sums = rows.indices.map { i -> scores.sumOf { it[i] } }
-            rows.forEachIndexed { i, r ->
-                val score = 10 * (sums[i] - sums.min()) / (sums.max() - sums.min())
-                near(r.num("historyRiskScore"), score, "score", FROM_ROUNDED_COLUMNS)
-                val risk = r.value("historyRiskScore")
-                val expected = if (risk > 7) "REFACTOR" else if (risk > 4) "SUPERVISE" else "OK"
-                assertThat(r.text("historyRiskClass")).isEqualTo(expected)
-            }
-        }
-    }
-
-    private fun zScores(values: List<Double>): List<Double> {
-        val mean = values.average()
-        val deviation = sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size)
-        return values.map { if (deviation == 0.0) 0.0 else (it - mean) / deviation }
     }
 
     @Test
@@ -263,9 +228,6 @@ class DescriptionTest {
     }
 
     // ---------------------------------------------------------------- worked out by hand from the history
-
-    private fun classRow(run: Path, table: String, like: JsonObject) =
-        CliRun.rows(run, table).single { it.text("class") == like.text("class") }
 
     /** The [columns] of every row of the full run as one text, by the value of [key]. */
     private fun byKey(table: String, key: String, vararg columns: String): Map<String?, String> =
@@ -386,9 +348,6 @@ class DescriptionTest {
     private companion object {
         /** Three decimals are written. */
         const val ROUNDED = 0.00051
-
-        /** A score computed again from columns that are rounded themselves. */
-        const val FROM_ROUNDED_COLUMNS = 0.02
         const val HALF_LIFE = 180.0
         const val STABLE_PERIOD = 90.0
     }
