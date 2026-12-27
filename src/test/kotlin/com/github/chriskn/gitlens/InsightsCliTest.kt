@@ -92,6 +92,7 @@ class InsightsCliTest {
             "gitlens_insight_commit_risk.csv",
             "gitlens_insight_cross_owner_changes.csv",
             "gitlens_insight_feature_classes.csv",
+            "gitlens_insight_feature_commits.csv",
             "gitlens_insight_features.csv",
             "gitlens_insight_late_night_commits.csv",
             "gitlens_insight_repeat_offenders.csv",

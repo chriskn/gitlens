@@ -30,6 +30,9 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
             structure.parents,
             structure.merges.map { MergeKeys(it.sha, it.committedEpoch, extractor.keysIn(it.message)) }
         )
+        // a number is a pull request wherever it stands, once a commit or a merge of the read period landed it
+        val pullRequests = (raw.map { it.message } + structure.merges.map { it.message })
+            .mapNotNull { extractor.pullRequestIn(it) }.toSet()
         val withFeatures = raw.map { it to extractor.extract(it.message) }
         val coAuthors = withFeatures.flatMap { it.second.coAuthors }.distinct()
         val mapped = if (coAuthors.isEmpty()) emptyMap() else GitCli.checkMailmap(repo, coAuthors)
@@ -44,6 +47,7 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
                 features = f.copy(coAuthors = f.coAuthors.map { mapped[it] ?: it }.distinct()),
                 changes = c.changes,
                 mergeKeys = mergeKeys[c.sha].orEmpty(),
+                pullRequests = (f.issueKeys + mergeKeys[c.sha].orEmpty()).filter { it in pullRequests }.toSet(),
             )
         }
         return if (onePerPerson) PersonKeys.unify(commits) else commits

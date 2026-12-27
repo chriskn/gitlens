@@ -145,7 +145,7 @@ object InsightSteps {
         "Features",
         InsightStage.FEATURES,
         setOf(InsightStage.WORK_CONTEXT),
-    ) { r -> FeaturesInsight(r[InsightStage.WORK_CONTEXT]).analyze().let { FeatureRows(it.first, it.second) } }
+    ) { r -> FeaturesInsight(r[InsightStage.WORK_CONTEXT]).analyze() }
 
     private fun authors() = InsightStep(
         "Authors",
@@ -190,6 +190,7 @@ object InsightSteps {
                     commitRisk = pick("commit_risk", InsightStage.COMMIT_RISK),
                     features = features?.features,
                     featureClasses = features?.classes,
+                    featureCommits = features?.commits,
                     authors = pick("authors", InsightStage.AUTHORS),
                     authorEdges = graphs?.edges,
                     crossOwnerChanges = graphs?.crossOwner,

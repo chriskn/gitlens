@@ -17,6 +17,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Collections
 
 class TablesTest {
 
@@ -244,5 +245,15 @@ class TablesTest {
     fun `a metric that is not a number fails loudly`() {
         assertThrows<IllegalArgumentException> { MetricText.decimal(Double.NaN) }
         assertThrows<IllegalArgumentException> { MetricText.decimal(Double.POSITIVE_INFINITY) }
+    }
+
+    @Test
+    fun `a table that does not fit into a sheet is named`() {
+        val row = PackageRow("a", 1, 1, 1, 0, 1, 1, 0)
+        val fits = TableData(Tables.packages, Collections.nCopies(1_048_575, row))
+        val tooLong = TableData(Tables.packages, Collections.nCopies(1_048_576, row))
+
+        assertThat(ExcelWriter.cutTables(listOf(fits))).isEmpty()
+        assertThat(ExcelWriter.cutTables(listOf(tooLong))).containsExactly("packages")
     }
 }

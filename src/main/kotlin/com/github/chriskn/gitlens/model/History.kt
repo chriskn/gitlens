@@ -31,6 +31,15 @@ data class MessageFeatures(
     val hasBody: Boolean,
 )
 
+/** What a key of `insights.issueKeyPatterns` stands for. [UNKNOWN]: a number that can be an issue or a pull request. */
+enum class IssueKeyKind { PULL_REQUEST, TICKET, UNKNOWN }
+
+/** Where a commit has a key from: its own message or the merge that brought it in. */
+enum class KeySource { MESSAGE, MERGE }
+
+/** A key of a commit. */
+data class CommitKey(val key: String, val kind: IssueKeyKind, val source: KeySource)
+
 /**
  * One commit as read from Git, with the identities after `.mailmap` and, in an anonymized run, after pseudonymization.
  */
@@ -48,10 +57,9 @@ data class HistoryCommit(
     val changes: List<FileChange>,
     /** The keys of the merge that brought the commit in; empty when no merge with keys did (see `MergeGroups`). */
     val mergeKeys: List<String> = emptyList(),
-) {
-    /** The keys of the feature the commit belongs to: its own keys, or without them the keys of its merge. */
-    val featureKeys: List<String> get() = features.issueKeys.ifEmpty { mergeKeys }
-}
+    /** Those of its own keys and of [mergeKeys] that are numbers of pull requests. */
+    val pullRequests: Set<String> = emptySet(),
+)
 
 /**
  * One line of `gitlens_anon_mapping.csv`: the pseudonym and the person behind it. Written only with `--write-mapping`.

@@ -260,7 +260,8 @@ class WorkInsightsTest {
         val c1 = commit(ann, "2026-03-01T12:00:00Z", listOf(path("A", "p"), path("B", "q")), keys = listOf("ABC-1"))
         val c2 = commit(bob, "2026-03-05T12:00:00Z", listOf(path("A", "p")), keys = listOf("ABC-1"))
         val c3 = commit(bob, "2026-03-06T12:00:00Z", listOf(path("B", "q")), keys = listOf("ABC-2"))
-        val (features, classes) = FeaturesInsight(ctx(listOf(c1, c2, c3), listOf(a, b))).analyze()
+        val rows = FeaturesInsight(ctx(listOf(c1, c2, c3), listOf(a, b))).analyze()
+        val (features, classes) = rows.features to rows.classes
         val f1 = features.single { it.issueKey == "ABC-1" }
         assertThat(f1.commitCount).isEqualTo(2)
         assertThat(f1.authorCount).isEqualTo(2)
@@ -277,11 +278,12 @@ class WorkInsightsTest {
     @Test
     fun `commits without a ticket key make no feature`() {
         val a = cls("A")
-        val (features, classes) = FeaturesInsight(
+        val rows = FeaturesInsight(
             ctx(listOf(commit(ann, "2026-03-01T12:00:00Z", listOf(path("A")))), listOf(a))
         ).analyze()
-        assertThat(features).isEmpty()
-        assertThat(classes).isEmpty()
+        assertThat(rows.features).isEmpty()
+        assertThat(rows.classes).isEmpty()
+        assertThat(rows.commits).isEmpty()
     }
 
     // ------------------------------------------------------------------ authors and graphs

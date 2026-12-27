@@ -157,6 +157,14 @@ class DescriptionTest {
                 .filter { it.text("issueKey") == r.text("issueKey") }
             assertThat(r.value("classes")).isEqualTo(classes.size.toDouble())
             assertThat(r.value("packages")).isEqualTo(classes.map { it.text("package") }.toSet().size.toDouble())
+            val trace = CliRun.rows(run, "insight_feature_commits").filter { it.text("issueKey") == r.text("issueKey") }
+            val fixes = CliRun.rows(run, "insight_commit_messages").filter { it.flag("bugfix") }
+                .map { it.text("commitSha") }
+            assertThat(r.value("commits")).isEqualTo(trace.size.toDouble())
+            assertThat(r.value("commits")).isEqualTo(r.value("commitsFromMessage") + r.value("commitsFromMerge"))
+            assertThat(r.value("commitsFromMerge"))
+                .isEqualTo(trace.count { it.text("keySource") == "MERGE" }.toDouble())
+            assertThat(r.value("bugfixCommits")).isEqualTo(trace.count { it.text("commitSha") in fixes }.toDouble())
         }
         each("insight_authors") { r, run ->
             val commits = CliRun.rows(run, "insight_commit_messages").count { it.text("author") == r.text("author") }
@@ -326,6 +334,8 @@ class DescriptionTest {
                     "SHOP-3" to "1 1 2026-01-20 2026-01-20",
                 )
             )
+        assertThat(byKey("insight_features", "issueKey", "issueKeyKind", "bugfixCommits", "commitsFromMessage"))
+            .isEqualTo(mapOf("SHOP-1" to "TICKET 1 2", "SHOP-2" to "TICKET 2 2", "SHOP-3" to "TICKET 1 1"))
         assertThat(byKey("insight_authors", "author", "firstCommitDate", "lastCommitDate", "commits", "classes"))
             .isEqualTo(
                 mapOf(

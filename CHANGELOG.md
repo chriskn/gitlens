@@ -6,6 +6,16 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- `insight_features` has `Issue Key Kind` (pull request, ticket or unknown), `Bugfix Commits`, `Commits From Message` and `Commits From Merge`.
+- New table `insight_feature_commits`: the trace from an issue key to its commits.
+
+### Changed
+
+- A commit that names a ticket also belongs to the pull request that brought it in, so `insight_features` lists more keys and some have more commits.
+- A table with more rows than a sheet of Excel holds is cut in the workbook, with a warning.
+
 ## [0.4.0] - 2026-12-27
 
 ### Breaking changes

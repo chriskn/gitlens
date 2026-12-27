@@ -46,6 +46,10 @@ data class FeatureRow(
     val packageCount: Int,
     val firstCommitDate: LocalDate,
     val lastCommitDate: LocalDate,
+    val kind: IssueKeyKind,
+    val bugfixCommits: Int,
+    val commitsFromMessage: Int,
+    val commitsFromMerge: Int,
 )
 
 /** One row of `gitlens_insight_feature_classes`, the join table from tickets to classes. */
@@ -54,6 +58,13 @@ data class FeatureClassRow(
     val classFqn: String,
     val packageName: String,
     val commitCount: Int,
+)
+
+/** One row of `gitlens_insight_feature_commits`, the trace from a key to its commits. */
+data class FeatureCommitRow(
+    val issueKey: String,
+    val commitSha: String,
+    val source: KeySource,
 )
 
 /** One row of `gitlens_insight_authors`: the life cycle of an author in the read period. */
@@ -101,6 +112,7 @@ data class WorkInsightResults(
     val commitRisk: List<CommitRiskRow>? = null,
     val features: List<FeatureRow>? = null,
     val featureClasses: List<FeatureClassRow>? = null,
+    val featureCommits: List<FeatureCommitRow>? = null,
     val authors: List<AuthorRow>? = null,
     val authorEdges: List<AuthorEdgeRow>? = null,
     val crossOwnerChanges: List<CrossOwnerRow>? = null,

@@ -76,11 +76,16 @@ data class CommitFact(
     val weekend: Boolean,
     /** The message of the commit itself names a key. */
     val hasOwnKey: Boolean,
-    /** The commit has a key, its own or that of its merge. */
-    val hasKey: Boolean,
+    /**
+     * The keys of the message, then those keys of the merge whose kind the message does not name: a commit with a
+     * ticket still belongs to the pull request that brought it in.
+     */
+    val keys: List<CommitKey>,
     /** The classes of the analysed commit that the commit changed, along their renames. */
     val classes: List<SourceFile>,
-)
+) {
+    val hasKey: Boolean get() = keys.isNotEmpty()
+}
 
 /** The filtered commits of one author, in the order of the history; the dates are UTC author dates. */
 data class AuthorFacts(

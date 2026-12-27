@@ -132,6 +132,17 @@ object AnalysisRunner {
         )
     }
 
+    /** What the user should know about the files of this run before they are written. */
+    fun formatWarnings(result: AnalysisResult.Success, options: RunOptions): List<String> =
+        if (OutputFormat.XLSX !in options.formats) {
+            emptyList()
+        } else {
+            ExcelWriter.cutTables(Tables.of(result)).map {
+                "The table $it has more rows than a sheet can hold: the workbook has the first ones, CSV and " +
+                    "JSON have all."
+            }
+        }
+
     fun write(result: AnalysisResult.Success, options: RunOptions): List<Path> {
         val jsonDir = Files.createDirectories(options.output.resolve(OutputFormat.JSON.option))
         val written = mutableListOf(SummaryWriter.write(jsonDir, result.summary))

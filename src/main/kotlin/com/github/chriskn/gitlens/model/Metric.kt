@@ -950,6 +950,57 @@ enum class Metric(
         "Number of commits with this issue key that changed the class"
     ),
 
+    ISSUE_KEY_KIND(
+        "issue_key_kind",
+        "Issue Key Kind",
+        ColumnType.ENUM,
+        MetricUnit.NONE,
+        MetricLevel.TICKET,
+        MetricCategory.WORK,
+        "PULL_REQUEST for a number that closes the subject of a commit, as in (#12), or stands in the " +
+            "message of the merge of a pull request, both within the read period; TICKET for a key that is " +
+            "more than a number, such as PROJ-12; UNKNOWN for any other number, which can be an issue or a " +
+            "pull request"
+    ),
+    FEATURE_BUGFIX_COMMITS(
+        "bugfix_commits",
+        "Bugfix Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.TICKET,
+        MetricCategory.FIXES,
+        "Commits with this issue key whose message matches a bugfix pattern"
+    ),
+    COMMITS_FROM_MESSAGE(
+        "commits_from_message",
+        "Commits From Message",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.TICKET,
+        MetricCategory.WORK,
+        "Those of the Commits that name the issue key in their own message"
+    ),
+    COMMITS_FROM_MERGE(
+        "commits_from_merge",
+        "Commits From Merge",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.TICKET,
+        MetricCategory.WORK,
+        "Those of the Commits that have the issue key from the merge that brought them in, because their" +
+            " own message names no key of this kind"
+    ),
+    KEY_SOURCE(
+        "key_source",
+        "Key Source",
+        ColumnType.ENUM,
+        MetricUnit.NONE,
+        MetricLevel.TICKET,
+        MetricCategory.WORK,
+        "MESSAGE when the commit names the issue key itself, MERGE when the key comes from the merge " +
+            "that brought the commit in"
+    ),
+
     // ---- authors and the work between them
     AUTHOR_FIRST_COMMIT_DATE(
         "first_commit_date",

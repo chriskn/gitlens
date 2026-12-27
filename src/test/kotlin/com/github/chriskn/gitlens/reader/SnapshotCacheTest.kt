@@ -120,6 +120,8 @@ class SnapshotCacheTest {
                     FileChange("src/New.java", "src/Old.java", ChangeType.RENAMED, 1, 2, false),
                     FileChange("img.png", null, ChangeType.MODIFIED, 0, 0, true),
                 ),
+                mergeKeys = listOf("#12"),
+                pullRequests = setOf("#2", "#12"),
             ),
             HistoryCommit(
                 "c2",

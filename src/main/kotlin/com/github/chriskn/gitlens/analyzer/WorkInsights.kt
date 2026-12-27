@@ -5,13 +5,16 @@ import com.github.chriskn.gitlens.model.AuthorEdgeRow
 import com.github.chriskn.gitlens.model.AuthorRow
 import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.CommitFact
+import com.github.chriskn.gitlens.model.CommitKey
 import com.github.chriskn.gitlens.model.CommitMessageRow
 import com.github.chriskn.gitlens.model.CommitRiskRow
 import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.FeatureClassRow
+import com.github.chriskn.gitlens.model.FeatureCommitRow
 import com.github.chriskn.gitlens.model.FeatureRow
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.KeySource
 import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.SourceFile
 
@@ -96,36 +99,48 @@ fun withRiskAggregates(ctx: WorkContext, churn: List<ChurnSizeRow>, risk: List<C
 }
 
 /**
- * `features` and `feature_classes`: the commits with the same key and the classes they changed. A commit has the
- * keys of its own message or, without them, the keys of the merge that brought it in.
+ * `features`, `feature_classes` and `feature_commits`: the commits with the same key, the classes they changed and the
+ * trace from the key to its commits.
  */
 class FeaturesInsight(private val ctx: WorkContext) {
 
-    fun analyze(): Pair<List<FeatureRow>, List<FeatureClassRow>> {
-        val byKey = HashMap<String, MutableList<CommitFact>>()
-        for (fact in ctx.facts.commits) for (key in fact.commit.featureKeys) {
-            byKey.getOrPut(key) { ArrayList() }.add(fact)
+    /** A commit of a feature with the way it got the key. */
+    private class Keyed(val fact: CommitFact, val key: CommitKey)
+
+    fun analyze(): FeatureRows {
+        val byKey = HashMap<String, MutableList<Keyed>>()
+        for (fact in ctx.facts.commits) for (key in fact.keys) {
+            byKey.getOrPut(key.key) { ArrayList() }.add(Keyed(fact, key))
         }
         val features = ArrayList<FeatureRow>()
         val classRows = ArrayList<FeatureClassRow>()
         for ((key, commits) in byKey) {
             val counts = HashMap<SourceFile, Int>()
-            for (fact in commits) for (cls in fact.classes) counts.merge(cls, 1, Int::plus)
-            val dates = commits.map { it.commit.utcDate() }
-            features.add(
-                FeatureRow(
-                    key,
-                    commits.size,
-                    commits.map { it.commit.author }.toSet().size,
-                    counts.size,
-                    counts.keys.map { it.packageName }.toSet().size,
-                    dates.min(),
-                    dates.max(),
-                ),
-            )
+            for (commit in commits) for (cls in commit.fact.classes) counts.merge(cls, 1, Int::plus)
+            features.add(feature(key, commits, counts.keys))
             for ((cls, n) in counts) classRows.add(FeatureClassRow(key, cls.classFqn, cls.packageName, n))
         }
-        return features to classRows
+        val trace = byKey.flatMap { (key, commits) ->
+            commits.map { FeatureCommitRow(key, it.fact.commit.sha, it.key.source) }
+        }
+        return FeatureRows(features, classRows, trace)
+    }
+
+    private fun feature(key: String, commits: List<Keyed>, classes: Set<SourceFile>): FeatureRow {
+        val dates = commits.map { it.fact.commit.utcDate() }
+        return FeatureRow(
+            issueKey = key,
+            commitCount = commits.size,
+            authorCount = commits.map { it.fact.commit.author }.toSet().size,
+            classCount = classes.size,
+            packageCount = classes.map { it.packageName }.toSet().size,
+            firstCommitDate = dates.min(),
+            lastCommitDate = dates.max(),
+            kind = commits.first().key.kind,
+            bugfixCommits = commits.count { it.fact.bugfix },
+            commitsFromMessage = commits.count { it.key.source == KeySource.MESSAGE },
+            commitsFromMerge = commits.count { it.key.source == KeySource.MERGE },
+        )
     }
 }
 

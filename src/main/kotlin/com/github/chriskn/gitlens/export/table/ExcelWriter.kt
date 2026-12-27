@@ -46,6 +46,9 @@ object ExcelWriter {
 
     const val FILE_NAME = "gitlens_report.xlsx"
 
+    /** The rows of a sheet below its header. */
+    private val MAX_ROWS = SpreadsheetVersion.EXCEL2007.maxRows - 1
+
     init {
         // POI brings only log4j-api. Without a factory it prints "could not find a logging implementation" on every
         // run.
@@ -91,6 +94,10 @@ object ExcelWriter {
         }
         return file
     }
+
+    /** The tables with more rows than a sheet can hold; their sheet ends at the limit, CSV and JSON have every row. */
+    fun cutTables(tables: List<TableData<*>>): List<String> =
+        tables.filter { it.rows.size > MAX_ROWS }.map { it.table.fileBase.removePrefix("gitlens_") }
 
     /** A cell holds no more text than this; CSV and JSON keep the whole value. */
     private fun fit(text: String): String {
@@ -151,7 +158,7 @@ object ExcelWriter {
             val minimum = if (col.type == ColumnType.TEXT) TEXT_COLUMN_CHARS else OTHER_COLUMN_CHARS
             sheet.setColumnWidth(c, (maxOf(col.label.length, minimum) + 2).coerceAtMost(MAX_COLUMN_CHARS) * CHAR_WIDTH)
         }
-        rows.sortedWith(table.order).forEachIndexed { r, row ->
+        rows.sortedWith(table.order).take(MAX_ROWS).forEachIndexed { r, row ->
             val excel = sheet.createRow(r + 1)
             table.columns.forEachIndexed { c, col ->
                 when (val v = col.value(row)) {
@@ -172,7 +179,7 @@ object ExcelWriter {
         sheet.createFreezePane(0, 1)
         if (table.columns.isNotEmpty()) {
             sheet.setAutoFilter(
-                org.apache.poi.ss.util.CellRangeAddress(0, maxOf(rows.size, 1), 0, table.columns.size - 1)
+                org.apache.poi.ss.util.CellRangeAddress(0, rows.size.coerceIn(1, MAX_ROWS), 0, table.columns.size - 1)
             )
         }
     }

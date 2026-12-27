@@ -5,9 +5,12 @@ import com.github.chriskn.gitlens.model.AuthorFacts
 import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.model.CommitFact
 import com.github.chriskn.gitlens.model.CommitFacts
+import com.github.chriskn.gitlens.model.CommitKey
 import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.FileFacts
 import com.github.chriskn.gitlens.model.HistoryCommit
+import com.github.chriskn.gitlens.model.IssueKeyKind
+import com.github.chriskn.gitlens.model.KeySource
 import com.github.chriskn.gitlens.model.PackageFacts
 import com.github.chriskn.gitlens.model.SourceFile
 import com.github.chriskn.gitlens.pipeline.FilterStage
@@ -77,9 +80,23 @@ object FactsBuilder {
             lateNight = settings.typed.lateNightHours.contains(written.hour),
             weekend = written.dayOfWeek == DayOfWeek.SATURDAY || written.dayOfWeek == DayOfWeek.SUNDAY,
             hasOwnKey = commit.features.issueKeys.isNotEmpty(),
-            hasKey = commit.featureKeys.isNotEmpty(),
+            keys = keysOf(commit),
             classes = classes,
         )
+    }
+
+    private fun keysOf(commit: HistoryCommit): List<CommitKey> {
+        fun keys(names: List<String>, source: KeySource) = names.map { CommitKey(it, kindOf(it, commit), source) }
+        val own = keys(commit.features.issueKeys, KeySource.MESSAGE)
+        val named = own.map { it.kind }.toSet()
+        return own + keys(commit.mergeKeys, KeySource.MERGE)
+            .filter { it.kind !in named && it.key !in commit.features.issueKeys }
+    }
+
+    private fun kindOf(key: String, commit: HistoryCommit): IssueKeyKind = when {
+        key in commit.pullRequests -> IssueKeyKind.PULL_REQUEST
+        NUMBER.matches(key) -> IssueKeyKind.UNKNOWN
+        else -> IssueKeyKind.TICKET
     }
 
     private fun authorFacts(commits: List<CommitFact>): List<AuthorFacts> =
@@ -148,6 +165,9 @@ object FactsBuilder {
         )
     }
 }
+
+/** A key that is only a number says nothing about its kind: GitHub counts issues and pull requests in one line. */
+private val NUMBER = Regex("""(#|GH-)\d+""")
 
 /** The facts of the files of the analysed commit, from the history of the filtered commits along the renames. */
 class FactsStep : Step<Facts> {
