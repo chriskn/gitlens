@@ -35,20 +35,14 @@ export function commitUrl(run: Run, sha: string): string | undefined {
   return url?.replaceAll('{sha}', () => encodeURIComponent(sha));
 }
 
-/** The address of a work item at its tracker, if a pattern with an address matches. A pattern that only Java reads gives none. */
-export function itemUrl(run: Run, key: string): string | undefined {
-  const links = (setting(run, 'links.issueKeys') ?? []) as { pattern: string; url: string }[];
-  const link = links.find((l) => fits(l.pattern, key));
-  return link?.url.replaceAll('{key}', () => encodeURIComponent(key)).replaceAll('{number}', () => key.replace(/\D/g, ''));
+/** The address of a work item at its tracker by the setting at [position] (see Trace.linkOf). */
+export function itemUrl(run: Run, key: string, position: number): string | undefined {
+  const links = (setting(run, 'links.issueKeys') ?? []) as { url: string }[];
+  return links[position]?.url.replaceAll('{key}', () => encodeURIComponent(key)).replaceAll('{number}', () => key.replace(/\D/g, ''));
 }
 
-function fits(pattern: string, key: string): boolean {
-  try {
-    return new RegExp(pattern).test(key);
-  } catch {
-    return false;
-  }
-}
+/** The insights of a page that this run left out. */
+export const missingInsights = (run: Run | undefined, ...needed: string[]): string[] => needed.filter((n) => run !== undefined && !run.summary.insightsRun.includes(n));
 
 export const num = (row: Row, key: string): number => Number(row[key]) || 0;
 export const text = (row: Row, key: string): string => String(row[key] ?? '');

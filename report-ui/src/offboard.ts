@@ -1,6 +1,19 @@
 // What if these people leave? The same procedure as the command of GitLens: the greedy Truck Factor over the authors by
 // degree of authorship, with the coverage of the run.
 export interface Owned { path: string; authors: string[] }
+/** The authors of a file from the text of the table; a name in [whole] stays one author although it holds the separator. */
+export function splitAuthors(joined: string, whole: Iterable<string>): string[] {
+  let rest = `;${joined};`;
+  const found: string[] = [];
+  for (const name of whole) {
+    if (name.includes(';') && rest.includes(`;${name};`)) {
+      found.push(name);
+      rest = rest.replace(`;${name};`, () => ';');
+    }
+  }
+  return [...found, ...rest.split(';').filter(Boolean)].sort();
+}
+
 export interface Result { affected: Owned[]; orphaned: Owned[]; files: number; before: number; after: number }
 
 /** Removes the author with the most files until fewer than [coverage] of the files have an author; ties go by name. */

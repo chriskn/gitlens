@@ -72,7 +72,8 @@ class RepeatOffendersInsight(private val settings: Settings) {
                 f.commitCount,
                 f.bugfixCommits,
                 ratio(f),
-                rank.getValue(file.path)
+                rank.getValue(file.path),
+                file.path
             )
         }
     }
@@ -117,6 +118,7 @@ class BugfixStormsInsight(private val settings: Settings) {
                     fixes.size,
                     storms.first().first,
                     storms.last().second,
+                    file.path,
                 )
             }
         }

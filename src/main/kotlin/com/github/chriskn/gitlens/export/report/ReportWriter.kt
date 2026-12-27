@@ -22,8 +22,8 @@ object ReportWriter {
         val dir = Files.createDirectories(output.resolve(FOLDER))
         val classes = result.classes.sortedWith(Tables.classes.order).map { it.repoPath }
         // a Path is itself a list of its names, so a single path is added as a list
-        return ReportAssets.copy(dir) + ReportDataWriter.write(dir, result.summary, tables, context) +
-            listOf(TraceWriter.write(dir, classes, result.insights))
+        return ReportAssets.copy(dir) + ReportDataWriter.write(dir, result.summary, tables, context, classes) +
+            listOf(TraceWriter.write(dir, classes, result.insights, context.itemLinks))
     }
 
     /** Every file a report can have, as paths below the output folder. */

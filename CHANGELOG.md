@@ -39,6 +39,9 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - Kotlin files with comments or raw strings in a file annotation get their package; a character class in a path pattern no longer matches a slash.
 - The file of issue types is read with commas or line breaks in the names of other columns.
 - Values exactly at `minIssueKeyShare` or `majorCutoff` and exact halves of `Fractal Value` are judged and rounded right; `Blame Lines` is empty for a file without a commit that counts.
+- The HTML report tells two files with one class name apart on every page and in every link.
+- A page of the report names the insights that a run left out instead of showing zeros.
+- `links.issueKeys` patterns are applied by the run, so every Java pattern gives its address in the report.
 
 ## [0.4.0] - 2026-12-27
 

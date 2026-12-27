@@ -29,6 +29,7 @@ import com.github.chriskn.gitlens.config.ConfigException
 import com.github.chriskn.gitlens.config.DurationParser
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.KNOWN_INSIGHTS
+import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.config.withOverrides
 import com.github.chriskn.gitlens.model.AnalysisResult
@@ -164,7 +165,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
                 is AnalysisResult.Success -> {
                     (result.warnings + AnalysisRunner.formatWarnings(result, options))
                         .forEach { echo("Warning: $it", err = true) }
-                    write(result, options)
+                    write(result, options, settings)
                 }
             }
         } catch (e: ConfigException) {
@@ -173,9 +174,9 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
         }
     }
 
-    private fun write(result: AnalysisResult.Success, options: RunOptions) {
+    private fun write(result: AnalysisResult.Success, options: RunOptions, settings: Settings) {
         val files = try {
-            AnalysisRunner.write(result, options)
+            AnalysisRunner.write(result, options, settings)
         } catch (e: IOException) {
             // for example a workbook that is open in Excel, or a file where a folder belongs
             echo("Error: Cannot write the report: ${e.message}", err = true)

@@ -28,7 +28,7 @@ const groups = computed(() => {
   const needle = words.value.trim().toLowerCase();
   return ORDER.map((file) => files.find((f) => f.file === file)).filter((f) => f !== undefined)
     .filter((f) => !chosen.value || f.file === chosen.value)
-    .map((f) => ({ file: f.file, columns: f.columns.filter((c) => !needle || `${c.label} ${c.description}`.toLowerCase().includes(needle)) }))
+    .map((f) => ({ file: f.file, columns: f.columns.filter((c) => !needle || `${c.label} ${c.column} ${c.description}`.toLowerCase().includes(needle)) }))
     .filter((g) => g.columns.length > 0);
 });
 const total = files.reduce((n, f) => n + f.columns.length, 0);

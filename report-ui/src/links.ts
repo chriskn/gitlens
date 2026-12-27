@@ -3,6 +3,8 @@ export type Page = 'index' | 'risks' | 'metrics' | 'coupling' | 'ownership' | 'a
 export interface LinkParams {
   pkg?: string;
   class?: string;
+  /** The path of a class: two files can have one class name. It goes before `class`. */
+  file?: string;
   /** A work item, such as BEAM-1 or #1. */
   item?: string;
   author?: string;
@@ -10,7 +12,7 @@ export interface LinkParams {
   tab?: string;
 }
 
-const KEYS = ['pkg', 'class', 'item', 'author', 'tab'] as const;
+const KEYS = ['pkg', 'class', 'file', 'item', 'author', 'tab'] as const;
 
 /** The one place that builds a link to a page: `metrics.html?class=a.b.C`. */
 export function link(page: Page, params: LinkParams = {}): string {

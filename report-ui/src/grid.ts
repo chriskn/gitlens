@@ -72,7 +72,7 @@ export function columnsFor(keys: readonly string[], rows: Row[], options: Column
       def.cellDataType = false;
       const hasEmpty = rows.some((r) => isEmpty(r[key]));
       def.filter = ENUM_FILTER;
-      def.filterParams = { values: ['true', 'false'], hasEmpty };
+      def.filterParams = { values: ['true', 'false'], labels: { true: 'yes', false: 'no' }, hasEmpty };
     } else {
       def.valueFormatter = (p) => shown(p.value);
       if (named) {

@@ -4,6 +4,7 @@ import DataGrid from '../components/DataGrid.vue';
 import EmptyState from '../components/EmptyState.vue';
 import Layout from '../components/Layout.vue';
 import NetGraph, { type NetEdge, type NetNode } from '../components/NetGraph.vue';
+import MissingInsights from '../components/MissingInsights.vue';
 import Tabs from '../components/Tabs.vue';
 import { guard, type Row } from '../data/loader';
 import { loadTable } from '../data/tables';
@@ -11,11 +12,13 @@ import { count, plural } from '../format';
 import { columnsFor } from '../grid';
 import { SORT_HELP, type HelpBlock } from '../help';
 import { link, parseParams } from '../links';
-import { loadRun, num, text } from '../run';
+import { loadRun, missingInsights, num, text } from '../run';
 import { vFill } from '../rangeFill';
 
 const loaded = guard(() => ({ run: loadRun(), authors: loadTable('authors'), pairs: loadTable('author-graph'), cross: loadTable('cross-owner'), late: loadTable('late-night') }));
 const d = loaded.value;
+const missing = missingInsights(d?.run, 'authors', 'author_graphs');
+const noPairs = missing.includes('author_graphs');
 const authors = d?.authors.rows ?? [];
 const pairs = d?.pairs.rows ?? [];
 const known = new Map(authors.map((a) => [text(a, 'author'), a]));
@@ -54,8 +57,8 @@ const TABLES: Record<string, { rows: Row[]; columns: ReturnType<typeof columnsFo
 } : {};
 if (!(tab.value in TABLES)) tab.value = 'authors';
 const TABS = [
-  { id: 'authors', label: 'Authors', count: authors.length }, { id: 'pairs', label: 'Pairs', count: pairs.length },
-  { id: 'cross', label: 'Files of others', count: d?.cross.rows.length }, { id: 'late', label: 'Late night and weekend', count: d?.late.rows.length }
+  { id: 'authors', label: 'Authors', count: d?.authors.available ? authors.length : undefined }, { id: 'pairs', label: 'Pairs', count: noPairs ? undefined : pairs.length },
+  { id: 'cross', label: 'Files of others', count: noPairs ? undefined : d?.cross.rows.length }, { id: 'late', label: 'Late night and weekend', count: noPairs ? undefined : d?.late.rows.length }
 ];
 function pick(name: string) {
   tab.value = 'authors';
@@ -73,8 +76,9 @@ const HELP: HelpBlock[] = [
 <template>
   <Layout page="authors" title="Authors" :error="loaded.error" wide :help="HELP">
     <template v-if="d">
-      <EmptyState v-if="usable.length === 0" title="Nobody shares a file"><p>No two people changed the same file in the read period, so there is no network to draw.</p></EmptyState>
-      <section v-else class="panel">
+      <MissingInsights v-if="missing.length > 0" title="A part of this page did not run" :names="missing" />
+      <EmptyState v-if="usable.length === 0 && !noPairs" title="Nobody shares a file"><p>No two people changed the same file in the read period, so there is no network to draw.</p></EmptyState>
+      <section v-else-if="!noPairs" class="panel">
         <h3>People who work on the same files</h3>
         <div class="controls">
           <label v-if="lowest < highest">At least <b>{{ plural(min, 'shared file', 'shared files') }}</b> <input v-model.number="min" v-fill type="range" :min="lowest" :max="highest" /></label>

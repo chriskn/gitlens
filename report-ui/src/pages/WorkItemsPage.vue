@@ -6,6 +6,7 @@ import EChart from '../components/EChart.vue';
 import EmptyState from '../components/EmptyState.vue';
 import Icon from '../components/Icon.vue';
 import Layout from '../components/Layout.vue';
+import MissingInsights from '../components/MissingInsights.vue';
 import ShareBar from '../components/ShareBar.vue';
 import { relativeName, rootPackage } from '../cells';
 import { axis, css, legendStyle, stepColours, type Step } from '../chart';
@@ -17,12 +18,13 @@ import { SORT_HELP, fixHelp, type HelpBlock } from '../help';
 import { escapeHtml } from '../html';
 import { parseParams } from '../links';
 import { periodOf, periodsBetween } from '../periods';
-import { hasIssueTypes, setting, commitUrl, itemUrl, loadRun, num, simple, text } from '../run';
-import { positions, Trace } from '../trace';
+import { hasIssueTypes, setting, commitUrl, itemUrl, loadRun, missingInsights, num, simple, text } from '../run';
+import { askedClasses, positions, Trace } from '../trace';
 
 const loaded = guard(() => ({ run: loadRun(), classes: loadTable('classes'), commits: loadTable('commits'), items: loadTable('work-items'), trace: new Trace() }));
 const d = loaded.value;
 const run = d?.run;
+const missing = missingInsights(run, 'features', 'commit_messages');
 const s = run?.summary;
 const root = rootPackage();
 const items: Row[] = d?.items.rows ?? [];
@@ -82,15 +84,18 @@ const work = (() => {
 })();
 
 // ---- the list, narrowed by a class ----------------------------------------------------------------------------------
-const className = ref(params.class ?? '');
-const classAsked = computed(() => positions(classes, 'class', className.value));
+const askedAt = askedClasses(classes, params);
+const className = ref(askedAt.size > 0 ? text(classes[[...askedAt][0]], 'class') : '');
+// a link names the file, a name typed here stands for every file of that name
+const file = ref(params.file);
+const classAsked = computed(() => askedClasses(classes, { file: file.value, class: className.value }));
 const shown = computed(() => {
   if (classAsked.value.size === 0) return items;
   const found = d!.trace.itemsOf(classAsked.value);
   return items.filter((_, i) => found.has(i));
 });
 const typedClass = ref(className.value);
-const tryClass = () => { if (typedClass.value === '' || positions(classes, 'class', typedClass.value).size > 0) className.value = typedClass.value; };
+const tryClass = () => { if (typedClass.value === '' || positions(classes, 'class', typedClass.value).size > 0) { file.value = undefined; className.value = typedClass.value; } };
 const { keys, hide } = arranged((d?.items.keys ?? []).filter((k) => k !== 'issueType' || hasIssueTypes(run)), ['issueKey', 'issueKeyKind', 'issueType', 'commits', 'bugfixCommits', 'classes', 'packages', 'authors', 'firstCommitDate', 'lastCommitDate', 'commitsFromMessage', 'commitsFromMerge']);
 const columns = columnsFor(keys, items, { file: 'work-items', hide, sort: 'classes', labels: { issueKey: 'Work Item', issueKeyKind: 'Kind' } });
 const grid = ref<InstanceType<typeof DataGrid>>();
@@ -98,15 +103,16 @@ const grid = ref<InstanceType<typeof DataGrid>>();
 // ---- one work item --------------------------------------------------------------------------------------------------
 // at the start the widest item that is small enough to read
 const start = params.item ? items.findIndex((r) => r.issueKey === params.item) : -1;
+const unknown = params.item !== undefined && start < 0;
 const readable = [...items.keys()].filter((i) => num(items[i], 'classes') <= 60 && (!hasTickets || items[i].issueKeyKind === 'ticket')).sort((a, b) => num(items[b], 'classes') - num(items[a], 'classes'))[0];
-const position = ref(start >= 0 ? start : params.class ? undefined : readable);
+const position = ref(start >= 0 ? start : params.class || params.file || unknown ? undefined : readable);
 const item = computed(() => (position.value === undefined ? undefined : items[position.value]));
 const itemClasses = computed((): Row[] => (position.value === undefined ? [] : [...d!.trace.classesOf(position.value)].map(([i, n]) => ({ ...classes[i], itemCommits: n }))));
 const itemCommits = computed((): Row[] => (position.value === undefined ? [] : d!.trace.commitsOf(position.value).map((c) => ({ ...commits[c.commit], origin: c.origin }))));
 const MODES: Mode[] = [{ id: 'c', label: 'Commits of the work item', steps: [{ max: 1, label: '1' }, { max: 3, label: '2 to 3' }, { max: 9, label: '4 to 9' }, { label: '10 or more' }], value: (r) => num(r, 'itemCommits') }];
 const commitColumns = columnsFor(['commitSha', 'commitDate', 'author', 'fixSource', 'origin', 'filesChanged', 'linesChanged', 'classes', 'workItems', 'commitRiskScore'], commits.map((r) => ({ ...r, origin: 'message' })), { file: 'commits', sort: '+commitDate', labels: { commitSha: 'Commit', origin: 'Named By', workItems: 'Work Items', classes: 'Classes' }, href: { commitSha: (r) => commitUrl(run!, text(r, 'commitSha')) } });
 const itemClassColumns = columnsFor(['class', 'itemCommits', 'commits', 'linesOfCode', 'authors'], classes.map((r) => ({ ...r, itemCommits: 1 })), { file: 'classes', sort: 'itemCommits', labels: { itemCommits: 'Commits of the Work Item' } });
-const url = computed(() => (item.value ? itemUrl(run!, text(item.value, 'issueKey')) : undefined));
+const url = computed(() => (item.value ? itemUrl(run!, text(item.value, 'issueKey'), d!.trace.linkOf(position.value!)) : undefined));
 // The table hands out copies of its rows, so the work item is found by its key.
 const positionOf = (key: string) => { const i = items.findIndex((r) => r.issueKey === key); return i < 0 ? undefined : i; };
 const onRow = (row: object | null) => { if (row) position.value = positionOf(text(row as Row, 'issueKey')); };
@@ -116,6 +122,7 @@ const openItem = (key: string) => {
 };
 const openClass = (row: Row) => {
   className.value = typedClass.value = text(row, 'class');
+  file.value = text(row, 'filePath');
   void nextTick(() => document.getElementById('items')?.scrollIntoView({ block: 'start' }));
 };
 const mark = () => { if (item.value) grid.value?.selectWhere('issueKey', text(item.value, 'issueKey')); if (start >= 0) document.getElementById('item')?.scrollIntoView({ block: 'start' }); };
@@ -157,7 +164,8 @@ const HELP: HelpBlock[] = [
 
 <template>
   <Layout page="work-items" title="Work Items" :error="loaded.error" wide :help="HELP">
-    <EmptyState v-if="d && items.length === 0" title="No commit names a work item">
+    <MissingInsights v-if="missing.length > 0" title="No work items in this run" :names="missing" />
+    <EmptyState v-else-if="d && items.length === 0" title="No commit names a work item">
       <p>None of the {{ count(commits.length) }} commits has a key that a pattern of this run finds, neither in its message nor in the message of its merge.</p>
       <p>If the repository uses tickets or pull requests, the patterns of the run do not fit. The limits on <a href="legend.html?tab=limits">the Legend</a> show the patterns that were used.</p>
     </EmptyState>
@@ -181,9 +189,10 @@ const HELP: HelpBlock[] = [
       <p class="muted">Click a row: the block below the table shows which classes and commits belong to that work item.</p>
       <p class="choose"><label>Work items of a class <input v-model="typedClass" list="classes" type="search" placeholder="Name of a class" @change="tryClass" @input="tryClass" /></label>
         <datalist id="classes"><option v-for="c in classes" :key="text(c, 'filePath')" :value="text(c, 'class')" /></datalist>
-        <button v-if="className" type="button" class="btn-quiet" @click="className = typedClass = ''"><Icon name="close" />Show all work items</button></p>
+        <button v-if="className" type="button" class="btn-quiet" @click="className = typedClass = ''; file = undefined"><Icon name="close" />Show all work items</button></p>
       <DataGrid ref="grid" :page-size="10" :rows="shown" :columns="columns" selectable empty="No work item changed this class" @select="onRow" @ready="mark" />
 
+      <p v-if="unknown && !item" class="muted">{{ params.item }} is no work item of this run.</p>
       <section v-if="item" id="item" class="panel item">
         <h3>{{ item.issueKey }}</h3>
         <p class="line">{{ item.issueKeyKind }}<template v-if="item.issueType">, type {{ item.issueType }}</template>, {{ plural(num(item, 'commits'), 'commit', 'commits') }} ({{ plural(num(item, 'bugfixCommits'), 'fix', 'fixes') }}) by {{ plural(num(item, 'authors'), 'author', 'authors') }}, {{ plural(num(item, 'classes'), 'class', 'classes') }} in {{ plural(num(item, 'packages'), 'package', 'packages') }}, {{ item.firstCommitDate }} to {{ item.lastCommitDate }}

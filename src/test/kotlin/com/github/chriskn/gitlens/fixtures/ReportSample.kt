@@ -12,7 +12,9 @@ import kotlin.system.exitProcess
 /**
  * The reports that the pages are developed and tested against: [ShopRepo] with a merged and a squashed pull request, a
  * bot, and names with markup and quotes in a file, a class, an author and an issue key. `full` has blame, issue types
- * and addresses; `plain` has no blame and a key pattern that finds nothing. The same bytes on every machine.
+ * and addresses; `plain` has no blame and a key pattern that finds nothing. `part` is a run with one insight only.
+ * `odd` is another repository: a class name in two modules, a person with a semicolon in the name, a key with a space.
+ * The same bytes on every machine.
  */
 object ReportSample {
 
@@ -33,6 +35,33 @@ links:
       url: https://git.example.org/shop/issues/{number}
 """
     private const val PLAIN = "insights:\n  issueKeyPatterns: ['NOTHING-\\d+']\n"
+
+    private const val ODD = """
+changeCoupling:
+  minCouplingDegree: 0.7
+  minSharedCommits: 2
+insights:
+  issueKeyPatterns: ['\[\[(.+?)\]\]']
+links:
+  issueKeys:
+    - pattern: '(?i)^big'
+      url: https://tracker.example.org/browse/{key}
+"""
+
+    /** Two modules with a class `org.acme.shop.Task`; `Doe; Jane` alone knows the first and Ann the second. */
+    private fun buildOddRepo(dir: Path) {
+        val repo = TestRepo(dir)
+        fun task(module: String, lines: Int) = "$module/src/main/java/org/acme/shop/Task.java" to
+            "package org.acme.shop;\n\nclass Task {\n" + "    int field;\n".repeat(lines) + "}\n"
+        fun other(value: Int) = "one/src/main/java/org/acme/shop/web/Page.java" to
+            "package org.acme.shop.web;\n\nclass Page { int v = $value; }\n"
+        for (n in 1..3) {
+            val message = if (n == 3) "[[BIG IMPORT]] fix the task" else "Work on the task"
+            val files = mapOf(task("one", 10 * n), other(n))
+            repo.commit(message, files, "Doe; Jane", "jane@example.test", "2026-02-0${n}T10:00:00Z")
+        }
+        repo.commit("Second module", mapOf(task("two", 5)), "Ann", "ann@example.test", "2026-02-04T10:00:00Z")
+    }
 
     fun buildRepo(dir: Path) {
         ShopRepo.build(dir)
@@ -74,6 +103,10 @@ links:
         val plain = Files.writeString(work.resolve("plain.yml"), PLAIN)
         analyse(repo, target.resolve("full"), full, "--blame")
         analyse(repo, target.resolve("plain"), plain)
+        analyse(repo, target.resolve("part"), plain, "--insights", "commit_messages")
+        val oddRepo = Files.createDirectories(work.resolve("odd"))
+        buildOddRepo(oddRepo)
+        analyse(oddRepo, target.resolve("odd"), Files.writeString(work.resolve("odd.yml"), ODD), "--blame")
     }
 
     private fun analyse(repo: Path, out: Path, config: Path, vararg args: String) {

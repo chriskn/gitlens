@@ -16,6 +16,7 @@ import com.github.chriskn.gitlens.analyzer.SummaryStep
 import com.github.chriskn.gitlens.analyzer.TypeCommitsStep
 import com.github.chriskn.gitlens.anonymizer.GitlensHome
 import com.github.chriskn.gitlens.config.InvalidValueException
+import com.github.chriskn.gitlens.config.LinkSettings
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.export.report.ReportWriter
 import com.github.chriskn.gitlens.export.report.StaleReports
@@ -150,7 +151,7 @@ object AnalysisRunner {
             }
         }
 
-    fun write(result: AnalysisResult.Success, options: RunOptions): List<Path> {
+    fun write(result: AnalysisResult.Success, options: RunOptions, settings: Settings): List<Path> {
         val jsonDir = Files.createDirectories(options.output.resolve(OutputFormat.JSON.option))
         val written = mutableListOf(SummaryWriter.write(jsonDir, result.summary))
         val tables = Tables.of(result)
@@ -171,7 +172,7 @@ object AnalysisRunner {
             )
         }
         if (OutputFormat.HTML in options.formats) {
-            written.addAll(ReportWriter.write(options.output, result, tables, reportContext(result, options)))
+            written.addAll(ReportWriter.write(options.output, result, tables, reportContext(result, options, settings)))
         }
         if (options.writeMapping && result.mapping.isNotEmpty()) {
             written.add(
@@ -182,11 +183,19 @@ object AnalysisRunner {
         return written
     }
 
-    private fun reportContext(result: AnalysisResult.Success, options: RunOptions) = ReportContext(
+    private fun reportContext(result: AnalysisResult.Success, options: RunOptions, settings: Settings) = ReportContext(
         repository = GitCli.top(options.input).toAbsolutePath().normalize().fileName?.toString().orEmpty(),
         rootPackage = RootPackage.of(result.classes.map { it.packageName }),
         checks = CheckRules(CheckThresholds()).check(CheckRules.inputOf(result.insights)),
+        itemLinks = itemLinks(result, settings.links),
     )
+
+    /** The first pattern of `links.issueKeys` that finds something in a key gives its address. */
+    private fun itemLinks(result: AnalysisResult.Success, links: LinkSettings): Map<String, Int> {
+        val patterns = links.issueKeys.map { Regex(it.pattern) }
+        val keys = result.insights.work.features.orEmpty().map { it.issueKey }
+        return keys.associateWith { key -> patterns.indexOfFirst { it.containsMatchIn(key) } }.filterValues { it >= 0 }
+    }
 
     private fun writeMapping(dir: Path, rows: List<MappingRow>): Path {
         val file = dir.resolve("gitlens_anon_mapping.csv")

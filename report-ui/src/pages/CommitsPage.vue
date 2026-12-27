@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import DataGrid from '../components/DataGrid.vue';
 import EChart from '../components/EChart.vue';
+import MissingInsights from '../components/MissingInsights.vue';
 import Icon from '../components/Icon.vue';
 import Layout from '../components/Layout.vue';
 import { axis, css, legendStyle, stepColours, stepOf, type Step } from '../chart';
@@ -12,26 +13,32 @@ import { arranged, columnsFor } from '../grid';
 import { SORT_HELP, fixHelp, type HelpBlock } from '../help';
 import { link, parseParams } from '../links';
 import { periodOf, periodsBetween, type Unit } from '../periods';
-import { hasIssueTypes, commitUrl, loadRun, num, setting, simple, text } from '../run';
-import { positions, Trace } from '../trace';
+import { hasIssueTypes, commitUrl, loadRun, missingInsights, num, setting, simple, text } from '../run';
+import { askedClasses, Trace } from '../trace';
 
 const loaded = guard(() => ({ run: loadRun(), commits: loadTable('commits'), classes: loadTable('classes'), items: loadTable('work-items'), trace: new Trace() }));
 const d = loaded.value;
+const missing = missingInsights(d?.run, 'commit_messages');
+const hasRisk = missingInsights(d?.run, 'commit_risk').length === 0;
+const hasItems = missingInsights(d?.run, 'features').length === 0;
 const itemsOf = d?.trace.itemsByCommit() ?? new Map<number, number[]>();
-// the work items and the number of classes come from the trace
-const all: Row[] = (d?.commits.rows ?? []).map((r, i) => ({ ...r, workItems: (itemsOf.get(i) ?? []).map((k) => text(d!.items.rows[k], 'issueKey')).join(' '), classes: d!.trace.classesOfCommit(i).length }));
+// the work items and the number of classes come from the trace; a key can hold a space, so the first one is kept apart
+const all: Row[] = (d?.commits.rows ?? []).map((r, i) => {
+  const found = (itemsOf.get(i) ?? []).map((k) => text(d!.items.rows[k], 'issueKey'));
+  return { ...r, workItems: found.join(' '), firstItem: found[0], classes: d!.trace.classesOfCommit(i).length };
+});
 const params = parseParams(window.location.search);
 const author = ref(params.author);
 // the commits of one class, by the way of the class page Metrics; an unknown name narrows nothing
-const classAt = d && params.class ? positions(d.classes.rows, 'class', params.class) : new Set<number>();
-const className = ref(classAt.size > 0 ? params.class : undefined);
+const classAt = d && hasItems ? askedClasses(d.classes.rows, params) : new Set<number>();
+const className = ref(classAt.size > 0 ? text(d!.classes.rows[[...classAt][0]], 'class') : undefined);
 const ofClass = d && classAt.size > 0 ? new Set([...d.trace.commitsOfClasses(classAt)].map((i) => all[i])) : new Set<Row>();
 const fixes = all.filter((r) => r.fixSource).length;
 const onlyFixes = ref(false);
 const scope = computed(() => all.filter((r) => (!author.value || r.author === author.value) && (!className.value || ofClass.has(r)) && (!onlyFixes.value || r.fixSource)));
 
 // ---- the timeline ---------------------------------------------------------------------------------------------------
-const STEPS: Step[] = [{ max: 2.4999, label: 'risk score below 2.5' }, { max: 4.9999, label: '2.5 to 5' }, { max: 7.4999, label: '5 to 7.5' }, { label: '7.5 or more' }];
+const STEPS: Step[] = hasRisk ? [{ max: 2.4999, label: 'risk score below 2.5' }, { max: 4.9999, label: '2.5 to 5' }, { max: 7.4999, label: '5 to 7.5' }, { label: '7.5 or more' }] : [{ label: 'commits' }];
 const dates = all.map((r) => text(r, 'commitDate')).sort();
 const MAX_BARS = 160;
 const unit: Unit = dates.length > 0 && periodsBetween(dates[0], dates[dates.length - 1], 'week').length <= MAX_BARS ? 'week' : 'month';
@@ -46,7 +53,7 @@ const option = computed(() => {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     xAxis: axis('', { type: 'category', data: periods, splitLine: { show: false } }), yAxis: axis('Commits', { type: 'value', minInterval: 1, nameGap: 38 }),
     series: STEPS.map((s, i) => ({
-      name: s.label, type: 'bar', stack: 'c', barCategoryGap: '20%', color: stepColours(STEPS)[i],
+      name: s.label, type: 'bar', stack: 'c', barCategoryGap: '20%', color: hasRisk ? stepColours(STEPS)[i] : css('--data'),
       data: sums[i].map((v, k) => ({ value: v, name: periods[k], itemStyle: { opacity: period.value && period.value !== periods[k] ? 0.3 : 1 } }))
     }))
   };
@@ -67,14 +74,14 @@ const FLAGS = computed(() => [
   { group: 'Message', label: 'Has a body', key: 'hasMessageBody', about: 'more than a subject' },
   { group: 'Message', label: 'Short subject', key: 'shortSubject', about: `fewer than ${d ? String(setting(d.run, 'insights.commitMessages.shortMessageLength')) : ''} characters` }
 // The share of late-night commits of one person is shown only on Authors.
-].filter((f) => !(author.value && f.key === 'lateNight')).map((f) => ({ ...f, ...share(f.key) })));
+].filter((f) => (hasRisk || f.group !== 'Risk') && !(author.value && f.key === 'lateNight')).map((f) => ({ ...f, ...share(f.key) })));
 const conventional = computed(() => { const n = scope.value.filter((r) => r.conventionalType).length; return scope.value.length ? (100 * n) / scope.value.length : 0; });
 
 const first = ['commitSha', 'commitDate', 'author', 'fixSource', 'commitRiskScore', 'filesChanged', 'linesChanged', 'bigBangCommit', 'touchesTopChurnSizeClass', 'authorNewToModule', 'workItems'];
-const { keys, hide } = arranged([...(d?.commits.keys ?? []).filter((k) => k !== 'bugfix'), 'workItems', 'classes'], first);
+const { keys, hide } = arranged([...(d?.commits.keys ?? []).filter((k) => k !== 'bugfix'), ...(hasItems ? ['workItems', 'classes'] : [])], first);
 const columns = columnsFor(keys, all, {
-  file: 'commits', hide, sort: 'commitRiskScore', labels: { commitSha: 'Commit', workItems: 'Work Items', classes: 'Classes' },
-  href: { commitSha: (r) => commitUrl(d!.run, text(r, 'commitSha')), workItems: (r) => link('work-items', { item: text(r, 'workItems').split(' ')[0] }) }
+  file: 'commits', hide, sort: hasRisk ? 'commitRiskScore' : 'commitDate', labels: { commitSha: 'Commit', workItems: 'Work Items', classes: 'Classes' },
+  href: { commitSha: (r) => commitUrl(d!.run, text(r, 'commitSha')), workItems: (r) => link('work-items', { item: text(r, 'firstItem') }) }
 });
 const HELP: HelpBlock[] = [
   { heading: 'What this page shows', text: 'When the work was done, which commits look risky and how good the messages are. The bars count the commits after the filters of the run, without merges.' },
@@ -90,10 +97,12 @@ const HELP: HelpBlock[] = [
 
 <template>
   <Layout page="commits" title="Commits" :error="loaded.error" wide :help="HELP">
-    <template v-if="d">
-      <section class="panel"><h3>Commits per {{ unit }}</h3><EChart :option="option" height="300px" :label="`Commits per ${unit} by risk score`" @column="onColumn" /></section>
+    <MissingInsights v-if="missing.length > 0" title="No commits in this run" :names="missing" />
+    <template v-else-if="d">
+      <p v-if="(params.file || params.class) && !hasItems" class="muted">The commits of a class need the insight features, which this run left out. The page shows all commits.</p>
+      <section class="panel"><h3>Commits per {{ unit }}</h3><EChart :option="option" height="300px" :label="`Commits per ${unit}${hasRisk ? ' by risk score' : ''}`" @column="onColumn" /></section>
       <div class="flags">
-        <section v-for="g in ['Risk', 'Message']" :key="g" class="panel">
+        <section v-for="g in hasRisk ? ['Risk', 'Message'] : ['Message']" :key="g" class="panel">
           <h3>{{ g === 'Risk' ? 'What makes a commit risky' : 'What the messages say' }}</h3>
           <div v-for="f in FLAGS.filter((x) => x.group === g)" :key="f.key" class="flag">
             <span>{{ f.label }} <span class="muted small">{{ f.about }}</span></span><span class="track"><span :style="{ width: f.p + '%' }" /></span><span class="num">{{ f.key === 'noIssueKey' && !keysUsed ? '–' : percent(f.p) }}</span>
