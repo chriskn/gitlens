@@ -100,7 +100,9 @@ fun GitBlame.blameCached(
         val hit = known[path]
         if (key != null && hit != null && hit.key == key) result[path] = hit.lines else missing.add(path)
     }
-    val scan = blameFiles(repo, sha, missing, since, processes)
+    // building the graph takes a few seconds on a large history, which pays off from some hundred files on
+    val borrowed = if (missing.size >= BORROW_FROM) BorrowedRepository.of(repo, sha) else null
+    val scan = borrowed.use { blameFiles(it?.dir ?: repo, sha, missing, since, processes) }
     result.putAll(scan.linesByCommit)
     if (cache != null) {
         cache.store(
@@ -118,3 +120,4 @@ fun GitBlame.blameCached(
 }
 
 private const val FIELDS_PER_LINE = 3
+private const val BORROW_FROM = 200

@@ -21,6 +21,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 ### Changed
 
 - The HTML report is a folder (about 15 MB) instead of one file, and the JAR is about 4 MB larger.
+- `git blame` runs two to four times as fast on large repositories: a run on Beam with `--blame` takes about 5 minutes instead of more than 11.
 - A commit that names a ticket also belongs to the pull request that brought it in, so `insight_features` lists more keys and some have more commits.
 - A table with more rows than a sheet of Excel holds is cut in the workbook, with a warning.
 - The `.gitattributes` of the analysed commit count, no longer those of the working tree or the user (Git 2.41 or newer).
