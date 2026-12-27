@@ -38,7 +38,7 @@ const PAYMENT = 'metrics.html?class=shop.pay.Payment';
 
 const ways: [string, Sample, string, (p: Page) => Promise<unknown>][] = [
   ['summary', 'full', 'index.html', async (p) => {
-    await has(p, '.meta', /Repository\s*shop/); await has(p, 'tr', /Files with an inactive main author\s*Failed\s*43%\s*≤ 30%/);
+    await has(p, '.meta', /Repository\s*shop/); await has(p, 'tr', /Files with an inactive main author\s*Failed\s*42\.9%\s*≤ 30\.0%/);
     await has(p, '.panel', 'Several ways are mixed.').catch(() => has(p, '.panel', 'Commits go directly'));
     await p.getByRole('button', { name: 'How to read this page' }).click(); await has(p, '.help', 'How this repository works');
   }],

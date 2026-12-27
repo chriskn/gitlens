@@ -39,6 +39,7 @@ const LIMITS: [string, string, string][] = [
   ['Shared Commits', 'Commits with more files are left out of Change Coupling', 'filters.maxFilesPerCommit'],
   ['Shared Commits', 'A pair is listed from this number', 'changeCoupling.minSharedCommits'],
   ['Coupling Degree', 'A pair is listed from this degree', 'changeCoupling.minCouplingDegree'],
+  ['Coupling Degree', 'Each table lists at most this number of pairs', 'changeCoupling.maxPairs'],
   ['Stable Class', 'A class is stable from this mean time between two changes', 'insights.stableMeanPeriod'],
   ['Churn Size Score', 'Half-life of the weight of a change', 'insights.churnSize.halfLife'],
   ['Repeat Offender Rank', 'A class is ranked from this number of commits', 'insights.repeatOffenders.minCommits'],
@@ -63,6 +64,8 @@ const value = (path: string) => {
   const v = loaded.value ? setting(loaded.value.run, path) : undefined;
   return Array.isArray(v) ? v.join('   ') : duration(String(v ?? ''));
 };
+// a limit that is not set limits nothing
+const SET_LIMITS = LIMITS.filter(([, , path]) => loaded.value && setting(loaded.value.run, path) != null);
 const HELP: HelpBlock[] = [
   { heading: 'What this page is', text: 'The reference for the other pages. A column header in a table shows the same text as a tooltip.' },
   fixHelp(hasIssueTypes(loaded.value?.run)),
@@ -90,7 +93,7 @@ const HELP: HelpBlock[] = [
     </section>
     <section v-else class="panel">
       <table><thead><tr><th>Column</th><th>Limit</th><th>Value</th></tr></thead>
-        <tbody><tr v-for="[label, what, path] in LIMITS" :key="path"><td>{{ label }}</td><td>{{ what }}</td><td><code>{{ value(path) }}</code></td></tr></tbody></table>
+        <tbody><tr v-for="[label, what, path] in SET_LIMITS" :key="path"><td>{{ label }}</td><td>{{ what }}</td><td><code>{{ value(path) }}</code></td></tr></tbody></table>
     </section>
   </Layout>
 </template>

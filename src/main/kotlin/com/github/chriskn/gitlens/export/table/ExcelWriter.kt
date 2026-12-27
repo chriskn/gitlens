@@ -7,45 +7,46 @@ import org.apache.poi.ss.SpreadsheetVersion
 import org.apache.poi.ss.usermodel.FillPatternType
 import org.apache.poi.ss.usermodel.IndexedColors
 import org.apache.poi.xssf.usermodel.XSSFCellStyle
+import org.apache.poi.xssf.usermodel.XSSFRow
 import org.apache.poi.xssf.usermodel.XSSFSheet
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** What the summary shows in the reports: the flat fields as key and text, in contract order. */
+/** What the workbook shows of the summary: the flat fields as key and value, in contract order. */
 object SummaryText {
-    fun pairs(summary: Summary): List<Pair<String, String>> = listOf(
-        Metric.SCHEMA_VERSION.label to summary.schemaVersion.toString(),
+    fun pairs(summary: Summary): List<Pair<String, Any?>> = listOf(
+        Metric.SCHEMA_VERSION.label to summary.schemaVersion,
         Metric.TOOL_VERSION.label to summary.toolVersion,
         Metric.GIT_COMMIT_SHA.label to summary.gitCommitSha,
         Metric.BRANCH.label to summary.branch,
         Metric.ANALYSIS_TIMESTAMP.label to summary.analysisTimestamp,
-        Metric.WINDOW_START_DATE.label to summary.windowStartDate.orEmpty(),
+        Metric.WINDOW_START_DATE.label to summary.windowStartDate,
         Metric.WINDOW_END_DATE.label to summary.windowEndDate,
-        Metric.TOTAL_COMMITS_SCANNED.label to summary.totalCommitsScanned.toString(),
-        Metric.COMMITS_FILTERED_OUT.label to summary.commitsFilteredOut.toString(),
-        Metric.MERGES.label to summary.commitsFilteredOutByReason.merges.toString(),
-        Metric.IGNORED_MESSAGES.label to summary.commitsFilteredOutByReason.ignoredMessages.toString(),
-        Metric.COUPLING_COMMITS_EXCLUDED.label to summary.couplingCommitsExcluded.toString(),
-        Metric.BUGFIX_PATTERN_COUNT.label to summary.bugfixPatternCount.toString(),
-        Metric.BUGFIX_COMMITS_MATCHED.label to summary.bugfixCommitsMatched.toString(),
-        Metric.COMMITS_WITH_ISSUE_KEY_RATIO.label to MetricText.cell(summary.commitsWithIssueKeyRatio),
-        Metric.COMMITS_KEYED_BY_MERGE.label to summary.commitsKeyedByMerge.toString(),
-        Metric.COMMITS_WITH_TICKET.label to summary.commitsWithTicket.toString(),
-        Metric.COMMITS_WITH_PULL_REQUEST.label to summary.commitsWithPullRequest.toString(),
-        Metric.COMMITS_WITH_ANY_KEY.label to summary.commitsWithAnyKey.toString(),
-        Metric.COMMITS_BY_AUTOMATED_AUTHORS.label to summary.commitsByAutomatedAuthors.toString(),
-        Metric.MAIN_BRANCH_COMMITS.label to summary.mainBranchCommits.toString(),
-        Metric.MAIN_BRANCH_MERGE_COMMITS.label to summary.mainBranchMergeCommits.toString(),
-        Metric.MAIN_BRANCH_SQUASH_COMMITS.label to summary.mainBranchSquashCommits.toString(),
-        Metric.MAIN_BRANCH_DIRECT_COMMITS.label to summary.mainBranchDirectCommits.toString(),
-        Metric.COMMITS_WITH_ISSUE_TYPE.label to summary.commitsWithIssueType?.toString().orEmpty(),
-        Metric.BUGFIX_COMMITS_BY_TICKET.label to summary.bugfixCommitsByTicket?.toString().orEmpty(),
-        Metric.ISSUE_TYPES_IN_FILE.label to summary.issueTypesInFile?.toString().orEmpty(),
-        Metric.ISSUE_TYPES_NOT_IN_HISTORY.label to summary.issueTypesNotInHistory?.toString().orEmpty(),
+        Metric.TOTAL_COMMITS_SCANNED.label to summary.totalCommitsScanned,
+        Metric.COMMITS_FILTERED_OUT.label to summary.commitsFilteredOut,
+        Metric.MERGES.label to summary.commitsFilteredOutByReason.merges,
+        Metric.IGNORED_MESSAGES.label to summary.commitsFilteredOutByReason.ignoredMessages,
+        Metric.COUPLING_COMMITS_EXCLUDED.label to summary.couplingCommitsExcluded,
+        Metric.BUGFIX_PATTERN_COUNT.label to summary.bugfixPatternCount,
+        Metric.BUGFIX_COMMITS_MATCHED.label to summary.bugfixCommitsMatched,
+        Metric.COMMITS_WITH_ISSUE_KEY_RATIO.label to summary.commitsWithIssueKeyRatio,
+        Metric.COMMITS_KEYED_BY_MERGE.label to summary.commitsKeyedByMerge,
+        Metric.COMMITS_WITH_TICKET.label to summary.commitsWithTicket,
+        Metric.COMMITS_WITH_PULL_REQUEST.label to summary.commitsWithPullRequest,
+        Metric.COMMITS_WITH_ANY_KEY.label to summary.commitsWithAnyKey,
+        Metric.COMMITS_BY_AUTOMATED_AUTHORS.label to summary.commitsByAutomatedAuthors,
+        Metric.MAIN_BRANCH_COMMITS.label to summary.mainBranchCommits,
+        Metric.MAIN_BRANCH_MERGE_COMMITS.label to summary.mainBranchMergeCommits,
+        Metric.MAIN_BRANCH_SQUASH_COMMITS.label to summary.mainBranchSquashCommits,
+        Metric.MAIN_BRANCH_DIRECT_COMMITS.label to summary.mainBranchDirectCommits,
+        Metric.COMMITS_WITH_ISSUE_TYPE.label to summary.commitsWithIssueType,
+        Metric.BUGFIX_COMMITS_BY_TICKET.label to summary.bugfixCommitsByTicket,
+        Metric.ISSUE_TYPES_IN_FILE.label to summary.issueTypesInFile,
+        Metric.ISSUE_TYPES_NOT_IN_HISTORY.label to summary.issueTypesNotInHistory,
         Metric.INSIGHTS_RUN.label to summary.insightsRun.joinToString(", "),
         Metric.ANONYMIZATION_MODE.label to summary.anonymizationMode,
-        Metric.SALT_ID.label to summary.saltId.orEmpty(),
+        Metric.SALT_ID.label to summary.saltId,
         Metric.CONFIG_HASH.label to summary.configHash,
     )
 }
@@ -95,7 +96,7 @@ object ExcelWriter {
             SummaryText.pairs(summary).forEachIndexed { i, (k, v) ->
                 val row = sheet.createRow(i + 1)
                 row.createCell(0).setCellValue(k)
-                row.createCell(1).setCellValue(fit(v))
+                fill(row, 1, v, decimal)
             }
             addLimits(sheet, summary, head)
             sheet.setColumnWidth(0, KEY_COLUMN_CHARS * CHAR_WIDTH)
@@ -111,10 +112,27 @@ object ExcelWriter {
     fun cutTables(tables: List<TableData<*>>): List<String> =
         tables.filter { it.rows.size > MAX_ROWS }.map { it.table.fileBase.removePrefix("gitlens_") }
 
-    /** A cell holds no more text than this; CSV and JSON keep the whole value. */
+    /** Puts [value] into column [column] of [row]; no value and an empty text are no cell. */
+    private fun fill(row: XSSFRow, column: Int, value: Any?, decimal: XSSFCellStyle) {
+        when (value) {
+            null, "" -> {}
+            is Double -> row.createCell(column).apply {
+                setCellValue(MetricText.rounded(value))
+                cellStyle = decimal
+            }
+            is Number -> row.createCell(column).setCellValue(value.toDouble())
+            else -> row.createCell(column).setCellValue(fit(MetricText.cell(value)))
+        }
+    }
+
+    /**
+     * A cell holds no more text than this; CSV and JSON keep the whole value. Excel reads `_x0041_` as the character
+     * with that number, so the underscore of a text that looks like it is written as a number itself.
+     */
     private fun fit(text: String): String {
         val max = SpreadsheetVersion.EXCEL2007.maxTextLength
-        return if (text.length <= max) text else text.take(max - CUT_MARK.length) + CUT_MARK
+        val cut = if (text.length <= max) text else text.take(max - CUT_MARK.length) + CUT_MARK
+        return cut.replace(ESCAPE, "_x005F_")
     }
 
     /** The limits of the run below the summary: the descriptions name none, so the sheet carries them. */
@@ -173,19 +191,7 @@ object ExcelWriter {
         rows.sortedWith(table.order).take(MAX_ROWS).forEachIndexed { r, row ->
             val excel = sheet.createRow(r + 1)
             table.columns.forEachIndexed { c, col ->
-                when (val v = col.value(row)) {
-                    null -> {}
-                    is Double -> excel.createCell(c).apply {
-                        setCellValue(MetricText.rounded(v))
-                        cellStyle = decimal
-                    }
-                    is Float -> excel.createCell(c).apply {
-                        setCellValue(MetricText.rounded(v.toDouble()))
-                        cellStyle = decimal
-                    }
-                    is Number -> excel.createCell(c).setCellValue(v.toDouble())
-                    else -> excel.createCell(c).setCellValue(fit(MetricText.cell(v)))
-                }
+                fill(excel, c, col.value(row), decimal)
             }
         }
         sheet.createFreezePane(0, 1)
@@ -198,6 +204,7 @@ object ExcelWriter {
 }
 
 private const val CUT_MARK = "..."
+private val ESCAPE = Regex("_(?=x[0-9A-Fa-f]{4}_)")
 private const val CHAR_WIDTH = 256
 private const val COMMENT_COLUMNS = 4
 private const val COMMENT_ROWS = 6

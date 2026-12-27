@@ -25,6 +25,8 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - A table with more rows than a sheet of Excel holds is cut in the workbook, with a warning.
 - The `.gitattributes` of the analysed commit count, no longer those of the working tree or the user (Git 2.41 or newer).
 - `--branch` takes a branch before a tag of the same name.
+- `insight_truck_factor` has no longer a row without a name for files that are no class.
+- `check` shows shares with one decimal; `scan` writes its warning to stderr; an empty list of formats is refused.
 - `Commits With Pull Request` no longer depends on `insights.issueKeyPatterns`.
 
 ### Fixed
@@ -41,6 +43,11 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - Values exactly at `minIssueKeyShare` or `majorCutoff` and exact halves of `Fractal Value` are judged and rounded right; `Blame Lines` is empty for a file without a commit that counts.
 - The HTML report tells two files with one class name apart on every page and in every link.
 - A page of the report names the insights that a run left out instead of showing zeros.
+- `diff` counts every file when two modules have one class name, and lists a file without a class as resolved too.
+- `offboard` says when people share a name, when a person is the author of no file and when the output cannot be written.
+- `check` refuses a limit that is no share from 0 to 1.
+- `suggest-mailmap` joins a person with several names and addresses completely and writes UTF-8 into a file.
+- The workbook keeps names such as `_x0041_`, its summary has numbers, and the limits name `changeCoupling.maxPairs`.
 - `links.issueKeys` patterns are applied by the run, so every Java pattern gives its address in the report.
 
 ## [0.4.0] - 2026-12-27

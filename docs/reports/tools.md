@@ -22,11 +22,11 @@ gitlens check -i out
 | `single-author-file-ratio` | the share of files that one author changed | 20 % | |
 | `history-risk-refactor-ratio` | the share of classes in the class REFACTOR | 20 % | above 40 % |
 
-The limits are options of `check`, see the [CLI reference](../cli.md#limits-of-check). `--strict` makes a warning fail as well.
+The limits are options of `check`, see the [CLI reference](../cli.md#limits-of-check). A share is a number from 0 to 1 (`0.2` for 20 %). `--strict` makes a warning fail as well.
 
 ```
 FAIL  [truck-factor-min]  Truck Factor is too low  (actual=1, limit=>= 2)
-WARN  [single-author-file-ratio]  More than 20% of the files were changed by one author only  (actual=100%, limit=<= 20%)
+WARN  [single-author-file-ratio]  More than 20.0% of the files were changed by one author only  (actual=100.0%, limit=<= 20.0%)
 1 failure(s), 1 warning(s).
 ```
 
@@ -45,6 +45,8 @@ gitlens diff out-old out-new
 - **Resolved risk classes:** the opposite.
 - **Biggest churn gainers:** the ten classes whose `Lines Churned` rose most.
 
+Classes are compared by name. The files of one `Class` (two modules can have one) are one class here: their `Lines Churned` are added up, and the class is REFACTOR when one of them is. The numbers of the summary count every file. A file without a class takes part with its path in the comparison of the main authors.
+
 A list of more than 20 classes shows 20 and says how many more there are. The output starts with notes when the comparison is not like for like: the two reports start their read period on different days, or one of them has no history risk or ownership table, so that part is left out.
 
 Compare reports of the same read period and the same settings, ideally the same `--since`. A diff of a full history against a report of the last year says little.
@@ -58,6 +60,6 @@ gitlens offboard -i out --remove "Ann Smith,Bob Jones" -o out-offboard
 
 `offboard` simulates that people leave. It works on the authors by degree of authorship (the `DoA Authors` of every file) and needs a report from a run with `--blame`. It prints how many files had an author among the removed people, how many files are **left without an author**, and the Truck Factor before and after, computed again with the same procedure and the coverage of the report. It lists the first 20 files.
 
-- `--remove` takes a name or a pseudonym that is in the report, repeated or separated by commas; a value that is a name of the report is taken whole, also with a comma or a semicolon in it. An unknown name stops the run (exit code 1).
+- `--remove` takes a name or a pseudonym that is in the report, repeated or separated by commas; a value that is a name of the report is taken whole, also with a comma or a semicolon in it. An unknown name stops the run (exit code 1), and so does a person who is the author of no file. With `--anonymize off` two people of one name count as one; when that changes the Truck Factor, a note gives the one of the report.
 - With pseudonyms, an **e-mail address** can be given as well, together with `--anon-salt <file>` of the run: GitLens computes the pseudonym and checks that the report has a file for it. A salt file that does not exist is an error; `offboard` creates none. The salt must belong to the report (`Salt ID`).
 - `-o <dir>` writes the affected files to `csv/gitlens_offboarding.csv` there, with `Class`, `File Path`, `Authors Before`, `Authors After` and `Left Without Author`.

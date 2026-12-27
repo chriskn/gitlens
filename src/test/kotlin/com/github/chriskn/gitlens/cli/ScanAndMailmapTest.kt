@@ -112,7 +112,8 @@ class ScanAndMailmapTest {
         assertThat(p.waitFor()).isEqualTo(0)
         val r = run("scan", "-i", clone.toString())
         assertThat(r.exit).isEqualTo(0)
-        assertThat(r.out).contains("Warning    : shallow clone", "Commits    : 1 ")
+        assertThat(r.out).contains("Commits    : 1 ").doesNotContain("shallow")
+        assertThat(r.err).contains("Warning: shallow clone")
     }
 
     // ------------------------------------------------------------------ suggest-mailmap
@@ -190,5 +191,20 @@ class ScanAndMailmapTest {
 
         assertThat(result.out.lines().filter { '<' in it })
             .containsExactly("Ann Smith <ann@x.test> asmith <ann@x.test>")
+    }
+
+    @Test
+    fun `a person with two names and two addresses is one after the suggested lines`(@TempDir dir: Path) {
+        val repo = TestRepo(dir)
+        val forms = List(2) { "jd" to "home@x.test" } + List(3) { "John Doe" to "home@x.test" } +
+            List(4) { "John Doe" to "work@x.test" }
+        forms.forEachIndexed { i, (name, mail) ->
+            repo.commit("c$i", mapOf("a.txt" to "$i\n"), name, mail, "2025-01-0${i + 1}T10:00:00Z")
+        }
+
+        repo.write(".mailmap", CliRun.run("suggest-mailmap", "-i", dir.toString()).out)
+
+        assertThat(CliRun.run("scan", "-i", dir.toString()).out).contains("Authors    : 1")
+        assertThat(CliRun.run("suggest-mailmap", "-i", dir.toString()).out).contains("No author appears")
     }
 }

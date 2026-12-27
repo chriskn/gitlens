@@ -251,9 +251,9 @@ class ReportToolsTest {
         assertThat(r.out).isEqualTo(
             """
             FAIL  [truck-factor-min]  Truck Factor is too low  (actual=1, limit=>= 2)
-            FAIL  [inactive-main-author-ratio]  More than 30% of the files have a main author without recent commits  (actual=33%, limit=<= 30%)
-            WARN  [single-author-file-ratio]  More than 20% of the files were changed by one author only  (actual=67%, limit=<= 20%)
-            FAIL  [history-risk-refactor-ratio]  More than 40% of the classes have a history risk class REFACTOR  (actual=67%, limit=<= 40%)
+            FAIL  [inactive-main-author-ratio]  More than 30.0% of the files have a main author without recent commits  (actual=33.3%, limit=<= 30.0%)
+            WARN  [single-author-file-ratio]  More than 20.0% of the files were changed by one author only  (actual=66.7%, limit=<= 20.0%)
+            FAIL  [history-risk-refactor-ratio]  More than 40.0% of the classes have a history risk class REFACTOR  (actual=66.7%, limit=<= 40.0%)
             3 failure(s), 1 warning(s).
 
             """.trimIndent(),

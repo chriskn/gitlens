@@ -325,4 +325,15 @@ class SettingsLoaderTest {
             .hasMessageContaining("invTruckFactor")
             .hasMessageContaining("invDoaAuthorCount")
     }
+
+    @Test
+    fun `a turned limit is exactly ten minus the old one`() {
+        val warnings = ArrayList<String>()
+        val settings = SettingsLoader.load(
+            "insights: {historyRisk: {superviseBelow: 6.1}}\n",
+            "g.yml"
+        ) { warnings += it }
+        assertThat(settings.insights.historyRisk.superviseAbove).isEqualTo(3.9)
+        assertThat(warnings.single()).endsWith("superviseAbove: 3.9.")
+    }
 }
