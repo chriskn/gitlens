@@ -132,4 +132,29 @@ class SourceIndexTest {
 
         assertThat(HeaderScanner.packageOf(text, true)).isEqualTo("a.b")
     }
+
+    @Test
+    fun `brackets and quotes in comments, texts and characters of an annotation do not hide the package`() {
+        val texts = listOf(
+            "@file:Suppress(\n  \"A\", // the \" of the parser\n  \"B\"\n)\npackage a.b\n",
+            "@file:Suppress(\n  \"A\", // a) long lines\n)\npackage a.b\n",
+            "@file:Suppress(\"A\" /* \" ( */)\npackage a.b\n",
+            "@file:Suppress(\n  \"A\", // don't\n)\npackage a.b\n",
+            "@file:Doc(\"https://x/(\")\npackage a.b\n",
+            "@file:Doc(\"\"\"a \" ) b\"\"\"\")\npackage a.b\n",
+            "@file:Doc('\"', '\\'', ')')\npackage a.b\n",
+        )
+        assertThat(texts.filter { HeaderScanner.packageOf(it, true) != "a.b" }).isEmpty()
+    }
+
+    @Test
+    fun `an annotation that does not end hides the package`() {
+        for (text in listOf(
+            "@file:Doc(\"a\npackage a.b\n",
+            "@file:Doc(\"\"\"a\npackage a.b\n",
+            "@file:Doc((1)\npackage a"
+        )) {
+            assertThat(HeaderScanner.packageOf(text, true)).describedAs(text).isNull()
+        }
+    }
 }

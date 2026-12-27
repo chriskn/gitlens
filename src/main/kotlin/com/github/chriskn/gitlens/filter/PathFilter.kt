@@ -8,7 +8,7 @@ import java.util.regex.PatternSyntaxException
  * repository root with a slash as separator. The rules follow .gitignore:
  *
  * - A star matches any characters except the slash, a question mark one character except the slash,
- *   [abc], [a-z] and [!x] are character classes.
+ *   [abc], [a-z] and [!x] are character classes, which never match the slash either.
  * - A double star followed by a slash matches zero or more directories, so "**" + "/src/test" matches both
  *   "src/test" and "a/b/src/test". A double star after a slash at the end matches everything below. A lone
  *   double star matches everything.
@@ -92,8 +92,9 @@ class GlobPattern(val pattern: String) {
                         var body = p.substring(i + 1, close)
                         val negate = body.startsWith("!") || body.startsWith("^")
                         if (negate) body = body.substring(1)
+                        // no class matches a slash, neither a negated one nor a range
                         sb.append(
-                            '['
+                            "(?!/)["
                         ).append(
                             if (negate) "^" else ""
                         ).append(body.replace("\\", "\\\\").replace("[", "\\[")).append(']')

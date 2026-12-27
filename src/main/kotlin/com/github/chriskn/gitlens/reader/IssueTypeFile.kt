@@ -18,10 +18,8 @@ object IssueTypeFile {
 
     fun parse(bytes: ByteArray, settings: IssueTypeSettings): IssueTypes {
         val text = String(bytes, StandardCharsets.UTF_8).removePrefix("\uFEFF")
-        val header = text.lineSequence().firstOrNull().orEmpty()
-        val separator = if (header.count { it == ';' } > header.count { it == ',' }) ';' else ','
-        val rows = CsvRows(text, separator).read()
-        val columns = rows.firstOrNull().orEmpty().map { it.trim() }
+        val rows = CsvRows(text, separatorOf(text, settings)).read()
+        val columns = rows.firstOrNull().orEmpty()
         val key = columnOf(columns, settings.keyColumn)
         val type = columnOf(columns, settings.typeColumn)
         val types = LinkedHashMap<String, String>()
@@ -36,8 +34,24 @@ object IssueTypeFile {
         return IssueTypes(types, hash)
     }
 
+    /**
+     * The separator with which the header holds both columns. Counting the characters is not enough: the name of
+     * another column can hold commas and line breaks. When neither fits it is the more frequent one, for the message.
+     */
+    private fun separatorOf(text: String, settings: IssueTypeSettings): Char {
+        val fitting = listOf(',', ';').firstOrNull { separator ->
+            val header = CsvRows(text, separator).header()
+            listOf(settings.keyColumn, settings.typeColumn).all { indexOf(header, it) >= 0 }
+        }
+        val first = text.lineSequence().first()
+        return fitting ?: if (first.count { it == ';' } > first.count { it == ',' }) ';' else ','
+    }
+
+    private fun indexOf(columns: List<String>, name: String): Int =
+        columns.indexOfFirst { it.trim().equals(name.trim(), ignoreCase = true) }
+
     private fun columnOf(columns: List<String>, name: String): Int {
-        val index = columns.indexOfFirst { it.equals(name.trim(), ignoreCase = true) }
+        val index = indexOf(columns, name)
         if (index < 0) throw IssueTypeException("the file has no column '$name'.")
         return index
     }
@@ -50,8 +64,17 @@ private class CsvRows(private val text: String, private val separator: Char) {
     private val field = StringBuilder()
     private var at = 0
 
-    fun read(): List<List<String>> {
-        while (at < text.length) {
+    fun read(): List<List<String>> = readRows(Int.MAX_VALUE)
+
+    /** The first row; empty when its last quoted field does not end. */
+    fun header(): List<String> = try {
+        readRows(1).firstOrNull().orEmpty()
+    } catch (ignored: IssueTypeException) {
+        emptyList()
+    }
+
+    private fun readRows(limit: Int): List<List<String>> {
+        while (at < text.length && rows.size < limit) {
             val c = text[at++]
             when {
                 c == '"' && field.isEmpty() -> readQuoted()
@@ -60,7 +83,7 @@ private class CsvRows(private val text: String, private val separator: Char) {
                 c != '\r' -> field.append(c)
             }
         }
-        if (field.isNotEmpty() || row.isNotEmpty()) endRow()
+        if (rows.size < limit && (field.isNotEmpty() || row.isNotEmpty())) endRow()
         return rows
     }
 

@@ -1,10 +1,12 @@
 package com.github.chriskn.gitlens.config
 
+import java.nio.file.InvalidPathException
+import java.nio.file.Path
 import java.util.regex.PatternSyntaxException
 
 private const val SHOWN_PATTERN_LENGTH = 60
 private const val MAX_RISK_SCORE = 10.0
-private val ADDRESS = Regex("""https?://[^\s/"'<>{}]+(/[^\s"'<>]*)?""")
+private val ADDRESS = Regex("""https?://[^\s/?#"'<>{}]+([/?#][^\s"'<>]*)?""")
 private val PLACEHOLDER = Regex("""\{[^}]*}""")
 
 /** Collects the messages of the checks; each helper checks one kind of value and adds a message when it fails. */
@@ -34,6 +36,16 @@ internal class ErrorCollector {
             Regex(value)
         } catch (e: PatternSyntaxException) {
             add("$key: invalid regular expression '${value.take(SHOWN_PATTERN_LENGTH)}': ${e.description}")
+        }
+    }
+
+    /** A path that the operating system refuses, for example one with a colon on Windows. */
+    fun path(key: String, value: String) {
+        if (value.isBlank()) return // reported by the check for an empty value
+        try {
+            Path.of(value)
+        } catch (e: InvalidPathException) {
+            add("$key: '${value.take(SHOWN_PATTERN_LENGTH)}' is not a valid path: ${e.reason}.")
         }
     }
 
@@ -108,6 +120,7 @@ internal class SettingsValidator(private val s: Settings) {
         e.patterns("insights.automationPatterns", i.automationPatterns)
         val t = i.issueTypes
         if (t.file?.isBlank() == true) e.add("insights.issueTypes.file: must not be empty; leave it out for no file.")
+        t.file?.let { e.path("insights.issueTypes.file", it) }
         if (t.keyColumn.isBlank()) e.add("insights.issueTypes.keyColumn: must not be empty.")
         if (t.typeColumn.isBlank()) e.add("insights.issueTypes.typeColumn: must not be empty.")
         if (t.bugTypes.isEmpty() || t.bugTypes.any { it.isBlank() }) {
@@ -190,5 +203,6 @@ internal class SettingsValidator(private val s: Settings) {
             e.add("anonymize.mode: unknown mode '${s.anonymize.mode}'. Use ${ANONYMIZE_MODES.joinToString(", ")}.")
         }
         if (s.anonymize.saltFile.isBlank()) e.add("anonymize.saltFile: must not be empty.")
+        e.path("anonymize.saltFile", s.anonymize.saltFile)
     }
 }
