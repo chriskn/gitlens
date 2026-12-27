@@ -106,6 +106,13 @@ internal class SettingsValidator(private val s: Settings) {
         }
         e.patterns("insights.issueKeyPatterns", i.issueKeyPatterns)
         e.patterns("insights.automationPatterns", i.automationPatterns)
+        val t = i.issueTypes
+        if (t.file?.isBlank() == true) e.add("insights.issueTypes.file: must not be empty; leave it out for no file.")
+        if (t.keyColumn.isBlank()) e.add("insights.issueTypes.keyColumn: must not be empty.")
+        if (t.typeColumn.isBlank()) e.add("insights.issueTypes.typeColumn: must not be empty.")
+        if (t.bugTypes.isEmpty() || t.bugTypes.any { it.isBlank() }) {
+            e.add("insights.issueTypes.bugTypes: must name at least one type and no empty one.")
+        }
         if (i.conventionalCommits.types.any { it.isBlank() }) {
             e.add("insights.conventionalCommits.types: a type must not be empty.")
         }

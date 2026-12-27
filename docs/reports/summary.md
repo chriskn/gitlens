@@ -23,7 +23,7 @@ The fields in file order, each with its label and its key in JSON:
 | `Commits Filtered Out By Reason` | `commitsFilteredOutByReason` | an object with `merges` and `ignoredMessages` |
 | `Coupling Commits Excluded` | `couplingCommitsExcluded` | the commits with more files than the limit for Change Coupling; every other table counts them |
 | `Bugfix Pattern Count` | `bugfixPatternCount` | the number of bugfix patterns of the run |
-| `Bugfix Commits Matched` | `bugfixCommitsMatched` | the commits that a bugfix pattern matched |
+| `Bugfix Commits Matched` | `bugfixCommitsMatched` | the commits that are fixes, by the type of their ticket or by a bugfix pattern |
 | `Commits With Issue Key Ratio` | `commitsWithIssueKeyRatio` | the share of commits that name an issue key, `null` without commits |
 | `Commits Keyed By Merge` | `commitsKeyedByMerge` | the commits that name no issue key themselves and take the key of the merge that brought them in; see [Features](../metrics/insights.md#features) |
 | `Commits With Ticket` | `commitsWithTicket` | the commits with at least one ticket, from their message or their merge; the kinds are explained under [Features](../metrics/insights.md#features) |
@@ -34,10 +34,14 @@ The fields in file order, each with its label and its key in JSON:
 | `Main Branch Merge Commits` | `mainBranchMergeCommits` | of these the merge commits |
 | `Main Branch Squash Commits` | `mainBranchSquashCommits` | of these the commits whose subject ends with `(#12)`: squash merges |
 | `Main Branch Direct Commits` | `mainBranchDirectCommits` | of these the rest. A rebase merge counts here, because it leaves no trace |
+| `Commits With Issue Type` | `commitsWithIssueType` | the commits with a ticket whose type is known from `insights.issueTypes.file`; `null` without a file |
+| `Bugfix Commits By Ticket` | `bugfixCommitsByTicket` | the commits that are fixes because of the type of their ticket; `null` without a file |
+| `Issue Types In File` | `issueTypesInFile` | the tickets in the file; `null` without a file |
+| `Issue Types Not In History` | `issueTypesNotInHistory` | of these the tickets that no commit names; `null` without a file |
 | `Insights Run` | `insightsRun` | the names of the insights that ran |
 | `Anonymization Mode` | `anonymizationMode` | `pseudonymize`, `role-only` or `off` |
 | `Salt ID` | `saltId` | the first 8 hex digits of the SHA-256 of the salt; equal ids mean equal pseudonyms. `null` without pseudonyms |
-| `Config Hash` | `configHash` | a hash of the resolved configuration |
+| `Config Hash` | `configHash` | a hash of the resolved configuration and of the content of the file of issue types |
 | `Config` | `config` | the resolved configuration of the run as a JSON object |
 
 The description of each field is in the [legend](legend.md), which lists the summary fields next to the columns.

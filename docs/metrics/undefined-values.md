@@ -18,6 +18,9 @@ A value that cannot be defined is **empty** in CSV, `null` in JSON and an empty 
 | `No Issue Key` | fewer than `insights.commitRisk.minIssueKeyShare` of the commits have an issue key, of their own or of their merge |
 | `Blame Minor Contributors`, `Blame Lines` | the file was not blamed, for example a binary file |
 | `Commits With Issue Key Ratio` (summary) | no commit remains after the filters |
+| `Issue Type` | no ticket of the commit, or not this key, is in the file of issue types |
+| `Fix Source` | the commit is no fix |
+| `Commits With Issue Type`, `Bugfix Commits By Ticket`, `Issue Types In File`, `Issue Types Not In History` (summary) | the run had no file of issue types |
 | `Read Period Start` (summary) | the whole history was read |
 | `Salt ID` (summary) | the run had no pseudonyms |
 

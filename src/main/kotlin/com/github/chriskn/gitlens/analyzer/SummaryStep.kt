@@ -4,9 +4,11 @@ import com.github.chriskn.gitlens.config.KNOWN_INSIGHTS
 import com.github.chriskn.gitlens.config.hash
 import com.github.chriskn.gitlens.config.toJson
 import com.github.chriskn.gitlens.model.FilteredByReason
+import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.Summary
 import com.github.chriskn.gitlens.pipeline.FilterStage
 import com.github.chriskn.gitlens.pipeline.HistoryStage
+import com.github.chriskn.gitlens.pipeline.IssueTypeStage
 import com.github.chriskn.gitlens.pipeline.ResultKey
 import com.github.chriskn.gitlens.pipeline.Results
 import com.github.chriskn.gitlens.pipeline.RunInput
@@ -35,6 +37,8 @@ class SummaryStep(
         WindowStage.WINDOW,
         HistoryStage.LOADED,
         FilterStage.FILTERED,
+        IssueTypeStage.LOADED,
+        IssueTypeStage.COMMITS,
         MetricsStage.FACTS,
         MetricsStage.COUPLING,
         InsightStage.INSIGHTS,
@@ -45,21 +49,10 @@ class SummaryStep(
         val window = results[WindowStage.WINDOW]
         val loaded = results[HistoryStage.LOADED]
         val filtered = results[FilterStage.FILTERED]
-        val insights = results[InsightStage.INSIGHTS]
-        val work = insights.work
         val merges = if (settings.filters.ignoreMergeCommits) loaded.history.mergeCommits else 0
+        val coverage = results[IssueTypeStage.COMMITS].coverage
         val mainBranch = loaded.history.mainBranch
         val commitFacts = results[MetricsStage.FACTS].commitTotals
-        val ran = setOfNotNull(
-            "churn_size".takeIf { insights.churnSize != null },
-            "repeat_offenders".takeIf { insights.repeatOffenders != null },
-            "bugfix_storms".takeIf { insights.bugfixStorms != null },
-            "ownership_doa".takeIf { insights.ownershipDoa != null },
-            "history_risk_score".takeIf { insights.historyRisk != null },
-            "commit_risk".takeIf { work.commitRisk != null },
-            "commit_messages".takeIf { work.commitMessages != null }, "features".takeIf { work.features != null },
-            "authors".takeIf { work.authors != null }, "author_graphs".takeIf { work.authorEdges != null },
-        )
         return Summary(
             schemaVersion = schemaVersion,
             toolVersion = toolVersion,
@@ -88,11 +81,30 @@ class SummaryStep(
             mainBranchMergeCommits = mainBranch.merges,
             mainBranchSquashCommits = mainBranch.squashes,
             mainBranchDirectCommits = mainBranch.direct,
-            insightsRun = KNOWN_INSIGHTS.filter { it in ran },
+            commitsWithIssueType = coverage?.let { commitFacts.commitsWithIssueType },
+            bugfixCommitsByTicket = coverage?.let { commitFacts.bugfixCommitsByTicket },
+            issueTypesInFile = coverage?.inFile,
+            issueTypesNotInHistory = coverage?.notInHistory,
+            insightsRun = insightsRun(results[InsightStage.INSIGHTS]),
             anonymizationMode = settings.anonymize.mode,
             saltId = loaded.saltId,
-            configHash = settings.hash(),
+            configHash = settings.hash(results[IssueTypeStage.LOADED].types?.contentHash),
             config = settings.toJson(),
         )
+    }
+
+    private fun insightsRun(insights: InsightResults): List<String> {
+        val work = insights.work
+        val ran = setOfNotNull(
+            "churn_size".takeIf { insights.churnSize != null },
+            "repeat_offenders".takeIf { insights.repeatOffenders != null },
+            "bugfix_storms".takeIf { insights.bugfixStorms != null },
+            "ownership_doa".takeIf { insights.ownershipDoa != null },
+            "history_risk_score".takeIf { insights.historyRisk != null },
+            "commit_risk".takeIf { work.commitRisk != null },
+            "commit_messages".takeIf { work.commitMessages != null }, "features".takeIf { work.features != null },
+            "authors".takeIf { work.authors != null }, "author_graphs".takeIf { work.authorEdges != null },
+        )
+        return KNOWN_INSIGHTS.filter { it in ran }
     }
 }

@@ -51,6 +51,7 @@ data class InsightSettings(
     val enabled: List<String>,
     val issueKeyPatterns: List<String>,
     val automationPatterns: List<String>,
+    val issueTypes: IssueTypeSettings,
     val conventionalCommits: ConventionalCommitSettings,
     val bigBang: BigBangSettings,
     val commitMessages: CommitMessageSettings,
@@ -64,6 +65,15 @@ data class InsightSettings(
     val bugfixStorm: BugfixStormSettings,
     val commitRisk: CommitRiskSettings,
     val historyRisk: HistoryRiskSettings,
+)
+
+/** The CSV [file] with the types of the tickets, its two columns, and the types that make a commit a fix. */
+@Serializable
+data class IssueTypeSettings(
+    val file: String?,
+    val keyColumn: String,
+    val typeColumn: String,
+    val bugTypes: List<String>,
 )
 
 @Serializable data class ConventionalCommitSettings(val types: List<String>)

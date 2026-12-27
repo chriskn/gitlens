@@ -11,6 +11,7 @@ import com.github.chriskn.gitlens.analyzer.MetricsStage
 import com.github.chriskn.gitlens.analyzer.PackageRowsStep
 import com.github.chriskn.gitlens.analyzer.SummaryStage
 import com.github.chriskn.gitlens.analyzer.SummaryStep
+import com.github.chriskn.gitlens.analyzer.TypeCommitsStep
 import com.github.chriskn.gitlens.anonymizer.GitlensHome
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.Settings
@@ -30,8 +31,8 @@ import com.github.chriskn.gitlens.model.AnalysisResult
 import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.RunParameters
 import com.github.chriskn.gitlens.model.Warnings
-import com.github.chriskn.gitlens.pipeline.FilterStage
 import com.github.chriskn.gitlens.pipeline.HistoryStage
+import com.github.chriskn.gitlens.pipeline.IssueTypeStage
 import com.github.chriskn.gitlens.pipeline.Pipeline
 import com.github.chriskn.gitlens.pipeline.PipelineInput
 import com.github.chriskn.gitlens.pipeline.PipelineRun
@@ -42,6 +43,7 @@ import com.github.chriskn.gitlens.reader.BlameStep
 import com.github.chriskn.gitlens.reader.GitCli
 import com.github.chriskn.gitlens.reader.GitException
 import com.github.chriskn.gitlens.reader.LoadHistoryStep
+import com.github.chriskn.gitlens.reader.LoadIssueTypesStep
 import com.github.chriskn.gitlens.reader.ResolveWindowStep
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -104,8 +106,9 @@ object AnalysisRunner {
         val needsBlame = InsightSteps.needsBlame(enabled)
         val stages = listOfNotNull(
             Stage("Window", listOf(ResolveWindowStep())),
+            Stage("IssueTypes", listOf(LoadIssueTypesStep())),
             Stage("History", listOf(LoadHistoryStep(ToolVersion.current(), SCHEMA_VERSION))),
-            Stage("Filter", listOf(FilterCommitsStep())),
+            Stage("Filter", listOf(FilterCommitsStep(), TypeCommitsStep())),
             Stage("Index", listOf(IndexSourcesStep())),
             Stage("Metrics", listOf(FactsStep(), ClassRowsStep(), CouplingStep(), PackageRowsStep())),
             Stage(
@@ -126,7 +129,7 @@ object AnalysisRunner {
             changeCouplingClasses = completed[MetricsStage.COUPLING].classes,
             changeCouplingPackages = completed[MetricsStage.COUPLING].packages,
             insights = completed[InsightStage.INSIGHTS],
-            commits = completed[FilterStage.FILTERED].commits,
+            commits = completed[IssueTypeStage.COMMITS].commits,
             mapping = completed[HistoryStage.LOADED].mapping,
             warnings = warnings.all,
         )

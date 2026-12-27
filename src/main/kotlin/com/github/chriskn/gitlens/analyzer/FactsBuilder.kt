@@ -9,6 +9,7 @@ import com.github.chriskn.gitlens.model.PackageFacts
 import com.github.chriskn.gitlens.model.SourceFile
 import com.github.chriskn.gitlens.pipeline.FilterStage
 import com.github.chriskn.gitlens.pipeline.IndexStage
+import com.github.chriskn.gitlens.pipeline.IssueTypeStage
 import com.github.chriskn.gitlens.pipeline.ResultKey
 import com.github.chriskn.gitlens.pipeline.Results
 import com.github.chriskn.gitlens.pipeline.RunInput
@@ -46,7 +47,7 @@ object FactsBuilder {
 
     private fun packageFacts(name: String, members: List<SourceFile>, byPath: Map<String, FileFacts>): PackageFacts {
         val commits = members.flatMap { byPath[it.path]?.commits.orEmpty() }.distinctBy { it.sha }
-        val bugfixes = commits.count { it.features.bugfix }
+        val bugfixes = commits.count { it.fixSource != null }
         return PackageFacts(
             packageName = name,
             classCount = members.size,
@@ -100,7 +101,7 @@ object FactsBuilder {
     private fun fileFacts(path: String, touches: List<Touch>, couplingLimit: Int, windowEnd: LocalDate): FileFacts {
         val commits = touches.map { it.commit }.distinctBy { it.sha }
         val chronological = commits.sortedWith(compareBy({ it.committed.instant }, { it.sha }))
-        val bugfixes = chronological.filter { it.features.bugfix }
+        val bugfixes = chronological.filter { it.fixSource != null }
         val dates = commits.map { it.utcDate() }.sorted()
         val added = touches.sumOf { it.change.linesAdded.toLong() }
         val deleted = touches.sumOf { it.change.linesDeleted.toLong() }
@@ -133,6 +134,7 @@ class FactsStep : Step<Facts> {
     override val needs: Set<ResultKey<*>> = setOf(
         RunInput.SETTINGS,
         FilterStage.FILTERED,
+        IssueTypeStage.COMMITS,
         IndexStage.SOURCES,
         WindowStage.WINDOW
     )
@@ -140,7 +142,7 @@ class FactsStep : Step<Facts> {
     override fun run(results: Results): Facts {
         val sources = results[IndexStage.SOURCES]
         val filtered = results[FilterStage.FILTERED]
-        val commits = filtered.commits
+        val commits = results[IssueTypeStage.COMMITS].commits
         val paths = (sources.files.map { it.path } + sources.otherPaths).toSet()
         val history = FactsBuilder.history(filtered.chain, commits, paths)
         return FactsBuilder.build(

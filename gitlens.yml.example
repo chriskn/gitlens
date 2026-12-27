@@ -52,6 +52,11 @@ insights:
     - '(?i)\bdependabot\b'
     - '(?i)\brenovate\b'
     - '(?i)\bgithub-actions\b'
+  issueTypes:                  # the types of the tickets, exported from the tracker: a commit is a fix when its ticket is a bug
+    file: null                 # CSV with a header, comma or semicolon; ~/ is your home; empty = the message alone decides
+    keyColumn: Issue key
+    typeColumn: Issue Type
+    bugTypes: [Bug]
   conventionalCommits:
     types: [feat, fix, docs, style, refactor, test, chore, build, ci, perf, revert]
   bigBang:

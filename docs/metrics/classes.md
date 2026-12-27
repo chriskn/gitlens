@@ -26,10 +26,15 @@ description: "How the values of the class and package tables are computed: chang
 
 | Label | Definition |
 |---|---|
-| `Bugfix Commits` | the commits of the file whose message matches a bugfix pattern |
+| `Bugfix Commits` | the commits of the file that are fixes, see below |
 | `Bugfix Commit Ratio` | `Bugfix Commits` divided by `Commits`, 0 to 1 |
 
-A bugfix is **a heuristic**: a pattern on the message (`filters.bugfixPatterns`). Śliwerski, Zimmermann and Zeller (2005) link bug reports of a bug database to changes through bug numbers in the message; GitLens has no bug database. A pattern that is too wide counts commits that are no fix, and a project that does not write "fix" in its messages gets no fixes at all. Set the patterns of your project, see [Configuration](../configuration.md).
+**One rule says what a fix is:** the type of the ticket decides, and only when no ticket of the commit has a known type does the message.
+
+- **By the message** (always): a pattern matches (`filters.bugfixPatterns`). This is a heuristic. A pattern that is too wide counts commits that are no fix, and a project that does not write "fix" in its messages gets no fixes at all. Set the patterns of your project.
+- **By the ticket** (with a file of issue types): one of the tickets of the commit is a bug. Śliwerski, Zimmermann and Zeller (2005) link bug reports of a bug database to changes through bug numbers in the message; this is the same link with an export of your tracker. The type is the opinion of whoever reported the ticket.
+
+`Fix Source` in `gitlens_insight_commit_messages` says for every commit which of the two it was. See [Configuration](../configuration.md#types-of-tickets).
 
 ## Authors
 

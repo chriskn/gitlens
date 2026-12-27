@@ -20,7 +20,7 @@ import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.SourceFile
 
 /** What the work insights share: the settings and the facts of the commits and files. */
-class WorkContext(val settings: Settings, val facts: Facts)
+class WorkContext(val settings: Settings, val facts: Facts, val issueTypes: Map<String, String> = emptyMap())
 
 /** `commit_messages`: Conventional Commits, hygiene and big-bang commits per commit. */
 class CommitMessagesInsight(private val ctx: WorkContext) {
@@ -34,7 +34,7 @@ class CommitMessagesInsight(private val ctx: WorkContext) {
             subjectLength = c.features.subjectLength,
             shortMessage = c.features.subjectLength < ctx.settings.insights.commitMessages.shortMessageLength,
             hasBody = c.features.hasBody, coAuthorCount = c.features.coAuthors.size, bigBang = fact.bigBang,
-            automatedAuthor = c.automated,
+            automatedAuthor = c.automated, issueType = c.issueType, fixSource = c.fixSource,
         )
     }
 }
@@ -145,6 +145,7 @@ class FeaturesInsight(private val ctx: WorkContext) {
             bugfixCommits = commits.count { it.fact.bugfix },
             commitsFromMessage = commits.count { it.key.source == KeySource.MESSAGE },
             commitsFromMerge = commits.count { it.key.source == KeySource.MERGE },
+            issueType = ctx.issueTypes[key],
         )
     }
 }

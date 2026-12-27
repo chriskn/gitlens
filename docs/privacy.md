@@ -25,6 +25,7 @@ The pseudonym is an HMAC with a salt. The salt is created once in `~/.gitlens/sa
 
 - **Commit messages.** A message is read for patterns (bugfix, issue key, Conventional Commits type) and dropped. No report holds the text of a message.
 - **Bots.** `Automated Author` says that an author is a bot, read from the name and the address before the pseudonym replaces them. The report says so and holds neither.
+- **The file of issue types.** Only the key and the type of a ticket are read. Titles, names and every other column of the export are in no report and no cache. The path of the file is part of `Config` in the summary.
 - **Names in the caches.** In a run with pseudonyms the caches hold no names.
 - A test searches every output format, the console output, the salt and the cache for real names and message text.
 

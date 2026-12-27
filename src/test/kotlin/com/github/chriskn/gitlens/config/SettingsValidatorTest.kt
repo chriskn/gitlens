@@ -104,6 +104,20 @@ class SettingsValidatorTest {
     }
 
     @Test
+    fun `the file of issue types and its names must not be empty`() {
+        fun types(change: (IssueTypeSettings) -> IssueTypeSettings) = insights {
+            it.copy(
+                issueTypes = change(it.issueTypes)
+            )
+        }
+        assertThat(types { it.copy(file = " ") }.single()).startsWith("insights.issueTypes.file:")
+        assertThat(types { it.copy(keyColumn = "") }.single()).startsWith("insights.issueTypes.keyColumn:")
+        assertThat(types { it.copy(typeColumn = "") }.single()).startsWith("insights.issueTypes.typeColumn:")
+        assertThat(types { it.copy(bugTypes = emptyList()) }.single()).startsWith("insights.issueTypes.bugTypes:")
+        assertThat(types { it.copy(file = "types.csv", bugTypes = listOf("Bug", "Defect")) }).isEmpty()
+    }
+
+    @Test
     fun `a conventional commit type must not be empty`() {
         assertThat(
             insights { it.copy(conventionalCommits = ConventionalCommitSettings(listOf("feat", ""))) }.single()

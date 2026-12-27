@@ -5,6 +5,7 @@ import com.github.chriskn.gitlens.model.AuthorFacts
 import com.github.chriskn.gitlens.model.CommitFact
 import com.github.chriskn.gitlens.model.CommitFacts
 import com.github.chriskn.gitlens.model.CommitKey
+import com.github.chriskn.gitlens.model.FixSource
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.IssueKeyKind
 import com.github.chriskn.gitlens.model.KeySource
@@ -21,7 +22,7 @@ object CommitFactsBuilder {
         return CommitFact(
             commit = commit,
             linesChanged = lines,
-            bugfix = commit.features.bugfix,
+            bugfix = commit.fixSource != null,
             bigBang = commit.changes.size > limits.maxFiles || lines > limits.maxLines,
             lateNight = settings.typed.lateNightHours.contains(written.hour),
             weekend = written.dayOfWeek == DayOfWeek.SATURDAY || written.dayOfWeek == DayOfWeek.SUNDAY,
@@ -31,7 +32,8 @@ object CommitFactsBuilder {
         )
     }
 
-    private fun keysOf(commit: HistoryCommit): List<CommitKey> {
+    /** The keys of the message, then those of the merge whose kind the message does not name. */
+    fun keysOf(commit: HistoryCommit): List<CommitKey> {
         fun keys(names: List<String>, source: KeySource) = names.map { CommitKey(it, kindOf(it, commit), source) }
         val own = keys(commit.features.issueKeys, KeySource.MESSAGE)
         val named = own.map { it.kind }.toSet()
@@ -59,6 +61,8 @@ object CommitFactsBuilder {
         commitsWithKey = commits.count { it.hasKey },
         commitsWithTicket = commits.count { it.has(IssueKeyKind.TICKET) },
         commitsWithPullRequest = commits.count { it.has(IssueKeyKind.PULL_REQUEST) },
+        commitsWithIssueType = commits.count { it.commit.issueType != null },
+        bugfixCommitsByTicket = commits.count { it.commit.fixSource == FixSource.TICKET },
         commitsByAutomatedAuthors = commits.count { it.commit.automated },
     )
 }

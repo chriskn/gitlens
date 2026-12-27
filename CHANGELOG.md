@@ -15,6 +15,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - `Automated Author` in `insight_commit_messages` and `insight_authors` marks bots, found by the new `insights.automationPatterns`.
 - The summary says how the repository works: commits of the main branch by merge, squash and direct, commits with a ticket, a pull request or any key, commits by bots.
 - `links` in the configuration takes addresses for commits and issue keys, for the HTML report.
+- `insights.issueTypes` reads the types of the tickets from a CSV export: the ticket then decides what a fix is, the message only without a known ticket. New: `Issue Type` and `Fix Source` in `insight_commit_messages`, `Issue Type` in `insight_features`, four fields in the summary.
 
 ### Changed
 

@@ -40,6 +40,9 @@ enum class KeySource { MESSAGE, MERGE }
 /** A key of a commit. */
 data class CommitKey(val key: String, val kind: IssueKeyKind, val source: KeySource)
 
+/** Why a commit is a fix: its ticket is a bug, or no ticket has a known type and the message matches a pattern. */
+enum class FixSource { TICKET, MESSAGE }
+
 /**
  * One commit as read from Git, with the identities after `.mailmap` and, in an anonymized run, after pseudonymization.
  */
@@ -61,6 +64,10 @@ data class HistoryCommit(
     val pullRequests: Set<String> = emptySet(),
     /** The author is a bot; recognised by name and address before a pseudonym replaces them. */
     val automated: Boolean = false,
+    /** The type of its ticket from the file of issue types; null without a file or without a known ticket. */
+    val issueType: String? = null,
+    /** Why the commit is a fix, null when it is none. Until the types are known the message decides. */
+    val fixSource: FixSource? = if (features.bugfix) FixSource.MESSAGE else null,
 )
 
 /**

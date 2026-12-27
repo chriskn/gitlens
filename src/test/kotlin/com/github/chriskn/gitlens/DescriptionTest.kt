@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.math.ln
 import kotlin.math.pow
@@ -35,7 +36,14 @@ class DescriptionTest {
         val late = tmp.resolve("late")
         CliRun.analyse(tmp.resolve("home"), repo, full, "--blame", "-f", "json")
         CliRun.analyse(tmp.resolve("home"), repo, late, "--blame", "--since", "2026-03-29", "-f", "json")
-        runs = listOf(full, late)
+        val typed = tmp.resolve("typed")
+        val types = tmp.resolve(
+            "types.csv"
+        ).also { Files.writeString(it, "Issue key,Issue Type\nSHOP-1,Bug\nSHOP-2,Task\n") }
+        val config = tmp.resolve("types.yml")
+        Files.writeString(config, "insights:\n  issueTypes:\n    file: '${types.toString().replace('\\', '/')}'\n")
+        CliRun.analyse(tmp.resolve("home"), repo, typed, "--blame", "-c", config.toString(), "-f", "json")
+        runs = listOf(full, late, typed)
     }
 
     private fun JsonObject.num(key: String): Double? = text(key)?.toDouble()
@@ -66,6 +74,9 @@ class DescriptionTest {
             assertThat(r.value("linesChurned")).isEqualTo(r.value("linesAdded") + r.value("linesDeleted"))
             val trace = CliRun.rows(run, "insight_commit_classes").filter { it.text("filePath") == r.text("filePath") }
             assertThat(commits).isEqualTo(trace.size.toDouble())
+            val fixes = CliRun.rows(run, "insight_commit_messages").filter { it.text("fixSource") != null }
+                .map { it.text("commitSha") }
+            assertThat(r.value("bugfixCommits")).isEqualTo(trace.count { it.text("commitSha") in fixes }.toDouble())
         }
     }
 
@@ -140,6 +151,7 @@ class DescriptionTest {
             ).isEqualTo(r.value("filesChanged") > 20 || r.value("linesChanged") > 1000)
             assertThat(r.flag("shortSubject")).isEqualTo(r.value("subjectLength") < 10)
             assertThat(r.flag("hasIssueKey")).isEqualTo(r.text("issueKeys") != "")
+            assertThat(r.flag("bugfix")).isEqualTo(r.text("fixSource") != null)
         }
     }
 

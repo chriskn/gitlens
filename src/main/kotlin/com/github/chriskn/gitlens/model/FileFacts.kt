@@ -65,6 +65,8 @@ data class CommitFacts(
     val commitsWithTicket: Int,
     val commitsWithPullRequest: Int,
     val commitsByAutomatedAuthors: Int,
+    val commitsWithIssueType: Int,
+    val bugfixCommitsByTicket: Int,
 )
 
 /**

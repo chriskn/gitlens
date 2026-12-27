@@ -20,6 +20,8 @@ data class CommitMessageRow(
     val coAuthorCount: Int,
     val bigBang: Boolean,
     val automatedAuthor: Boolean,
+    val issueType: String?,
+    val fixSource: FixSource?,
 )
 
 /** One row of `gitlens_insight_commit_risk`: a heuristic score from 0 to 10, not validated. */
@@ -51,6 +53,8 @@ data class FeatureRow(
     val bugfixCommits: Int,
     val commitsFromMessage: Int,
     val commitsFromMerge: Int,
+    /** The type of the key in the file of issue types. */
+    val issueType: String?,
 )
 
 /** One row of `gitlens_insight_feature_classes`, the join table from tickets to classes. */

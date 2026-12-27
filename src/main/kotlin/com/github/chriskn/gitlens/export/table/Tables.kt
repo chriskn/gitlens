@@ -244,6 +244,8 @@ object Tables {
             int(Metric.CO_AUTHOR_COUNT) { it.coAuthorCount },
             bool(Metric.BIG_BANG) { it.bigBang },
             bool(Metric.AUTOMATED_AUTHOR) { it.automatedAuthor },
+            text(Metric.ISSUE_TYPE) { it.issueType },
+            enum(Metric.FIX_SOURCE) { it.fixSource },
         ),
         order = compareBy { it.commitSha },
     )
@@ -278,6 +280,7 @@ object Tables {
             int(Metric.FEATURE_BUGFIX_COMMITS) { it.bugfixCommits },
             int(Metric.COMMITS_FROM_MESSAGE) { it.commitsFromMessage },
             int(Metric.COMMITS_FROM_MERGE) { it.commitsFromMerge },
+            text(Metric.FEATURE_ISSUE_TYPE) { it.issueType },
         ),
         order = compareBy { it.issueKey },
     )
