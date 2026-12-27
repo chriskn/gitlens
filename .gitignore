@@ -16,10 +16,13 @@ out/
 CLAUDE.md
 .DS_Store
 Thumbs.db
-report/
+/report/
 out-*/
 app-data.json
 *.local.yml
 
 # Generated from CHANGELOG.md by the docs workflow
 docs/changelog.md
+report-ui/node_modules/
+report-ui/dist/
+report-ui/sample/

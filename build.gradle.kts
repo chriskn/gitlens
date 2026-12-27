@@ -1,4 +1,5 @@
 import com.adarshr.gradle.testlogger.theme.ThemeType
+import com.github.gradle.node.npm.task.NpmTask
 import io.gitlab.arturbosch.detekt.Detekt
 
 // The plugins {} block cannot read variables of this script, so the plugin versions are literals here.
@@ -8,6 +9,7 @@ plugins {
     id("com.gradleup.shadow") version "9.6.1"
     id("com.adarshr.test-logger") version "4.0.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.7" // must equal detektVersion below
+    id("com.github.node-gradle.node") version "7.1.0" // builds report-ui/
     application
     jacoco
 }
@@ -18,12 +20,12 @@ val cliktVersion = "5.2.1"
 val kotlinxSerializationVersion = "1.13.0"
 val kamlVersion = "0.104.0"
 val poiVersion = "6.0.1"
-val kotlinxHtmlVersion = "0.12.0"
 val slf4jVersion = "2.0.20"
 val junitVersion = "6.1.3"
 val archunitVersion = "1.5.1"
 val assertjVersion = "3.27.7"
 val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
+val nodeVersion = "22.24.0" // downloaded by the node plugin; the build of report-ui/ needs no local Node
 
 group = "com.github.chriskn"
 version = "0.4.0"
@@ -53,9 +55,6 @@ dependencies {
 
     // Excel export
     implementation("org.apache.poi:poi-ooxml:$poiVersion")
-
-    // HTML report
-    implementation("org.jetbrains.kotlinx:kotlinx-html-jvm:$kotlinxHtmlVersion")
 
     // Logging
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
@@ -136,6 +135,83 @@ testlogger {
     showSummary = true
     slowThreshold = 5000
     showFullStackTraces = false
+}
+
+// The pages of the HTML report: report-ui/ is built with Vite into report-ui/dist/report and packed into the jar below
+// report-ui/. Node comes from the plugin (download), npm ci installs from the lockfile.
+node {
+    download.set(true)
+    version.set(nodeVersion)
+    nodeProjectDir.set(layout.projectDirectory.dir("report-ui"))
+}
+
+val reportUiInstall = tasks.register<NpmTask>("reportUiInstall") {
+    description = "Installs the packages of report-ui from its lockfile"
+    args.set(listOf("ci", "--no-audit", "--no-fund"))
+    inputs.files("report-ui/package.json", "report-ui/package-lock.json")
+    outputs.file("report-ui/node_modules/.package-lock.json")
+}
+
+val reportUiBuild = tasks.register<NpmTask>("reportUiBuild") {
+    description = "Builds the pages of the HTML report"
+    dependsOn(reportUiInstall)
+    args.set(listOf("run", "build"))
+    inputs.files("report-ui/package.json", "report-ui/package-lock.json", "report-ui/tsconfig.json")
+    inputs.dir("report-ui/src")
+    inputs.dir("report-ui/scripts")
+    inputs.file("docs/assets/favicon.svg")
+    outputs.dir("report-ui/dist/report")
+}
+
+tasks.named<ProcessResources>("processResources") {
+    from(reportUiBuild) {
+        into("report-ui")
+    }
+}
+
+// Two reports of a small repository that a test fixture builds: the pages are developed and tested against them
+// (report-ui/sample/, not committed). Open report-ui/sample/full/html/index.html.
+val reportUiSample = tasks.register<JavaExec>("reportUiSample") {
+    description = "Writes the reports of the sample repository to report-ui/sample"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("com.github.chriskn.gitlens.fixtures.ReportSampleKt")
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+    val work = layout.buildDirectory.dir("report-sample")
+    val output = layout.projectDirectory.dir("report-ui/sample")
+    args(work.get().asFile.path, output.asFile.path)
+    systemProperty("gitlens.home", layout.buildDirectory.dir("report-sample-home").get().asFile.absolutePath)
+    // the files, not the folder: an editor or a browser that holds the folder open would fail the delete
+    doFirst { delete(work, fileTree(output)) }
+    outputs.dir(output)
+}
+
+val reportUiTest = tasks.register<NpmTask>("reportUiTest") {
+    description = "Type checks report-ui and runs its Vitest tests on the sample reports"
+    dependsOn(reportUiInstall, reportUiSample)
+    args.set(listOf("run", "check"))
+    inputs.files("report-ui/package.json", "report-ui/tsconfig.json")
+    inputs.dir("report-ui/src")
+    inputs.dir("report-ui/scripts")
+    inputs.dir("report-ui/test")
+    inputs.dir("report-ui/sample")
+    inputs.dir("src/test/resources/offboard")
+    outputs.upToDateWhen { true }
+}
+
+// Every page and the ways of a reader in a real browser on file://. It needs Chromium (npx playwright-core install
+// chromium) or Chrome, so it is not part of check; CI runs it.
+tasks.register<NpmTask>("reportUiCheck") {
+    description = "Opens every page of the sample reports in a browser and fails on an error, a warning or a request outside"
+    group = "verification"
+    dependsOn(reportUiInstall, reportUiSample)
+    args.set(listOf("run", "browser"))
+    inputs.dir("report-ui/sample")
+    inputs.dir("report-ui/scripts")
+    outputs.upToDateWhen { false }
+}
+
+tasks.check {
+    dependsOn(reportUiTest)
 }
 
 tasks.named("assemble") {

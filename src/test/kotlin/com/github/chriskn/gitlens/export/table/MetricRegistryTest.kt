@@ -107,11 +107,10 @@ class MetricRegistryTest {
     }
 
     @Test
-    fun `every label is written in title case, its key is a camel word and a short label is shorter`() {
+    fun `every label is written in title case and its key is a camel word`() {
         for (m in Metric.entries) {
             assertThat(m.label).describedAs(m.name).matches("[A-Z][A-Za-z0-9]*(?:[ -][A-Za-z0-9]+)*")
             assertThat(m.key).describedAs(m.name).matches("[a-z][A-Za-z0-9]*")
-            m.shortLabel?.let { assertThat(it.length).describedAs("${m.name} short label").isLessThan(m.label.length) }
         }
     }
 

@@ -5,6 +5,9 @@ import com.github.chriskn.gitlens.model.CheckOutcome
 import com.github.chriskn.gitlens.model.CheckResult
 import com.github.chriskn.gitlens.model.CheckRule
 import com.github.chriskn.gitlens.model.CheckThresholds
+import com.github.chriskn.gitlens.model.HistoryRiskClass
+import com.github.chriskn.gitlens.model.InsightResults
+import com.github.chriskn.gitlens.model.OwnershipFlags
 
 /**
  * The rules that judge the numbers of a run against limits: one outcome per rule. The Truck Factor fails below its
@@ -28,6 +31,16 @@ class CheckRules(private val limits: CheckThresholds) {
         ),
         share(CheckRule.HISTORY_RISK, input.refactor, limits.warnRefactorRatio, limits.failRefactorRatio),
     )
+
+    companion object {
+        /** What the insights of a run give to the rules. */
+        fun inputOf(insights: InsightResults) = CheckInput(
+            truckFactor = insights.truckFactor?.firstOrNull { it.scope == "PROJECT" }?.truckFactor,
+            ownership = insights.ownershipDoa?.filter { it.doaMainAuthor != null }
+                ?.map { OwnershipFlags(it.mainAuthorInactive, it.singleAuthorFile) },
+            refactor = insights.historyRisk?.map { it.historyRiskClass == HistoryRiskClass.REFACTOR },
+        )
+    }
 
     private fun truckFactor(value: Int?): CheckOutcome {
         val result = when {

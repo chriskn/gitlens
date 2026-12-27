@@ -29,7 +29,7 @@ Export uses only the model. That is what keeps a writer from calculating: it has
 ## Other rules that the build checks
 
 - **No cycles** between packages, neither between layers nor between any two packages at any depth.
-- **Libraries have one home.** JGit only in `reader`, kaml only in `config`, POI only in the Excel writer, kotlinx.html only in the HTML writer, Clikt only in `cli` and the root.
+- **Libraries have one home.** JGit only in `reader`, kaml only in `config`, POI only in the Excel writer, Clikt only in `cli` and the root.
 - **Steps** live in `reader`, `filter`, `index` and `analyzer`, and a step uses no other step.
 - **Compute once.** Only the facts builder and the facts step use the file history and its touches, and `distinctBy` appears only in the facts builder.
 - **One rule for numbers.** A number is formatted only in `MetricText`: three decimals, half up, an error for a value that is not finite.

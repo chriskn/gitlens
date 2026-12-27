@@ -2,6 +2,7 @@ package com.github.chriskn.gitlens.cli
 
 import com.github.chriskn.gitlens.analyzer.BlameByAuthorStep
 import com.github.chriskn.gitlens.analyzer.BlameKeysStep
+import com.github.chriskn.gitlens.analyzer.CheckRules
 import com.github.chriskn.gitlens.analyzer.ClassRowsStep
 import com.github.chriskn.gitlens.analyzer.CouplingStep
 import com.github.chriskn.gitlens.analyzer.FactsStep
@@ -9,18 +10,19 @@ import com.github.chriskn.gitlens.analyzer.InsightStage
 import com.github.chriskn.gitlens.analyzer.InsightSteps
 import com.github.chriskn.gitlens.analyzer.MetricsStage
 import com.github.chriskn.gitlens.analyzer.PackageRowsStep
+import com.github.chriskn.gitlens.analyzer.RootPackage
 import com.github.chriskn.gitlens.analyzer.SummaryStage
 import com.github.chriskn.gitlens.analyzer.SummaryStep
 import com.github.chriskn.gitlens.analyzer.TypeCommitsStep
 import com.github.chriskn.gitlens.anonymizer.GitlensHome
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.export.report.ReportWriter
+import com.github.chriskn.gitlens.export.report.StaleReports
 import com.github.chriskn.gitlens.export.table.CsvWriter
 import com.github.chriskn.gitlens.export.table.ExcelWriter
-import com.github.chriskn.gitlens.export.table.HtmlReportWriter
 import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
-import com.github.chriskn.gitlens.export.table.StaleReports
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
 import com.github.chriskn.gitlens.filter.FilterCommitsStep
@@ -28,7 +30,9 @@ import com.github.chriskn.gitlens.filter.patternErrors
 import com.github.chriskn.gitlens.index.IndexSourcesStep
 import com.github.chriskn.gitlens.index.TextFilesStep
 import com.github.chriskn.gitlens.model.AnalysisResult
+import com.github.chriskn.gitlens.model.CheckThresholds
 import com.github.chriskn.gitlens.model.MappingRow
+import com.github.chriskn.gitlens.model.ReportContext
 import com.github.chriskn.gitlens.model.RunParameters
 import com.github.chriskn.gitlens.model.Warnings
 import com.github.chriskn.gitlens.pipeline.HistoryStage
@@ -167,10 +171,7 @@ object AnalysisRunner {
             )
         }
         if (OutputFormat.HTML in options.formats) {
-            val htmlDir = Files.createDirectories(options.output.resolve(OutputFormat.HTML.option))
-            written.add(
-                HtmlReportWriter.write(htmlDir, result.summary, tables)
-            )
+            written.addAll(ReportWriter.write(options.output, result, tables, reportContext(result, options)))
         }
         if (options.writeMapping && result.mapping.isNotEmpty()) {
             written.add(
@@ -180,6 +181,12 @@ object AnalysisRunner {
         StaleReports.remove(options.output, written)
         return written
     }
+
+    private fun reportContext(result: AnalysisResult.Success, options: RunOptions) = ReportContext(
+        repository = GitCli.top(options.input).toAbsolutePath().normalize().fileName?.toString().orEmpty(),
+        rootPackage = RootPackage.of(result.classes.map { it.packageName }),
+        checks = CheckRules(CheckThresholds()).check(CheckRules.inputOf(result.insights)),
+    )
 
     private fun writeMapping(dir: Path, rows: List<MappingRow>): Path {
         val file = dir.resolve("gitlens_anon_mapping.csv")

@@ -1,8 +1,13 @@
 package com.github.chriskn.gitlens.export.table
 
+import com.github.chriskn.gitlens.analyzer.CheckRules
+import com.github.chriskn.gitlens.export.report.ReportDataWriter
+import com.github.chriskn.gitlens.export.report.ScriptFile
 import com.github.chriskn.gitlens.fixtures.CliRun
 import com.github.chriskn.gitlens.fixtures.CliRun.text
 import com.github.chriskn.gitlens.fixtures.TestRepo
+import com.github.chriskn.gitlens.model.CheckInput
+import com.github.chriskn.gitlens.model.CheckThresholds
 import com.github.chriskn.gitlens.model.ChurnSizeRow
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.ColumnType
@@ -11,10 +16,14 @@ import com.github.chriskn.gitlens.model.CouplingType
 import com.github.chriskn.gitlens.model.FilteredByReason
 import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.PackageRow
+import com.github.chriskn.gitlens.model.ReportContext
 import com.github.chriskn.gitlens.model.Summary
+import com.github.chriskn.gitlens.relativeFiles
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -118,36 +127,27 @@ class FormatEquivalenceTest {
         return rows
     }
 
-    private fun unescape(s: String) = s.replace(
-        "&lt;",
-        "<"
-    ).replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
-
-    /** The cells of the HTML table with this id, row by row, header included. */
-    private fun htmlRows(html: String, id: String): List<List<String>> {
-        val body = Regex(
-            "<table[^>]*id=\"$id\"[^>]*>(.*?)</table>",
-            RegexOption.DOT_MATCHES_ALL
-        ).find(html)!!.groupValues[1]
-        return Regex("<tr>(.*?)</tr>", RegexOption.DOT_MATCHES_ALL).findAll(body).map { tr ->
-            Regex(
-                "<t[dh][^>]*>(.*?)</t[dh]>",
-                RegexOption.DOT_MATCHES_ALL
-            ).findAll(tr.groupValues[1]).map { unescape(it.groupValues[1]) }.toList()
-        }.toList()
+    /** The content of a data file of the report. */
+    private fun data(dir: Path, name: String): JsonObject {
+        val text = Files.readString(dir.resolve("data/$name.js"))
+        val start = "(window.GITLENS = window.GITLENS || {})[\"$name\"] = "
+        assertThat(text).startsWith(start).endsWith(";\n").doesNotContain("</").doesNotContain("<!--")
+        return Json.parseToJsonElement(text.removePrefix(start).removeSuffix(";\n")).jsonObject
     }
+
+    private val context = ReportContext("shop", "a", CheckRules(CheckThresholds()).check(CheckInput(1, null, null)))
 
     @Test
     fun `all four formats carry the same cells`(@TempDir dir: Path) {
         val excel = ExcelWriter.write(dir, summary, tables)
-        val html = HtmlReportWriter.render(summary, tables)
+        ReportDataWriter.write(dir, summary, tables, context)
         XSSFWorkbook(Files.newInputStream(excel)).use { wb ->
-            for (data in tables) assertSameCells(wb, html, data)
+            for (data in tables) assertSameCells(wb, dir, data)
             assertThat(wb.getSheetAt(0).sheetName).isEqualTo("summary")
         }
     }
 
-    private fun <R> assertSameCells(wb: XSSFWorkbook, html: String, data: TableData<R>) {
+    private fun <R> assertSameCells(wb: XSSFWorkbook, report: Path, data: TableData<R>) {
         val def = data.table
         val rows = data.rows
         val csv = parseCsv(CsvWriter.render(def, rows))
@@ -186,27 +186,22 @@ class FormatEquivalenceTest {
             }
         }
 
-        // HTML
-        val shown = def.columns.map {
-            val numeric = it.type == ColumnType.INTEGER || it.type == ColumnType.DECIMAL
-            if (numeric) it.metric.shortLabel ?: it.label else it.label
-        }
-        assertThat(htmlRows(html, "t-$name")).describedAs("html $name").isEqualTo(listOf(shown) + csv.drop(1))
+        // the report: the values of the JSON file, as lists in the order of the columns
+        val shown = data(report, name)
+        assertThat(shown["columns"]!!.jsonArray.map { it.jsonPrimitive.content }).isEqualTo(def.columns.map { it.key })
+        assertThat(shown["available"]!!.jsonPrimitive.content).isEqualTo("true")
+        assertThat(shown["rows"]!!.jsonArray.map { it.jsonArray.toList() }).describedAs("report $name")
+            .isEqualTo(json.map { it.jsonObject.values.toList() })
     }
 
     @Test
-    fun `a header cell carries the description as comment, tooltip and the short label in a number column`(
-        @TempDir dir: Path
-    ) {
+    fun `a header cell carries the description as comment`(@TempDir dir: Path) {
         val file = ExcelWriter.write(dir, summary, tables)
         XSSFWorkbook(Files.newInputStream(file)).use { wb ->
             val header = wb.getSheet("classes").getRow(0)
             assertThat(header.getCell(0).cellComment.string.string).isEqualTo(Metric.CLASS_FQN.description)
             assertThat(header.getCell(1).cellComment.string.string).isEqualTo(Metric.PACKAGE_NAME.description)
         }
-        val html = HtmlReportWriter.render(summary, tables)
-        assertThat(html).contains("title=\"Class: ${Metric.CLASS_FQN.description}\"")
-        assertThat(html).contains(">Churn</th>").contains("title=\"Lines Churned: ")
     }
 
     @Test
@@ -222,16 +217,31 @@ class FormatEquivalenceTest {
     }
 
     @Test
-    fun `html escapes every value and carries no external resource`() {
-        val html = HtmlReportWriter.render(summary, tables)
-        assertThat(html).doesNotContain("<co>").contains("&lt;co&gt;").startsWith("<!DOCTYPE html>")
-        assertThat(html).doesNotContainPattern("(src|href)=\"https?:")
+    fun `the report says which tables did not run and holds the summary and the checks`(@TempDir dir: Path) {
+        val files = ReportDataWriter.write(dir, summary, tables, context).map { it.fileName.toString() }
+
+        assertThat(files + "trace.js").containsExactlyInAnyOrderElementsOf(ReportDataWriter.names.map { "$it.js" })
+        val missing = data(dir, "insight_ownership_doa")
+        assertThat(missing["available"]!!.jsonPrimitive.content).isEqualTo("false")
+        assertThat(missing["rows"]!!.jsonArray).isEmpty()
+        val shown = data(dir, "summary")
+        assertThat(shown["repository"]!!.jsonPrimitive.content).isEqualTo("shop")
+        // 0.500 of the file is 0.5 in the script, the same number
+        val file = Json.encodeToString(JsonElement.serializer(), Json.parseToJsonElement(SummaryWriter.render(summary)))
+        assertThat(shown["summary"]).isEqualTo(Json.parseToJsonElement(file))
+        val checks = data(dir, "checks")["checks"]!!.jsonArray.map { it.jsonObject }
+        assertThat(checks.map { it["result"]!!.jsonPrimitive.content })
+            .containsExactly("FAILED", "SKIPPED", "SKIPPED", "SKIPPED")
+        assertThat(checks.first()["value"]!!.jsonPrimitive.content).isEqualTo("1.000")
     }
 
     @Test
-    fun `the html overview shows the summary and the row counts`() {
-        val html = HtmlReportWriter.render(summary, tables)
-        assertThat(html).contains("Commit 0123456789 on main", "classes: 2 rows", "change_coupling_packages: 0 rows")
+    fun `no value can end the script it stands in`() {
+        val value = JsonPrimitive("</script><!-- \u2028 \u2029 \" \\")
+        val text = ScriptFile.render("x", value)
+        assertThat(text).doesNotContain("</", "<!--", "\u2028", "\u2029")
+        assertThat(Json.parseToJsonElement(text.substringAfter(" = ").substringAfter("] = ").removeSuffix(";\n")))
+            .isEqualTo(value)
     }
 
     @Test
@@ -241,7 +251,6 @@ class FormatEquivalenceTest {
         XSSFWorkbook(Files.newInputStream(file)).use { wb ->
             assertThat(wb.getSheet("classes").getRow(0).physicalNumberOfCells).isEqualTo(18)
         }
-        assertThat(HtmlReportWriter.render(summary, empty)).contains("File Path")
     }
 
     @Test
@@ -250,7 +259,13 @@ class FormatEquivalenceTest {
         val home = tmp.resolve("home")
         val out = tmp.resolve("out")
         CliRun.analyse(home, dir, out, "--blame", "-f", "csv,json,xlsx,html")
-        val foreign = listOf("csv/gitlens_notes.csv", "csv/gitlens_offboarding.csv", "gitlens_anon_mapping.csv")
+        val foreign =
+            listOf(
+                "csv/gitlens_notes.csv",
+                "csv/gitlens_offboarding.csv",
+                "gitlens_anon_mapping.csv",
+                "html/data/notes.js"
+            )
         foreign.forEach { Files.writeString(out.resolve(it), "mine") }
 
         CliRun.analyse(home, dir, out, "-f", "json")
@@ -258,9 +273,21 @@ class FormatEquivalenceTest {
         assertThat(out.resolve("json/gitlens_insight_ownership_doa.json")).doesNotExist()
         assertThat(out.resolve("csv/gitlens_classes.csv")).doesNotExist()
         assertThat(out.resolve("gitlens_report.xlsx")).doesNotExist()
-        assertThat(out.resolve("html/index.html")).doesNotExist()
+        assertThat(relativeFiles(out).filter { it.startsWith("html/") }).containsExactly("html/data/notes.js")
         foreign.forEach { assertThat(out.resolve(it)).exists() }
         assertThat(CliRun.run("check", "-i", out.toString()).out).contains("SKIP  truck-factor-min")
+    }
+
+    @Test
+    fun `the one-page report of an older version is removed too`(@TempDir dir: Path, @TempDir tmp: Path) {
+        TestRepo.twoCommits(dir)
+        val page = tmp.resolve("out/html/index.html")
+        Files.createDirectories(page.parent)
+        Files.writeString(page, "<html><head><title>GitLens report</title></head></html>")
+
+        CliRun.analyse(tmp.resolve("home"), dir, tmp.resolve("out"), "-f", "csv")
+
+        assertThat(page).doesNotExist()
     }
 
     @Test
@@ -302,22 +329,13 @@ class FormatEquivalenceTest {
         TestRepo.twoCommits(dir)
         fun page(insight: String): String {
             val out = tmp.resolve(insight)
-            CliRun.analyse(tmp.resolve("home"), dir, out, "--insights", insight, "-f", "html")
-            return Files.readString(out.resolve("html/index.html"))
+            CliRun.analyse(tmp.resolve("home"), dir, out, "--insights", insight, "-f", "xlsx")
+            return XSSFWorkbook(Files.newInputStream(out.resolve("gitlens_report.xlsx"))).use { wb ->
+                wb.getSheet("summary").joinToString("\n") { row -> row.joinToString(" | ") { it.stringCellValue } }
+            }
         }
 
-        assertThat(page("commit_messages")).contains("<th>Big Bang Commit</th>")
-        assertThat(page("author_graphs")).contains("of the local time of the author</td>")
-    }
-
-    @Test
-    fun `the html report calls the read period by its name`(@TempDir dir: Path, @TempDir tmp: Path) {
-        TestRepo.twoCommits(dir)
-        val out = tmp.resolve("out")
-
-        CliRun.analyse(tmp.resolve("home"), dir, out, "-f", "html")
-
-        assertThat(Files.readString(out.resolve("html/index.html")))
-            .contains(", read period ").doesNotContain(", window ")
+        assertThat(page("commit_messages")).contains("Big Bang Commit | More than")
+        assertThat(page("author_graphs")).contains("of the local time of the author")
     }
 }

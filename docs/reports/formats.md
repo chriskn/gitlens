@@ -44,8 +44,8 @@ All four formats show the same values. They differ in how they present them.
 
 ## HTML
 
-`-f html` writes one self-contained page, `html/index.html`, without external resources.
+`-f html` writes the folder `html/` with nine pages; `html/index.html` is the start. [HTML report](html.md) describes them.
 
-- The overview shows the summary and the limits of the run. Below it every table has a section with a filter box; a click on a header sorts the column.
-- A header has the description of the value as a tooltip. In a column of numbers the header shows the short label when there is one (`Churn` for `Lines Churned`, `Days Idle` for `Days Since Last Change`, `LOC` for `Lines of Code`), and the tooltip names the full label.
-- The page has a light theme only. Every value is escaped.
+- `html/assets/` holds the scripts and styles of the pages and the licences of the bundled packages (`NOTICE`), `html/data/` one script per table with the values of the JSON files, the summary, the checks and the trace from ticket to commit to class.
+- A page loads nothing from outside its folder. Every value is shown as text, also a name that holds markup.
+- A header has the description of the value as a tooltip. The limits of the run are on the Legend.

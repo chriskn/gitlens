@@ -1,5 +1,7 @@
-package com.github.chriskn.gitlens.export.table
+package com.github.chriskn.gitlens.export.report
 
+import com.github.chriskn.gitlens.export.table.ExcelWriter
+import com.github.chriskn.gitlens.export.table.Tables
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -19,12 +21,8 @@ object StaleReports {
         val tables = Tables.all.flatMap {
             listOf(output.resolve("csv/${it.fileBase}.csv"), output.resolve("json/${it.fileBase}.json"))
         }
-        val html = output.resolve("html/${HtmlReportWriter.FILE_NAME}")
-        // a Path is itself a list of its names, so single paths are added as lists
-        return tables + listOf(output.resolve(ExcelWriter.FILE_NAME)) + listOfNotNull(html.takeIf { isReport(it) })
+        val pages = if (ReportWriter.isReport(output)) ReportWriter.files(output) else emptyList()
+        // a Path is itself a list of its names, so a single path is added as a list
+        return tables + pages + listOf(output.resolve(ExcelWriter.FILE_NAME))
     }
-
-    // index.html is a name others use too, so only a report of GitLens is deleted.
-    private fun isReport(file: Path): Boolean = Files.isRegularFile(file) &&
-        String(Files.readAllBytes(file), Charsets.UTF_8).contains("<title>${HtmlReportWriter.TITLE}</title>")
 }

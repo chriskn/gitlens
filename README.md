@@ -35,7 +35,7 @@ The default formats are `csv` and `json`. `xlsx` and `html` are available with `
 | CSV | `csv/gitlens_<table>.csv` for the class, package and change coupling tables, the insights and the metrics legend |
 | JSON | the same tables, one file each, and `json/gitlens_summary.json` |
 | XLSX | `gitlens_report.xlsx` with one sheet per table |
-| HTML | `html/index.html`, one self-contained report |
+| HTML | the folder `html/`: nine pages that open without a server, start with `html/index.html` |
 
 ## Documentation
 

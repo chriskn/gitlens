@@ -13,7 +13,7 @@ enum class MetricCategory { CHANGE, FIXES, AUTHORSHIP, COUPLING, OWNERSHIP, RISK
 /**
  * The one place that names a value of the output and says what it is. Every column of every table and every
  * field of the summary has an entry; the tables, the summary and the legend read it. [id] is the internal name,
- * [label] the header of CSV and Excel, [key] the key of JSON and [shortLabel] the header of a narrow column. Two
+ * [label] the header of CSV and Excel and [key] the key of JSON. Two
  * entries may have the same id when the same name means something else in another table (`commit_count` of a ticket and
  * of an author); the legend then gives the description of the table's own entry.
  *
@@ -29,7 +29,6 @@ enum class Metric(
     val level: MetricLevel,
     val category: MetricCategory,
     val description: String,
-    val shortLabel: String? = null,
 ) {
     // ---- keys and provenance
     CLASS_FQN(
@@ -98,8 +97,7 @@ enum class Metric(
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
         "Lines Added plus Lines Deleted; a changed line counts in both. This is not the churned LOC of " +
-            "Nagappan and Ball",
-        shortLabel = "Churn"
+            "Nagappan and Ball"
     ),
     BUGFIX_COMMIT_COUNT(
         "bugfix_commit_count",
@@ -138,8 +136,7 @@ enum class Metric(
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
         "Days from the last commit of the file to the end of the read period (UTC); code age as in " +
-            "CodeScene. A high value means rarely changed code, stable or dormant",
-        shortLabel = "Days Idle"
+            "CodeScene. A high value means rarely changed code, stable or dormant"
     ),
     DISTINCT_AUTHORS_TOTAL(
         "distinct_authors_total",
@@ -228,8 +225,7 @@ enum class Metric(
         MetricUnit.LINES,
         MetricLevel.PACKAGE,
         MetricCategory.CHANGE,
-        "Sum of Lines Churned over the classes of the package",
-        shortLabel = "Churn"
+        "Sum of Lines Churned over the classes of the package"
     ),
     PACKAGE_BUGFIX_COMMITS(
         "package_bugfix_commits",
@@ -420,8 +416,7 @@ enum class Metric(
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
         "Number of lines of the file at the analysed commit as an editor counts them (blank lines and comments " +
-            "included), read from the Git object",
-        shortLabel = "LOC"
+            "included), read from the Git object"
     ),
     MEAN_DAYS_BETWEEN_CHANGES(
         "mean_days_between_changes",
@@ -431,8 +426,7 @@ enum class Metric(
         MetricLevel.CLASS,
         MetricCategory.CHANGE,
         "Days between the first and the last commit divided by the number of gaps (commits - 1); empty below two " +
-            "commits",
-        shortLabel = "Mean Gap"
+            "commits"
     ),
     STABLE(
         "stable",
@@ -708,8 +702,7 @@ enum class Metric(
             "Relative Churn, Blame Minor Contributors, 1 / max(1, DoA Author Count), Fractal Value and DoA " +
             "Main Author Inactive with the weights of the run, scaled between the worst and the best class " +
             "of the run, so the value is relative and not comparable between repositories; an empty " +
-            "value counts as 0; beta, the weights are own choices",
-        shortLabel = "History Risk"
+            "value counts as 0; beta, the weights are own choices"
     ),
     HISTORY_RISK_CLASS(
         "history_risk_class",

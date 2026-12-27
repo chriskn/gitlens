@@ -18,7 +18,8 @@ out/
     gitlens_<table>.csv             with -f csv (the default)
     gitlens_offboarding.csv         written by gitlens offboard -o
   html/
-    index.html                      with -f html
+    index.html                      with -f html: the first of nine pages
+    assets/, data/                  their scripts, styles and data
   gitlens_report.xlsx               with -f xlsx
   gitlens_anon_mapping.csv          with --write-mapping
 ```
@@ -48,7 +49,7 @@ out/
 
 - A column is named by its **label**: `Lines Churned`. It is the header in CSV, Excel and HTML. In JSON the key is the label in camel case: `linesChurned`.
 - Every row has a **key**: the class (`Class`), the package (`Package`) or a pair. Keys are chosen so that the tables join with each other and with the tables of [jarlens](../jarlens.md).
-- Rows are sorted by their key, so two runs on the same input give the same files. The only value that differs between two such runs is `Analysis Timestamp`; the HTML report and the workbook also hold the time they were made.
+- Rows are sorted by their key, so two runs on the same input give the same files. The only value that differs between two such runs is `Analysis Timestamp`; the workbook also holds the time it was made.
 - A value that cannot be defined is empty (CSV), `null` (JSON) or an empty cell (Excel). See [Undefined values](../metrics/undefined-values.md).
 
 ## Schema version

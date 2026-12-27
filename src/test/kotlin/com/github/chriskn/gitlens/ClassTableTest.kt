@@ -219,7 +219,7 @@ class ClassTableTest {
     ) {
         val repo = shop(dir)
         fun everything(dirOut: Path): String = Files.walk(dirOut).use { files ->
-            files.filter { Files.isRegularFile(it) }.map { f ->
+            files.filter { Files.isRegularFile(it) && !isBundled(dirOut, it) }.map { f ->
                 if (f.fileName.toString().endsWith(".xlsx")) {
                     java.util.zip.ZipFile(
                         f.toFile()

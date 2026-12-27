@@ -91,7 +91,7 @@ object JsonTableWriter {
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    private fun element(value: Any?): JsonElement = when (value) {
+    internal fun element(value: Any?): JsonElement = when (value) {
         null -> JsonNull
         is Double -> MetricText.jsonDecimal(value)
         is Float -> MetricText.jsonDecimal(value.toDouble())
