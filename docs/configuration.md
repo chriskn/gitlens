@@ -71,8 +71,8 @@ The patterns are neutral on purpose. Put the keys and words of your project into
 | `bugfixStorm.minFixes`, `bugfixStorm.window` | `3`, `30d` | a storm is this many fixes within the window |
 | `commitRisk.minIssueKeyShare` | `0.5` | the share of commits with an issue key (of their own or of their merge) from which a missing key counts, `0` to `1`; below it `No Issue Key` is empty |
 | `commitRisk.weights` | `bigBang` 3.0, `lateNight` 2.0, `churnSizeTouch` 2.0, `noIssueKey` 1.5, `newToModule` 1.5 | what each flag adds to `Commit Risk Score` |
-| `historyRisk.weights` | `relChurn` 0.3, `minorCount` 0.3, `invDoaAuthorCount` 0.2, `fractalValue` 0.1, `mainAuthorInactive` 0.1 | the weights of the Z-scores in `History Risk Score` |
-| `historyRisk.refactorAbove`, `historyRisk.superviseAbove` | `7.0`, `4.0` | a class above the first limit is REFACTOR, above the second SUPERVISE, otherwise OK; `0` to `10`, the first larger than the second |
+| `historyRisk.weights` | `relChurn` 0.3, `minorCount` 0.3, `invDoaAuthorCount` 0.2, `fractalValue` 0.1, `mainAuthorInactive` 0.1 | deprecated, see [History risk](metrics/insights.md#history-risk): the weights of the Z-scores in `History Risk Score` |
+| `historyRisk.refactorAbove`, `historyRisk.superviseAbove` | `7.0`, `4.0` | deprecated: a class above the first limit is REFACTOR, above the second SUPERVISE, otherwise OK; `0` to `10`, the first larger than the second |
 
 ### Types of tickets
 
@@ -92,6 +92,27 @@ Then **the ticket decides**: a commit is a fix when one of its tickets has a typ
 - Reports with and without a file, or with another file, are not comparable in their fixes. `Config Hash` changes with the content of the file.
 
 The weights and limits of the heuristics are own choices, not results of a study. [Design decisions](metrics/design-decisions.md) says which. The limits that a run applied are listed in its HTML report and in the summary sheet of the workbook.
+
+## check
+
+The limits of [`gitlens check`](reports/tools.md#check) and of the checks on the Summary of the HTML report. The run writes them into its summary, and `check` reads them from there; an option of `check` replaces one of them.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `minTruckFactor` | `2` | the check fails below this Truck Factor of the project; `0` never fails |
+| `inactiveRatio.warn`, `inactiveRatio.fail` | `0.15`, `0.3` | share of files whose main author is inactive |
+| `singleAuthorRatio.warn` | `0.2` | share of files that one author changed |
+| `refactorRatio.warn`, `refactorRatio.fail` | none | deprecated: share of classes in the class REFACTOR |
+
+A share is a number from 0 to 1, and `warn` is not above `fail`. An empty value (`null`) is no limit; a rule without a limit is off and appears neither in `check` nor in the report. The defaults are own choices, not results of a study.
+
+```yaml
+check:
+  minTruckFactor: 3
+  inactiveRatio:
+    warn: 0.2
+    fail: null
+```
 
 ## links
 

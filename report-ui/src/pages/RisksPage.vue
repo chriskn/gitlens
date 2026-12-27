@@ -43,7 +43,7 @@ const ABOUT: Record<TabId, string> = {
   churn: 'Large classes that change often and changed recently. Complexity is not part of it.',
   offenders: 'Classes that were fixed again and again.',
   storms: 'Classes with several fixes within a short time.',
-  history: 'A heuristic from the history and the ownership, not validated. The score runs from 0 to 10, 10 is the highest risk.'
+  history: 'Deprecated: a study on eight repositories found that this score does not predict later fixes. Use Churn size instead. The score runs from 0 to 10, 10 is the highest risk.'
 };
 const wanted = parseParams(window.location.search).tab;
 const tab = ref<string>(wanted && wanted in TABLES ? wanted : 'churn');

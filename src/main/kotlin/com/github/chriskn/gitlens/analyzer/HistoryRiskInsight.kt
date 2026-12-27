@@ -10,7 +10,8 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * `history_risk_score` (beta): a weighted score from the history of a class, 0 is calm and 10 is critical. It is called
+ * `history_risk_score` (deprecated): a weighted score from the history of a class, 0 is calm and 10 is critical.
+ * It is called
  * history risk because it says nothing about the quality of the code (CodeScene uses "Code Health" for that).
  * Components: relative churn after Nagappan and Ball (`lines_churned / loc`), `minor_contributors_blame`, the inverse
  * of the number of authors by Avelino et al., the Fractal Value and `main_author_inactive`. Each component is turned

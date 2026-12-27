@@ -17,6 +17,7 @@ import com.github.chriskn.gitlens.model.FilteredByReason
 import com.github.chriskn.gitlens.model.Metric
 import com.github.chriskn.gitlens.model.PackageRow
 import com.github.chriskn.gitlens.model.ReportContext
+import com.github.chriskn.gitlens.model.ShareLimits
 import com.github.chriskn.gitlens.model.Summary
 import com.github.chriskn.gitlens.relativeFiles
 import kotlinx.serialization.json.Json
@@ -135,7 +136,8 @@ class FormatEquivalenceTest {
         return Json.parseToJsonElement(text.removePrefix(start).removeSuffix(";\n")).jsonObject
     }
 
-    private val context = ReportContext("shop", "a", CheckRules(CheckThresholds()).check(CheckInput(1, null, null)))
+    private val limits = ShareLimits(0.2, 0.4).let { CheckThresholds(2, it, it, it) }
+    private val context = ReportContext("shop", "a", CheckRules(limits).check(CheckInput(1, null, null)))
 
     @Test
     fun `all four formats carry the same cells`(@TempDir dir: Path) {

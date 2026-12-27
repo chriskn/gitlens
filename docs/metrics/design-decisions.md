@@ -43,6 +43,6 @@ These have no source. Most are configurable, and the limits of a run are in its 
 - **Commits, not releases.** Gall et al. measure change coupling over releases; GitLens counts commits.
 - **Co-authors are weak evidence.** `Coordination Gap Ratio` approximates the socio-technical congruence of Cataldo et al. with files changed against co-authored commits. It is no measure of communication.
 
-## Heuristics and beta
+## Heuristics
 
-`Commit Risk Score` is a heuristic whose weights nobody validated. `History Risk Score` and `History Risk Class` are beta: the combination of Z-scores and weights has no source, and the calibration is open. Use both to decide where to look first, not to rate people or code.
+`Commit Risk Score` is a heuristic whose weights nobody validated. Use it to decide where to look first, not to rate people or code. `History Risk Score` and `History Risk Class` are [deprecated](insights.md#history-risk): a study found that they do not predict later fixes, with these weights or with others.

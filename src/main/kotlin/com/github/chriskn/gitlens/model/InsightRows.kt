@@ -103,7 +103,7 @@ data class TruckFactorRow(
 
 enum class HistoryRiskClass { OK, SUPERVISE, REFACTOR }
 
-/** One row of `gitlens_insight_history_risk_score` (beta). */
+/** One row of `gitlens_insight_history_risk_score` (deprecated). */
 data class HistoryRiskRow(
     val classFqn: String,
     val packageName: String,

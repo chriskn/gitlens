@@ -17,8 +17,15 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - The summary says how the repository works: commits of the main branch by merge, squash and direct, commits with a ticket, a pull request or any key, commits by bots.
 - `links` in the configuration takes addresses for commits and issue keys, for the HTML report.
 - `insights.issueTypes` reads the types of the tickets from a CSV export: the ticket then decides what a fix is, the message only without a known ticket. New: `Issue Type` and `Fix Source` in `insight_commit_messages`, `Issue Type` in `insight_features`, four fields in the summary.
+- The limits of `check` are in the configuration (section `check`). The run writes them into the summary, `check` and the HTML report use them, an option of `check` wins.
+
+### Deprecated
+
+- `insight_history_risk_score`: a study on eight repositories found that `History Risk Score` does not predict later fixes. Use `Churn Size Score`; the insight will be removed in a later version.
 
 ### Changed
+
+- The rule `history-risk-refactor-ratio` of `check` is off unless you set a limit for it.
 
 - The HTML report is a folder (about 15 MB) instead of one file, and the JAR is about 4 MB larger.
 - `git blame` runs two to four times as fast on large repositories: a run on Beam with `--blame` takes about 5 minutes instead of more than 11.

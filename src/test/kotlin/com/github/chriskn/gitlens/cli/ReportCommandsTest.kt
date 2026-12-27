@@ -149,4 +149,77 @@ class ReportCommandsTest {
             assertThat(check(limit).exit).describedAs(limit).isEqualTo(2)
         }
     }
+
+    private fun configured(name: String, check: String): Path {
+        val config = Files.writeString(tmp.resolve("$name.yml"), "check:\n$check")
+        return tmp.resolve(name).also {
+            CliRun.analyse(
+                tmp.resolve("home"),
+                repo.dir,
+                it,
+                "-c",
+                config.toString(),
+                "-f",
+                "json,html",
+                "--blame"
+            )
+        }
+    }
+
+    /** Rule and result on the page Summary. */
+    private fun page(report: Path): List<Pair<String, String>> {
+        val script = Files.readString(report.resolve("html/data/checks.js"))
+        val rule = Regex(""""rule":"([^"]+)","result":"([^"]+)"""")
+        return rule.findAll(script).map { it.groupValues[1] to it.groupValues[2] }.toList()
+    }
+
+    @Test
+    fun `check takes the limits of the run and gives the result of the page`() {
+        twoModules()
+        val strict = configured("strict", "  minTruckFactor: 3\n  refactorRatio: {warn: 0.0, fail: 1.0}\n")
+        val calm = configured("calm", "  minTruckFactor: 1\n  singleAuthorRatio: {warn: null}\n")
+
+        val violated = CliRun.run("check", "-i", strict.toString())
+        assertThat(violated.exit).isEqualTo(1)
+        assertThat(violated.out).contains("FAIL  [truck-factor-min]", "limit=>= 3", "WARN  [single-author-file-ratio]")
+        assertThat(page(strict)).containsExactly(
+            "truck-factor-min" to "FAILED",
+            "inactive-main-author-ratio" to "PASSED",
+            "single-author-file-ratio" to "WARNING",
+            "history-risk-refactor-ratio" to "PASSED",
+        )
+        assertThat(CliRun.run("check", "-i", calm.toString()).out.trim()).isEqualTo("OK    All checked limits passed.")
+        assertThat(page(calm)).containsExactly(
+            "truck-factor-min" to "PASSED",
+            "inactive-main-author-ratio" to "PASSED",
+        )
+    }
+
+    @Test
+    fun `an option of check wins over the limit of the run`() {
+        twoModules()
+        val out = configured("out", "  minTruckFactor: 3\n").toString()
+
+        assertThat(CliRun.run("check", "-i", out, "--min-truck-factor", "1").exit).isEqualTo(0)
+        assertThat(CliRun.run("check", "-i", out, "--warn-single-author-ratio", "1").out)
+            .contains("limit=>= 3").doesNotContain("single-author-file-ratio")
+    }
+
+    @Test
+    fun `check judges a report without limits by the defaults and refuses limits that cannot be read`() {
+        twoModules()
+        val out = configured("out", "  minTruckFactor: 0\n")
+        val summary = out.resolve("json/gitlens_summary.json")
+        val written = Files.readString(summary)
+        val section = Regex(""""check":\s*\{.*?\n?\s*}\s*},""", RegexOption.DOT_MATCHES_ALL)
+        assertThat(section.findAll(written).count()).isEqualTo(1)
+
+        Files.writeString(summary, written.replace(section, ""))
+        assertThat(CliRun.run("check", "-i", out.toString()).out).contains("limit=>= 2")
+
+        Files.writeString(summary, written.replace(section, "\"check\": {\"minTruckFactor\": \"many\"},"))
+        val broken = CliRun.run("check", "-i", out.toString())
+        assertThat(broken.exit).isEqualTo(2)
+        assertThat(broken.err).contains("config.check").doesNotContain("\tat ")
+    }
 }

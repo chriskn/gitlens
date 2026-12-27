@@ -43,6 +43,10 @@ const ways: [string, Sample, string, (p: Page) => Promise<unknown>][] = [
     await p.getByRole('button', { name: 'How to read this page' }).click(); await has(p, '.help', 'How this repository works');
   }],
   ['summary without blame', 'plain', 'index.html', async (p) => { await has(p, 'tr', /Truck Factor of the project\s*Not checked\s*needs a run with blame/); }],
+  ['the limits of the run', 'odd', 'index.html', async (p) => {
+    await has(p, 'tr', /Truck Factor of the project\s*Passed\s*\d+\s*≥ 1/); await has(p, 'tr', /history risk class REFACTOR\s*\w+\s*[\d.]+%\s*≤ 75\.0%/);
+    equal('a rule without a limit', await p.locator('tr').filter({ hasText: 'one author only' }).count(), 0);
+  }],
   ['package to classes', 'full', 'metrics.html', async (p) => { await row(p, 'order').click(); await has(p, 'h2', /Classes in .*order \(2\)/); }],
   ['treemap', 'full', 'metrics.html', async (p) => {
     await p.getByRole('button', { name: 'Treemap' }).first().click(); await p.locator('.dialog canvas').first().waitFor(); await has(p, '.dialog', '2 packages');
@@ -55,7 +59,7 @@ const ways: [string, Sample, string, (p: Page) => Promise<unknown>][] = [
   ['work items of a class', 'full', PAYMENT, async (p) => { await p.getByRole('link', { name: 'Work items of this class' }).click(); await has(p, 'h2', '3 work items that changed Payment'); }],
   ['coupling of a class', 'full', 'coupling.html?class=shop.pay.Payment', async (p) => { await has(p, 'h3', 'What changes with one class'); await p.locator('.net canvas').first().waitFor(); }],
   ['row marks the point', 'full', 'risks.html', async (p) => { await p.locator('.ag-row [col-id="commits"]').first().click(); await has(p, '.mark', 'Churn Size Rank 1'); }],
-  ['history risk', 'full', 'risks.html?tab=history', async (p) => { await p.locator('.sev').first().waitFor(); }],
+  ['history risk', 'full', 'risks.html?tab=history', async (p) => { await p.locator('.sev').first().waitFor(); await has(p, '.muted', 'Deprecated: a study'); }],
   ['history risk without blame', 'plain', 'risks.html?tab=history', async (p) => { await has(p, '.shell', 'No history risk in this run'); }],
   ['a person leaves', 'full', 'ownership.html', async (p) => {
     await p.getByRole('button', { name: 'Clear' }).click(); await has(p, '.muted', 'Choose a person.');

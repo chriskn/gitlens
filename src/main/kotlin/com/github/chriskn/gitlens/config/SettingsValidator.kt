@@ -81,6 +81,7 @@ internal class SettingsValidator(private val s: Settings) {
         insightLists()
         insightLimits()
         insightWeights()
+        checkLimits(s.check, e)
         links()
         anonymize()
         return e.errors
@@ -203,4 +204,18 @@ internal class SettingsValidator(private val s: Settings) {
         if (s.anonymize.saltFile.isBlank()) e.add("anonymize.saltFile: must not be empty.")
         e.path("anonymize.saltFile", s.anonymize.saltFile)
     }
+}
+
+private fun checkLimits(limits: CheckSettings, e: ErrorCollector) {
+    e.atLeast("check.minTruckFactor", limits.minTruckFactor, 0)
+    ratio("check.inactiveRatio", limits.inactiveRatio, e)
+    limits.singleAuthorRatio.warn?.let { e.fraction("check.singleAuthorRatio.warn", it) }
+    ratio("check.refactorRatio", limits.refactorRatio, e)
+}
+
+private fun ratio(key: String, limits: RatioLimits, e: ErrorCollector) {
+    val (warn, fail) = limits
+    warn?.let { e.fraction("$key.warn", it) }
+    fail?.let { e.fraction("$key.fail", it) }
+    if (warn != null && fail != null && warn > fail) e.add("$key: warn must not be above fail (was $warn and $fail).")
 }

@@ -62,7 +62,24 @@ The insight `ownership_doa` needs `--blame` and writes two tables.
 
 ## History risk
 
-`gitlens_insight_history_risk_score` (beta) combines five signals of the history of a class:
+!!! warning "Deprecated"
+
+    This insight will be removed in a later version. It does not find the classes that need fixes; use [`Churn Size Score`](#churn-size) for that.
+
+A study took eight open source repositories (Beam, Checkstyle, detekt, Dubbo, JUnit, Kafka, Ktor, OkHttp) as they were 1, 3 and 5 years ago and counted the fixes of each class in the following 12 months; 22 of the 24 cases had at least 30 fixes.
+
+| Value | Rank correlation with later fixes | Later fixes in the top 20 % of the classes |
+|---|---|---|
+| `History Risk Score` | 0.15 | 37 % |
+| `Lines of Code` | 0.32 | 50 % |
+| `Churn Size Score` | 0.30 | 47 % |
+| `Bugfix Commits` | 0.26 | 44 % |
+| `Commits` | 0.24 | 43 % |
+
+Few authors by DoA and an inactive main author went with fewer later fixes, not more. The best other weights reached 0.25 on repositories they were not chosen on, by using `Blame Minor Contributors` alone. Fixes were recognised by the message of their commit. The study did not test whether the score finds lost knowledge.
+
+
+`gitlens_insight_history_risk_score` combines five signals of the history of a class:
 
 - `Relative Churn`: `Lines Churned` divided by `Lines of Code` (by 1 for an empty file). It is inspired by the relative churn of Nagappan and Ball (2005), who divide churned lines and deleted lines separately; this column merges the two numerators and claims none of the results of the paper.
 - `Blame Minor Contributors`, the inverse of `DoA Author Count` (`1 / max(1, count)`), `Fractal Value` and `DoA Main Author Inactive`.
@@ -71,7 +88,7 @@ A value that is not defined counts as 0 in the score and stays empty in its colu
 
 Each signal becomes a Z-score over all classes of the run, the Z-scores are summed with the weights `insights.historyRisk.weights`, and the sum is scaled between the best and the worst class of the run to `History Risk Score`, 0 to 10, **10 is the highest risk**. The score is therefore relative: it ranks the classes of one run and cannot be compared between repositories or between runs. A run with one class gives 0.
 
-`History Risk Class` is REFACTOR above `insights.historyRisk.refactorAbove`, SUPERVISE above `superviseAbove`, otherwise OK. The weights and the two limits are own choices; the calibration is open. The name is deliberate: CodeScene uses "Code Health" for a measure of the source code, and this score says nothing about the code.
+`History Risk Class` is REFACTOR above `insights.historyRisk.refactorAbove`, SUPERVISE above `superviseAbove`, otherwise OK. The weights and the two limits are own choices. The name is deliberate: CodeScene uses "Code Health" for a measure of the source code, and this score says nothing about the code.
 
 ## Commit messages
 
