@@ -31,7 +31,7 @@ All four formats show the same values. They differ in how they present them.
 ```
 
 - `table` is the file name without `gitlens_`. `columns` lists the columns in order with the key, the label and the type (`text`, `integer`, `decimal`, `enum` or `boolean`); a reader needs no other description of the file.
-- A row is an object with the keys of the columns, in the order of the columns. Numbers keep three decimals, an undefined value is `null`.
+- A row is an object with the keys of the columns, in the order of the columns. Numbers keep three decimals, an undefined value is `null`, an empty list of names is an empty text.
 - The summary is a single object, see [Summary](summary.md).
 
 ## Excel
@@ -39,7 +39,7 @@ All four formats show the same values. They differ in how they present them.
 `-f xlsx` writes `gitlens_report.xlsx`.
 
 - The first sheet is `summary`. Below it the limits that the run applied are listed. After it come one sheet per table, named like the table.
-- Integers and decimals are numbers (a decimal is rounded like the CSV text and shown with three decimals), text is text, an undefined value is an empty cell. A cell holds at most 32,767 characters; a longer text, for example the keys of a release commit, is cut and ends with `...`. CSV and JSON keep the whole value.
+- Integers and decimals are numbers (a decimal is rounded like the CSV text and shown with three decimals), text is text, an undefined value and an empty list of names are an empty cell. A cell holds at most 32,767 characters; a longer text, for example the keys of a release commit, is cut and ends with `...`. CSV and JSON keep the whole value.
 - The header row is bold, frozen and has a filter. **Every header cell has a comment** with the description of the value, the same text as the legend.
 
 ## HTML

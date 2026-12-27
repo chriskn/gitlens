@@ -8,6 +8,7 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
 import com.github.chriskn.gitlens.config.InvalidValueException
 import com.github.chriskn.gitlens.model.HistoryCommit
+import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.reader.GitException
 import java.nio.file.Path
 
@@ -20,33 +21,36 @@ object MailmapSuggester {
 
     /**
      * Lines of the form `Proper Name <proper@address> Other Name <other@address>`. [commits] are the commits as `git
-     * log` reports them, so identities the `.mailmap` already merges do not appear. The most frequent form is the
-     * proper one.
+     * log` reports them, so identities the `.mailmap` already merges do not appear. Identities that share an address or
+     * a name are one person, also over a third identity; every one of them gets a line to the most frequent form,
+     * because git follows a line only once.
      */
     fun suggest(commits: List<HistoryCommit>): List<String> {
         // an address counts whatever its case, as in .mailmap
         val counts = commits.groupingBy { it.author.copy(email = it.author.email?.trim()?.lowercase()) }.eachCount()
-        val lines = sortedSetOf<String>()
+        return people(counts.keys).flatMap { ids ->
+            val proper = ids.sortedWith(
+                compareBy({ -counts.getValue(it) }, { it.name }, { it.email.orEmpty() })
+            ).first()
+            ids.filter { it != proper }.map { "${form(proper)} ${form(it)}" }
+        }.sorted()
+    }
 
-        // the same address under different names
-        for ((_, ids) in counts.keys.filter { !it.email.isNullOrBlank() }.groupBy { it.email!!.trim().lowercase() }) {
-            if (ids.size < 2) continue
-            val proper = ids.sortedWith(compareBy({ -(counts[it] ?: 0) }, { it.name })).first()
-            for (other in ids) if (other != proper) {
-                lines.add(
-                    "${proper.name} <${proper.email}> ${other.name} <${other.email}>"
-                )
-            }
+    private fun form(id: Identity) = "${id.name} <${id.email.orEmpty()}>"
+
+    /** The identities by person: joined by a common address or a common name, whatever its case. */
+    private fun people(ids: Collection<Identity>): List<Set<Identity>> {
+        val groups = ArrayList<Pair<Set<String>, Set<Identity>>>()
+        for (id in ids) {
+            val marks = setOfNotNull(
+                id.email?.ifBlank { null }?.let { "address $it" },
+                id.name.trim().lowercase().ifEmpty { null }?.let { "name $it" }
+            )
+            val (same, _) = groups.partition { (known, _) -> known.any { it in marks } }
+            groups.removeAll(same)
+            groups += same.flatMap { it.first }.toSet() + marks to same.flatMap { it.second }.toSet() + id
         }
-        // the same name under different addresses
-        for ((_, ids) in counts.keys.filter { it.name.isNotBlank() }.groupBy { it.name.trim().lowercase() }) {
-            if (ids.map { it.email?.trim()?.lowercase() }.toSet().size < 2) continue
-            val proper = ids.sortedWith(compareBy({ -(counts[it] ?: 0) }, { it.email.orEmpty() })).first()
-            for (other in ids) if (other.email?.trim()?.lowercase() != proper.email?.trim()?.lowercase()) {
-                lines.add("${proper.name} <${proper.email.orEmpty()}> ${other.name} <${other.email.orEmpty()}>")
-            }
-        }
-        return lines.toList()
+        return groups.map { it.second }
     }
 }
 

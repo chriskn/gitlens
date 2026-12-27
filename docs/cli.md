@@ -53,7 +53,7 @@ A duration is counted back from the date of the tip of the branch. When the day 
 | Command | What it does |
 |---|---|
 | `scan -i repo` | prints commits, authors, files and the time range without running the analysis. It shows the authors as they appear in the repository, not as pseudonyms. Options: `-b`, `-s`, `--until` |
-| `suggest-mailmap -i repo` | prints `.mailmap` lines for people who appear under several names or addresses. The output has real names and addresses, to be reviewed and added by hand. Option: `-b` |
+| `suggest-mailmap -i repo` | prints `.mailmap` lines for people who appear under several names or addresses. The output has real names and addresses, to be reviewed and added by hand. Redirected into a file it is UTF-8; `>` of Windows PowerShell 5.1 writes UTF-16, which Git cannot read, so use `cmd` or Git Bash there. Option: `-b` |
 | `check -i report` | applies limits to a report, see below |
 | `diff report-a report-b` | compares two reports: new and resolved risk classes, Truck Factor and the biggest gainers of churn |
 | `offboard -i report --remove <person>` | files that are left without an author and the new Truck Factor if the person leaves. The person is a name or a pseudonym from the report, or an e-mail address together with `--anon-salt`. Repeat `--remove` or separate with commas. `-o` writes the affected files to `csv/gitlens_offboarding.csv` |

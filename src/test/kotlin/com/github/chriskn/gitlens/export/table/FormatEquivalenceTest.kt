@@ -331,7 +331,7 @@ class FormatEquivalenceTest {
             val out = tmp.resolve(insight)
             CliRun.analyse(tmp.resolve("home"), dir, out, "--insights", insight, "-f", "xlsx")
             return XSSFWorkbook(Files.newInputStream(out.resolve("gitlens_report.xlsx"))).use { wb ->
-                wb.getSheet("summary").joinToString("\n") { row -> row.joinToString(" | ") { it.stringCellValue } }
+                wb.getSheet("summary").joinToString("\n") { row -> row.joinToString(" | ") { it.toString() } }
             }
         }
 

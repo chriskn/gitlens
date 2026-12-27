@@ -48,7 +48,7 @@ class ScanCommand : CliktCommand(name = "scan") {
         echo("Authors    : ${commits.map { it.author }.toSet().size}")
         echo("Files      : ${commits.flatMap { it.changes }.map { it.path }.toSet().size} touched")
         echo("Time range : ${first ?: "-"} to ${last ?: "-"}")
-        if (scan.shallow) echo("Warning    : shallow clone, the history before the clone depth is missing.")
+        if (scan.shallow) echo("Warning: shallow clone, the history before the clone depth is missing.", err = true)
     }
 }
 

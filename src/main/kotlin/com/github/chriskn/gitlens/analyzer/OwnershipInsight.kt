@@ -108,11 +108,9 @@ class OwnershipInsight(private val settings: Settings, windowEnd: LocalDate) {
         val truck = ArrayList<TruckFactorRow>()
         val all = withHistory.toList()
         truck.add(truckFactor("PROJECT", "(project)", all, owners))
-        for ((pkg, ids) in all.groupBy {
-            byPath.getValue(
-                it
-            ).packageName
-        }.toSortedMap()) truck.add(truckFactor("PACKAGE", pkg, ids, owners))
+        // files without a class have no package; they count for the project only
+        val byPackage = all.groupBy { byPath.getValue(it).packageName }.filterKeys { it.isNotEmpty() }
+        for ((pkg, ids) in byPackage.toSortedMap()) truck.add(truckFactor("PACKAGE", pkg, ids, owners))
         return OwnershipInsightResult(rows, truck, owners)
     }
 

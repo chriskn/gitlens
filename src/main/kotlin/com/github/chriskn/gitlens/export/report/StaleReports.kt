@@ -14,7 +14,10 @@ object StaleReports {
 
     fun remove(output: Path, written: Collection<Path>) {
         val kept = written.map { it.toAbsolutePath().normalize() }.toSet()
-        candidates(output).filter { it.toAbsolutePath().normalize() !in kept }.forEach { Files.deleteIfExists(it) }
+        val stale = candidates(output).filter { it.toAbsolutePath().normalize() !in kept }
+        // the start page goes last: it says that the pages are GitLens' own, also to a run after one that failed here
+        stale.sortedBy { it.endsWith("${ReportWriter.FOLDER}/${ReportWriter.START_PAGE}") }
+            .forEach { Files.deleteIfExists(it) }
     }
 
     private fun candidates(output: Path): List<Path> {

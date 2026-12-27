@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens
 
+import com.github.chriskn.gitlens.fixtures.CliRun
 import com.github.chriskn.gitlens.fixtures.TestRepo
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -369,5 +370,15 @@ class CommandLineTest {
 
         assertThat(result.exit).isEqualTo(1)
         assertThat(result.err).contains("Cannot write", out.resolve("json").toString())
+    }
+
+    @Test
+    fun `a list of formats without a name is an invalid command line`(@TempDir dir: Path, @TempDir tmp: Path) {
+        TestRepo.twoCommits(dir)
+        for (formats in listOf("", ",")) {
+            val result = CliRun.run("-i", dir.toString(), "-o", tmp.resolve("out").toString(), "-f", formats)
+            assertThat(result.exit).describedAs(formats).isEqualTo(2)
+            assertThat(result.err).contains("names no format")
+        }
     }
 }

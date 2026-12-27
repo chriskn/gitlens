@@ -65,6 +65,18 @@ class FatJarSmokeTest {
     }
 
     @Test
+    fun `names outside the code page of the system are UTF-8 in a file`() {
+        val repo = TestRepo(work.resolve("names").also { it.toFile().mkdirs() })
+        val name = "Łukasz Müller"
+        repo.commit("a", mapOf("a.txt" to "1\n"), name, "l1@example.test", "2025-01-01T10:00:00Z")
+        repo.commit("b", mapOf("a.txt" to "2\n"), name, "l2@example.test", "2025-01-02T10:00:00Z")
+
+        val result = runFatJar(listOf("suggest-mailmap", "--input", repo.dir.toString()))
+
+        assertThat(result.stdout).contains("$name <l1@example.test> $name <l2@example.test>")
+    }
+
+    @Test
     fun `a run on a repository writes the files and prints nothing to stderr`() {
         val repo = TestRepo.twoCommits(work.resolve("repo").also { it.toFile().mkdirs() })
         val out = work.resolve("out")

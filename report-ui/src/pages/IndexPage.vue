@@ -69,12 +69,11 @@ const STATE: Record<Check['result'], { label: string; cls: string }> = {
   PASSED: { label: 'Passed', cls: 'lv-ok' }, WARNING: { label: 'Warning', cls: 'lv-medium shape-medium' }, FAILED: { label: 'Failed', cls: 'lv-critical shape-critical' }, SKIPPED: { label: 'Not checked', cls: 'lv-low' }
 };
 
-const whole = (v: number) => `${Math.round(100 * v)}%`;
 const RULES: Record<string, { title: string; page: 'ownership' | 'risks'; show: (v: number) => string; sign: string }> = {
   'truck-factor-min': { title: 'Truck Factor of the project', page: 'ownership', show: count, sign: '≥' },
-  'inactive-main-author-ratio': { title: 'Files with an inactive main author', page: 'ownership', show: whole, sign: '≤' },
-  'single-author-file-ratio': { title: 'Files changed by one author only', page: 'ownership', show: whole, sign: '≤' },
-  'history-risk-refactor-ratio': { title: 'Classes with the history risk class REFACTOR', page: 'risks', show: whole, sign: '≤' }
+  'inactive-main-author-ratio': { title: 'Files with an inactive main author', page: 'ownership', show: (v) => percent(100 * v), sign: '≤' },
+  'single-author-file-ratio': { title: 'Files changed by one author only', page: 'ownership', show: (v) => percent(100 * v), sign: '≤' },
+  'history-risk-refactor-ratio': { title: 'Classes with the history risk class REFACTOR', page: 'risks', show: (v) => percent(100 * v), sign: '≤' }
 };
 const CHECKS = (d?.checks ?? []).filter((c) => c.rule in RULES).map((c) => {
   const r = RULES[c.rule];

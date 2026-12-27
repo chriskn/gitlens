@@ -34,7 +34,7 @@ It is **not a hotspot** in the sense of Tornhill, change frequency times complex
 
 ## Repeat offenders
 
-`gitlens_insight_repeat_offenders` lists the classes with at least `insights.repeatOffenders.minCommits` commits and at least one fix. `Repeat Offender Rank` orders them by `Bugfix Commits`, then `Bugfix Commit Ratio`, both descending, then class: 1 is the worst. The minimum is an own choice. A fix is a [pattern match](classes.md#fixes).
+`gitlens_insight_repeat_offenders` lists the classes with at least `insights.repeatOffenders.minCommits` commits and at least one fix. `Repeat Offender Rank` orders them by `Bugfix Commits`, then `Bugfix Commit Ratio`, both descending, then class: 1 is the worst. The minimum is an own choice. What counts as a fix is one rule, see [Fixes](classes.md#fixes).
 
 ## Bugfix storms
 
@@ -58,7 +58,7 @@ The insight `ownership_doa` needs `--blame` and writes two tables.
 - `Blame Minor Contributors` counts the people with less than `insights.ownership.majorCutoff` of the lines that survive in the analysed commit (by `git blame`). Bird et al. (2011) count commits per binary over the whole history, so the two can differ.
 - `Blame Lines` is the number of lines attributed by blame within the read period.
 
-**Truck Factor.** `gitlens_insight_truck_factor` has a row for the project (`PROJECT`) and one for every package (`PACKAGE`). The Truck Factor is the number of people who must leave before fewer than `insights.truckFactor.coverage` of the files still have an author: the algorithm of Avelino et al. removes the person with the most files, again and again, and counts the removals. `Files` counts the files of the scope, `Authors` the people who are authors of at least one.
+**Truck Factor.** `gitlens_insight_truck_factor` has a row for the project (`PROJECT`) and one for every package with a commit in the read period (`PACKAGE`). Files without a class have no package and count for the project only. The Truck Factor is the number of people who must leave before fewer than `insights.truckFactor.coverage` of the files still have an author: the algorithm of Avelino et al. removes the person with the most files, again and again, and counts the removals. `Files` counts the files of the scope, `Authors` the people who are authors of at least one.
 
 ## History risk
 

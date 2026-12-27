@@ -137,7 +137,7 @@ class PathFilterTest {
         @TempDir tmp: Path
     ) {
         TestRepo.twoCommits(dir)
-        for (bad in listOf("src/[abc", "src/[z-a]")) {
+        for (bad in listOf("src/[abc", "src/[z-a]", "", " ")) {
             val config = tmp.resolve("c.yml")
             Files.writeString(config, "analysis:\n  excludePaths: ['ok/**', '$bad']\n")
             val out = tmp.resolve("out")

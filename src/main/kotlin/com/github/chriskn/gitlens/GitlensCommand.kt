@@ -88,6 +88,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
             text.split(',').map {
                 it.trim()
             }.filter { it.isNotEmpty() }.map { name -> guard { OutputFormat.parse(name) } }.toSet()
+                .ifEmpty { fail("names no format; use csv, json, xlsx or html") }
         }
         .default(setOf(OutputFormat.CSV, OutputFormat.JSON), defaultForHelp = "csv,json")
 

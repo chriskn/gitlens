@@ -31,6 +31,10 @@ internal class ErrorCollector {
         values.forEachIndexed { i, p -> pattern("$key[$i]", p) }
     }
 
+    fun notBlank(key: String, values: List<String>) {
+        values.forEachIndexed { i, v -> if (v.isBlank()) add("$key[$i]: must not be empty.") }
+    }
+
     fun pattern(key: String, value: String) {
         try {
             Regex(value)
@@ -87,9 +91,6 @@ internal class SettingsValidator(private val s: Settings) {
         if (a.branch.isBlank()) e.add("analysis.branch: must not be empty.")
         a.since?.let { v -> e.check("analysis.since") { DurationParser.parseSpec(v) } }
         a.until?.let { v -> e.check("analysis.until") { DurationParser.parseSpec(v) } }
-        (a.includePaths + a.excludePaths).forEach { p ->
-            if (p.isBlank()) e.add("analysis.includePaths/excludePaths: a path pattern must not be empty.")
-        }
         e.duration("analysis.activeAuthorPeriod", a.activeAuthorPeriod)
         a.readProcesses?.let { e.atLeast("analysis.readProcesses", it, 1) }
     }
@@ -123,12 +124,9 @@ internal class SettingsValidator(private val s: Settings) {
         t.file?.let { e.path("insights.issueTypes.file", it) }
         if (t.keyColumn.isBlank()) e.add("insights.issueTypes.keyColumn: must not be empty.")
         if (t.typeColumn.isBlank()) e.add("insights.issueTypes.typeColumn: must not be empty.")
-        if (t.bugTypes.isEmpty() || t.bugTypes.any { it.isBlank() }) {
-            e.add("insights.issueTypes.bugTypes: must name at least one type and no empty one.")
-        }
-        if (i.conventionalCommits.types.any { it.isBlank() }) {
-            e.add("insights.conventionalCommits.types: a type must not be empty.")
-        }
+        if (t.bugTypes.isEmpty()) e.add("insights.issueTypes.bugTypes: must name at least one type.")
+        e.notBlank("insights.issueTypes.bugTypes", t.bugTypes)
+        e.notBlank("insights.conventionalCommits.types", i.conventionalCommits.types)
     }
 
     /** The limits, shares and periods of the single insights. */

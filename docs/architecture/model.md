@@ -37,4 +37,4 @@ CSV, JSON, Excel and HTML are written from the same `TableDef`, so a column exis
 
 ## Numbers
 
-`MetricText` is the one rule: three decimals, rounded half up, a dot as the separator, an error for a value that is not finite. It has a variant for a spreadsheet cell (`rounded`), for JSON (`jsonDecimal`) and for messages to people (`percent`, whole percent). The schema version is a constant in the table writers.
+`MetricText` is the one rule: three decimals, rounded half up, a dot as the separator, an error for a value that is not finite. It has a variant for a spreadsheet cell (`rounded`), for JSON (`jsonDecimal`) and for messages to people (`percent`, one decimal). The schema version is a constant in the table writers.

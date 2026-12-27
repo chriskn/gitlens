@@ -2,6 +2,7 @@ package com.github.chriskn.gitlens.config
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /** One test per section of the file; each invalid value gives exactly one message that starts with its key. */
 class SettingsValidatorTest {
@@ -42,12 +43,6 @@ class SettingsValidatorTest {
         assertThat(analysis { it.copy(since = "soon") }.single()).startsWith("analysis.since:")
         assertThat(analysis { it.copy(until = "2026-13-45") }.single()).startsWith("analysis.until:")
         assertThat(analysis { it.copy(since = "90d", until = "2026-03-31") }).isEmpty()
-    }
-
-    @Test
-    fun `a path pattern must not be empty`() {
-        assertThat(analysis { it.copy(includePaths = listOf("src", "")) }.single()).startsWith("analysis.includePaths")
-        assertThat(analysis { it.copy(excludePaths = listOf(" ")) }.single()).startsWith("analysis.includePaths")
     }
 
     @Test
@@ -121,7 +116,7 @@ class SettingsValidatorTest {
     fun `a conventional commit type must not be empty`() {
         assertThat(
             insights { it.copy(conventionalCommits = ConventionalCommitSettings(listOf("feat", ""))) }.single()
-        ).startsWith("insights.conventionalCommits.types:")
+        ).startsWith("insights.conventionalCommits.types[1]:")
     }
 
     // ------------------------------------------------------------------ limits and periods
@@ -303,5 +298,13 @@ class SettingsValidatorTest {
         )
         assertThat(SettingsLoader.validate(settings).map { it.substringBefore(':') })
             .containsExactly("insights.issueTypes.file", "anonymize.saltFile")
+    }
+
+    @Test
+    fun `an empty entry of a list is named with its position`() {
+        val yaml = "insights:\n  issueTypes:\n    bugTypes: [Bug, ' ']\n  conventionalCommits:\n    types: ['', fix]\n"
+        val e = assertThrows<ConfigException> { SettingsLoader.load(yaml, "gitlens.yml") }
+        assertThat(e.errors.map { it.substringBefore(':') })
+            .containsExactly("insights.issueTypes.bugTypes[1]", "insights.conventionalCommits.types[0]")
     }
 }

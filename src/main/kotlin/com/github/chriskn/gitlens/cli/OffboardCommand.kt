@@ -16,8 +16,10 @@ import com.github.chriskn.gitlens.export.table.CsvWriter
 import com.github.chriskn.gitlens.export.table.Report
 import com.github.chriskn.gitlens.export.table.ReportException
 import com.github.chriskn.gitlens.export.table.TableDef
+import com.github.chriskn.gitlens.export.table.text
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.Metric
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -72,14 +74,17 @@ class OffboardCommand : CliktCommand(name = "offboard") {
             val orphaned = result.rows.filter { it.orphaned }
             echo("  Files left without an author:            ${orphaned.size}")
             echo("  Truck Factor: ${result.truckFactorBefore} -> ${result.truckFactorAfter}")
+            if (result.truckFactorOfReport != null && result.truckFactorOfReport != result.truckFactorBefore) {
+                echo("  Note: people of this report share a name and count as one here.")
+                echo("        The Truck Factor of the report is ${result.truckFactorOfReport}.")
+            }
             if (orphaned.isNotEmpty()) {
                 echo("")
                 echo("Files left without an author (first 20)")
                 orphaned.take(LISTED_ORPHANS).forEach { echo("  ${it.classFqn}  (${it.repoPath})") }
             }
             output?.let { dir ->
-                val csvDir = Files.createDirectories(dir.resolve("csv"))
-                val file = CsvWriter.write(csvDir, TABLE, result.rows)
+                val file = write(dir, result)
                 echo("")
                 echo("Wrote $file")
             }
@@ -95,14 +100,15 @@ class OffboardCommand : CliktCommand(name = "offboard") {
         }
     }
 
+    private fun write(dir: Path, result: OffboardResult): Path = try {
+        CsvWriter.write(Files.createDirectories(dir.resolve("csv")), TABLE, result.rows)
+    } catch (e: IOException) {
+        throw OffboardException("Cannot write to $dir (${e.javaClass.simpleName}: ${e.message}).", e)
+    }
+
     private fun resolve(report: Report, token: String, known: Set<String>): String {
         if (token in known) return token
-        if (!token.contains('@')) {
-            throw OffboardException(
-                "Unknown author '$token'. Use a name or pseudonym from the report, or an e-mail address together " +
-                    "with --anon-salt."
-            )
-        }
+        if (!token.contains('@') || isKnownWithoutFile(report, token)) throw OffboardException(unknown(report, token))
         val pseudonym = pseudonymOf(report, token)
         if (pseudonym !in known) {
             throw OffboardException(
@@ -110,6 +116,16 @@ class OffboardCommand : CliktCommand(name = "offboard") {
             )
         }
         return pseudonym
+    }
+
+    private fun isKnownWithoutFile(report: Report, name: String): Boolean =
+        report.table("insight_authors").orEmpty().any { it.text(Metric.AUTHOR) == name }
+
+    private fun unknown(report: Report, name: String): String = if (isKnownWithoutFile(report, name)) {
+        "'$name' is the author of no file in this report, so nothing would change."
+    } else {
+        "Unknown author '$name'. Use a name or pseudonym from the report, or an e-mail address together with " +
+            "--anon-salt."
     }
 
     /** The pseudonym of an e-mail address, with the salt file of the run that wrote [report]. */
@@ -152,6 +168,6 @@ class OffboardCommand : CliktCommand(name = "offboard") {
 }
 
 /** A person for `offboard` cannot be found, or the report cannot be used for it. */
-class OffboardException(message: String) : RuntimeException(message)
+class OffboardException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
 private const val LISTED_ORPHANS = 20

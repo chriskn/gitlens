@@ -31,6 +31,11 @@ object RunLimits {
                 "{changeCoupling.minSharedCommits} shared commits and a coupling degree of " +
                 "{changeCoupling.minCouplingDegree}"
         ),
+        Limit(
+            Metric.COUPLING_DEGREE,
+            emptySet(),
+            "Each table lists at most the {changeCoupling.maxPairs} pairs with the highest degree"
+        ),
         Limit(Metric.STABLE, setOf("churn_size"), "A class is stable from a mean gap of {insights.stableMeanPeriod}"),
         Limit(Metric.CHURN_SIZE_SCORE, setOf("churn_size"), "Half-life of {insights.churnSize.halfLife}"),
         Limit(

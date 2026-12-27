@@ -325,7 +325,7 @@ object Tables {
             text(Metric.CLASS_FQN) { it.classFqn },
             text(Metric.REPO_PATH) { it.repoPath },
         ),
-        order = compareBy<CommitClassRow> { it.commitSha }.thenBy { it.classFqn }.thenBy { it.repoPath },
+        order = compareBy({ it.commitSha }, { it.repoPath }),
     )
 
     val authors = TableDef<AuthorRow>(

@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.config
 import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
+import java.math.BigDecimal
 
 /**
  * Keys of an older version of the configuration file. They are read, converted and reported on stderr, so a file of
@@ -10,7 +11,7 @@ import com.charleskorn.kaml.YamlScalar
  */
 internal object LegacyKeys {
 
-    private const val MAX_RISK_SCORE = 10.0
+    private val MAX_RISK_SCORE = BigDecimal.TEN
     private const val OLD_WEIGHT = "invTruckFactor"
     private const val NEW_WEIGHT = "invDoaAuthorCount"
 
@@ -50,14 +51,15 @@ internal object LegacyKeys {
 
     private fun turn(map: YamlMap, old: String, new: String, source: String, warn: (String) -> Unit): YamlMap {
         val scalar = map.entry(old) as? YamlScalar
-        val value = scalar?.content?.toDoubleOrNull()
+        val value = scalar?.content?.toBigDecimalOrNull()
         if (scalar == null || value == null) return map
         if (map.entry(new) != null) {
             throw ConfigException(
                 listOf("$source: insights.historyRisk has $old and $new; keep $new, it replaces $old.")
             )
         }
-        val turned = MAX_RISK_SCORE - value
+        // not as floating point numbers: 10.0 - 6.1 is 3.9000000000000004
+        val turned = (MAX_RISK_SCORE - value).toDouble()
         warn(
             "$source: insights.historyRisk.$old is replaced by $new: the history risk now counts from 0 " +
                 "(calm) to 10 (critical), so $old: ${scalar.content} is $new: $turned."

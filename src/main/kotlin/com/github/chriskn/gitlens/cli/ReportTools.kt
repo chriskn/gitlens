@@ -33,6 +33,9 @@ class ReportChecker(private val report: Report, private val limits: CheckThresho
     )
 }
 
+private fun projectTruckFactor(report: Report): Int? = report.table("insight_truck_factor")
+    ?.firstOrNull { it.text(Metric.SCOPE) == "PROJECT" }?.int(Metric.TRUCK_FACTOR)
+
 /** A value in report A and in report B. */
 class BeforeAfter<T>(val before: T, val after: T)
 
@@ -54,31 +57,29 @@ class ReportDelta(
 /**
  * `gitlens diff`: compares two report directories. A class is a new risk when it is REFACTOR in B but was not in A (or
  * did not exist) or when its main author is inactive in B but was not in A; resolved is the opposite. The biggest churn
- * gainers are the classes with the largest rise of `Lines Churned`. Reports of different periods are compared as they
- * are and the note says so.
+ * gainers are the classes with the largest rise of `Lines Churned`. The classes are compared by name: the files of one
+ * name are one class with the sum of their churn, REFACTOR when one of them is. The summary counts every file. Reports
+ * of different periods are compared as they are and the note says so.
  */
 class ReportDiff(private val a: Report, private val b: Report) {
 
     private fun label(r: Report) =
         "${r.summaryValue(Metric.GIT_COMMIT_SHA)?.take(SHORT_SHA_LENGTH)} (${r.summaryValue(Metric.WINDOW_END_DATE)})"
 
-    private fun classesOf(r: Report): Map<String, JsonObject> =
-        r.table("classes").orEmpty().associateBy { it.text(Metric.CLASS_FQN)!! }
+    /** The churn of every class name. */
+    private fun churnOf(r: Report): Map<String, Long> = r.table("classes").orEmpty()
+        .groupBy { it.text(Metric.CLASS_FQN)!! }
+        .mapValues { (_, files) -> files.sumOf { it.number(Metric.LINES_CHURNED)?.toLong() ?: 0L } }
 
-    private fun truckFactor(r: Report) =
-        r.table("insight_truck_factor")?.firstOrNull { it.text(Metric.SCOPE) == "PROJECT" }?.int(Metric.TRUCK_FACTOR)
+    /** Whether a file is REFACTOR, by class name with an entry for every file. */
+    private fun risk(r: Report): Map<String, List<Boolean>>? = r.table("insight_history_risk_score")
+        ?.groupBy({ it.text(Metric.CLASS_FQN)!! }, { it.text(Metric.HISTORY_RISK_CLASS) == "REFACTOR" })
 
-    private fun risk(r: Report) =
-        r.table(
-            "insight_history_risk_score"
-        )?.associate { it.text(Metric.CLASS_FQN)!! to it.text(Metric.HISTORY_RISK_CLASS) }
-
-    private fun inactive(r: Report) = r.table("insight_ownership_doa")
-        ?.filter { it.flag(Metric.MAIN_AUTHOR_INACTIVE) }?.map { it.text(Metric.CLASS_FQN)!! }?.toSet()
+    /** Whether the main author of a file is inactive, by class name or path with an entry for every file. */
+    private fun inactive(r: Report): Map<String, List<Boolean>>? = r.table("insight_ownership_doa")
+        ?.groupBy({ it.text(Metric.CLASS_FQN)!! }, { it.flag(Metric.MAIN_AUTHOR_INACTIVE) })
 
     fun diff(): ReportDelta {
-        val classesA = classesOf(a)
-        val classesB = classesOf(b)
         val riskA = risk(a)
         val riskB = risk(b)
         val inactiveA = inactive(a)
@@ -87,25 +88,22 @@ class ReportDiff(private val a: Report, private val b: Report) {
 
         val newRisk = sortedSetOf<String>()
         val resolved = sortedSetOf<String>()
-        if (riskA != null && riskB != null) refactorMovements(riskA, riskB, newRisk, resolved)
-        if (inactiveA != null && inactiveB != null) {
-            for (cls in inactiveB) if (cls !in inactiveA) newRisk.add(cls)
-            for (cls in inactiveA) if (cls !in inactiveB && cls in classesB) resolved.add(cls)
-        }
+        if (riskA != null && riskB != null) movements(riskA, riskB, newRisk, resolved)
+        if (inactiveA != null && inactiveB != null) movements(inactiveA, inactiveB, newRisk, resolved)
 
         return ReportDelta(
             labels = BeforeAfter(label(a), label(b)),
             notes = notes,
             summary = SummaryChange(
-                classes = BeforeAfter(classesA.size, classesB.size),
-                truckFactor = BeforeAfter(truckFactor(a), truckFactor(b)),
+                classes = BeforeAfter(a.table("classes").orEmpty().size, b.table("classes").orEmpty().size),
+                truckFactor = BeforeAfter(projectTruckFactor(a), projectTruckFactor(b)),
                 refactor = BeforeAfter(
-                    riskA?.values?.count { it == "REFACTOR" },
-                    riskB?.values?.count { it == "REFACTOR" }
+                    riskA?.values?.sumOf { files -> files.count { it } },
+                    riskB?.values?.sumOf { files -> files.count { it } }
                 ),
             ),
             risk = RiskMovement(newRisk.toList(), resolved.toList()),
-            churnGainers = gainers(classesA, classesB),
+            churnGainers = gainers(churnOf(a), churnOf(b)),
         )
     }
 
@@ -123,23 +121,21 @@ class ReportDiff(private val a: Report, private val b: Report) {
         return notes
     }
 
-    private fun refactorMovements(
-        riskA: Map<String, String?>,
-        riskB: Map<String, String?>,
+    /** What became a risk and what stopped being one although it still exists. */
+    private fun movements(
+        before: Map<String, List<Boolean>>,
+        after: Map<String, List<Boolean>>,
         newRisk: MutableSet<String>,
         resolved: MutableSet<String>,
     ) {
-        for ((cls, c) in riskB) if (c == "REFACTOR" && riskA[cls] != "REFACTOR") newRisk.add(cls)
-        for ((cls, c) in riskA) if (c == "REFACTOR" && riskB[cls] != null && riskB[cls] != "REFACTOR") resolved.add(cls)
+        fun Map<String, List<Boolean>>.isRisk(name: String) = this[name].orEmpty().any { it }
+        for (name in after.keys) if (after.isRisk(name) && !before.isRisk(name)) newRisk.add(name)
+        for (name in before.keys) if (before.isRisk(name) && name in after && !after.isRisk(name)) resolved.add(name)
     }
 
-    private fun gainers(
-        classesA: Map<String, JsonObject>,
-        classesB: Map<String, JsonObject>,
-    ): List<Triple<String, Long, Long>> = classesB.mapNotNull { (cls, row) ->
-        val after = row.number(Metric.LINES_CHURNED)?.toLong() ?: return@mapNotNull null
-        val before = classesA[cls]?.number(Metric.LINES_CHURNED)?.toLong() ?: 0L
-        if (after > before) Triple(cls, before, after) else null
+    private fun gainers(before: Map<String, Long>, after: Map<String, Long>) = after.mapNotNull { (cls, churn) ->
+        val old = before[cls] ?: 0L
+        if (churn > old) Triple(cls, old, churn) else null
     }.sortedWith(compareBy({ -(it.third - it.second) }, { it.first })).take(LISTED_GAINERS)
 }
 
@@ -156,9 +152,11 @@ class OffboardRow(
 class OffboardResult(
     val removed: Set<String>,
     val rows: List<OffboardRow>,
+    /** Computed from the names of the authors; [truckFactorOfReport] knows people of one name apart. */
     val truckFactorBefore: Int,
     val truckFactorAfter: Int,
-    val files: Int
+    val files: Int,
+    val truckFactorOfReport: Int?
 )
 
 /**
@@ -197,7 +195,7 @@ object Offboarding {
                 )
             }
             .sortedWith(compareBy({ it.classFqn }, { it.repoPath }))
-        return OffboardResult(removed, rows, before, after, withHistory.size)
+        return OffboardResult(removed, rows, before, after, withHistory.size, projectTruckFactor(report))
     }
 
     /** The names of the authors of every file, or an empty set for a report without them. */

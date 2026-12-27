@@ -21,12 +21,12 @@ object MetricText {
     }
 
     /**
-     * A share in a message for people (`check`): whole percent, `0.333` becomes `33%`. The tables use [decimal] for the
-     * same unit.
+     * A share in a message for people (`check`): percent with one decimal, `0.333` becomes `33.3%`. The tables use
+     * [decimal] for the same unit.
      */
     fun percent(value: Double): String {
         require(value.isFinite()) { "A share must be a finite number, was $value." }
-        return String.format(Locale.ROOT, "%.0f%%", value * PERCENT)
+        return String.format(Locale.ROOT, "%.1f%%", value * PERCENT)
     }
 
     /**
