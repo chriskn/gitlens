@@ -1,37 +1,18 @@
 package com.github.chriskn.gitlens.cli
 
+import com.github.chriskn.gitlens.analyzer.CheckRules
 import com.github.chriskn.gitlens.analyzer.TruckFactorCalculator
-import com.github.chriskn.gitlens.export.table.MetricText
 import com.github.chriskn.gitlens.export.table.Report
 import com.github.chriskn.gitlens.export.table.flag
 import com.github.chriskn.gitlens.export.table.int
 import com.github.chriskn.gitlens.export.table.number
 import com.github.chriskn.gitlens.export.table.text
+import com.github.chriskn.gitlens.model.CheckInput
+import com.github.chriskn.gitlens.model.CheckOutcome
+import com.github.chriskn.gitlens.model.CheckThresholds
 import com.github.chriskn.gitlens.model.Metric
+import com.github.chriskn.gitlens.model.OwnershipFlags
 import kotlinx.serialization.json.JsonObject
-
-/** The limits `gitlens check` applies. The defaults are the ones of the PoC; they are own choices without a source. */
-data class CheckThresholds(
-    val minTruckFactor: Int = 2,
-    val failInactiveRatio: Double = 0.30,
-    val warnInactiveRatio: Double = 0.15,
-    val failRefactorRatio: Double = 0.40,
-    val warnRefactorRatio: Double = 0.20,
-    val warnSingleAuthorRatio: Double = 0.20,
-)
-
-enum class CheckSeverity { WARN, FAIL }
-
-data class CheckViolation(
-    val rule: String,
-    val severity: CheckSeverity,
-    val message: String,
-    val actual: String,
-    val threshold: String
-)
-
-/** [skipped] names the rules that could not be checked because the report lacks the insight they need. */
-class CheckResult(val violations: List<CheckViolation>, val skipped: List<String>)
 
 /**
  * `gitlens check`: limits on the numbers of a report. `truck-factor-min` and the inactive and single-author ratios need
@@ -40,88 +21,16 @@ class CheckResult(val violations: List<CheckViolation>, val skipped: List<String
  */
 class ReportChecker(private val report: Report, private val limits: CheckThresholds) {
 
-    fun check(): CheckResult {
-        val violations = ArrayList<CheckViolation>()
-        val skipped = ArrayList<String>()
-
-        val truck = report.table("insight_truck_factor")?.firstOrNull { it.text(Metric.SCOPE) == "PROJECT" }
-        if (truck == null) {
-            skipped.add("truck-factor-min (needs a run with --blame)")
-        } else {
-            val tf = truck.int(Metric.TRUCK_FACTOR) ?: 0
-            if (tf < limits.minTruckFactor) {
-                violations.add(
-                    CheckViolation(
-                        "truck-factor-min",
-                        CheckSeverity.FAIL,
-                        "Truck Factor is too low",
-                        tf.toString(),
-                        ">= ${limits.minTruckFactor}"
-                    )
-                )
-            }
-        }
-
-        val owners = report.table("insight_ownership_doa")?.filter { it.text(Metric.DOA_MAIN_AUTHOR) != null }
-        if (owners == null) {
-            skipped.add("inactive-main-author-ratio (needs a run with --blame)")
-            skipped.add("single-author-file-ratio (needs a run with --blame)")
-        } else if (owners.isNotEmpty()) {
-            val inactive = RatioRule(
-                "inactive-main-author-ratio",
-                "of the files have a main author without recent commits",
-                limits.warnInactiveRatio,
-                limits.failInactiveRatio
-            )
-            violations.addAll(inactive.violation(share(owners, Metric.MAIN_AUTHOR_INACTIVE)))
-            val single = RatioRule(
-                "single-author-file-ratio",
-                "of the files were changed by one author only",
-                limits.warnSingleAuthorRatio,
-                null
-            )
-            violations.addAll(single.violation(share(owners, Metric.SINGLE_AUTHOR_FILE)))
-        }
-
-        val risk = report.table("insight_history_risk_score")
-        if (risk == null) {
-            skipped.add("history-risk-refactor-ratio (needs a run with --blame)")
-        } else if (risk.isNotEmpty()) {
-            val refactor = RatioRule(
-                "history-risk-refactor-ratio",
-                "of the classes have a history risk class REFACTOR",
-                limits.warnRefactorRatio,
-                limits.failRefactorRatio
-            )
-            violations.addAll(
-                refactor.violation(
-                    risk.count { it.text(Metric.HISTORY_RISK_CLASS) == "REFACTOR" }.toDouble() / risk.size
-                )
-            )
-        }
-        return CheckResult(violations, skipped)
-    }
-
-    private fun share(rows: List<JsonObject>, flag: Metric) = rows.count { it.flag(flag) }.toDouble() / rows.size
-
-    /** A ratio that warns above [warn] and, when [fail] is given, fails above it; [what] finishes the message. */
-    private class RatioRule(val rule: String, val what: String, val warn: Double, val fail: Double?) {
-
-        /** The violation of [ratio], or none. */
-        fun violation(ratio: Double): List<CheckViolation> = when {
-            fail != null && ratio > fail -> listOf(of(CheckSeverity.FAIL, fail, ratio))
-            ratio > warn -> listOf(of(CheckSeverity.WARN, warn, ratio))
-            else -> emptyList()
-        }
-
-        private fun of(severity: CheckSeverity, limit: Double, ratio: Double) = CheckViolation(
-            rule,
-            severity,
-            "More than ${MetricText.percent(limit)} $what",
-            MetricText.percent(ratio),
-            "<= ${MetricText.percent(limit)}"
+    fun check(): List<CheckOutcome> = CheckRules(limits).check(
+        CheckInput(
+            truckFactor = report.table("insight_truck_factor")?.firstOrNull { it.text(Metric.SCOPE) == "PROJECT" }
+                ?.let { it.int(Metric.TRUCK_FACTOR) ?: 0 },
+            ownership = report.table("insight_ownership_doa")?.filter { it.text(Metric.DOA_MAIN_AUTHOR) != null }
+                ?.map { OwnershipFlags(it.flag(Metric.MAIN_AUTHOR_INACTIVE), it.flag(Metric.SINGLE_AUTHOR_FILE)) },
+            refactor = report.table("insight_history_risk_score")
+                ?.map { it.text(Metric.HISTORY_RISK_CLASS) == "REFACTOR" },
         )
-    }
+    )
 }
 
 /** A value in report A and in report B. */
