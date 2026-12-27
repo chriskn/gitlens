@@ -43,7 +43,7 @@ changeCoupling:
 check:
   minTruckFactor: 1
   singleAuthorRatio: {warn: null}
-  refactorRatio: {fail: 0.75}
+  inactiveRatio: {warn: null, fail: 0.75}
 insights:
   issueKeyPatterns: ['\[\[(.+?)\]\]']
 links:

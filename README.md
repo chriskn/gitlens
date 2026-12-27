@@ -51,7 +51,7 @@ The changes of each release are in the [CHANGELOG](CHANGELOG.md).
 
 ## Related work
 
-The definitions follow the literature where there is one, for example Avelino et al. (Truck Factor), Fritz et al. (degree of authorship), Nagappan and Ball (relative churn), Gall et al. and Zimmermann et al. (logical coupling) and Tornhill (hotspots, temporal coupling). The full references are on the [sources page](docs/sources.md), together with related tools such as [Code Maat](https://github.com/adamtornhill/code-maat), [CodeScene](https://codescene.com/product/behavioral-code-analysis), [PyDriller](https://github.com/ishepard/pydriller) and [Git-Truck](https://github.com/git-truck/git-truck).
+The definitions follow the literature where there is one, for example Avelino et al. (Truck Factor), Fritz et al. (degree of authorship), Nagappan and Ball (churn), Gall et al. and Zimmermann et al. (logical coupling) and Tornhill (hotspots, temporal coupling). The full references are on the [sources page](docs/sources.md), together with related tools such as [Code Maat](https://github.com/adamtornhill/code-maat), [CodeScene](https://codescene.com/product/behavioral-code-analysis), [PyDriller](https://github.com/ishepard/pydriller) and [Git-Truck](https://github.com/git-truck/git-truck).
 
 ## Responsible use
 

@@ -11,7 +11,6 @@ import com.github.chriskn.gitlens.model.CrossOwnerRow
 import com.github.chriskn.gitlens.model.FeatureClassRow
 import com.github.chriskn.gitlens.model.FeatureCommitRow
 import com.github.chriskn.gitlens.model.FeatureRow
-import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.LateNightRow
 import com.github.chriskn.gitlens.model.RepeatOffenderRow
@@ -35,7 +34,6 @@ class AuthorGraphRows(
 /** The keys of the insight results. They live here, not in a step class, so no step knows another one. */
 object InsightStage {
     val OWNERSHIP = ResultKey<OwnershipInsightResult>("ownership")
-    val HISTORY_RISK = ResultKey<List<HistoryRiskRow>>("historyRisk")
     val WORK_CONTEXT = ResultKey<WorkContext>("workContext")
 
     /** The churn and size rows before the commit risk aggregates are added; also the input of `commit_risk`. */

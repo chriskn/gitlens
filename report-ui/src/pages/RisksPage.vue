@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import DataGrid from '../components/DataGrid.vue';
 import EChart from '../components/EChart.vue';
-import EmptyState from '../components/EmptyState.vue';
 import Layout from '../components/Layout.vue';
 import MissingInsights from '../components/MissingInsights.vue';
 import Tabs from '../components/Tabs.vue';
@@ -17,7 +16,7 @@ import { link, parseParams } from '../links';
 import { hasIssueTypes, loadRun, num, simple, text } from '../run';
 
 const loaded = guard(() => ({
-  run: loadRun(), classes: loadTable('classes'), churn: loadTable('churn-size'), offenders: loadTable('repeat-offenders'), storms: loadTable('bugfix-storms'), history: loadTable('history-risk')
+  run: loadRun(), classes: loadTable('classes'), churn: loadTable('churn-size'), offenders: loadTable('repeat-offenders'), storms: loadTable('bugfix-storms')
 }));
 const d = loaded.value;
 const href = { class: (r: Row) => link('metrics', { file: text(r, 'filePath') }) };
@@ -29,21 +28,19 @@ const table = (file: string, t: { keys: string[]; rows: Row[]; available: boolea
 const TABLES = {
   churn: table('churn-size', d?.churn, ['class', 'churnSizeRank', 'churnSizeScore', 'commits', 'linesOfCode', 'daysSinceLastChange', 'stableClass'], '+churnSizeRank'),
   offenders: table('repeat-offenders', d?.offenders, ['class', 'repeatOffenderRank', 'bugfixCommits', 'commits', 'bugfixCommitRatio'], '+repeatOffenderRank'),
-  storms: table('bugfix-storms', d?.storms, ['class', 'bugfixStorms', 'bugfixCommits', 'firstStormStart', 'lastStormEnd'], 'bugfixStorms'),
-  history: table('history-risk', d?.history, ['class', 'historyRiskScore', 'historyRiskClass', 'relativeChurn', 'blameMinorContributors', 'doaAuthorCount', 'fractalValue', 'doaMainAuthorInactive'], 'historyRiskScore')
+  storms: table('bugfix-storms', d?.storms, ['class', 'bugfixStorms', 'bugfixCommits', 'firstStormStart', 'lastStormEnd'], 'bugfixStorms')
 };
 type TabId = keyof typeof TABLES;
 const size = (t: { available: boolean; rows: Row[] }) => (t.available ? t.rows.length : undefined);
 const TABS = [
   { id: 'churn', label: 'Churn size', count: size(TABLES.churn) }, { id: 'offenders', label: 'Repeat offenders', count: size(TABLES.offenders) },
-  { id: 'storms', label: 'Fix storms', count: size(TABLES.storms) }, { id: 'history', label: 'History risk', count: size(TABLES.history) }
+  { id: 'storms', label: 'Fix storms', count: size(TABLES.storms) }
 ];
-const INSIGHT_OF: Record<TabId, string> = { churn: 'churn_size', offenders: 'repeat_offenders', storms: 'bugfix_storms', history: 'history_risk_score' };
+const INSIGHT_OF: Record<TabId, string> = { churn: 'churn_size', offenders: 'repeat_offenders', storms: 'bugfix_storms' };
 const ABOUT: Record<TabId, string> = {
   churn: 'Large classes that change often and changed recently. Complexity is not part of it.',
   offenders: 'Classes that were fixed again and again.',
-  storms: 'Classes with several fixes within a short time.',
-  history: 'Deprecated: a study on eight repositories found that this score does not predict later fixes. Use Churn size instead. The score runs from 0 to 10, 10 is the highest risk.'
+  storms: 'Classes with several fixes within a short time.'
 };
 const wanted = parseParams(window.location.search).tab;
 const tab = ref<string>(wanted && wanted in TABLES ? wanted : 'churn');
@@ -127,10 +124,7 @@ const HELP: HelpBlock[] = [
         <p v-else class="mark muted">{{ count(drawn.length) }} of {{ plural(dots.length, 'class', 'classes') }}<template v-if="drawn.length < dots.length">, the others have no commit in the read period</template>.<template v-if="ranked"> The names are the highest Churn Size Ranks.</template></p>
       </section>
       <Tabs v-model="tab" :tabs="TABS" />
-      <EmptyState v-if="!current.available && tab === 'history'" title="No history risk in this run">
-        <p>The History Risk Score needs to know who wrote the lines of today. Run the analysis with blame to get it. The other tables of this page do not need it.</p>
-      </EmptyState>
-      <MissingInsights v-else-if="!current.available" title="This list did not run" :names="[INSIGHT_OF[tab as TabId]]" />
+      <MissingInsights v-if="!current.available" title="This list did not run" :names="[INSIGHT_OF[tab as TabId]]" />
       <template v-else>
         <p class="muted">{{ ABOUT[tab as TabId] }}</p>
         <DataGrid :key="tab" ref="grid" :rows="current.rows" :columns="current.columns" selectable empty="No class in this list" @select="onRow" @ready="show" />

@@ -5,7 +5,6 @@ import com.github.chriskn.gitlens.model.CheckOutcome
 import com.github.chriskn.gitlens.model.CheckResult
 import com.github.chriskn.gitlens.model.CheckRule
 import com.github.chriskn.gitlens.model.CheckThresholds
-import com.github.chriskn.gitlens.model.HistoryRiskClass
 import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.OwnershipFlags
 import com.github.chriskn.gitlens.model.ShareLimits
@@ -28,7 +27,6 @@ class CheckRules(private val limits: CheckThresholds) {
             input.ownership?.map { it.singleAuthorFile },
             limits.singleAuthor
         ),
-        share(CheckRule.HISTORY_RISK, input.refactor, limits.refactor),
     )
 
     companion object {
@@ -37,7 +35,6 @@ class CheckRules(private val limits: CheckThresholds) {
             truckFactor = insights.truckFactor?.firstOrNull { it.scope == "PROJECT" }?.truckFactor,
             ownership = insights.ownershipDoa?.filter { it.doaMainAuthor != null }
                 ?.map { OwnershipFlags(it.mainAuthorInactive, it.singleAuthorFile) },
-            refactor = insights.historyRisk?.map { it.historyRiskClass == HistoryRiskClass.REFACTOR },
         )
     }
 

@@ -19,14 +19,15 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - `insights.issueTypes` reads the types of the tickets from a CSV export: the ticket then decides what a fix is, the message only without a known ticket. New: `Issue Type` and `Fix Source` in `insight_commit_messages`, `Issue Type` in `insight_features`, four fields in the summary.
 - The limits of `check` are in the configuration (section `check`). The run writes them into the summary, `check` and the HTML report use them, an option of `check` wins.
 
-### Deprecated
+### Removed
 
-- `insight_history_risk_score`: a study on eight repositories found that `History Risk Score` does not predict later fixes. Use `Churn Size Score`; the insight will be removed in a later version.
+- **`insight_history_risk_score`** with `History Risk Score` and `History Risk Class`: a study on eight repositories found that the score does not predict later fixes. Use `Churn Size Score`. A configuration that still names it works, with a warning.
+- The rule `history-risk-refactor-ratio` of `check` with `--warn-refactor-ratio` and `--fail-refactor-ratio`, and the REFACTOR count of `diff`.
 
 ### Changed
 
-- The rule `history-risk-refactor-ratio` of `check` is off unless you set a limit for it.
-
+- **Schema version 3:** `check`, `diff` and `offboard` refuse reports of version 2, so run the analysis again.
+- `diff` lists the classes whose main author became inactive or active again under names of their own.
 - The HTML report is a folder (about 15 MB) instead of one file, and the JAR is about 4 MB larger.
 - `git blame` runs two to four times as fast on large repositories: a run on Beam with `--blame` takes about 5 minutes instead of more than 11.
 - A commit that names a ticket also belongs to the pull request that brought it in, so `insight_features` lists more keys and some have more commits.

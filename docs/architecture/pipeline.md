@@ -14,7 +14,7 @@ description: "The stages of a GitLens run, the steps in each and what each step 
 | Filter | `FilterCommitsStep` (`filter`) | the commits that remain and the counts of what was dropped |
 | Index | `IndexSourcesStep` (`index`) | the source files of the analysed commit with their class keys |
 | Metrics | `FactsStep`, `ClassRowsStep`, `CouplingStep`, `PackageRowsStep` (`analyzer`) | the facts, the rows of classes, the Change Coupling, the rows of packages |
-| Blame | `TextFilesStep` (`index`), `BlameKeysStep`, `BlameByAuthorStep` (`analyzer`), `BlameStep` (`reader`) | only with `ownership_doa` or `history_risk_score`: the text files, a cache key per file, the blame, the lines per author |
+| Blame | `TextFilesStep` (`index`), `BlameKeysStep`, `BlameByAuthorStep` (`analyzer`), `BlameStep` (`reader`) | only with `ownership_doa`: the text files, a cache key per file, the blame, the lines per author |
 | Insights | `InsightSteps.of(enabled)` (`analyzer`) | one step per enabled insight and a step that collects them; an insight that is not enabled has no step |
 | Summary | `SummaryStep` (`analyzer`) | the summary |
 

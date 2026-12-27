@@ -5,7 +5,6 @@ import java.nio.file.Path
 import java.util.regex.PatternSyntaxException
 
 private const val SHOWN_PATTERN_LENGTH = 60
-private const val MAX_RISK_SCORE = 10.0
 private val ADDRESS = Regex("""https?://[^\s/?#"'<>{}]+([/?#][^\s"'<>]*)?""")
 private val PLACEHOLDER = Regex("""\{[^}]*}""")
 
@@ -147,7 +146,7 @@ internal class SettingsValidator(private val s: Settings) {
         e.duration("insights.bugfixStorm.window", i.bugfixStorm.window)
     }
 
-    /** The weights of the two scores and the thresholds that turn the history risk into a class. */
+    /** The weights of the commit risk and the share of keys from which a missing one counts. */
     private fun insightWeights() {
         val i = s.insights
         e.fraction("insights.commitRisk.minIssueKeyShare", i.commitRisk.minIssueKeyShare)
@@ -157,21 +156,6 @@ internal class SettingsValidator(private val s: Settings) {
         e.nonNegative("insights.commitRisk.weights.churnSizeTouch", cw.churnSizeTouch)
         e.nonNegative("insights.commitRisk.weights.noIssueKey", cw.noIssueKey)
         e.nonNegative("insights.commitRisk.weights.newToModule", cw.newToModule)
-        val hw = i.historyRisk.weights
-        e.nonNegative("insights.historyRisk.weights.relChurn", hw.relChurn)
-        e.nonNegative("insights.historyRisk.weights.minorCount", hw.minorCount)
-        e.nonNegative("insights.historyRisk.weights.invDoaAuthorCount", hw.invDoaAuthorCount)
-        e.nonNegative("insights.historyRisk.weights.fractalValue", hw.fractalValue)
-        e.nonNegative("insights.historyRisk.weights.mainAuthorInactive", hw.mainAuthorInactive)
-        val h = i.historyRisk
-        if (h.refactorAbove !in 0.0..MAX_RISK_SCORE || h.superviseAbove !in 0.0..MAX_RISK_SCORE ||
-            h.refactorAbove <= h.superviseAbove
-        ) {
-            e.add(
-                "insights.historyRisk: refactorAbove and superviseAbove must lie between 0 and 10 and " +
-                    "refactorAbove must be larger (was ${h.refactorAbove} and ${h.superviseAbove})."
-            )
-        }
     }
 
     private fun links() {
@@ -210,7 +194,6 @@ private fun checkLimits(limits: CheckSettings, e: ErrorCollector) {
     e.atLeast("check.minTruckFactor", limits.minTruckFactor, 0)
     ratio("check.inactiveRatio", limits.inactiveRatio, e)
     limits.singleAuthorRatio.warn?.let { e.fraction("check.singleAuthorRatio.warn", it) }
-    ratio("check.refactorRatio", limits.refactorRatio, e)
 }
 
 private fun ratio(key: String, limits: RatioLimits, e: ErrorCollector) {

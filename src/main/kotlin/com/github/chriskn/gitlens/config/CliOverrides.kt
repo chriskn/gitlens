@@ -7,7 +7,7 @@ data class CliOverrides(
     val until: String? = null,
     /** `--insights a,b` replaces the standard set; an empty list is `--insights none`. Null leaves it alone. */
     val insights: List<String>? = null,
-    /** `--blame` adds `ownership_doa` and `history_risk_score` to the current set. */
+    /** `--blame` adds `ownership_doa` to the current set. */
     val blame: Boolean = false,
     val anonymize: String? = null,
     val anonSalt: String? = null,
@@ -15,11 +15,12 @@ data class CliOverrides(
     val issueKeyPatterns: List<String> = emptyList(),
 )
 
-val BLAME_INSIGHTS: List<String> = listOf("ownership_doa", "history_risk_score")
+/** The insight that needs `git blame`. */
+const val BLAME_INSIGHT = "ownership_doa"
 
 fun Settings.withOverrides(o: CliOverrides): Settings {
     var enabled = o.insights ?: insights.enabled
-    if (o.blame) enabled = enabled + BLAME_INSIGHTS.filter { it !in enabled }
+    if (o.blame && BLAME_INSIGHT !in enabled) enabled = enabled + BLAME_INSIGHT
     return copy(
         analysis = analysis.copy(
             branch = o.branch ?: analysis.branch,

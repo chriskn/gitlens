@@ -72,8 +72,7 @@ const STATE: Record<Check['result'], { label: string; cls: string }> = {
 const RULES: Record<string, { title: string; page: 'ownership' | 'risks'; show: (v: number) => string; sign: string }> = {
   'truck-factor-min': { title: 'Truck Factor of the project', page: 'ownership', show: count, sign: '≥' },
   'inactive-main-author-ratio': { title: 'Files with an inactive main author', page: 'ownership', show: (v) => percent(100 * v), sign: '≤' },
-  'single-author-file-ratio': { title: 'Files changed by one author only', page: 'ownership', show: (v) => percent(100 * v), sign: '≤' },
-  'history-risk-refactor-ratio': { title: 'Classes with the history risk class REFACTOR', page: 'risks', show: (v) => percent(100 * v), sign: '≤' }
+  'single-author-file-ratio': { title: 'Files changed by one author only', page: 'ownership', show: (v) => percent(100 * v), sign: '≤' }
 };
 const CHECKS = (d?.checks ?? []).filter((c) => c.rule in RULES).map((c) => {
   const r = RULES[c.rule];

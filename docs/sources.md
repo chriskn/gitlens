@@ -16,7 +16,7 @@ GitLens takes names and definitions from the literature where there is one, and 
 | Ferreira, Mombach, Valente (2017): [A Comparison of Three Algorithms for Computing Truck Factors](https://doi.org/10.1109/ICPC.2017.35), ICPC | the other Truck Factor algorithms, and why `Majority Author Count` is not one |
 | Bird et al. (2011): [Don't Touch My Code!](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/bird2011dtm.pdf), FSE | ownership by commits, minor contributors |
 | D'Ambros, Lanza, Gall (2005): [Fractal Figures](https://www.inf.usi.ch/lanza/PUBS/P/DAmb2005b.pdf), VISSOFT | `Fractal Value` |
-| Nagappan, Ball (2005): [Use of Relative Code Churn Measures to Predict System Defect Density](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/icse05churn.pdf) | churn and relative churn |
+| Nagappan, Ball (2005): [Use of Relative Code Churn Measures to Predict System Defect Density](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/icse05churn.pdf) | churn |
 | Gall et al. (1998): [Detection of Logical Coupling Based on Product Release History](https://plg.uwaterloo.ca/~migod/846/papers/gall-coupling.pdf) | logical coupling |
 | D'Ambros, Lanza, Robbes (2009): On the Relationship Between Change Coupling and Software Defects, WCRE | the name Change Coupling |
 | Zimmermann et al. (2005): [Mining Version Histories to Guide Software Changes](https://doi.org/10.1109/TSE.2005.72), TSE | leaving out large change sets |

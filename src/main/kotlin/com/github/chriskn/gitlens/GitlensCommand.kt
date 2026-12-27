@@ -111,7 +111,7 @@ class GitlensCommand(private val clock: Clock = Clock.systemUTC()) : CliktComman
         }
     private val blame by option(
         "--blame",
-        help = "Add the insights that need blame (ownership_doa, history_risk_score)."
+        help = "Add the insight that needs blame (ownership_doa)."
     ).flag()
     private val anonymize by option("--anonymize", help = "Anonymization mode.").choice(ANONYMIZE_MODES)
     private val anonSalt by option("--anon-salt", help = "File with the salt for pseudonyms.")

@@ -40,7 +40,6 @@ out/
 | `insight_authors` | the insight `authors` runs (default) |
 | `insight_author_graph`, `insight_cross_owner_changes`, `insight_late_night_commits` | the insight `author_graphs` runs (default) |
 | `insight_ownership_doa`, `insight_truck_factor` | `--blame` |
-| `insight_history_risk_score` | `--blame` |
 | `metrics_legend` | always |
 
 [Files and columns](files.md) lists the columns of every table. [Formats](formats.md) says how the formats differ. The [summary](summary.md) and the [legend](legend.md) have their own pages.
@@ -54,4 +53,4 @@ out/
 
 ## Schema version
 
-`Schema Version` is in the summary and in every JSON file (`schemaVersion`). It is 2. A change of a file name, a column name or the order of columns raises it, and the [changelog](https://github.com/chriskn/gitlens/blob/main/CHANGELOG.md) lists the change. `check`, `diff` and `offboard` refuse a report of another version and ask for a new run.
+`Schema Version` is in the summary and in every JSON file (`schemaVersion`). It is 3. A change of a file name, a column name or the order of columns raises it, and the [changelog](https://github.com/chriskn/gitlens/blob/main/CHANGELOG.md) lists the change. `check`, `diff` and `offboard` refuse a report of another version and ask for a new run.

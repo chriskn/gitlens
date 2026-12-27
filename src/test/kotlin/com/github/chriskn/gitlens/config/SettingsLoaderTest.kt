@@ -1,7 +1,6 @@
 package com.github.chriskn.gitlens.config
 
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -24,25 +23,25 @@ class SettingsLoaderTest {
     }
 
     @Test
-    fun `the old limits of the history risk are turned, reported and equal to the new ones`() {
+    fun `the settings of the removed insight are ignored with a warning`() {
         val warnings = ArrayList<String>()
         val older = SettingsLoader.load(
-            "insights:\n  historyRisk:\n    refactorBelow: 2.5\n    superviseBelow: 6.0",
+            "insights:\n  enabled: [authors, history_risk_score]\n  historyRisk:\n    refactorAbove: 7.5\n",
             "x.yml",
             warnings::add
         )
-        val newer = load("insights:\n  historyRisk:\n    refactorAbove: 7.5\n    superviseAbove: 4.0")
-        assertThat(older.insights.historyRisk.refactorAbove).isEqualTo(7.5)
-        assertThat(older.insights.historyRisk.superviseAbove).isEqualTo(4.0)
-        assertThat(older.hash()).isEqualTo(newer.hash())
-        assertThat(warnings).hasSize(2)
-        assertThat(warnings[0]).contains("x.yml", "refactorBelow", "refactorAbove", "7.5")
+        assertThat(older.hash()).isEqualTo(load("insights:\n  enabled: [authors]\n").hash())
+        assertThat(warnings).containsExactly(
+            "x.yml: insights.enabled names history_risk_score, which was removed; it is ignored.",
+            "x.yml: insights.historyRisk is ignored, history_risk_score was removed.",
+        )
     }
 
     @Test
-    fun `the old and the new limit of the history risk together stop the run`() {
-        val errors = errorsOf("insights:\n  historyRisk:\n    refactorBelow: 3.0\n    refactorAbove: 7.0")
-        assertThat(errors.single()).contains("refactorBelow and refactorAbove")
+    fun `a file without the removed insight gives no warning`() {
+        val warnings = ArrayList<String>()
+        SettingsLoader.load("insights:\n  enabled: [authors]\n", "x.yml", warnings::add)
+        assertThat(warnings).isEmpty()
     }
 
     // ------------------------------------------------------------------ defaults
@@ -303,37 +302,5 @@ class SettingsLoaderTest {
         Files.writeString(file, "\uFEFFanalysis:\n  since: 5y\n")
 
         assertThat(SettingsLoader.load(file).analysis.since).isEqualTo("5y")
-    }
-
-    @Test
-    fun `the old name of the weight of the DoA author count is read with a warning`() {
-        val warnings = ArrayList<String>()
-        val yaml = "insights:\n  historyRisk:\n    weights:\n      invTruckFactor: 0.7\n"
-
-        val settings = SettingsLoader.load(yaml, "gitlens.yml") { warnings += it }
-
-        assertThat(settings.insights.historyRisk.weights.invDoaAuthorCount).isEqualTo(0.7)
-        assertThat(warnings.single()).contains("invTruckFactor", "invDoaAuthorCount")
-    }
-
-    @Test
-    fun `the old and the new name of the weight together stop the run`() {
-        val yaml = "insights:\n  historyRisk:\n    weights:\n      invTruckFactor: 0.7\n      invDoaAuthorCount: 0.2\n"
-
-        assertThatThrownBy { SettingsLoader.load(yaml, "gitlens.yml") }
-            .isInstanceOf(ConfigException::class.java)
-            .hasMessageContaining("invTruckFactor")
-            .hasMessageContaining("invDoaAuthorCount")
-    }
-
-    @Test
-    fun `a turned limit is exactly ten minus the old one`() {
-        val warnings = ArrayList<String>()
-        val settings = SettingsLoader.load(
-            "insights: {historyRisk: {superviseBelow: 6.1}}\n",
-            "g.yml"
-        ) { warnings += it }
-        assertThat(settings.insights.historyRisk.superviseAbove).isEqualTo(3.9)
-        assertThat(warnings.single()).endsWith("superviseAbove: 3.9.")
     }
 }

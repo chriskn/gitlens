@@ -5,7 +5,7 @@ description: "The insights of GitLens one by one: what each table holds, how its
 
 # Insights
 
-An insight is an analysis on top of the class and package tables. The standard set runs by default; `--blame` adds the two insights that need `git blame`, and `--insights` or `insights.enabled` chooses the set. Each insight writes one or more files `gitlens_insight_<name>`; see [Reports](../reports/index.md#which-tables-exist).
+An insight is an analysis on top of the class and package tables. The standard set runs by default; `--blame` adds the one that needs `git blame`, and `--insights` or `insights.enabled` chooses the set. Each insight writes one or more files `gitlens_insight_<name>`; see [Reports](../reports/index.md#which-tables-exist).
 
 | Insight | Standard | Key | Question |
 |---|---|---|---|
@@ -13,7 +13,6 @@ An insight is an analysis on top of the class and package tables. The standard s
 | [repeat_offenders](#repeat-offenders) | yes | class | Which classes were fixed again and again? |
 | [bugfix_storms](#bugfix-storms) | yes | class | Which classes had bursts of fixes? |
 | [ownership_doa](#ownership-and-truck-factor) | `--blame` | class | Who knows a file, and how many people can leave? |
-| [history_risk_score](#history-risk) | `--blame` | class | Where does the history of a class look risky? |
 | [commit_messages](#commit-messages) | yes | commit | How good are the messages? |
 | [commit_risk](#commit-risk) | yes | commit | Which commits look risky? |
 | [features](#features) | yes | ticket | What belongs to a ticket? |
@@ -59,36 +58,6 @@ The insight `ownership_doa` needs `--blame` and writes two tables.
 - `Blame Lines` is the number of lines attributed by blame within the read period.
 
 **Truck Factor.** `gitlens_insight_truck_factor` has a row for the project (`PROJECT`) and one for every package with a commit in the read period (`PACKAGE`). Files without a class have no package and count for the project only. The Truck Factor is the number of people who must leave before fewer than `insights.truckFactor.coverage` of the files still have an author: the algorithm of Avelino et al. removes the person with the most files, again and again, and counts the removals. `Files` counts the files of the scope, `Authors` the people who are authors of at least one.
-
-## History risk
-
-!!! warning "Deprecated"
-
-    This insight will be removed in a later version. It does not find the classes that need fixes; use [`Churn Size Score`](#churn-size) for that.
-
-A study took eight open source repositories (Beam, Checkstyle, detekt, Dubbo, JUnit, Kafka, Ktor, OkHttp) as they were 1, 3 and 5 years ago and counted the fixes of each class in the following 12 months; 22 of the 24 cases had at least 30 fixes.
-
-| Value | Rank correlation with later fixes | Later fixes in the top 20 % of the classes |
-|---|---|---|
-| `History Risk Score` | 0.15 | 37 % |
-| `Lines of Code` | 0.32 | 50 % |
-| `Churn Size Score` | 0.30 | 47 % |
-| `Bugfix Commits` | 0.26 | 44 % |
-| `Commits` | 0.24 | 43 % |
-
-Few authors by DoA and an inactive main author went with fewer later fixes, not more. The best other weights reached 0.25 on repositories they were not chosen on, by using `Blame Minor Contributors` alone. Fixes were recognised by the message of their commit. The study did not test whether the score finds lost knowledge.
-
-
-`gitlens_insight_history_risk_score` combines five signals of the history of a class:
-
-- `Relative Churn`: `Lines Churned` divided by `Lines of Code` (by 1 for an empty file). It is inspired by the relative churn of Nagappan and Ball (2005), who divide churned lines and deleted lines separately; this column merges the two numerators and claims none of the results of the paper.
-- `Blame Minor Contributors`, the inverse of `DoA Author Count` (`1 / max(1, count)`), `Fractal Value` and `DoA Main Author Inactive`.
-
-A value that is not defined counts as 0 in the score and stays empty in its column: `Blame Minor Contributors` of a file that was not blamed and `Fractal Value` of a class without a commit.
-
-Each signal becomes a Z-score over all classes of the run, the Z-scores are summed with the weights `insights.historyRisk.weights`, and the sum is scaled between the best and the worst class of the run to `History Risk Score`, 0 to 10, **10 is the highest risk**. The score is therefore relative: it ranks the classes of one run and cannot be compared between repositories or between runs. A run with one class gives 0.
-
-`History Risk Class` is REFACTOR above `insights.historyRisk.refactorAbove`, SUPERVISE above `superviseAbove`, otherwise OK. The weights and the two limits are own choices. The name is deliberate: CodeScene uses "Code Health" for a measure of the source code, and this score says nothing about the code.
 
 ## Commit messages
 

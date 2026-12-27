@@ -198,36 +198,6 @@ class SettingsValidatorTest {
         }
     }
 
-    @Test
-    fun `every weight of the history risk must be at least 0`() {
-        val w = defaults.insights.historyRisk.weights
-        val changed = mapOf(
-            "relChurn" to w.copy(relChurn = -1.0),
-            "minorCount" to w.copy(minorCount = -1.0),
-            "invDoaAuthorCount" to w.copy(invDoaAuthorCount = -1.0),
-            "fractalValue" to w.copy(fractalValue = Double.NaN),
-            "mainAuthorInactive" to w.copy(mainAuthorInactive = -0.5),
-        )
-        for ((name, weights) in changed) {
-            val found = insights { it.copy(historyRisk = it.historyRisk.copy(weights = weights)) }.single()
-            assertThat(found).startsWith("insights.historyRisk.weights.$name:")
-        }
-    }
-
-    @Test
-    fun `the limits of the history risk lie between 0 and 10 and refactor is above supervise`() {
-        val invalid = listOf(3.0 to 3.0, 3.0 to 5.0, 3.0 to -1.0, 11.0 to 3.0, Double.NaN to 3.0)
-        for ((refactor, supervise) in invalid) {
-            val found = insights {
-                it.copy(historyRisk = it.historyRisk.copy(refactorAbove = refactor, superviseAbove = supervise))
-            }.single()
-            assertThat(found).startsWith("insights.historyRisk: refactorAbove and superviseAbove")
-        }
-        assertThat(
-            insights { it.copy(historyRisk = it.historyRisk.copy(refactorAbove = 10.0, superviseAbove = 0.0)) }
-        ).isEmpty()
-    }
-
     // ------------------------------------------------------------------ check
 
     private fun checks(change: (CheckSettings) -> CheckSettings) = errors(defaults.copy(check = change(defaults.check)))
@@ -245,8 +215,6 @@ class SettingsValidatorTest {
                 "inactiveRatio.warn" to checks { it.copy(inactiveRatio = RatioLimits(share, null)) },
                 "inactiveRatio.fail" to checks { it.copy(inactiveRatio = RatioLimits(null, share)) },
                 "singleAuthorRatio.warn" to checks { it.copy(singleAuthorRatio = RatioWarning(share)) },
-                "refactorRatio.warn" to checks { it.copy(refactorRatio = RatioLimits(share, null)) },
-                "refactorRatio.fail" to checks { it.copy(refactorRatio = RatioLimits(null, share)) },
             )
             for ((key, errors) in found) assertThat(errors.single()).startsWith("check.$key:")
         }
@@ -257,8 +225,6 @@ class SettingsValidatorTest {
     fun `a share that warns is not above the one that fails`() {
         assertThat(checks { it.copy(inactiveRatio = RatioLimits(0.4, 0.3)) }.single())
             .startsWith("check.inactiveRatio: warn")
-        assertThat(checks { it.copy(refactorRatio = RatioLimits(0.4, 0.3)) }.single())
-            .startsWith("check.refactorRatio: warn")
         assertThat(checks { it.copy(inactiveRatio = RatioLimits(0.3, 0.3)) }).isEmpty()
     }
 

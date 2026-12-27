@@ -25,7 +25,7 @@ describe('periods', () => {
   });
 });
 it('reads a table of columns and lists', () => {
-  const source = { GITLENS: { t: { schemaVersion: 2, available: true, columns: ['a', 'b'], rows: [[1, null]] } } } as unknown as Window;
+  const source = { GITLENS: { t: { schemaVersion: 3, available: true, columns: ['a', 'b'], rows: [[1, null]] } } } as unknown as Window;
   expect(readTable('t', source).rows).toEqual([{ a: 1, b: null }]);
 });
 it('keeps a work item with a # in a link', () => expect(parseParams(link('work-items', { item: '#12' }).split('?')[1]).item).toBe('#12'));

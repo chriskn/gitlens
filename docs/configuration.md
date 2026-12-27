@@ -52,7 +52,7 @@ The patterns are neutral on purpose. Put the keys and words of your project into
 
 | Key | Default | Meaning |
 |---|---|---|
-| `enabled` | `churn_size`, `repeat_offenders`, `bugfix_storms`, `commit_risk`, `commit_messages`, `features`, `authors`, `author_graphs` | the insights that run. `ownership_doa` and `history_risk_score` are added by `--blame`; `--insights` replaces the list |
+| `enabled` | `churn_size`, `repeat_offenders`, `bugfix_storms`, `commit_risk`, `commit_messages`, `features`, `authors`, `author_graphs` | the insights that run. `ownership_doa` is added by `--blame`; `--insights` replaces the list |
 | `issueKeyPatterns` | `[A-Z][A-Z0-9]+-\d+`, `#\d+`, `GH-\d+` | patterns of issue keys. With a capture group, group 1 is the key, otherwise the whole match; keys are written in upper case. The patterns are applied to the message of a commit and to the message of a merge, see [Features](metrics/insights.md#features) |
 | `automationPatterns` | `(?i)\[bot\]`, `(?i)\bdependabot\b`, `(?i)\brenovate\b`, `(?i)\bgithub-actions\b` | an author whose name or e-mail address matches is a bot (`Automated Author`); the commits still count everywhere. The patterns are applied before the pseudonyms |
 | `issueTypes.file` | none | a CSV file with the types of the tickets, see [Types of tickets](#types-of-tickets). A relative path starts at the working directory, `~/` is your home |
@@ -71,8 +71,6 @@ The patterns are neutral on purpose. Put the keys and words of your project into
 | `bugfixStorm.minFixes`, `bugfixStorm.window` | `3`, `30d` | a storm is this many fixes within the window |
 | `commitRisk.minIssueKeyShare` | `0.5` | the share of commits with an issue key (of their own or of their merge) from which a missing key counts, `0` to `1`; below it `No Issue Key` is empty |
 | `commitRisk.weights` | `bigBang` 3.0, `lateNight` 2.0, `churnSizeTouch` 2.0, `noIssueKey` 1.5, `newToModule` 1.5 | what each flag adds to `Commit Risk Score` |
-| `historyRisk.weights` | `relChurn` 0.3, `minorCount` 0.3, `invDoaAuthorCount` 0.2, `fractalValue` 0.1, `mainAuthorInactive` 0.1 | deprecated, see [History risk](metrics/insights.md#history-risk): the weights of the Z-scores in `History Risk Score` |
-| `historyRisk.refactorAbove`, `historyRisk.superviseAbove` | `7.0`, `4.0` | deprecated: a class above the first limit is REFACTOR, above the second SUPERVISE, otherwise OK; `0` to `10`, the first larger than the second |
 
 ### Types of tickets
 
@@ -102,7 +100,6 @@ The limits of [`gitlens check`](reports/tools.md#check) and of the checks on the
 | `minTruckFactor` | `2` | the check fails below this Truck Factor of the project; `0` never fails |
 | `inactiveRatio.warn`, `inactiveRatio.fail` | `0.15`, `0.3` | share of files whose main author is inactive |
 | `singleAuthorRatio.warn` | `0.2` | share of files that one author changed |
-| `refactorRatio.warn`, `refactorRatio.fail` | none | deprecated: share of classes in the class REFACTOR |
 
 A share is a number from 0 to 1, and `warn` is not above `fail`. An empty value (`null`) is no limit; a rule without a limit is off and appears neither in `check` nor in the report. The defaults are own choices, not results of a study.
 
@@ -144,4 +141,4 @@ An address has to start with `http://` or `https://` and hold its placeholder an
 
 ## Keys of an older version
 
-`insights.historyRisk.weights.invTruckFactor` of version 0.3 is still read as `invDoaAuthorCount`, with a warning; a file with both stops the run. `insights.historyRisk.refactorBelow` and `superviseBelow` of version 0.3 are still read. They are turned (`10 - x`, because the history risk now counts from calm to critical), and one warning per key names the new key. A file that holds the old and the new key of one limit stops the run. The older duration units `t` and `j` are not: `90t` is an error that names the key, write `90d`.
+The insight `history_risk_score` was removed in version 0.5. Its section `insights.historyRisk` and its name in `insights.enabled` are ignored with a warning, so a file of an older version keeps working. The older duration units `t` and `j` are not read: `90t` is an error that names the key, write `90d`.

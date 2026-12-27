@@ -15,8 +15,8 @@ import java.nio.file.Path
  */
 class DiffCommand : CliktCommand(name = "diff") {
     override fun help(context: Context): String =
-        "Compare two GitLens report directories: new and resolved risk classes, Truck Factor and the biggest churn " +
-            "gainers."
+        "Compare two GitLens report directories: Truck Factor, classes whose main author became inactive or active " +
+            "again and the biggest churn gainers."
     private val reportA: Path by argument("report-a", help = "The older report directory.").path()
     private val reportB: Path by argument("report-b", help = "The newer report directory.").path()
 
@@ -45,22 +45,15 @@ class DiffCommand : CliktCommand(name = "diff") {
                 )})"
             )
         }
-        if (delta.summary.refactor.before != null && delta.summary.refactor.after != null) {
-            echo(
-                "  REFACTOR:       ${delta.summary.refactor.before} -> ${delta.summary.refactor.after} (${signed(
-                    delta.summary.refactor.after - delta.summary.refactor.before
-                )})"
-            )
-        }
-        if (delta.risk.new.isNotEmpty()) {
+        if (delta.inactive.new.isNotEmpty()) {
             echo("")
-            echo("New risk classes (${delta.risk.new.size})")
-            printCapped("+", delta.risk.new)
+            echo("New with an inactive main author (${delta.inactive.new.size})")
+            printCapped("+", delta.inactive.new)
         }
-        if (delta.risk.resolved.isNotEmpty()) {
+        if (delta.inactive.resolved.isNotEmpty()) {
             echo("")
-            echo("Resolved risk classes (${delta.risk.resolved.size})")
-            printCapped("-", delta.risk.resolved)
+            echo("No longer with an inactive main author (${delta.inactive.resolved.size})")
+            printCapped("-", delta.inactive.resolved)
         }
         if (delta.churnGainers.isNotEmpty()) {
             echo("")

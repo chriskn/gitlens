@@ -10,8 +10,6 @@ import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
 import com.github.chriskn.gitlens.fixtures.Summaries.summary
 import com.github.chriskn.gitlens.model.ClassRow
-import com.github.chriskn.gitlens.model.HistoryRiskClass
-import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.OwnershipRow
 import com.github.chriskn.gitlens.model.Summary
@@ -70,11 +68,6 @@ class ReportToolsTest {
             4.0, authors.split(';').count { it.isNotEmpty() }, authors, inactive, single, null, null
         )
 
-    private fun risk(
-        fqn: String,
-        c: HistoryRiskClass
-    ) = HistoryRiskRow(fqn, "p", 1.0, 0, 1, 0.0, false, if (c == HistoryRiskClass.REFACTOR) 9.0 else 1.0, c)
-
     private fun jsonDir(dir: Path): Path = Files.createDirectories(dir.resolve("json"))
 
     private fun write(
@@ -83,7 +76,6 @@ class ReportToolsTest {
         classes: List<ClassRow>,
         owners: List<OwnershipRow>?,
         tf: Int?,
-        risks: List<HistoryRiskRow>?,
     ): Path {
         val json = Files.createDirectories(dir.resolve("json"))
         SummaryWriter.write(json, summary)
@@ -96,7 +88,6 @@ class ReportToolsTest {
                 listOf(TruckFactorRow("PROJECT", "(project)", classes.size, tf, 2))
             )
         }
-        if (risks != null) JsonTableWriter.write(json, Tables.historyRisk, risks)
         return dir
     }
 
@@ -104,9 +95,8 @@ class ReportToolsTest {
         dir,
         summary("aaaaaaaa11112222", "2026-01-31"),
         listOf(cls("p.C1", 100), cls("p.C2", 50)),
-        listOf(owner("p.C1", "Ann"), owner("p.C2", "Ann;Bob")),
+        listOf(owner("p.C1", "Ann"), owner("p.C2", "Ann;Bob", inactive = true)),
         3,
-        listOf(risk("p.C1", HistoryRiskClass.OK), risk("p.C2", HistoryRiskClass.REFACTOR)),
     )
 
     private fun reportB(dir: Path) = write(
@@ -119,11 +109,6 @@ class ReportToolsTest {
             owner("p.C3", "Cy")
         ),
         1,
-        listOf(
-            risk("p.C1", HistoryRiskClass.REFACTOR),
-            risk("p.C2", HistoryRiskClass.OK),
-            risk("p.C3", HistoryRiskClass.REFACTOR)
-        ),
     )
 
     // ------------------------------------------------------------------ report reader
@@ -213,7 +198,7 @@ class ReportToolsTest {
         val dir = reportA(tmp)
         Files.writeString(
             dir.resolve("json/gitlens_summary.json"),
-            "{\"schemaVersion\": 2, \"nothing\": null, \"gitCommitSha\": \"abc\"}"
+            "{\"schemaVersion\": 3, \"nothing\": null, \"gitCommitSha\": \"abc\"}"
         )
         val report = Report.load(dir)
         assertThat(report.summaryValue("missing")).isNull()
@@ -260,17 +245,6 @@ class ReportToolsTest {
     }
 
     @Test
-    fun `the rule on the class REFACTOR runs only with a limit`(@TempDir tmp: Path) {
-        val dir = reportB(tmp.resolve("b")).toString()
-        assertThat(run("check", "-i", dir, "--warn-refactor-ratio", "0.5").out).contains(
-            "WARN  [history-risk-refactor-ratio]  More than 50.0% of the classes have a history risk class REFACTOR  " +
-                "(actual=66.7%, limit=<= 50.0%)"
-        )
-        assertThat(run("check", "-i", dir, "--fail-refactor-ratio", "0.6").out)
-            .contains("FAIL  [history-risk-refactor-ratio]")
-    }
-
-    @Test
     fun `check exits with 0 when only warnings remain, with 1 under strict`(@TempDir tmp: Path) {
         val dir = write(
             tmp.resolve("c"),
@@ -278,7 +252,6 @@ class ReportToolsTest {
             listOf(cls("p.C1", 10), cls("p.C2", 10)),
             listOf(owner("p.C1", "Ann;Bob"), owner("p.C2", "Ann;Bob", single = true)),
             3,
-            listOf(risk("p.C1", HistoryRiskClass.OK), risk("p.C2", HistoryRiskClass.OK)),
         )
         val lenient = run("check", "-i", dir.toString())
         assertThat(lenient.exit).isEqualTo(0)
@@ -294,7 +267,6 @@ class ReportToolsTest {
             listOf(cls("p.C1", 10)),
             listOf(owner("p.C1", "Ann;Bob")),
             3,
-            listOf(risk("p.C1", HistoryRiskClass.OK)),
         )
         assertThat(run("check", "-i", dir.toString()).out).isEqualTo("OK    All checked limits passed.\n")
         val strictTf = run("check", "-i", dir.toString(), "--min-truck-factor", "5")
@@ -308,7 +280,6 @@ class ReportToolsTest {
             tmp.resolve("e"),
             summary("eeeeeeee99990000", "2026-03-31"),
             listOf(cls("p.C1", 10)),
-            null,
             null,
             null
         )
@@ -324,14 +295,13 @@ class ReportToolsTest {
     }
 
     @Test
-    fun `check gives no verdict on a ratio when the ownership and risk tables have no rows`(@TempDir tmp: Path) {
+    fun `check gives no verdict on a ratio when the ownership table has no rows`(@TempDir tmp: Path) {
         val dir = write(
             tmp.resolve("empty"),
             summary("eeeeeeee99990000", "2026-03-31"),
             listOf(cls("p.C1", 10)),
             emptyList(),
-            3,
-            emptyList()
+            3
         )
         val r = run("check", "-i", dir.toString())
         assertThat(r.exit).isEqualTo(0)
@@ -348,7 +318,7 @@ class ReportToolsTest {
     // ------------------------------------------------------------------ diff
 
     @Test
-    fun `diff shows new and resolved risk and the churn gainers`(@TempDir tmp: Path) {
+    fun `diff shows new and former inactive main authors and the churn gainers`(@TempDir tmp: Path) {
         val r = run("diff", reportA(tmp.resolve("a")).toString(), reportB(tmp.resolve("b")).toString())
         assertThat(r.exit).isEqualTo(0)
         assertThat(r.out).isEqualTo(
@@ -360,13 +330,11 @@ class ReportToolsTest {
             Summary
               Classes:        2 -> 3 (+1)
               Truck Factor:   3 -> 1 (-2)
-              REFACTOR:       1 -> 2 (+1)
 
-            New risk classes (2)
+            New with an inactive main author (1)
               + p.C1
-              + p.C3
 
-            Resolved risk classes (1)
+            No longer with an inactive main author (1)
               - p.C2
 
             Biggest churn gainers (Lines Churned)
@@ -378,12 +346,11 @@ class ReportToolsTest {
     }
 
     @Test
-    fun `diff notes missing ownership and history risk`(@TempDir tmp: Path) {
+    fun `diff notes missing ownership`(@TempDir tmp: Path) {
         val bare = write(
             tmp.resolve("bare"),
             summary("ffffffff00001111", "2026-02-28"),
             listOf(cls("p.C1", 10)),
-            null,
             null,
             null
         )
@@ -392,7 +359,6 @@ class ReportToolsTest {
         assertThat(
             r.out
         ).contains(
-            "Note: History risk is not in both reports",
             "Note: Ownership is not in both reports"
         ).doesNotContain("Truck Factor:")
     }
@@ -400,38 +366,30 @@ class ReportToolsTest {
     @Test
     fun `diff lists at most 20 classes and counts the rest`(@TempDir tmp: Path) {
         val many = (1..25).map { "p.N%02d".format(it) }
-        val a = write(
-            tmp.resolve("a"),
+        fun report(name: String, inactive: Boolean) = write(
+            tmp.resolve(name),
             summary("aaaaaaaa11112222", "2026-01-31"),
-            listOf(cls("p.C1", 1)),
-            null,
-            null,
+            many.map { cls(it, 1) },
+            many.map { owner(it, "Ann", inactive) },
             null
-        )
-        val b = write(
-            tmp.resolve("b"),
-            summary("bbbbbbbb33334444", "2026-03-31"),
-            many.map {
-                cls(it, 1)
-            },
-            null,
-            null,
-            many.map { risk(it, HistoryRiskClass.REFACTOR) }
-        )
-        // A has no history risk, so nothing is compared; give A the same classes as OK
-        val a2 = write(
-            tmp.resolve("a2"),
+        ).toString()
+        val r = run("diff", report("a", false), report("b", true))
+        assertThat(r.out).contains("New with an inactive main author (25)", "  + p.N20", "  ... and 5 more")
+            .doesNotContain("p.N21")
+    }
+
+    @Test
+    fun `one file with an inactive main author is enough for its class`(@TempDir tmp: Path) {
+        fun report(name: String, second: Boolean) = write(
+            tmp.resolve(name),
             summary("aaaaaaaa11112222", "2026-01-31"),
-            many.map {
-                cls(it, 1)
-            },
-            null,
-            null,
-            many.map { risk(it, HistoryRiskClass.OK) }
-        )
-        val r = run("diff", a2.toString(), b.toString())
-        assertThat(r.out).contains("New risk classes (25)", "  + p.N20", "  ... and 5 more").doesNotContain("p.N21")
-        assertThat(run("diff", a.toString(), b.toString()).exit).isEqualTo(0)
+            listOf(cls("p.C1", 1), cls("p.C1", 1)),
+            listOf(owner("p.C1", "Ann"), owner("p.C1", "Bob", second)),
+            null
+        ).toString()
+        val (a, b) = report("a", false) to report("b", true)
+        assertThat(run("diff", a, b).out).contains("New with an inactive main author (1)", "+ p.C1")
+        assertThat(run("diff", b, a).out).contains("No longer with an inactive main author (1)", "- p.C1")
     }
 
     @Test
@@ -441,14 +399,12 @@ class ReportToolsTest {
             summary("aaaaaaaa11112222", "2026-01-31", start = "2026-01-01"),
             listOf(cls("p.C1", 10)),
             null,
-            null,
             null
         )
         val b = write(
             tmp.resolve("b"),
             summary("bbbbbbbb33334444", "2026-03-31", start = "2026-02-01"),
             listOf(cls("p.C1", 10)),
-            null,
             null,
             null
         )
@@ -468,7 +424,6 @@ class ReportToolsTest {
             summary("aaaaaaaa11112222", "2026-01-31"),
             listOf(cls("p.C1", 10), cls("p.C2", 10)),
             listOf(owner("p.C1", "Ann", inactive = true), owner("p.C2", "Bob")),
-            null,
             null
         )
         val b = write(
@@ -476,11 +431,13 @@ class ReportToolsTest {
             summary("bbbbbbbb33334444", "2026-03-31"),
             listOf(cls("p.C1", 10), cls("p.C2", 10)),
             listOf(owner("p.C1", "Ann"), owner("p.C2", "Bob", inactive = true)),
-            null,
             null
         )
         val r = run("diff", a.toString(), b.toString())
-        assertThat(r.out).contains("New risk classes (1)\n  + p.C2", "Resolved risk classes (1)\n  - p.C1")
+        assertThat(r.out).contains(
+            "New with an inactive main author (1)\n  + p.C2",
+            "No longer with an inactive main author (1)\n  - p.C1"
+        )
     }
 
     @Test
@@ -490,14 +447,12 @@ class ReportToolsTest {
             summary("aaaaaaaa11112222", "2026-01-31"),
             listOf(cls("p.C1", 100), cls("p.C2", 10)),
             null,
-            null,
             null
         )
         val b = write(
             tmp.resolve("b"),
             summary("bbbbbbbb33334444", "2026-03-31"),
             listOf(cls("p.C1", 80), cls("p.C2", 15)),
-            null,
             null,
             null
         )
@@ -534,7 +489,6 @@ class ReportToolsTest {
         authors.map { cls(it.first, 10) },
         authors.map { owner(it.first, it.second) },
         2,
-        null,
     )
 
     private val four = listOf("p.F1" to "Ann", "p.F2" to "Ann;Bob", "p.F3" to "Bob", "p.F4" to "Cy")
@@ -592,7 +546,6 @@ class ReportToolsTest {
             tmp.resolve("bare"),
             summary("ffffffff00001111", "2026-02-28"),
             listOf(cls("p.C1", 10)),
-            null,
             null,
             null
         )

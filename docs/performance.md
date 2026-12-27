@@ -21,7 +21,7 @@ On a laptop with a Core Ultra 7 165U, the standard path, cold:
 ## What costs time
 
 - **The history.** One `git log` process reads a part of the commits; `analysis.readProcesses` sets the number of processes (default: the number of cores, at most 8).
-- **Blame.** One `git blame` per file. From 200 files on GitLens runs it in a temporary repository that borrows the objects of yours and has an index of the changed paths (a commit-graph), which makes it two to four times as fast with the same lines. The folder is deleted afterwards. A clone with replaced commits, a partial clone and one with `blame.ignoreRevsFile` are blamed directly. It is the slowest part, and only the insights `ownership_doa` and `history_risk_score` need it. A shorter read period (`-s`) shortens blame as well.
+- **Blame.** One `git blame` per file. From 200 files on GitLens runs it in a temporary repository that borrows the objects of yours and has an index of the changed paths (a commit-graph), which makes it two to four times as fast with the same lines. The folder is deleted afterwards. A clone with replaced commits, a partial clone and one with `blame.ignoreRevsFile` are blamed directly. It is the slowest part, and only the insight `ownership_doa` needs it. A shorter read period (`-s`) shortens blame as well.
 - **Renames.** Git detects renames per commit, up to a limit of 7000 files per commit.
 
 ## Caches

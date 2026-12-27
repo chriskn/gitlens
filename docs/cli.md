@@ -25,7 +25,7 @@ gitlens check | diff | offboard         work on a report of an earlier run
 | `-b`, `--branch` | branch, tag or commit to analyse; a branch goes before a tag of the same name (`refs/tags/<name>` names the tag) | `HEAD` |
 | `-f`, `--formats` | comma-separated list of `csv`, `json`, `xlsx`, `html` | `csv,json` |
 | `--insights <list or none>` | the insights that replace the standard set | the standard set |
-| `--blame` | adds the insights that need `git blame` (`ownership_doa`, `history_risk_score`) | off |
+| `--blame` | adds the insight that needs `git blame` (`ownership_doa`) | off |
 | `--anonymize <pseudonymize\|role-only\|off>` | what happens to names and addresses, see [Privacy](privacy.md) | `pseudonymize` |
 | `--anon-salt <file>` | the file with the salt for pseudonyms | `~/.gitlens/salt` |
 | `--write-mapping` | writes `gitlens_anon_mapping.csv` (pseudonym to person) into the output directory | off |
@@ -68,7 +68,6 @@ The limits come from the configuration of the run, section [`check`](configurati
 |---|---|---|
 | `--min-truck-factor` | fail below this Truck Factor | 2 |
 | `--warn-inactive-ratio`, `--fail-inactive-ratio` | warn or fail above this share of files whose main author is inactive | 0.15, 0.30 |
-| `--warn-refactor-ratio`, `--fail-refactor-ratio` | warn or fail above this share of classes in the class REFACTOR (deprecated) | none, the rule is off |
 | `--warn-single-author-ratio` | warn above this share of files with one author | 0.20 |
 | `--strict` | treats warnings like failures | off |
 

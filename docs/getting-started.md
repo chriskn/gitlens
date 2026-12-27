@@ -50,7 +50,7 @@ java -jar gitlens-<version>.jar -i repo -o out -s 12m -f csv,json,xlsx,html --bl
 
 - `-s 12m` reads the last twelve months before the analysed commit. Without it the whole history is read.
 - `-f` adds a workbook (`out/gitlens_report.xlsx`) and an [HTML report](reports/html.md) of nine pages (open `out/html/index.html`).
-- `--blame` adds the ownership and history risk insights. They need `git blame` and take longer; see [Performance](performance.md).
+- `--blame` adds the ownership insight. It needs `git blame` and takes longer; see [Performance](performance.md).
 
 ## A first look at a table
 

@@ -136,8 +136,8 @@ class FormatEquivalenceTest {
         return Json.parseToJsonElement(text.removePrefix(start).removeSuffix(";\n")).jsonObject
     }
 
-    private val limits = ShareLimits(0.2, 0.4).let { CheckThresholds(2, it, it, it) }
-    private val context = ReportContext("shop", "a", CheckRules(limits).check(CheckInput(1, null, null)))
+    private val limits = ShareLimits(0.2, 0.4).let { CheckThresholds(2, it, it) }
+    private val context = ReportContext("shop", "a", CheckRules(limits).check(CheckInput(1, null)))
 
     @Test
     fun `all four formats carry the same cells`(@TempDir dir: Path) {
@@ -210,12 +210,12 @@ class FormatEquivalenceTest {
     fun `the limits of the run name the configured values of the insights that ran`() {
         val config = Json.parseToJsonElement(
             "{\"insights\":{\"stableMeanPeriod\":\"90d\",\"churnSize\":{\"halfLife\":\"180d\"}," +
-                "\"historyRisk\":{\"refactorAbove\":7.0,\"superviseAbove\":4.0}}}"
+                "\"truckFactor\":{\"coverage\":0.5}}}"
         )
         val limits = RunLimits.of(summary.copy(insightsRun = listOf("churn_size"), config = config)).toMap()
         assertThat(limits).containsEntry(Metric.STABLE.label, "A class is stable from a mean gap of 90d")
             .containsEntry(Metric.CHURN_SIZE_SCORE.label, "Half-life of 180d")
-            .doesNotContainKeys(Metric.HISTORY_RISK_CLASS.label, Metric.BIG_BANG.label)
+            .doesNotContainKeys(Metric.TRUCK_FACTOR.label, Metric.BIG_BANG.label)
     }
 
     @Test
@@ -233,7 +233,7 @@ class FormatEquivalenceTest {
         assertThat(shown["summary"]).isEqualTo(Json.parseToJsonElement(file))
         val checks = data(dir, "checks")["checks"]!!.jsonArray.map { it.jsonObject }
         assertThat(checks.map { it["result"]!!.jsonPrimitive.content })
-            .containsExactly("FAILED", "SKIPPED", "SKIPPED", "SKIPPED")
+            .containsExactly("FAILED", "SKIPPED", "SKIPPED")
         assertThat(checks.first()["value"]!!.jsonPrimitive.content).isEqualTo("1.000")
     }
 

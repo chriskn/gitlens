@@ -12,14 +12,14 @@ All four formats show the same values. They differ in how they present them.
 - UTF-8 without a byte order mark, comma as separator, `\n` as line break.
 - The first line is the header of labels. A field is put in double quotes, with inner quotes doubled, when it holds a comma, a quote or a line break.
 - A dot is the decimal separator, a decimal number has three decimals (`0.250`), a rounding of half up. Integers have none.
-- A boolean is `true` or `false`, an enumeration its name (`REFACTOR`), a date `yyyy-mm-dd`, a list of names one field with `;` between the names.
+- A boolean is `true` or `false`, an enumeration its name (`PULL_REQUEST`), a date `yyyy-mm-dd`, a list of names one field with `;` between the names.
 - An undefined value is an empty field.
 
 ## JSON
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "table": "classes",
   "columns": [
     { "key": "class", "label": "Class", "type": "text" }

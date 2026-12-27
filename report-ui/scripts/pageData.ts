@@ -4,7 +4,7 @@ import type { Page } from '../src/links';
 /** What every page reads, by the names of the pages for the tables. */
 const TABLES: Record<Page, string[]> = {
   index: ['checks', 'packages', 'classes', 'churn-size', 'repeat-offenders', 'coupling-packages', 'truck-factor', 'authors', 'work-items'],
-  risks: ['classes', 'churn-size', 'repeat-offenders', 'bugfix-storms', 'history-risk'],
+  risks: ['classes', 'churn-size', 'repeat-offenders', 'bugfix-storms'],
   metrics: ['packages', 'classes'],
   coupling: ['coupling-packages', 'coupling-classes'],
   ownership: ['classes', 'ownership', 'truck-factor', 'authors'],

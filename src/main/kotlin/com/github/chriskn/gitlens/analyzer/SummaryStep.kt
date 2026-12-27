@@ -100,7 +100,6 @@ class SummaryStep(
             "repeat_offenders".takeIf { insights.repeatOffenders != null },
             "bugfix_storms".takeIf { insights.bugfixStorms != null },
             "ownership_doa".takeIf { insights.ownershipDoa != null },
-            "history_risk_score".takeIf { insights.historyRisk != null },
             "commit_risk".takeIf { work.commitRisk != null },
             "commit_messages".takeIf { work.commitMessages != null }, "features".takeIf { work.features != null },
             "authors".takeIf { work.authors != null }, "author_graphs".takeIf { work.authorEdges != null },

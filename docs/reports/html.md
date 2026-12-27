@@ -45,7 +45,7 @@ Ownership counts the files that keep no author when the chosen people leave, and
 
 ## When something is missing
 
-- Without `--blame` the page Ownership and the history risk say what they need. The other pages are complete.
+- Without `--blame` the page Ownership says what it needs. The other pages are complete.
 - Without issue keys Work Items is empty and names the reason.
 - The checks on the Summary use the limits of the run ([`check` in the configuration](../configuration.md#check)). A rule without a limit is left out.
 

@@ -120,7 +120,7 @@ class InsightsCliTest {
     }
 
     @Test
-    fun `blame adds ownership, truck factor and history risk and fills the blame columns`(
+    fun `blame adds ownership and truck factor and fills the blame columns`(
         @TempDir dir: Path,
         @TempDir out: Path
     ) {
@@ -139,11 +139,8 @@ class InsightsCliTest {
         assertThat(invoice[10].toInt()).isGreaterThan(0)
         assertThat(text(out.resolve("csv/gitlens_insight_truck_factor.csv"))).contains("PROJECT,(project),")
         assertThat(
-            text(out.resolve("csv/gitlens_insight_history_risk_score.csv")).lines()[1]
-        ).startsWith("a.Invoice,a,")
-        assertThat(
             text(out.resolve("json/gitlens_summary.json"))
-        ).contains("\"ownership_doa\"", "\"history_risk_score\"")
+        ).contains("\"ownership_doa\"")
         assertThat(
             Files.list(Path.of(System.getProperty("gitlens.home"), "cache")).use { s ->
                 s.map {

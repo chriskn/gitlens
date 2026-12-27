@@ -13,7 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** Version of the output contract, written into every JSON file and the summary. */
-const val SCHEMA_VERSION = 2
+const val SCHEMA_VERSION = 3
 
 /**
  * CSV as the contract wants it: UTF-8 without BOM, comma, dot as decimal separator, `\n`, rows sorted by the join key.

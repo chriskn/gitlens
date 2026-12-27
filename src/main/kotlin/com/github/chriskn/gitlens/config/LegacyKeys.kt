@@ -1,80 +1,41 @@
 package com.github.chriskn.gitlens.config
 
+import com.charleskorn.kaml.YamlList
 import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
-import java.math.BigDecimal
 
 /**
- * Keys of an older version of the configuration file. They are read, converted and reported on stderr, so a file of
- * an older version keeps working; a file with the old and the new key of one value stops the run.
+ * Keys of an older version of the configuration file that have no meaning any more. They are left out and reported on
+ * stderr, so a file of an older version keeps working.
  */
 internal object LegacyKeys {
 
-    private val MAX_RISK_SCORE = BigDecimal.TEN
-    private const val OLD_WEIGHT = "invTruckFactor"
-    private const val NEW_WEIGHT = "invDoaAuthorCount"
+    private const val SECTION = "historyRisk"
+    private const val INSIGHT = "history_risk_score"
 
-    /** The old key, the new key and the section they live in: the history risk used to count from calm to critical. */
-    private val HISTORY_RISK_LIMITS = listOf("refactorBelow" to "refactorAbove", "superviseBelow" to "superviseAbove")
-
-    /** [user] with the old keys replaced; [warn] gets one line for every key that was converted. */
+    /** [user] without the keys of the removed insight; [warn] gets one line for every place that was left out. */
     fun convert(user: YamlMap, source: String, warn: (String) -> Unit): YamlMap {
-        val insights = user.entry("insights") as? YamlMap
-        val history = insights?.entry("historyRisk") as? YamlMap
-        if (insights == null || history == null) return user
-        val turned = HISTORY_RISK_LIMITS.fold(history) { map, (old, new) -> turn(map, old, new, source, warn) }
-        val converted = renameWeight(turned, source, warn)
-        return if (converted === history) {
-            user
-        } else {
-            user.replace("insights", "insights", insights.replace("historyRisk", "historyRisk", converted))
+        val insights = user.entries.entries.firstOrNull { it.key.content == "insights" }?.value as? YamlMap
+            ?: return user
+        val kept = LinkedHashMap<YamlScalar, YamlNode>()
+        for ((key, node) in insights.entries) {
+            when {
+                key.content == SECTION -> warn("$source: insights.$SECTION is ignored, $INSIGHT was removed.")
+                key.content == "enabled" && node is YamlList -> kept[key] = withoutInsight(node, source, warn)
+                else -> kept[key] = node
+            }
         }
+        val entries = user.entries.mapValues { (key, node) ->
+            if (key.content == "insights") YamlMap(kept, insights.path) else node
+        }
+        return YamlMap(entries, user.path)
     }
 
-    /** The weight was named after the Truck Factor, but it weighs the number of DoA authors of a file. */
-    private fun renameWeight(history: YamlMap, source: String, warn: (String) -> Unit): YamlMap {
-        val weights = history.entry("weights") as? YamlMap
-        val value = weights?.entry(OLD_WEIGHT)
-        if (weights == null || value == null) return history
-        if (weights.entry(NEW_WEIGHT) != null) {
-            throw ConfigException(
-                listOf(
-                    "$source: insights.historyRisk.weights has $OLD_WEIGHT and $NEW_WEIGHT; keep $NEW_WEIGHT, it " +
-                        "replaces $OLD_WEIGHT."
-                )
-            )
-        }
-        warn("$source: insights.historyRisk.weights.$OLD_WEIGHT is now called $NEW_WEIGHT.")
-        return history.replace("weights", "weights", weights.replace(OLD_WEIGHT, NEW_WEIGHT, value))
-    }
-
-    private fun turn(map: YamlMap, old: String, new: String, source: String, warn: (String) -> Unit): YamlMap {
-        val scalar = map.entry(old) as? YamlScalar
-        val value = scalar?.content?.toBigDecimalOrNull()
-        if (scalar == null || value == null) return map
-        if (map.entry(new) != null) {
-            throw ConfigException(
-                listOf("$source: insights.historyRisk has $old and $new; keep $new, it replaces $old.")
-            )
-        }
-        // not as floating point numbers: 10.0 - 6.1 is 3.9000000000000004
-        val turned = (MAX_RISK_SCORE - value).toDouble()
-        warn(
-            "$source: insights.historyRisk.$old is replaced by $new: the history risk now counts from 0 " +
-                "(calm) to 10 (critical), so $old: ${scalar.content} is $new: $turned."
-        )
-        return map.replace(old, new, YamlScalar(turned.toString(), scalar.path))
-    }
-
-    private fun YamlMap.entry(key: String): YamlNode? = entries.entries.firstOrNull { it.key.content == key }?.value
-
-    /** A copy in which [old] is called [new] and holds [value], at the place of [old]. */
-    private fun YamlMap.replace(old: String, new: String, value: YamlNode): YamlMap {
-        val copy = LinkedHashMap<YamlScalar, YamlNode>()
-        for ((key, node) in entries) {
-            if (key.content == old) copy[YamlScalar(new, key.path)] = value else copy[key] = node
-        }
-        return YamlMap(copy, path)
+    private fun withoutInsight(enabled: YamlList, source: String, warn: (String) -> Unit): YamlList {
+        val left = enabled.items.filterNot { it is YamlScalar && it.content == INSIGHT }
+        if (left.size == enabled.items.size) return enabled
+        warn("$source: insights.enabled names $INSIGHT, which was removed; it is ignored.")
+        return YamlList(left, enabled.path)
     }
 }
