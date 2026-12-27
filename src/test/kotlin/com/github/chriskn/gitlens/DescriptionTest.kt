@@ -239,6 +239,11 @@ class DescriptionTest {
             val commits = CliRun.rows(run, "insight_commit_messages")
             val keyed = commits.count { it.flag("hasIssueKey") }
             assertThat(summary.value("bugfixCommitsMatched")).isEqualTo(commits.count { it.flag("bugfix") }.toDouble())
+            val main = listOf("Merge", "Squash", "Direct").sumOf { summary.value("mainBranch${it}Commits") }
+            assertThat(main).isEqualTo(summary.value("mainBranchCommits"))
+            assertThat(summary.value("commitsWithAnyKey")).isEqualTo(keyed + summary.value("commitsKeyedByMerge"))
+            assertThat(summary.value("commitsByAutomatedAuthors"))
+                .isEqualTo(commits.count { it.flag("automatedAuthor") }.toDouble())
             near(summary.num("commitsWithIssueKeyRatio"), keyed.toDouble() / commits.size, "ratio")
             assertThat(summary.value("totalCommitsScanned") - summary.value("commitsFilteredOut"))
                 .isEqualTo(commits.size.toDouble())

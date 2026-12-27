@@ -6,11 +6,10 @@ import com.github.chriskn.gitlens.anonymizer.SaltStore
 import com.github.chriskn.gitlens.export.table.JsonTableWriter
 import com.github.chriskn.gitlens.export.table.Report
 import com.github.chriskn.gitlens.export.table.ReportException
-import com.github.chriskn.gitlens.export.table.SCHEMA_VERSION
 import com.github.chriskn.gitlens.export.table.SummaryWriter
 import com.github.chriskn.gitlens.export.table.Tables
+import com.github.chriskn.gitlens.fixtures.Summaries.summary
 import com.github.chriskn.gitlens.model.ClassRow
-import com.github.chriskn.gitlens.model.FilteredByReason
 import com.github.chriskn.gitlens.model.HistoryRiskClass
 import com.github.chriskn.gitlens.model.HistoryRiskRow
 import com.github.chriskn.gitlens.model.Identity
@@ -18,8 +17,6 @@ import com.github.chriskn.gitlens.model.OwnershipRow
 import com.github.chriskn.gitlens.model.Summary
 import com.github.chriskn.gitlens.model.TruckFactorRow
 import com.github.chriskn.gitlens.runCli
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -55,37 +52,6 @@ class ReportToolsTest {
     }
 
     // ------------------------------------------------------------------ fixtures
-
-    private fun summary(
-        sha: String,
-        end: String,
-        mode: String = "off",
-        saltId: String? = null,
-        start: String? = null
-    ) = Summary(
-        schemaVersion = SCHEMA_VERSION,
-        toolVersion = "0.2.0",
-        gitCommitSha = sha,
-        branch = "main",
-        analysisTimestamp = "2026-11-27T10:00:00Z",
-        windowStartDate = start,
-        windowEndDate = end,
-        totalCommitsScanned = 10,
-        commitsFilteredOut = 0,
-        commitsFilteredOutByReason = FilteredByReason(0, 0),
-        couplingCommitsExcluded = 0,
-        bugfixPatternCount = 3,
-        bugfixCommitsMatched = 1,
-        commitsWithIssueKeyRatio = 0.5,
-        commitsKeyedByMerge = 0,
-        insightsRun = listOf("ownership_doa"),
-        anonymizationMode = mode,
-        saltId = saltId,
-        configHash = "hash",
-        config = JsonObject(
-            mapOf("insights" to JsonObject(mapOf("truckFactor" to JsonObject(mapOf("coverage" to JsonPrimitive(0.5))))))
-        ),
-    )
 
     private fun cls(fqn: String, churned: Long) = ClassRow(
         fqn, "p",

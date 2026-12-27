@@ -9,6 +9,15 @@ import java.time.LocalDate
 data class ReadWindow(val since: Instant?, val until: Instant?)
 
 /**
+ * How the commits of the read period came onto the main branch, which is the chain of first parents from the analysed
+ * commit. A squash commit closes its subject with the number of its pull request; every other commit that is no merge
+ * is [direct], also one of a rebase merge, which leaves no trace.
+ */
+data class MainBranch(val commits: Int, val merges: Int, val squashes: Int) {
+    val direct: Int get() = commits - merges - squashes
+}
+
+/**
  * What the cache keeps: the history after `Read → Message features → Mailmap → Anonymize`, before the filters.
  */
 data class CachedHistory(
@@ -18,6 +27,7 @@ data class CachedHistory(
     val shallow: Boolean,
     val offsetsOutOfRange: Int = 0,
     val renameDetectionSkipped: Boolean = false,
+    val mainBranch: MainBranch = MainBranch(0, 0, 0),
 )
 
 /**

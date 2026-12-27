@@ -62,6 +62,9 @@ data class CommitFacts(
     val commitsWithIssueKey: Int,
     val commitsKeyedByMerge: Int,
     val commitsWithKey: Int,
+    val commitsWithTicket: Int,
+    val commitsWithPullRequest: Int,
+    val commitsByAutomatedAuthors: Int,
 )
 
 /**
@@ -90,6 +93,8 @@ data class CommitFact(
     val classes: List<SourceFile>,
 ) {
     val hasKey: Boolean get() = keys.isNotEmpty()
+
+    fun has(kind: IssueKeyKind): Boolean = keys.any { it.kind == kind }
 }
 
 /** The filtered commits of one author, in the order of the history; the dates are UTC author dates. */

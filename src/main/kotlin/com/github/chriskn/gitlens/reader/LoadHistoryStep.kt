@@ -60,13 +60,13 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
         val history = cached ?: run {
             val processes = settings.readProcessCount()
             val raw = GitLogReader(options.input).read(sha, window, settings.filters.ignoreMergeCommits, processes)
-            val commits = HistoryBuilder(options.input, settings)
-                .build(raw.commits, MergeStructure(sha, raw.parents, raw.merges))
+            val builder = HistoryBuilder(options.input, settings)
+            val commits = builder.build(raw.commits, MergeStructure(sha, raw.parents, raw.merges))
             val anonymized = anonymize(mode, salt, commits)
             mapping = anonymized?.mapping.orEmpty()
             CachedHistory(
                 anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow, raw.offsetsOutOfRange,
-                raw.renameDetectionSkipped
+                raw.renameDetectionSkipped, builder.mainBranch(raw)
             )
                 .also { if (!options.noCache) cache.store(key, it) }
         }

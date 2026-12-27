@@ -10,6 +10,7 @@ import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.GitTime
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.MainBranch
 import com.github.chriskn.gitlens.model.MessageFeatures
 import com.github.chriskn.gitlens.model.ReadWindow
 import org.assertj.core.api.Assertions.assertThat
@@ -142,7 +143,8 @@ class SnapshotCacheTest {
             mergeCommits = 12,
             shallow = true,
             offsetsOutOfRange = 3,
-            renameDetectionSkipped = true
+            renameDetectionSkipped = true,
+            mainBranch = MainBranch(commits = 9, merges = 4, squashes = 3)
         )
     }
 

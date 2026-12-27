@@ -57,6 +57,9 @@ object CommitFactsBuilder {
         commitsWithIssueKey = commits.count { it.hasOwnKey },
         commitsKeyedByMerge = commits.count { it.hasKey && !it.hasOwnKey },
         commitsWithKey = commits.count { it.hasKey },
+        commitsWithTicket = commits.count { it.has(IssueKeyKind.TICKET) },
+        commitsWithPullRequest = commits.count { it.has(IssueKeyKind.PULL_REQUEST) },
+        commitsByAutomatedAuthors = commits.count { it.commit.automated },
     )
 }
 

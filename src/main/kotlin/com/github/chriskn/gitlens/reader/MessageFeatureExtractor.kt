@@ -54,6 +54,9 @@ class MessageFeatureExtractor(settings: Settings) {
         return (SQUASHED.find(subject) ?: MERGED.find(subject))?.let { "#${it.groupValues[1]}" }
     }
 
+    /** Whether [message] is that of a squash merge: `(#12)` closes the subject. */
+    fun isSquash(message: String): Boolean = SQUASHED.containsMatchIn(message.lineSequence().first().trim())
+
     private fun conventionalTypeOf(subject: String): String? {
         val m = CONVENTIONAL.find(subject) ?: return null
         val type = m.groupValues[1].lowercase()

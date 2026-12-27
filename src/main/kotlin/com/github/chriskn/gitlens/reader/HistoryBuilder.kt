@@ -3,6 +3,7 @@ package com.github.chriskn.gitlens.reader
 import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
+import com.github.chriskn.gitlens.model.MainBranch
 import java.nio.file.Path
 
 /**
@@ -16,6 +17,13 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
     private val automation = settings.insights.automationPatterns.map { Regex(it) }
 
     private val extractor = MessageFeatureExtractor(settings)
+
+    /** How the commits of the read period came onto the main branch. */
+    fun mainBranch(raw: RawHistory): MainBranch {
+        val merges = raw.merges.count { it.sha in raw.mainline }
+        val squashes = raw.commits.count { !it.isMerge && it.sha in raw.mainline && extractor.isSquash(it.message) }
+        return MainBranch(raw.mainline.size, merges, squashes)
+    }
 
     /** Marks the commits of every person of whom one name or address matches: a person is a bot or none. */
     private fun withAutomation(commits: List<HistoryCommit>, raw: List<RawCommit>): List<HistoryCommit> {

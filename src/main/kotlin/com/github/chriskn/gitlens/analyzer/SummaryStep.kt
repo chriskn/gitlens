@@ -48,6 +48,7 @@ class SummaryStep(
         val insights = results[InsightStage.INSIGHTS]
         val work = insights.work
         val merges = if (settings.filters.ignoreMergeCommits) loaded.history.mergeCommits else 0
+        val mainBranch = loaded.history.mainBranch
         val commitFacts = results[MetricsStage.FACTS].commitTotals
         val ran = setOfNotNull(
             "churn_size".takeIf { insights.churnSize != null },
@@ -79,6 +80,14 @@ class SummaryStep(
                 commitFacts.commitsWithIssueKey.toDouble() / commitFacts.count
             },
             commitsKeyedByMerge = commitFacts.commitsKeyedByMerge,
+            commitsWithTicket = commitFacts.commitsWithTicket,
+            commitsWithPullRequest = commitFacts.commitsWithPullRequest,
+            commitsWithAnyKey = commitFacts.commitsWithKey,
+            commitsByAutomatedAuthors = commitFacts.commitsByAutomatedAuthors,
+            mainBranchCommits = mainBranch.commits,
+            mainBranchMergeCommits = mainBranch.merges,
+            mainBranchSquashCommits = mainBranch.squashes,
+            mainBranchDirectCommits = mainBranch.direct,
             insightsRun = KNOWN_INSIGHTS.filter { it in ran },
             anonymizationMode = settings.anonymize.mode,
             saltId = loaded.saltId,

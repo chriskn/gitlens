@@ -66,6 +66,7 @@ class FormatEquivalenceTest {
         1, "0.2.0", "0123456789abcdef", "main", "2026-11-27T10:00:00Z", null, "2026-11-26", 10, 2,
         FilteredByReason(1, 1),
         0, 3, 1, 0.5, 2,
+        4, 3, 5, 1, 7, 2, 3, 2,
         listOf("churn_size"), "pseudonymize", "salt1", "hash", JsonObject(emptyMap()),
     )
 

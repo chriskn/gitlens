@@ -1380,6 +1380,84 @@ enum class Metric(
         "Commits after the filters that name no issue key themselves and take the key of the merge that " +
             "brought them in; the features list them under that key"
     ),
+    COMMITS_WITH_TICKET(
+        "commits_with_ticket",
+        "Commits With Ticket",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters that have at least one issue key of the kind TICKET, from their own " +
+            "message or from their merge"
+    ),
+    COMMITS_WITH_PULL_REQUEST(
+        "commits_with_pull_request",
+        "Commits With Pull Request",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters that belong to a pull request, by their own message or by the merge " +
+            "that brought them in"
+    ),
+    COMMITS_WITH_ANY_KEY(
+        "commits_with_any_key",
+        "Commits With Any Key",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters that have an issue key of any kind, from their own message or from " +
+            "their merge"
+    ),
+    COMMITS_BY_AUTOMATED_AUTHORS(
+        "commits_by_automated_authors",
+        "Commits By Automated Authors",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits after the filters whose author is a bot"
+    ),
+    MAIN_BRANCH_COMMITS(
+        "main_branch_commits",
+        "Main Branch Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Commits of the read period on the chain of first parents from the analysed commit, merges " +
+            "included and before the filters"
+    ),
+    MAIN_BRANCH_MERGE_COMMITS(
+        "main_branch_merge_commits",
+        "Main Branch Merge Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Those of the Main Branch Commits that are merge commits"
+    ),
+    MAIN_BRANCH_SQUASH_COMMITS(
+        "main_branch_squash_commits",
+        "Main Branch Squash Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Those of the Main Branch Commits that are no merge and close their subject with the number of a" +
+            " pull request, as in (#12)"
+    ),
+    MAIN_BRANCH_DIRECT_COMMITS(
+        "main_branch_direct_commits",
+        "Main Branch Direct Commits",
+        ColumnType.INTEGER,
+        MetricUnit.COUNT,
+        MetricLevel.SUMMARY,
+        MetricCategory.WORK,
+        "Those of the Main Branch Commits that are neither; a rebase merge looks the same, because it " +
+            "leaves no trace"
+    ),
     INSIGHTS_RUN(
         "insights_run",
         "Insights Run",

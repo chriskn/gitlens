@@ -26,6 +26,14 @@ The fields in file order, each with its label and its key in JSON:
 | `Bugfix Commits Matched` | `bugfixCommitsMatched` | the commits that a bugfix pattern matched |
 | `Commits With Issue Key Ratio` | `commitsWithIssueKeyRatio` | the share of commits that name an issue key, `null` without commits |
 | `Commits Keyed By Merge` | `commitsKeyedByMerge` | the commits that name no issue key themselves and take the key of the merge that brought them in; see [Features](../metrics/insights.md#features) |
+| `Commits With Ticket` | `commitsWithTicket` | the commits with at least one ticket, from their message or their merge; the kinds are explained under [Features](../metrics/insights.md#features) |
+| `Commits With Pull Request` | `commitsWithPullRequest` | the commits that belong to a pull request |
+| `Commits With Any Key` | `commitsWithAnyKey` | the commits with a key of any kind |
+| `Commits By Automated Authors` | `commitsByAutomatedAuthors` | the commits written by a bot, see `insights.automationPatterns` in [Configuration](../configuration.md) |
+| `Main Branch Commits` | `mainBranchCommits` | the commits of the read period on the main branch (the chain of first parents), merges included, before the filters |
+| `Main Branch Merge Commits` | `mainBranchMergeCommits` | of these the merge commits |
+| `Main Branch Squash Commits` | `mainBranchSquashCommits` | of these the commits whose subject ends with `(#12)`: squash merges |
+| `Main Branch Direct Commits` | `mainBranchDirectCommits` | of these the rest. A rebase merge counts here, because it leaves no trace |
 | `Insights Run` | `insightsRun` | the names of the insights that ran |
 | `Anonymization Mode` | `anonymizationMode` | `pseudonymize`, `role-only` or `off` |
 | `Salt ID` | `saltId` | the first 8 hex digits of the SHA-256 of the salt; equal ids mean equal pseudonyms. `null` without pseudonyms |
@@ -38,5 +46,6 @@ The description of each field is in the [legend](legend.md), which lists the sum
 
 - **Is the period what you meant?** `Read Period Start` and `Read Period End` bound every count. Two reports are only comparable when their periods are; `gitlens diff` says so when the starts differ.
 - **How much was dropped?** `Commits Filtered Out` against `Total Commits Scanned` shows whether the filters changed the picture.
+- **How does the repository work?** `Main Branch Merge Commits`, `Main Branch Squash Commits` and `Main Branch Direct Commits` show the style. With squash merges one commit stands for a whole pull request, so counts of commits are lower and `Big Bang Commit` is more frequent than in a repository that merges.
 - **Same settings?** Two reports with the same `Config Hash` used the same settings. `Config` holds them, so the limits behind a class such as REFACTOR can be read from the report itself.
 - **Same people?** With pseudonyms, two reports with the same `Salt ID` name the same person with the same pseudonym.

@@ -162,6 +162,31 @@ class MergeFeaturesTest {
     }
 
     @Test
+    fun `the summary says how commits came onto the main branch and what they name`(
+        @TempDir dir: Path,
+        @TempDir out: Path
+    ) {
+        val repo = repoWithBranch(dir, listOf("PROJ-8 add login", "fix login"), "Merge pull request #12 from org/login")
+        repo.commit("Add logout (#13)", mapOf(file("Logout") to java("Logout", 1)), date = "2026-01-09T10:00:00Z")
+        repo.commit("see #3", mapOf(file("Logout") to java("Logout", 2)), date = "2026-01-10T10:00:00Z")
+
+        assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "csv")).isEqualTo(0)
+
+        // on the main branch: two commits, the merge, the squash and one more commit; the branch has two
+        val summary = Files.readString(out.resolve("json/gitlens_summary.json"))
+        assertThat(summary).contains(
+            "\"mainBranchCommits\": 5",
+            "\"mainBranchMergeCommits\": 1",
+            "\"mainBranchSquashCommits\": 1",
+            "\"mainBranchDirectCommits\": 3",
+            "\"commitsWithTicket\": 1",
+            "\"commitsWithPullRequest\": 3",
+            "\"commitsWithAnyKey\": 4",
+            "\"commitsByAutomatedAuthors\": 0"
+        )
+    }
+
+    @Test
     fun `a commit keeps its own ticket and does not take the ticket of the merge`(
         @TempDir dir: Path,
         @TempDir out: Path

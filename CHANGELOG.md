@@ -13,6 +13,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - New table `insight_commit_classes`: the trace from a commit to the classes it changed.
 - `Lines of Code` in `classes`; `Lines of Code`, `Days Since Last Change` and `Bugfix Commit Ratio` in `packages`.
 - `Automated Author` in `insight_commit_messages` and `insight_authors` marks bots, found by the new `insights.automationPatterns`.
+- The summary says how the repository works: commits of the main branch by merge, squash and direct, commits with a ticket, a pull request or any key, commits by bots.
 
 ### Changed
 
