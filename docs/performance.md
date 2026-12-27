@@ -13,10 +13,10 @@ On a laptop with a Core Ultra 7 165U, the standard path, cold:
 
 | Repository | Commits (without merges) | Time |
 |---|---|---|
-| Checkstyle | 18,018 | 11 s (with a warm cache about 4 s) |
-| Apache Beam | 36,826 | 37 s (with a warm cache about 8 s) |
+| Checkstyle | 18,018 | 10 s (with a warm cache about 5 s) |
+| Apache Beam | 36,826 | 23 s (with a warm cache about 10 s) |
 
-`--blame` adds `git blame` for every text file: a first run then takes a little more than 1 minute on Checkstyle and about 5 minutes on Beam. Later runs blame only the files that changed (a cache per file), so Checkstyle needs about 5 seconds again. Your numbers depend on the disk, the number of cores and the size of the files.
+`--blame` adds `git blame` for every text file: a first run then takes a little more than 1 minute on Checkstyle and about 5 minutes on Beam. Later runs blame only the files that changed (a cache per file), so Checkstyle needs about 7 seconds and Beam about 40. Your numbers depend on the disk, the number of cores and the size of the files.
 
 ## What costs time
 

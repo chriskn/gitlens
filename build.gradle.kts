@@ -28,7 +28,7 @@ val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the
 val nodeVersion = "22.24.0" // downloaded by the node plugin; the build of report-ui/ needs no local Node
 
 group = "com.github.chriskn"
-version = "0.4.0"
+version = "0.5.0"
 
 java {
     toolchain {
