@@ -14,7 +14,7 @@ Window -> History -> Filter -> Index -> Metrics -> Blame -> Insights -> Summary 
 Four ideas hold the design together.
 
 1. **Typed steps.** A step names the results it needs and the result it makes. The runner lets a step read only what it names, and the constructor of the pipeline checks the order before anything runs. See [Pipeline](pipeline.md).
-2. **Compute once.** Every value of the history is computed once per run in a set of facts (`FileFacts`, `PackageFacts`, `CommitFacts`). Metrics and insights read the facts and never recompute them. This is why a count of commits is the same number in every table.
+2. **Compute once.** Every value of the history is computed once per run in a set of facts (`FileFacts`, `PackageFacts`, `CommitFact`, `AuthorFacts`, `CommitFacts`). Metrics and insights read the facts and never recompute them. This is why a count of commits is the same number in every table.
 3. **One registry.** Name, label, type, unit, level, category and description of every value live in one enumeration, `Metric`. Tables, summary and legend read it. See [Model](model.md).
 4. **Writers only write.** CSV, JSON, Excel and HTML read the rows and the registry. They calculate, aggregate and judge nothing, so all formats show the same values.
 
