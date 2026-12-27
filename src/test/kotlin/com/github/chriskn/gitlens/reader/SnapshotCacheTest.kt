@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 import java.time.Instant
 
 class SnapshotCacheTest {
@@ -142,7 +143,7 @@ class SnapshotCacheTest {
             totalCommits = 1234,
             mergeCommits = 12,
             shallow = true,
-            offsetsOutOfRange = 3,
+            timesNotReadable = 3,
             renameDetectionSkipped = true,
             mainBranch = MainBranch(commits = 9, merges = 4, squashes = 3)
         )
@@ -222,5 +223,30 @@ class SnapshotCacheTest {
         assertThat(CliRun.rows(tmp.resolve("full"), "classes").single().text("commits")).isEqualTo("3")
         assertThat(CliRun.rows(tmp.resolve("full"), "insight_ownership_doa"))
             .isEqualTo(CliRun.rows(tmp.resolve("fresh"), "insight_ownership_doa"))
+    }
+
+    @Test
+    fun `a file with changed bytes is never fatal and never used`(@TempDir dir: Path) {
+        val history = history()
+        SnapshotCache(dir).store("k", history)
+        val file = dir.resolve("k.glc")
+        val good = Files.readAllBytes(file)
+        for (at in 10 until good.size) for (mask in listOf(0x01, 0x80)) {
+            Files.write(file, good.copyOf().also { it[at] = (it[at].toInt() xor mask).toByte() })
+            val loaded = SnapshotCache(dir).load("k")
+            assertThat(loaded == null || loaded == history).describedAs("byte $at, mask $mask").isTrue()
+        }
+    }
+
+    @Test
+    fun `the file of a run that was killed is removed once it is old`(@TempDir dir: Path) {
+        val old = Files.writeString(dir.resolve("k1.tmp"), "half")
+        Files.setLastModifiedTime(old, FileTime.from(Instant.now().minusSeconds(2 * 24 * 3600)))
+        val fresh = Files.writeString(dir.resolve("k2.tmp"), "half")
+
+        SnapshotCache(dir).store("k", history())
+
+        assertThat(Files.list(dir).use { files -> files.map { it.fileName.toString() }.toList() })
+            .containsExactlyInAnyOrder("k.glc", fresh.fileName.toString())
     }
 }

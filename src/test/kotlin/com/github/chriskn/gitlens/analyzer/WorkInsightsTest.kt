@@ -354,4 +354,22 @@ class WorkInsightsTest {
         val rows = AuthorGraphsInsight(context, context.facts.paths).crossOwner()
         assertThat(rows.map { Triple(it.author, it.owner, it.commitCount) }).containsExactly(Triple("Bob", "Ann", 1))
     }
+
+    @Test
+    fun `a share of commits with a key exactly at the limit is enough`() {
+        // 14 of 25 are 0.56, but 0.56 * 25 is a little more than 14 as a floating point number
+        val commits = (1..25).map {
+            commit(ann, "2026-03-02T10:00:00Z", listOf("a"), keys = if (it <= 14) listOf("P-1") else emptyList())
+        }
+        val context = ctx(commits, emptyList(), "insights:\n  commitRisk:\n    minIssueKeyShare: 0.56\n")
+        assertThat(CommitRiskInsight(context, emptyList()).analyze().map { it.noIssueKey }).doesNotContainNull()
+    }
+
+    @Test
+    fun `of two commits with one author time the first of the history is new to the module`() {
+        val later = commit(ann, "2026-03-02T10:00:00Z", listOf("src/A.java")).copy(sha = "0000")
+        val first = commit(ann, "2026-03-02T10:00:00Z", listOf("src/A.java")).copy(sha = "ffff")
+        val rows = CommitRiskInsight(ctx(listOf(later, first), emptyList()), emptyList()).analyze()
+        assertThat(rows.associate { it.commitSha to it.newToModule }).isEqualTo(mapOf("ffff" to true, "0000" to false))
+    }
 }

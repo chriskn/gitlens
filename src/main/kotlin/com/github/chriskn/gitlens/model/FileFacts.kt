@@ -30,7 +30,7 @@ data class FileFacts(
     val daysSinceFirstCommit: Int?,
     val daysSinceLastChange: Int?,
     val authors: AuthorStats,
-    /** The shas of the commits that touch the file and have at most `filters.maxFilesPerCommit` files. */
+    /** The shas of the commits that touch the file and count for Change Coupling, see [CommitFact.countedFiles]. */
     val couplingCommits: Set<String>,
 )
 
@@ -75,6 +75,11 @@ data class CommitFacts(
  */
 data class CommitFact(
     val commit: HistoryCommit,
+    /**
+     * The files that `filters.maxFilesPerCommit` counts: those the path filter accepts, and those it does not accept
+     * but whose file is analysed under a later path.
+     */
+    val countedFiles: Int,
     /** Lines added plus lines deleted over all files of the commit. */
     val linesChanged: Long,
     val bugfix: Boolean,

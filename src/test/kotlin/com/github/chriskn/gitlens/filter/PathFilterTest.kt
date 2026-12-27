@@ -148,4 +148,12 @@ class PathFilterTest {
             assertThat(run.err).describedAs(bad).contains("analysis.excludePaths[1]")
         }
     }
+
+    @Test
+    fun `no character class matches a slash`() {
+        for (pattern in listOf("src/a[!x]b/*", "src/a[^x]b/*", "src/a[+-0]b/*", "src/a[/]b/*")) {
+            assertThat(GlobPattern(pattern).matches("src/a/b/C.java")).describedAs(pattern).isFalse()
+        }
+        assertThat(GlobPattern("src/a[!x]b/*").matches("src/ayb/C.java")).isTrue()
+    }
 }

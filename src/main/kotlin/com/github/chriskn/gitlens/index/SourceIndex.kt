@@ -22,7 +22,7 @@ object HeaderScanner {
             if (i >= n) return null
             val c = text[i]
             if (c == '@') {
-                i = skipAnnotation(text, i + 1)
+                i = skipAnnotation(text, i + 1, kotlin)
                 continue
             }
             if (!c.isJavaIdentifierStart()) return null
@@ -64,37 +64,43 @@ object HeaderScanner {
         return i
     }
 
-    /** `@Name`, `@file:Name`, `@Name(arguments)` and `@file:[…]` with balanced brackets and simple strings. */
-    // a character scanner that reads the package header without a parser; each branch is one kind of character
-    @Suppress("ComplexCondition", "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount")
-    private fun skipAnnotation(t: String, start: Int): Int {
+    /**
+     * `@Name`, `@file:Name`, `@Name(arguments)` and `@file:[…]` with balanced brackets. A bracket or a quote inside a
+     * comment, a string or a character does not count.
+     */
+    @Suppress("ReturnCount")
+    private fun skipAnnotation(t: String, start: Int, kotlin: Boolean): Int {
         var i = start
-        val n = t.length
-        while (i < n && (t[i].isJavaIdentifierPart() || t[i] == '.' || t[i] == ':')) i++
-        val after = skipBlanksAndComments(t, i, true)
-        if (after >= n || t[after] !in "([") return i
+        while (i < t.length && (t[i].isJavaIdentifierPart() || t[i] in ".:")) i++
+        var j = skipBlanksAndComments(t, i, kotlin)
+        if (j >= t.length || t[j] !in "([") return i
         var depth = 0
-        var j = after
-        while (j < n) {
-            val c = t[j]
-            when {
-                c == '"' -> {
-                    j++
-                    while (j < n && t[j] != '"') {
-                        if (t[j] == '\\') j++
-                        j++
-                    }
-                }
-                c == '(' || c == '[' -> depth++
-                c == ')' || c == ']' -> {
-                    depth--
-                    if (depth == 0) return j + 1
-                }
+        while (j < t.length) {
+            when (t[j]) {
+                '(', '[' -> depth++
+                ')', ']' -> depth--
             }
-            j++
+            j = if (t[j] in "\"'") skipLiteral(t, j) else j + 1
+            if (depth == 0) return j
+            j = skipBlanksAndComments(t, j, kotlin)
         }
-        return n
+        return t.length
     }
+
+    /** The end of the string or character that starts at [start]; a text in three quotes has no escapes. */
+    private fun skipLiteral(t: String, start: Int): Int {
+        if (t.startsWith(RAW_QUOTE, start)) {
+            var end = t.indexOf(RAW_QUOTE, start + RAW_QUOTE.length)
+            end = if (end < 0) t.length else end + RAW_QUOTE.length
+            while (end < t.length && t[end] == '"') end++ // quotes that belong to the end of the text
+            return end
+        }
+        var i = start + 1
+        while (i < t.length && t[i] != t[start]) i += if (t[i] == '\\') 2 else 1
+        return minOf(i + 1, t.length)
+    }
+
+    private const val RAW_QUOTE = "\"\"\""
 
     private fun wordEnd(t: String, start: Int): Int {
         var i = start

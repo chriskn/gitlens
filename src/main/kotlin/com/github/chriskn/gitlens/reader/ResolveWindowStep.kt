@@ -22,6 +22,7 @@ class ResolveWindowStep : Step<AnalysisWindow> {
     override fun run(results: Results): AnalysisWindow {
         val analysis = results[RunInput.SETTINGS].analysis
         val input = results[RunInput.PARAMETERS].input
+        GitCli.requireSha1(input)
         val tipSha = GitCli.resolveCommit(input, analysis.branch)
         val tip = GitCli.committerDate(input, tipSha).utcDate()
         val period = try {

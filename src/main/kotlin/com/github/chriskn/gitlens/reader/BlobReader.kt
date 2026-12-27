@@ -30,7 +30,7 @@ object BlobReader {
         val items = ArrayList<T>()
         val skipped = ArrayList<String>()
         walkTree(repo, sha) { r, tw ->
-            val path = tw.pathString
+            val path = pathOf(tw)
             if (accept(path)) {
                 try {
                     val bytes = r.open(tw.getObjectId(0)).getCachedBytes(MAX_BYTES)
@@ -51,9 +51,12 @@ object BlobReader {
      */
     fun listPaths(repo: Path, sha: String, accept: (String) -> Boolean): List<String> {
         val paths = ArrayList<String>()
-        walkTree(repo, sha) { _, tw -> if (accept(tw.pathString)) paths.add(tw.pathString) }
+        walkTree(repo, sha) { _, tw -> pathOf(tw).let { if (accept(it)) paths.add(it) } }
         return paths
     }
+
+    /** The path as the reader of the history has it: a path that is not UTF-8 holds replacement characters in both. */
+    private fun pathOf(tw: TreeWalk): String = decode(tw.rawPath)
 
     /** Calls [visit] for every entry of the tree of [sha] except submodules and symbolic links. */
     private fun walkTree(repo: Path, sha: String, visit: (Repository, TreeWalk) -> Unit) {

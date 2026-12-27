@@ -22,7 +22,7 @@ gitlens check | diff | offboard         work on a report of an earlier run
 | `-c`, `--config` | the [configuration file](configuration.md) | `<input>/gitlens.yml` if present |
 | `-s`, `--since` | start of the read period, a duration or a date | full history |
 | `--until` | end of the read period, a duration or a date | the tip of the branch |
-| `-b`, `--branch` | branch, tag or commit to analyse | `HEAD` |
+| `-b`, `--branch` | branch, tag or commit to analyse; a branch goes before a tag of the same name (`refs/tags/<name>` names the tag) | `HEAD` |
 | `-f`, `--formats` | comma-separated list of `csv`, `json`, `xlsx`, `html` | `csv,json` |
 | `--insights <list or none>` | the insights that replace the standard set | the standard set |
 | `--blame` | adds the insights that need `git blame` (`ownership_doa`, `history_risk_score`) | off |

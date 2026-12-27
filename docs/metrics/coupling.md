@@ -23,7 +23,7 @@ Two tables hold it: `gitlens_change_coupling_classes` for pairs of files and `gi
 
 ## Which pairs are listed
 
-- Only commits that change at most `filters.maxFilesPerCommit` files (30) count. A mass refactoring or a reformatting touches thousands of files that do not belong together. Code Maat (`--max-changeset-size`, 30 by default) and Zimmermann et al. (2005) leave out large change sets as well. The commits that were left out are counted in the summary (`Coupling Commits Excluded`); every other table counts them.
+- Only commits that change at most `filters.maxFilesPerCommit` files (30) count. The files are counted after the path filter, together with the files that were moved into the selected paths later. A mass refactoring or a reformatting touches thousands of files that do not belong together. Code Maat (`--max-changeset-size`, 30 by default) and Zimmermann et al. (2005) leave out large change sets as well. The commits that were left out are counted in the summary (`Coupling Commits Excluded`); every other table counts them.
 - A pair is listed from `changeCoupling.minSharedCommits` shared commits (3) and a `Coupling Degree` of `changeCoupling.minCouplingDegree` (0.3). `changeCoupling.maxPairs` can cap the list; it then keeps the pairs with the highest degree, and among equal degrees the most shared commits.
 - Merge commits and ignored commits are not counted, as everywhere.
 

@@ -91,6 +91,8 @@ object GitCli {
             "-c",
             "mailmap.file=",
             "-c",
+            "core.attributesFile=",
+            "-c",
             // A bare repository has no .mailmap in a working tree; the one of its HEAD counts.
             "mailmap.blob=" + if (isBare(repo)) BARE_MAILMAP else "",
             "--no-pager"
@@ -117,6 +119,8 @@ object GitCli {
 
     /** The blob id of the `.mailmap` that counts in a bare repository, or null if its HEAD has none. */
     fun bareMailmap(repo: Path): String? {
+        // HEAD can name a branch that was never pushed; the analysed branch is another one then.
+        if (!exists(repo, "HEAD")) return null
         val running = start(repo, listOf("ls-tree", "HEAD", "--", ".mailmap"))
         val out = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8)
         running.finish()
@@ -130,9 +134,22 @@ object GitCli {
     /**
      * The process of one git call. With [ownConfigOnly] git reads the configuration of the repository but not the
      * global one of the user. That file also lists the directories the user trusts, so this repository is named here;
-     * the earlier calls of a run have passed git's own check.
+     * the earlier calls of a run have passed git's own check. With [attributesOf] the `.gitattributes` files of that
+     * commit count and not those of the working tree (git before 2.41 does not know this and takes the working tree).
      */
-    fun builder(repo: Path, args: List<String>, ownConfigOnly: Boolean = false): ProcessBuilder {
+    fun builder(
+        repo: Path,
+        args: List<String>,
+        ownConfigOnly: Boolean = false,
+        attributesOf: String? = null
+    ): ProcessBuilder = configured(repo, args, ownConfigOnly).apply {
+        if (attributesOf != null) {
+            environment()["GIT_ATTR_SOURCE"] = attributesOf
+            environment()["GIT_ATTR_NOSYSTEM"] = "1"
+        }
+    }
+
+    private fun configured(repo: Path, args: List<String>, ownConfigOnly: Boolean): ProcessBuilder {
         val command = base(repo, args)
         if (!ownConfigOnly) return inEnglish(ProcessBuilder(command))
         val trusted = repo.toAbsolutePath().normalize().toString().replace('\\', '/')
@@ -170,9 +187,14 @@ object GitCli {
         }
     }
 
-    fun start(repo: Path, args: List<String>, ownConfigOnly: Boolean = false): Running {
+    fun start(
+        repo: Path,
+        args: List<String>,
+        ownConfigOnly: Boolean = false,
+        attributesOf: String? = null
+    ): Running {
         val process = try {
-            builder(repo, args, ownConfigOnly).redirectErrorStream(false).start()
+            builder(repo, args, ownConfigOnly, attributesOf).redirectErrorStream(false).start()
         } catch (e: IOException) {
             throw GitException("Cannot run git (is it installed and on the PATH?): ${e.message}", e)
         }
@@ -198,15 +220,35 @@ object GitCli {
         return if (up.isEmpty()) repo else repo.toAbsolutePath().resolve(up).normalize()
     }
 
-    /** The full commit id of [ref] (branch, tag or commit), or a [GitException] with git's own message. */
+    /** Whether [ref] names a commit of the repository. */
+    private fun exists(repo: Path, ref: String): Boolean {
+        val found = start(repo, listOf("rev-parse", "--verify", "--quiet", "--end-of-options", "$ref^{commit}"))
+        found.process.inputStream.readAllBytes()
+        return found.process.waitFor() == 0
+    }
+
+    /** Fails for a repository with SHA-256 commit ids, which neither the blob reader nor the blame understands. */
+    fun requireSha1(repo: Path) {
+        val format = run(repo, "rev-parse", "--show-object-format").trim()
+        if (format != "sha1") throw GitException("The repository uses $format commit ids; GitLens reads only SHA-1.")
+    }
+
+    /**
+     * The full commit id of [ref] (branch, tag or commit), or a [GitException] with git's own message. A branch goes
+     * before a tag of the same name; git would take the tag and only warn.
+     */
     fun resolveCommit(repo: Path, ref: String): String {
         if (ref.startsWith("-")) throw GitException("Not a valid branch, tag or commit: '$ref'.")
-        return run(repo, "rev-parse", "--verify", "--end-of-options", "$ref^{commit}").trim()
+        val name = if (exists(repo, "refs/heads/$ref")) "refs/heads/$ref" else ref
+        return run(repo, "rev-parse", "--verify", "--end-of-options", "$name^{commit}").trim()
     }
 
     /** The committer date of [sha] (all time values use the committer date). */
     fun committerDate(repo: Path, sha: String): Instant =
-        Instant.ofEpochSecond(run(repo, "log", "-1", "--format=%ct", sha).trim().toLong())
+        Instant.ofEpochSecond(epoch(run(repo, "log", "-1", "--format=%ct", sha).trim()) ?: 0)
+
+    /** Seconds since 1970 as git prints them, or null when the commit holds no time there. */
+    fun epoch(text: String): Long? = text.toLongOrNull()?.takeIf { it in 0..LAST_SECOND }
 
     /**
      * A point in time as git reads it back exactly: it takes a small bare number for something else than seconds since
@@ -226,7 +268,8 @@ object GitCli {
      * non-empty file. An empty file has no lines and no blame, so it is not listed. Submodules are not searched.
      */
     fun textFiles(repo: Path, sha: String): List<String> {
-        val running = start(repo, listOf("grep", "-I", "-l", "-z", "--no-color", "-e", "", sha, "--"))
+        val args = listOf("grep", "--no-recurse-submodules", "-I", "-l", "-z", "--no-color", "-e", "", sha, "--")
+        val running = start(repo, args, attributesOf = sha)
         val bytes = running.process.inputStream.readAllBytes()
         // exit code 1 means "no match", for example an empty tree
         if (!running.process.waitFor(
@@ -297,6 +340,9 @@ internal fun Settings.readProcessCount(): Int =
 private const val MAX_READ_PROCESSES = 8
 internal const val WRITER_JOIN_MILLIS = 5000L
 private const val SHOWN_VERSION_LENGTH = 80
+
+/** The end of the year 9999999, far within what Java can hold. */
+private const val LAST_SECOND = 315_507_600_000_000L
 private const val BARE_MAILMAP = "HEAD:.mailmap"
 private const val FINISH_TIMEOUT_FACTOR = 30
 private const val ERR_JOIN_MILLIS = 2000L

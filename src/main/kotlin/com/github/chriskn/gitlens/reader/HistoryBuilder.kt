@@ -34,6 +34,27 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
     }
 
     /**
+     * The commits that the merge of a pull request brought in, whatever `insights.issueKeyPatterns` finds in its
+     * message. [byKey] is the answer already when the patterns find the numbers of all pull requests.
+     */
+    private fun mergedByPullRequest(
+        structure: MergeStructure,
+        merges: List<MergeKeys>,
+        byKey: Map<String, List<String>>
+    ): Set<String> {
+        val numbers = structure.merges.associate { it.sha to extractor.pullRequestIn(it.message) }
+        val merged = numbers.values.filterNotNull().toSet()
+        val found = merges.all { merge -> numbers[merge.sha].let { it == null || it in merge.keys } }
+        val brought = if (found) {
+            byKey
+        } else {
+            val all = merges.map { MergeKeys(it.sha, it.keys + listOfNotNull(numbers[it.sha])) }
+            MergeGroups.keysByCommit(structure.tip, structure.parents, all)
+        }
+        return brought.filterValues { keys -> keys.any { it in merged } }.keys
+    }
+
+    /**
      * [structure] says which merges brought which commits in (see [MergeGroups]); the keys of a merge come from its
      * message, whatever `filters.ignoreCommitMessages` says about it. Without [onePerPerson] every commit keeps the
      * name and address it came with.
@@ -43,14 +64,12 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
         structure: MergeStructure = MergeStructure.NONE,
         onePerPerson: Boolean = true
     ): List<HistoryCommit> {
-        val mergeKeys = MergeGroups.keysByCommit(
-            structure.tip,
-            structure.parents,
-            structure.merges.map { MergeKeys(it.sha, it.committedEpoch, extractor.keysIn(it.message)) }
-        )
+        val merges = structure.merges.map { MergeKeys(it.sha, extractor.keysIn(it.message)) }
+        val mergeKeys = MergeGroups.keysByCommit(structure.tip, structure.parents, merges)
         // a number is a pull request wherever it stands, once a commit or a merge of the read period landed it
         val pullRequests = (raw.map { it.message } + structure.merges.map { it.message })
-            .mapNotNull { extractor.pullRequestIn(it) }.toSet()
+            .flatMap { extractor.pullRequestKeysIn(it) }.toSet()
+        val byPullRequest = mergedByPullRequest(structure, merges, mergeKeys)
         val withFeatures = raw.map { it to extractor.extract(it.message) }
         val coAuthors = withFeatures.flatMap { it.second.coAuthors }.distinct()
         val mapped = if (coAuthors.isEmpty()) emptyMap() else GitCli.checkMailmap(repo, coAuthors)
@@ -66,6 +85,7 @@ class HistoryBuilder(private val repo: Path, settings: Settings) {
                 changes = c.changes,
                 mergeKeys = mergeKeys[c.sha].orEmpty(),
                 pullRequests = (f.issueKeys + mergeKeys[c.sha].orEmpty()).filter { it in pullRequests }.toSet(),
+                fromPullRequest = extractor.pullRequestIn(c.message) != null || c.sha in byPullRequest,
             )
         }
         return withAutomation(if (onePerPerson) PersonKeys.unify(commits) else commits, raw)

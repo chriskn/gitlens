@@ -5,12 +5,9 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.HexFormat
-import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 
 /**
  * The blame of a file only changes when its content or the commits that touch it change, so the result is kept
@@ -39,7 +36,7 @@ class BlameCache(
         if (!Files.isRegularFile(f)) return emptyMap()
         return try {
             val result = HashMap<String, Entry>()
-            GZIPInputStream(Files.newInputStream(f)).bufferedReader(StandardCharsets.UTF_8).useLines { lines ->
+            CacheFiles.read(f).inputStream().bufferedReader(StandardCharsets.UTF_8).useLines { lines ->
                 for (line in lines) {
                     val parts = line.split('\t')
                     if (parts.size != FIELDS_PER_LINE) continue
@@ -65,26 +62,21 @@ class BlameCache(
 
     fun store(repo: Path, since: Instant?, entries: Map<String, Entry>) {
         try {
-            Files.createDirectories(dir)
-            val target = file(repo, since)
-            val tmp = Files.createTempFile(dir, "blame-", ".tmp")
-            GZIPOutputStream(Files.newOutputStream(tmp)).bufferedWriter(StandardCharsets.UTF_8).use { w ->
-                for ((path, e) in entries.toSortedMap()) {
-                    w.write(
-                        "$path\t${e.key}\t${e.lines.entries.sortedBy { it.key }.joinToString(
-                            ","
-                        ) { "${it.key}=${it.value}" }}\n"
-                    )
+            CacheFiles.write(file(repo, since)) { out ->
+                out.bufferedWriter(StandardCharsets.UTF_8).use { w ->
+                    for ((path, e) in entries.toSortedMap()) {
+                        val lines = e.lines.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value}" }
+                        w.write("$path\t${e.key}\t$lines\n")
+                    }
                 }
             }
-            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING)
         } catch (e: IOException) {
             warn("Blame cache could not be written (${e.message}).")
         }
     }
 
     companion object {
-        const val FORMAT_VERSION = 4
+        const val FORMAT_VERSION = 5
     }
 }
 

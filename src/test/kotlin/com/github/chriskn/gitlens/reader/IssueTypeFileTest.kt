@@ -48,4 +48,12 @@ class IssueTypeFileTest {
         val one = "Issue key,Issue Type\nA-1,Bug\n"
         assertThat(hash(one)).isEqualTo(hash(one)).isNotEqualTo(hash(one.replace("Bug", "Task")))
     }
+
+    @Test
+    fun `commas and line breaks in the name of another column do not hide the semicolon`() {
+        val expected = mapOf("A-1" to "Bug")
+        assertThat(types("Issue key;Issue Type;\"Field (Team, Area, Unit)\"\nA-1;Bug;x\n")).isEqualTo(expected)
+        assertThat(types("Issue key;Issue Type;Field (Team, Area, Unit)\nA-1;Bug;x\n")).isEqualTo(expected)
+        assertThat(types("\"Custom\nfield\";Issue key;Issue Type\nx;A-1;Bug\n")).isEqualTo(expected)
+    }
 }

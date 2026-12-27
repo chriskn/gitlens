@@ -13,6 +13,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 
 class PseudonymizerTest {
 
@@ -221,5 +223,46 @@ class PseudonymizerTest {
         } finally {
             System.setProperty("gitlens.home", Path.of("build/test-home").toAbsolutePath().toString())
         }
+    }
+
+    @Test
+    fun `runs that start at the same time share a new salt`(
+        @TempDir home: Path,
+        @TempDir repo: Path,
+        @TempDir out: Path
+    ) {
+        val pool = Executors.newFixedThreadPool(PARALLEL)
+        try {
+            repeat(20) { round ->
+                val gate = CyclicBarrier(PARALLEL)
+                val salts = List(PARALLEL) {
+                    pool.submit<String> {
+                        gate.await()
+                        String(SaltStore.load(home.resolve("salt$round").toString(), repo, out))
+                    }
+                }.map { it.get() }
+                assertThat(salts.toSet()).hasSize(1)
+            }
+        } finally {
+            pool.shutdown()
+        }
+    }
+
+    @Test
+    fun `a salt file that is no text or a directory is an error that names it`(
+        @TempDir home: Path,
+        @TempDir repo: Path,
+        @TempDir out: Path
+    ) {
+        val binary = Files.write(home.resolve("binary"), byteArrayOf(-1, -2, 0, 5))
+        val directory = Files.createDirectories(home.resolve("directory"))
+        for (file in listOf(binary, directory)) {
+            val e = assertThrows<ConfigException> { SaltStore.load(file.toString(), repo, out) }
+            assertThat(e.message).startsWith("anonymize.saltFile: ").contains(file.toString())
+        }
+    }
+
+    private companion object {
+        const val PARALLEL = 6
     }
 }

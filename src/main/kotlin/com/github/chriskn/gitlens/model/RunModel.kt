@@ -25,7 +25,7 @@ data class CachedHistory(
     val totalCommits: Int,
     val mergeCommits: Int,
     val shallow: Boolean,
-    val offsetsOutOfRange: Int = 0,
+    val timesNotReadable: Int = 0,
     val renameDetectionSkipped: Boolean = false,
     val mainBranch: MainBranch = MainBranch(0, 0, 0),
 )

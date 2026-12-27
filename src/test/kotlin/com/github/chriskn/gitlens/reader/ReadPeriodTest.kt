@@ -40,10 +40,10 @@ class ReadPeriodTest {
     }
 
     @Test
-    fun `an until date after the tip counts as the tip`() {
+    fun `an until date after the tip ends the period at the tip and still limits the commits`() {
         val period = ReadPeriod.resolve(tip, null, "2027-01-01")
         assertThat(period.end).isEqualTo(tip)
-        assertThat(period.window.until).isEqualTo(Instant.parse("2026-03-31T23:59:59Z"))
+        assertThat(period.window.until).isEqualTo(Instant.parse("2027-01-01T23:59:59Z"))
     }
 
     @Test

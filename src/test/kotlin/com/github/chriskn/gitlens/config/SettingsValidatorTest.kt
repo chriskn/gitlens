@@ -283,4 +283,25 @@ class SettingsValidatorTest {
         assertThat(links(null, IssueKeyLink("A", "https://example.org/{sha}")).single())
             .startsWith("links.issueKeys[0].url: must hold {key} or {number}")
     }
+
+    @Test
+    fun `a query or a fragment right behind the host is an address`() {
+        for (url in listOf("https://tracker.example.org?id={key}", "https://tracker.example.org#{key}")) {
+            assertThat(links(null, IssueKeyLink("A", url))).describedAs(url).isEmpty()
+        }
+        assertThat(links("https://example.org{sha}").single()).startsWith("links.commit: must be an address")
+    }
+
+    @Test
+    fun `a path that the system refuses is an error that names its key`() {
+        val bad = "a\u0000b"
+        val defaults = SettingsLoader.defaults()
+        val types = defaults.insights.issueTypes.copy(file = bad)
+        val settings = defaults.copy(
+            insights = defaults.insights.copy(issueTypes = types),
+            anonymize = defaults.anonymize.copy(saltFile = bad)
+        )
+        assertThat(SettingsLoader.validate(settings).map { it.substringBefore(':') })
+            .containsExactly("insights.issueTypes.file", "anonymize.saltFile")
+    }
 }

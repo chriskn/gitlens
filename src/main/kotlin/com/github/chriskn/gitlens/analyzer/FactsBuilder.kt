@@ -30,12 +30,15 @@ object FactsBuilder {
         settings: Settings,
         windowEnd: LocalDate
     ): Facts {
-        val couplingLimit = settings.filters.maxFilesPerCommit
+        val counted = countedFiles(history, commits)
+        val coupling = counted.filterValues { it <= settings.filters.maxFilesPerCommit }.keys
         val byPath = LinkedHashMap<String, FileFacts>()
-        for ((path, touches) in history) byPath[path] = fileFacts(path, touches, couplingLimit, windowEnd)
+        for ((path, touches) in history) byPath[path] = fileFacts(path, touches, coupling, windowEnd)
         val packages = files.groupBy { it.packageName }.map { (name, members) -> packageFacts(name, members, byPath) }
         val classes = classesByCommit(files, byPath)
-        val commitFacts = commits.map { CommitFactsBuilder.of(it, classes[it.sha].orEmpty(), settings) }
+        val commitFacts = commits.map {
+            CommitFactsBuilder.of(it, counted.getValue(it.sha), classes[it.sha].orEmpty(), settings)
+        }
         return Facts(
             byPath,
             packages,
@@ -43,6 +46,17 @@ object FactsBuilder {
             CommitFactsBuilder.totals(commitFacts),
             CommitFactsBuilder.byAuthor(commitFacts)
         )
+    }
+
+    /**
+     * The number of files of every commit: those left by the path filter, and those a file of the analysed commit had
+     * under a path that the filter does not accept. Without the second kind a mass commit would look small once its
+     * files have moved into the selected paths.
+     */
+    private fun countedFiles(history: Map<String, List<Touch>>, commits: List<HistoryCommit>): Map<String, Int> {
+        val paths = commits.associate { c -> c.sha to c.changes.mapTo(HashSet()) { it.path } }
+        for (touches in history.values) for (touch in touches) paths[touch.commit.sha]?.add(touch.change.path)
+        return paths.mapValues { it.value.size }
     }
 
     private fun packageFacts(name: String, members: List<SourceFile>, byPath: Map<String, FileFacts>): PackageFacts {
@@ -98,7 +112,7 @@ object FactsBuilder {
         return paths.associateWith { path -> touches[path].orEmpty().map { it.commit.sha }.distinct() }
     }
 
-    private fun fileFacts(path: String, touches: List<Touch>, couplingLimit: Int, windowEnd: LocalDate): FileFacts {
+    private fun fileFacts(path: String, touches: List<Touch>, coupling: Set<String>, windowEnd: LocalDate): FileFacts {
         val commits = touches.map { it.commit }.distinctBy { it.sha }
         val chronological = commits.sortedWith(compareBy({ it.committed.instant }, { it.sha }))
         val bugfixes = chronological.filter { it.fixSource != null }
@@ -122,7 +136,7 @@ object FactsBuilder {
             daysSinceFirstCommit = dates.firstOrNull()?.let { daysBefore(it, windowEnd) },
             daysSinceLastChange = dates.lastOrNull()?.let { daysBefore(it, windowEnd) },
             authors = AuthorStats.of(commits),
-            couplingCommits = touches.filter { it.commit.changes.size <= couplingLimit }.map { it.commit.sha }.toSet(),
+            couplingCommits = commits.map { it.sha }.filter { it in coupling }.toSet(),
         )
     }
 }

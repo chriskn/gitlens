@@ -97,10 +97,10 @@ class OwnershipInsight(private val settings: Settings, windowEnd: LocalDate) {
                         null
                     } else {
                         lines.values.count {
-                            it < settings.insights.ownership.majorCutoff * total
+                            it.toDouble() / total < settings.insights.ownership.majorCutoff
                         }
                     },
-                    blameLines = total,
+                    blameLines = total.takeIf { commits.isNotEmpty() },
                 ),
             )
         }

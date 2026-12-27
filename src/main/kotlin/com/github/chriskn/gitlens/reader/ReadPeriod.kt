@@ -16,8 +16,9 @@ data class ReadPeriod(val start: LocalDate?, val end: LocalDate, val window: Rea
 
     companion object {
         /**
-         * Resolves [since] and [until] (durations or dates) against the date of the [tip] commit. An `until` after
-         * the tip counts as the tip. Throws [EmptyReadPeriodException] when `since` is after the end.
+         * Resolves [since] and [until] (durations or dates) against the date of the [tip] commit. An `until` after the
+         * tip ends the period at the tip, but still counts a commit whose clock was ahead of the tip. Throws
+         * [EmptyReadPeriodException] when `since` is after the end.
          */
         fun resolve(tip: LocalDate, since: String?, until: String?): ReadPeriod {
             val start = since?.let { DurationParser.parseSpec(it).resolve(tip) }
@@ -30,7 +31,7 @@ data class ReadPeriod(val start: LocalDate?, val end: LocalDate, val window: Rea
             }
             val window = ReadWindow(
                 since = start?.utcStart(),
-                until = if (until != null) end.plusDays(1).utcStart().minusSeconds(1) else null,
+                until = untilDate?.plusDays(1)?.utcStart()?.minusSeconds(1),
             )
             return ReadPeriod(start, end, window)
         }

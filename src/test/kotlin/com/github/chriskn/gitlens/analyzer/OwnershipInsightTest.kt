@@ -1,9 +1,11 @@
 package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.export.table.MetricText
 import com.github.chriskn.gitlens.fixtures.CliRun
 import com.github.chriskn.gitlens.fixtures.CliRun.text
 import com.github.chriskn.gitlens.fixtures.TestRepo
+import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.GitTime
@@ -419,5 +421,31 @@ class OwnershipInsightTest {
         val run = CliRun.run("offboard", "-i", out.toString(), "--remove", "Ann")
 
         assertThat(run.out).contains("Files with an author in the removed set: 1 of 2", "(a/p/Foo.java)")
+    }
+
+    @Test
+    fun `an author with exactly the major share is not minor`() {
+        // 7 of 100 are 0.07, but 0.07 * 100 is a little more than 7 as a floating point number
+        val r = run(
+            listOf(commit("A.java", ann, "2026-01-01")),
+            listOf(el("A.java")),
+            mapOf("A.java" to mapOf(ann to 93, bob to 7)),
+            "insights:\n  ownership:\n    majorCutoff: 0.07\n"
+        )
+        assertThat(r.rows.single().minorContributorsBlame).isEqualTo(0)
+    }
+
+    @Test
+    fun `a file without a commit that counts has no blamed lines`() {
+        val r = run(emptyList(), listOf(el("A.java")), mapOf("A.java" to emptyMap()))
+        assertThat(r.rows.single().blameLines).isNull()
+    }
+
+    @Test
+    fun `the Fractal Value of an exact half is rounded up`() {
+        // 37, 1, 1 and 1 of 40 commits: 1 - 1372 / 1600 = 0.1425
+        val people = List(37) { ann } + bob + cy + Identity("Di", null)
+        val stats = AuthorStats.of(people.map { commit("A.java", it, "2026-01-01") })
+        assertThat(MetricText.decimal(stats.fractalValue!!)).isEqualTo("0.143")
     }
 }
