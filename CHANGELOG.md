@@ -6,6 +6,8 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
 ### Added
 
 - **New HTML report:** `-f html` writes nine pages that open without a server: Summary, Risks, Metrics, Coupling, Ownership with a simulation of leaving, Authors, Commits, Work Items and Legend.
@@ -29,7 +31,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - **Schema version 3:** `check`, `diff` and `offboard` refuse reports of version 2, so run the analysis again.
 - `diff` lists the classes whose main author became inactive or active again under names of their own.
 - The HTML report is a folder (about 15 MB) instead of one file, and the JAR is about 4 MB larger.
-- `git blame` runs two to four times as fast on large repositories: a run on Beam with `--blame` takes about 5 minutes instead of more than 11.
+- `git blame` runs two to four times as fast on large repositories: a run on Beam with `--blame` takes about 5 minutes instead of more than 11. A run without it takes 23 seconds instead of 34.
 - A commit that names a ticket also belongs to the pull request that brought it in, so `insight_features` lists more keys and some have more commits.
 - A table with more rows than a sheet of Excel holds is cut in the workbook, with a warning.
 - The `.gitattributes` of the analysed commit count, no longer those of the working tree or the user (Git 2.41 or newer).
@@ -45,6 +47,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - The cache is not reused after a list of patterns was corrected, after `git replace` or with changed attributes, and a damaged file no longer ends the run.
 - `--blame` works with `submodule.recurse=true` and counts the lines of the file, not of a text conversion.
 - Runs that start together share a new salt; a salt file that cannot be read gives a message.
+- `Author New To Module` takes the older of two commits with the same author date as the earlier one.
 - `--until` after the last commit no longer drops commits of a clock that was ahead.
 - Commits without a valid date, bare repositories without the branch of `HEAD` and paths that are not UTF-8 are read; SHA-256 repositories are refused with a message.
 - Kotlin files with comments or raw strings in a file annotation get their package; a character class in a path pattern no longer matches a slash.
