@@ -18,7 +18,7 @@ You need JDK 25 and `git` 2.31 or newer. The Gradle wrapper is in the repository
 
 detekt 1.23 does not run when Gradle itself runs on JDK 25. For `detekt` and `check`, let `JAVA_HOME` point to JDK 21; the code is still compiled and tested with JDK 25, which Gradle finds among the installed JDKs or downloads.
 
-To build a release, check out its tag first. The project is Kotlin with Clikt (command line), kaml (YAML), kotlinx.serialization (JSON), JGit (blobs and blame), Apache POI (Excel) and kotlinx.html (HTML). Tests use JUnit 5, AssertJ and ArchUnit; there is no mocking library.
+To build a release, check out its tag first. The project is Kotlin with Clikt (command line), kaml (YAML), kotlinx.serialization (JSON), JGit (blobs and blame) and Apache POI (Excel). The pages of the HTML report are in `report-ui/`: TypeScript and Vue, AG Grid, ECharts and Cytoscape, built with Vite. Tests use JUnit 5, AssertJ and ArchUnit; there is no mocking library.
 
 ## Tests
 
@@ -36,7 +36,19 @@ The tests use **real Git repositories**. `fixtures/TestRepo.kt` creates a reposi
 | legend and documentation | `LegendTest` (every column and every summary field has a line), `DocsColumnsTest` (the column table of the documentation against the registry, and no internal names in the pages) | root |
 | pipeline and facts | the order of steps, a missing input, a failing step, the facts against values by hand, a cache hit and a cache miss give the same output | `pipeline/`, `analyzer/`, root |
 | architecture | the layers, cycles, the steps, the library boundaries, the one place for numbers and time | `ArchitectureTest` |
+| HTML report | the data files against the JSON files, the legend, the trace, the simulation of leaving against the cases of `offboard`; every page and the ways of a reader in a browser | `report-ui/test/`, `report-ui/scripts/` |
 | smoke test | the fat JAR as a process: start, files, exit code | `src/smokeTest` |
+
+## The pages of the HTML report
+
+```
+./gradlew reportUiBuild    # the pages, part of every JAR
+./gradlew reportUiSample   # two reports of a small repository in report-ui/sample/
+./gradlew reportUiTest     # type check and unit tests on them, part of check
+./gradlew reportUiCheck    # opens every page in a browser
+```
+
+Gradle downloads Node, a local one is not needed. The first build needs the network for Node and the packages. `reportUiCheck` needs Chrome or Chromium (`npx playwright-core install chromium` in `report-ui/`) and is not part of `check`; CI runs it.
 
 ## Tests against large repositories
 

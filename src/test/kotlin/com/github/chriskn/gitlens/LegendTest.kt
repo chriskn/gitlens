@@ -117,8 +117,8 @@ class LegendTest {
         ).isEqualTo(0)
 
         assertThat(
-            Files.readString(out.resolve("html/index.html"))
-        ).contains("metrics_legend").contains(Metric.COMMIT_COUNT_TOTAL.description)
+            Files.readString(out.resolve("html/data/metrics_legend.js"))
+        ).contains(Metric.COMMIT_COUNT_TOTAL.description)
         assertThat(Files.size(out.resolve("gitlens_report.xlsx"))).isGreaterThan(0)
         java.util.zip.ZipFile(out.resolve("gitlens_report.xlsx").toFile()).use { zip ->
             val workbook = String(zip.getInputStream(zip.getEntry("xl/workbook.xml")).readBytes(), Charsets.UTF_8)

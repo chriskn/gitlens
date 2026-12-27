@@ -47,6 +47,7 @@ nav:
   - Reports:
       - Overview: reports/index.md
       - Formats: reports/formats.md
+      - HTML report: reports/html.md
       - Files and columns: reports/files.md
       - Summary: reports/summary.md
       - Legend: reports/legend.md

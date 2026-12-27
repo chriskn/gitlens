@@ -8,6 +8,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 
 ### Added
 
+- **New HTML report:** `-f html` writes nine pages that open without a server: Summary, Risks, Metrics, Coupling, Ownership with a simulation of leaving, Authors, Commits, Work Items and Legend.
 - `insight_features` has `Issue Key Kind` (pull request, ticket or unknown), `Bugfix Commits`, `Commits From Message` and `Commits From Merge`.
 - New table `insight_feature_commits`: the trace from an issue key to its commits.
 - New table `insight_commit_classes`: the trace from a commit to the classes it changed.
@@ -19,6 +20,7 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- The HTML report is a folder (about 15 MB) instead of one file, and the JAR is about 4 MB larger.
 - A commit that names a ticket also belongs to the pull request that brought it in, so `insight_features` lists more keys and some have more commits.
 - A table with more rows than a sheet of Excel holds is cut in the workbook, with a warning.
 

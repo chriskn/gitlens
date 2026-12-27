@@ -16,6 +16,7 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 - **A rule of `check`:** in `CheckRules`; the command only reads the report and prints the outcome.
 - **A step:** in `reader`, `filter`, `index` or `analyzer`. Its keys go to `pipeline/Keys.kt` or the stage object of the analyzer, never into the step class.
 - **An option or a configuration key:** in `Settings` and `SettingsLoader`; an invalid value ends the run with exit code 1. `default-gitlens.yml` and `gitlens.yml.example` change together, and `ExampleConfigTest` checks that they are equal.
+- **A page of the HTML report:** in `report-ui/src/pages`. It computes no metric: a new value is a column or a field of the summary first. A new table needs its name in `report-ui/src/data/tables.ts` and in `scripts/pageData.ts`.
 - **A number in a report:** through `MetricText`. No `String.format` and no `DecimalFormat` for a value of a report.
 - **A time from Git:** a `GitTime`. Every UTC date comes from the time file of the model.
 - **A limit of a run that a reader needs:** in `RunLimits`, not in a description.
@@ -56,6 +57,7 @@ A fact has one place; other pages link to it. A change updates the pages in this
 | a configuration key or its default | [Configuration](../configuration.md), `default-gitlens.yml`, `gitlens.yml.example` |
 | what is read: a filter, a time, a key, the mailmap | [Scope](../scope.md) |
 | names, pseudonyms, the salt, the caches | [Privacy](../privacy.md) |
+| a page of the HTML report | [HTML report](../reports/html.md) |
 | the formats or the folders | [Formats](../reports/formats.md), [Reports](../reports/index.md) |
 | `check`, `diff` or `offboard` | [Check, diff and offboard](../reports/tools.md) |
 | a measurement of time | [Performance](../performance.md) |

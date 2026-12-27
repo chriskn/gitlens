@@ -14,6 +14,7 @@ description: "The checks that every commit of GitLens has to pass: detekt, the c
 | **Coverage, global** | at least 95.6 % of the instructions, 86.8 % of the branches and 98.3 % of the lines are covered by the tests |
 | **Coverage, per package** | at least 80 % of the instructions of every package; the root package (`Main.kt`) is left out |
 | **Architecture test** | the layers, no cycles, the library boundaries, the steps, one place for numbers and time, no calculation in the export |
+| **Pages of the report** | the type check and the tests of `report-ui/` pass; in CI every page opens in a browser without an error, a warning or a request outside its folder |
 | **Smoke test** | the fat JAR starts as a process, writes its files and exits with 0 |
 | **Documentation** | `mkdocs build --strict` passes, `DocsColumnsTest` finds every column in the table of the documentation and no internal name in a page |
 
@@ -32,7 +33,8 @@ The workflows run the same Gradle tasks as the check before a commit.
 |---|---|---|
 | CI | `detekt` | `./gradlew detekt` |
 | CI | `test` | `./gradlew check -x detekt`: tests, coverage gates, architecture test and smoke test |
-| CI | `ci` | passes if `detekt` and `test` passed; the one required check |
+| CI | `report-ui` | `./gradlew reportUiCheck`: the pages of the HTML report in a browser |
+| CI | `ci` | passes if `detekt`, `test` and `report-ui` passed; the one required check |
 | Docs | `build` | `mkdocs build --strict`; on `main` the site is then published |
 | Pull request | `title`, `dependency-review` | the [title of the pull request](contributing.md#pull-requests), new dependencies |
 | Release | `release` | on a tag `v<version>` on `main`: `./gradlew check`, the fat JAR, its checksum, the build provenance and the GitHub release with the notes from the changelog |

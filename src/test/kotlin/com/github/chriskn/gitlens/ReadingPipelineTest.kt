@@ -464,9 +464,9 @@ class ReadingPipelineTest {
 
     // ------------------------------------------------------------------ all formats, all insights, blame
 
-    /** Every file of [dir] as text; a workbook is unzipped, because its text is compressed. */
+    /** Every file of [dir] that a run made, as text; a workbook is unzipped, because its text is compressed. */
     private fun allText(dir: Path): String = Files.walk(dir).use { s ->
-        s.filter { Files.isRegularFile(it) }.map { f ->
+        s.filter { Files.isRegularFile(it) && !isBundled(dir, it) }.map { f ->
             if (f.fileName.toString().endsWith(".xlsx")) {
                 java.util.zip.ZipFile(
                     f.toFile()
@@ -518,7 +518,7 @@ class ReadingPipelineTest {
                 "--blame"
             ).exit
         ).isEqualTo(0)
-        val html = Files.readString(out.resolve("html/index.html"))
+        val html = Files.readString(out.resolve("html/data/classes.js"))
         assertThat(html).contains("Zora Zebra")
         assertThat(allText(out)).contains("Bob Builder")
     }

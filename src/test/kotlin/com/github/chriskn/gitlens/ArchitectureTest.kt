@@ -196,12 +196,6 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `kotlinx html is used only in the HTML report writer`() {
-        noClasses().that().haveNameNotMatching(""".*\.HtmlReportWriter(\$.*)?""")
-            .should().dependOnClassesThat().resideInAPackage("kotlinx.html..").check(classes)
-    }
-
-    @Test
     fun `Clikt is used only in cli and the root`() {
         noClasses().that().resideOutsideOfPackages("..gitlens.cli..", "com.github.chriskn.gitlens")
             .should().dependOnClassesThat().resideInAPackage("com.github.ajalt.clikt..").check(classes)

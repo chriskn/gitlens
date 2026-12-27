@@ -200,7 +200,8 @@ class InsightsCliTest {
     fun `insights appear in the workbook and the html report`(@TempDir dir: Path, @TempDir out: Path) {
         val repo = TestRepo.twoCommits(dir)
         assertThat(run("-i", repo.dir.toString(), "-o", out.toString(), "-f", "xlsx,html")).isEqualTo(0)
-        assertThat(text(out.resolve("html/index.html"))).contains("insight_churn_size", "insight_bugfix_storms")
+        assertThat(text(out.resolve("html/index.html"))).contains("data/insight_churn_size.js")
+        assertThat(text(out.resolve("html/data/insight_churn_size.js"))).contains("\"available\":true", "a.Invoice")
         org.apache.poi.xssf.usermodel.XSSFWorkbook(Files.newInputStream(out.resolve("gitlens_report.xlsx"))).use { wb ->
             assertThat(
                 (0 until wb.numberOfSheets).map {

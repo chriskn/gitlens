@@ -1,0 +1,12 @@
+[
+  { "name": "the author with the most files leaves", "coverage": 0.5, "removed": ["ann"],
+    "files": { "1": ["ann"], "2": ["ann", "bob"], "3": ["bob"] }, "affected": ["1", "2"], "orphaned": ["1"], "before": 2, "after": 1 },
+  { "name": "a tie goes by name", "coverage": 0.5, "removed": ["zoe"],
+    "files": { "1": ["ann"], "2": ["zoe"], "3": ["ann", "zoe"], "4": ["bob"] }, "affected": ["2", "3"], "orphaned": ["2"], "before": 2, "after": 1 },
+  { "name": "everybody leaves", "coverage": 0.5, "removed": ["ann", "bob"],
+    "files": { "1": ["ann"], "2": ["bob"] }, "affected": ["1", "2"], "orphaned": ["1", "2"], "before": 2, "after": 0 },
+  { "name": "nobody leaves", "coverage": 0.5, "removed": [],
+    "files": { "1": ["ann"], "2": ["bob"], "3": ["cem"], "4": ["dan"] }, "affected": [], "orphaned": [], "before": 3, "after": 3 },
+  { "name": "a high coverage ends early", "coverage": 1.0, "removed": ["bob"],
+    "files": { "1": ["ann"], "2": ["ann"], "3": ["ann", "bob"] }, "affected": ["3"], "orphaned": [], "before": 1, "after": 1 }
+]

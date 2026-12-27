@@ -92,13 +92,20 @@ class FatJarSmokeTest {
         assertThat(files.keys).contains(
             "csv/gitlens_classes.csv", "json/gitlens_classes.json", "csv/gitlens_packages.csv",
             "json/gitlens_summary.json", "csv/gitlens_metrics_legend.csv", "csv/gitlens_insight_ownership_doa.csv",
-            "json/gitlens_insight_churn_size.json", "gitlens_report.xlsx", "html/index.html"
+            "json/gitlens_insight_churn_size.json", "gitlens_report.xlsx", "html/index.html", "html/work-items.html",
+            "html/assets/index.js", "html/assets/NOTICE", "html/data/classes.js", "html/data/trace.js"
         )
         assertThat(files.values.filter { it.length() == 0L }).isEmpty()
         assertThat(
             files.getValue("gitlens_report.xlsx").readBytes().take(2)
         ).containsExactly('P'.code.toByte(), 'K'.code.toByte())
-        assertThat(files.getValue("html/index.html").readText()).contains("<html")
+        assertThat(files.getValue("html/index.html").readText()).contains("<title>Summary - GitLens</title>")
+        // every file that a page names is in the folder
+        val pages = files.filterKeys { it.startsWith("html/") && it.endsWith(".html") }
+        assertThat(pages).hasSize(9)
+        val named = Regex("(?:src|href)=\"((?:data|assets)/[^\"]+)\"")
+        val used = pages.values.flatMap { page -> named.findAll(page.readText()).map { "html/" + it.groupValues[1] } }
+        assertThat(files.keys).containsAll(used)
     }
 
     @Test

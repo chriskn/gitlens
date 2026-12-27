@@ -1,0 +1,34 @@
+{
+  "name": "gitlens-report-ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "test": "vitest run",
+    "smoke": "tsx scripts/smoke.ts",
+    "clicks": "tsx scripts/clicks.ts",
+    "browser": "npm run smoke && npm run clicks",
+    "typecheck": "vue-tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@lucide/vue": "1.96.0",
+    "ag-grid-community": "37.0.0",
+    "ag-grid-vue3": "37.0.0",
+    "cytoscape": "3.35.1",
+    "cytoscape-fcose": "2.2.0",
+    "echarts": "6.1.0",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-vue": "6.1.2",
+    "playwright-core": "1.66.1",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vite": "8.4.5",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.4"
+  }
+}
