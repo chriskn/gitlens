@@ -91,6 +91,12 @@ insights:
     refactorAbove: 7.0
     superviseAbove: 4.0
 
+links:                         # addresses for the HTML report, http or https; without one a value is plain text
+  commit: null                 # for example https://github.com/owner/repo/commit/{sha}
+  issueKeys: []                # the first pattern that matches a key gives its address; {key} is the key, {number} its digits
+  #  - pattern: '^SHOP-\d+$'
+  #    url: 'https://tracker.example.org/browse/{key}'
+
 anonymize:
   mode: pseudonymize           # pseudonymize | role-only | off
   saltFile: ~/.gitlens/salt

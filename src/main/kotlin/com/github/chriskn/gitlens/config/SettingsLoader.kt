@@ -68,7 +68,7 @@ object SettingsLoader {
             else -> throw ConfigException(
                 listOf(
                     "$name: the top level must be a map with the keys analysis, filters, " +
-                        "changeCoupling, insights and anonymize."
+                        "changeCoupling, insights, links and anonymize."
                 )
             )
         }

@@ -73,6 +73,27 @@ The patterns are neutral on purpose. Put the keys and words of your project into
 
 The weights and limits of the heuristics are own choices, not results of a study. [Design decisions](metrics/design-decisions.md) says which. The limits that a run applied are listed in its HTML report and in the summary sheet of the workbook.
 
+## links
+
+Addresses that the HTML report puts behind a commit and an issue key. Nothing is taken from the remote of the repository; without an address the value is plain text.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `commit` | none | the address of a commit, with `{sha}` for the full SHA: `https://github.com/owner/repo/commit/{sha}` |
+| `issueKeys` | `[]` | a list of `pattern` and `url`. The first pattern that matches a key gives its address, with `{key}` for the key or `{number}` for its digits |
+
+```yaml
+links:
+  commit: https://github.com/owner/repo/commit/{sha}
+  issueKeys:
+    - pattern: '^SHOP-\d+$'
+      url: 'https://tracker.example.org/browse/{key}'
+    - pattern: '^#\d+$'
+      url: 'https://github.com/owner/repo/issues/{number}'
+```
+
+An address has to start with `http://` or `https://` and hold its placeholder and no other, and the pattern has to be a valid regular expression; anything else ends the run with exit code 1. The addresses are part of `Config` in the summary.
+
 ## anonymize
 
 | Key | Default | Meaning |

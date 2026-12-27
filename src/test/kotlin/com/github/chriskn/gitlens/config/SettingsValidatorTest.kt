@@ -237,4 +237,36 @@ class SettingsValidatorTest {
         )
         assertThat(errors(broken)).hasSize(4)
     }
+
+    // ------------------------------------------------------------------ links
+
+    private fun links(commit: String? = null, vararg keys: IssueKeyLink) =
+        SettingsLoader.validate(SettingsLoader.defaults().copy(links = LinkSettings(commit, keys.toList())))
+
+    @Test
+    fun `addresses with their placeholder are valid`() {
+        assertThat(links()).isEmpty()
+        assertThat(links("https://github.com/owner/repo/commit/{sha}")).isEmpty()
+        assertThat(
+            links(
+                null,
+                IssueKeyLink("^A-\\d+$", "http://tracker.example.org:8080/browse/{key}"),
+                IssueKeyLink("#", "https://example.org/{number}?q={key}")
+            )
+        ).isEmpty()
+    }
+
+    @Test
+    fun `an address of another scheme, without its placeholder or with a foreign one is an error`() {
+        assertThat(links("javascript:alert('{sha}')").first()).startsWith("links.commit: must be an address")
+        assertThat(links("ftp://example.org/{sha}").single()).startsWith("links.commit: must be an address")
+        assertThat(links("https://example.org/\"{sha}").single()).startsWith("links.commit: must be an address")
+        assertThat(links("https://{sha}").single()).startsWith("links.commit: must be an address")
+        assertThat(links("https://example.org/").single()).startsWith("links.commit: must hold {sha}")
+        assertThat(links("https://example.org/{sha}/{key}").single()).startsWith("links.commit: must hold {sha}")
+        assertThat(links(null, IssueKeyLink("(", "https://example.org/{key}")).single())
+            .startsWith("links.issueKeys[0].pattern:")
+        assertThat(links(null, IssueKeyLink("A", "https://example.org/{sha}")).single())
+            .startsWith("links.issueKeys[0].url: must hold {key} or {number}")
+    }
 }

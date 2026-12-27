@@ -32,6 +32,7 @@ The pseudonym is an HMAC with a salt. The salt is created once in `~/.gitlens/sa
 
 - **`gitlens scan` and `gitlens suggest-mailmap`** show the authors as they appear in the repository. They help you to clean the `.mailmap`; their output is for you and not for a report.
 - **`--write-mapping`** writes `gitlens_anon_mapping.csv` (pseudonym, name, e-mail address) into the output folder itself, not into `csv/`, `json/` or `html/`, so that a format folder that you pass on never holds a real name.
+- **`links` in the configuration** is written into the summary as you set it. An address can name your tracker or your repository, and with it your organisation.
 - **`--anonymize off`** writes real names everywhere.
 
 ## Offboarding
