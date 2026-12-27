@@ -1,4 +1,4 @@
-# GitLens
+# <img src="docs/assets/logo.svg" alt="" height="48" align="absmiddle"> GitLens
 
 GitLens reads the history of a local Git repository and reports how often, by whom and together with what every file, class and package changed. The tables are written as CSV, JSON, Excel and HTML, and they join with the output of [jarlens](https://github.com/chriskn/jarlens), its sister tool for the code itself.
 

@@ -26,7 +26,7 @@ val assertjVersion = "3.27.7"
 val detektVersion = "1.23.7" // detekt-formatting; must equal the version of the detekt plugin above
 
 group = "com.github.chriskn"
-version = "0.3.1"
+version = "0.4.0"
 
 java {
     toolchain {

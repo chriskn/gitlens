@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="305 315 790 790" role="img" aria-label="GitLens">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="315" y1="635" x2="1085" y2="785">
+      <stop offset="0" stop-color="#e8850c"/>
+      <stop offset="0.4" stop-color="#e8640f"/>
+      <stop offset="0.75" stop-color="#dd4420"/>
+      <stop offset="1" stop-color="#c92a3a"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#g)" stroke-width="27" stroke-linejoin="round">
+    <!-- lens -->
+    <circle cx="700" cy="710" r="371.5"/>
+    <circle cx="700" cy="710" r="321.5"/>
+    <!-- git branches in the glass -->
+    <g stroke-width="48">
+      <circle cx="700" cy="510" r="54"/>
+      <circle cx="525" cy="620" r="54"/>
+      <circle cx="875" cy="620" r="54"/>
+      <path d="M700 564V1031M525 674C525 780 600 830 700 830M875 674C875 800 800 900 700 900"/>
+    </g>
+  </g>
+</svg>
