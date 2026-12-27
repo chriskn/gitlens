@@ -93,6 +93,10 @@ object GitCli {
             "-c",
             "core.attributesFile=",
             "-c",
+            "core.commitGraph=true",
+            "-c",
+            "diff.algorithm=default",
+            "-c",
             // A bare repository has no .mailmap in a working tree; the one of its HEAD counts.
             "mailmap.blob=" + if (isBare(repo)) BARE_MAILMAP else "",
             "--no-pager"
