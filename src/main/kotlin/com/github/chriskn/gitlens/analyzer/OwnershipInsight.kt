@@ -51,11 +51,8 @@ fun blameByAuthor(
  * in the read period. `minor_contributors_blame`: authors with less than `insights.ownership.majorCutoff` of the blame
  * lines (Bird et al. count commits, hence the suffix); only given for a blamed file.
  */
-class OwnershipInsight(private val settings: Settings, commits: List<HistoryCommit>, private val windowEnd: LocalDate) {
+class OwnershipInsight(private val settings: Settings, windowEnd: LocalDate) {
 
-    private val lastCommitOf: Map<Identity, LocalDate> = commits.groupBy {
-        it.author
-    }.mapValues { (_, c) -> c.maxOf { it.authored.utcDate() } }
     private val inactiveBefore: LocalDate = settings.typed.mainAuthorInactivePeriod.before(windowEnd)
 
     private class Doa(val author: Identity, val value: Double)
@@ -65,6 +62,7 @@ class OwnershipInsight(private val settings: Settings, commits: List<HistoryComm
         facts: Facts,
         blame: Map<String, Map<Identity, Int>>?
     ): OwnershipInsightResult {
+        val lastCommitOf = facts.authors.associate { it.author to it.lastCommit }
         val rows = ArrayList<OwnershipRow>()
         val owners = HashMap<String, Set<Identity>>()
         val withHistory = HashSet<String>()

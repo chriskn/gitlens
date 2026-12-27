@@ -63,7 +63,7 @@ class OwnershipInsightTest {
             settings,
             end
         )
-        return OwnershipInsight(s, commits, end).analyze(elements, history, blame)
+        return OwnershipInsight(s, end).analyze(elements, history, blame)
     }
 
     // ------------------------------------------------------------------ DoA
@@ -269,7 +269,7 @@ class OwnershipInsightTest {
             settings,
             end
         )
-        val ownership = OwnershipInsight(settings, commits, end).analyze(
+        val ownership = OwnershipInsight(settings, end).analyze(
             files.map {
                 OwnershipElement(it.classFqn, "p", it.path)
             },

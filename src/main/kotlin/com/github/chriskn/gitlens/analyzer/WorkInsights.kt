@@ -131,10 +131,9 @@ class FeaturesInsight(private val ctx: WorkContext) {
 
 /** `authors`: first and last commit, number of commits and of classes per author. */
 class AuthorsInsight(private val ctx: WorkContext) {
-    fun analyze(): List<AuthorRow> = ctx.facts.commits.groupBy { it.commit.author }.map { (author, commits) ->
-        val dates = commits.map { it.commit.authored.utcDate() }
-        val classes = commits.flatMap { it.classes }.map { it.path }.toSet()
-        AuthorRow(author.name, dates.min(), dates.max(), commits.size, classes.size)
+    fun analyze(): List<AuthorRow> = ctx.facts.authors.map { a ->
+        val classes = a.commits.flatMap { it.classes }.map { it.path }.toSet()
+        AuthorRow(a.author.name, a.firstCommit, a.lastCommit, a.commits.size, classes.size)
     }
 }
 
@@ -188,10 +187,10 @@ class AuthorGraphsInsight(private val ctx: WorkContext, private val paths: Colle
         return counted.map { (pair, shas) -> CrossOwnerRow(pair.first.name, pair.second.name, shas.size) }
     }
 
-    fun lateNight(): List<LateNightRow> = ctx.facts.commits.groupBy { it.commit.author }.map { (author, commits) ->
-        val late = commits.count { it.lateNight }
-        val weekend = commits.count { it.weekend }
-        LateNightRow(author.name, commits.size, late, late.toDouble() / commits.size, weekend)
+    fun lateNight(): List<LateNightRow> = ctx.facts.authors.map { a ->
+        val late = a.commits.count { it.lateNight }
+        val weekend = a.commits.count { it.weekend }
+        LateNightRow(a.author.name, a.commits.size, late, late.toDouble() / a.commits.size, weekend)
     }
 
     private companion object {

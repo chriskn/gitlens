@@ -83,7 +83,6 @@ class ClassAndPackageMetricsTest {
     ) =
         ClassMetricsAnalyzer(
             SettingsLoader.load(yaml, "gitlens.yml"),
-            commits,
             LocalDate.parse(end)
         ).analyze(files, facts(commits, files, end))
 

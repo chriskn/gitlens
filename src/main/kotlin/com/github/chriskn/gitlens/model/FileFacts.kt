@@ -82,6 +82,14 @@ data class CommitFact(
     val classes: List<SourceFile>,
 )
 
+/** The filtered commits of one author, in the order of the history; the dates are UTC author dates. */
+data class AuthorFacts(
+    val author: Identity,
+    val commits: List<CommitFact>,
+    val firstCommit: LocalDate,
+    val lastCommit: LocalDate,
+)
+
 /** The facts of a run: for every file of the analysed commit, for every package and for the commits. */
 class Facts(
     private val byPath: Map<String, FileFacts>,
@@ -89,6 +97,7 @@ class Facts(
     /** Every filtered commit, in the order of the history. */
     val commits: List<CommitFact>,
     val commitTotals: CommitFacts,
+    val authors: List<AuthorFacts>,
 ) {
     val paths: Set<String> get() = byPath.keys
 

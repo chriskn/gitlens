@@ -1,6 +1,7 @@
 package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.Settings
+import com.github.chriskn.gitlens.model.AuthorFacts
 import com.github.chriskn.gitlens.model.AuthorStats
 import com.github.chriskn.gitlens.model.CommitFact
 import com.github.chriskn.gitlens.model.CommitFacts
@@ -49,7 +50,7 @@ object FactsBuilder {
         }
         val classes = classesByCommit(files, byPath)
         val commitFacts = commits.map { commitFact(it, classes[it.sha].orEmpty(), settings) }
-        return Facts(byPath, packages, commitFacts, totals(commitFacts))
+        return Facts(byPath, packages, commitFacts, totals(commitFacts), authorFacts(commitFacts))
     }
 
     /** For every commit the classes it changed, along their renames. */
@@ -80,6 +81,12 @@ object FactsBuilder {
             classes = classes,
         )
     }
+
+    private fun authorFacts(commits: List<CommitFact>): List<AuthorFacts> =
+        commits.groupBy { it.commit.author }.map { (author, own) ->
+            val dates = own.map { it.commit.authored.utcDate() }
+            AuthorFacts(author, own, dates.min(), dates.max())
+        }
 
     private fun totals(commits: List<CommitFact>) = CommitFacts(
         count = commits.size,

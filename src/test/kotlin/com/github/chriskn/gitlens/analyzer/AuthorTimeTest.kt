@@ -59,7 +59,7 @@ class AuthorTimeTest {
     fun `a person is active by the author date of the commits`() {
         val commits = listOf(rebased, recent)
 
-        val row = ClassMetricsAnalyzer(settings, commits, end).analyze(listOf(file), facts(commits)).single()
+        val row = ClassMetricsAnalyzer(settings, end).analyze(listOf(file), facts(commits)).single()
 
         assertThat(row.activeAuthorsRatio).isCloseTo(0.5, within(1e-9))
     }
@@ -68,7 +68,7 @@ class AuthorTimeTest {
     fun `a main author is inactive by the author date of the commits`() {
         val commits = listOf(rebased)
 
-        val row = OwnershipInsight(settings, commits, end)
+        val row = OwnershipInsight(settings, end)
             .analyze(listOf(OwnershipElement("p.A", "p", file.path)), facts(commits), null).rows.single()
 
         assertThat(row.mainAuthorInactive).isTrue()

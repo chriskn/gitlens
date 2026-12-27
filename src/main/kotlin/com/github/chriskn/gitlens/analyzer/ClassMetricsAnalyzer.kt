@@ -4,7 +4,6 @@ import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.Facts
 import com.github.chriskn.gitlens.model.FileFacts
-import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.SourceFile
 import java.time.LocalDate
@@ -12,12 +11,12 @@ import java.time.LocalDate
 /**
  * The people who committed in the last `analysis.activeAuthorPeriod` before the end of the period.
  */
-class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd: LocalDate) {
+class ActiveAuthors(settings: Settings, facts: Facts, windowEnd: LocalDate) {
     private val active: Set<Identity>
 
     init {
         val from = settings.typed.activeAuthorPeriod.before(windowEnd)
-        active = commits.filter { !it.authored.utcDate().isBefore(from) }.map { it.author }.toSet()
+        active = facts.authors.filter { !it.lastCommit.isBefore(from) }.map { it.author }.toSet()
     }
 
     fun ratio(authors: Collection<Identity>): Double? =
@@ -29,17 +28,16 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
  * that was read.
  */
 class ClassMetricsAnalyzer(
-    settings: Settings,
-    commits: List<HistoryCommit>,
-    windowEnd: LocalDate
+    private val settings: Settings,
+    private val windowEnd: LocalDate
 ) {
 
-    private val activeAuthors = ActiveAuthors(settings, commits, windowEnd)
+    fun analyze(files: List<SourceFile>, facts: Facts): List<ClassRow> {
+        val activeAuthors = ActiveAuthors(settings, facts, windowEnd)
+        return files.map { row(it, facts[it.path], activeAuthors) }
+    }
 
-    fun analyze(files: List<SourceFile>, facts: Facts): List<ClassRow> =
-        files.map { row(it, facts[it.path]) }
-
-    private fun row(file: SourceFile, f: FileFacts): ClassRow {
+    private fun row(file: SourceFile, f: FileFacts, activeAuthors: ActiveAuthors): ClassRow {
         val stats = f.authors
         return ClassRow(
             classFqn = file.classFqn,
