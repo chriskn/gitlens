@@ -14,6 +14,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
 import java.time.Instant
+import java.time.LocalDate
 
 /** Change Coupling on small histories whose pairs were counted by hand. */
 class CouplingAnalyzerTest {
@@ -61,8 +62,9 @@ class CouplingAnalyzerTest {
                     } + other
                     ).toSet()
             ),
-            settings.filters.maxFilesPerCommit,
-            emptyList()
+            commits,
+            settings,
+            LocalDate.parse("2026-03-31")
         )
         return CouplingAnalyzer(settings).analyze(commits, files, other, facts)
     }

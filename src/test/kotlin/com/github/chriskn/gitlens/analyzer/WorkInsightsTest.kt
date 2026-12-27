@@ -61,8 +61,9 @@ class WorkInsightsTest {
                 commits.sortedByDescending { it.committed.instant },
                 files.map { it.path }.toSet() + extraPaths
             ),
-            50,
-            emptyList()
+            commits,
+            settings,
+            end
         )
         return WorkContext(settings, commits, files, history, end)
     }

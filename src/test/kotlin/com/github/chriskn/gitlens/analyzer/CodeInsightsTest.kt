@@ -40,8 +40,9 @@ class CodeInsightsTest {
         FactsBuilder.build(
             files,
             FileHistory.build(commits.sortedByDescending { it.committed.instant }, files.map { it.path }.toSet()),
-            50,
-            emptyList()
+            commits,
+            settings,
+            end
         )
 
     // ------------------------------------------------------------------ churn_size

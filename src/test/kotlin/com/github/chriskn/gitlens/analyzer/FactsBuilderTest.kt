@@ -1,5 +1,6 @@
 package com.github.chriskn.gitlens.analyzer
 
+import com.github.chriskn.gitlens.config.SettingsLoader
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.FileChange
 import com.github.chriskn.gitlens.model.GitTime
@@ -64,8 +65,9 @@ class FactsBuilderTest {
         FactsBuilder.build(
             files,
             FileHistory.build(commits, files.map { it.path }.toSet() + others),
-            limit,
-            emptyList()
+            commits,
+            SettingsLoader.load("filters:\n  maxFilesPerCommit: $limit\n", "gitlens.yml"),
+            LocalDate.parse("2026-03-31")
         )
 
     @Test
@@ -84,6 +86,10 @@ class FactsBuilderTest {
         assertThat(f.linesDeleted).isEqualTo(1)
         assertThat(f.linesChurned).isEqualTo(16)
         assertThat(f.bugfixCommits).isEqualTo(1)
+        assertThat(f.bugfixes.map { it.sha }).containsExactly("c2")
+        assertThat(f.bugfixRatio).isEqualTo(0.25)
+        assertThat(f.daysSinceFirstCommit).isEqualTo(30)
+        assertThat(f.daysSinceLastChange).isEqualTo(27)
         assertThat(f.firstChange).isEqualTo(LocalDate.parse("2026-03-01"))
         assertThat(f.lastChange).isEqualTo(LocalDate.parse("2026-03-04"))
         assertThat(
@@ -163,6 +169,8 @@ class FactsBuilderTest {
 
         assertThat(facts["Empty.java"].commitCount).isEqualTo(0)
         assertThat(facts["Empty.java"].firstChange).isNull()
+        assertThat(facts["Empty.java"].bugfixRatio).isNull()
+        assertThat(facts["Empty.java"].daysSinceLastChange).isNull()
         assertThat(facts["Empty.java"].authors.mainAuthor).isNull()
         assertThat(facts["conf.yml"].commitCount).isEqualTo(1)
         assertThat(facts["unknown"].commitCount).isEqualTo(0)

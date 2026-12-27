@@ -26,12 +26,12 @@ class ActiveAuthors(settings: Settings, commits: List<HistoryCommit>, windowEnd:
 
 /**
  * The columns of `gitlens_classes` for the source files of the analysed commit. All values are relative to the period
- * that was read. Days count from [windowEnd] (UTC dates), not from the clock.
+ * that was read.
  */
 class ClassMetricsAnalyzer(
     settings: Settings,
-    private val commits: List<HistoryCommit>,
-    private val windowEnd: LocalDate
+    commits: List<HistoryCommit>,
+    windowEnd: LocalDate
 ) {
 
     private val activeAuthors = ActiveAuthors(settings, commits, windowEnd)
@@ -50,9 +50,9 @@ class ClassMetricsAnalyzer(
             linesDeleted = f.linesDeleted,
             linesChurned = f.linesChurned,
             bugfixCommitCount = f.bugfixCommits,
-            bugfixRatio = if (f.commitCount == 0) null else f.bugfixCommits.toDouble() / f.commitCount,
-            daysSinceFirstCommit = f.firstChange?.let { daysBefore(it, windowEnd) },
-            daysSinceLastChange = f.lastChange?.let { daysBefore(it, windowEnd) },
+            bugfixRatio = f.bugfixRatio,
+            daysSinceFirstCommit = f.daysSinceFirstCommit,
+            daysSinceLastChange = f.daysSinceLastChange,
             distinctAuthorsTotal = stats.distinctAuthors,
             mainAuthor = stats.mainAuthor?.name,
             ownershipRatio = stats.ownershipRatio,

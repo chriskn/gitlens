@@ -44,7 +44,13 @@ class ClockSkewTest {
     /** Newest first as the walk lists them: the tip, then its parent. */
     private val commits = listOf(tip, skewed)
 
-    private val facts = FactsBuilder.build(listOf(file), FileHistory.build(commits, setOf("A.java")), 50, commits)
+    private val facts = FactsBuilder.build(
+        listOf(file),
+        FileHistory.build(commits, setOf("A.java")),
+        commits,
+        settings,
+        end
+    )
 
     @Test
     fun `the days since the last change are never negative`() {

@@ -19,9 +19,16 @@ data class FileFacts(
     val linesAdded: Long,
     val linesDeleted: Long,
     val linesChurned: Long,
+    /** The bug fixes among [commitsChronological]; their number is [bugfixCommits]. */
+    val bugfixes: List<HistoryCommit>,
     val bugfixCommits: Int,
+    /** The fixes divided by the commits; null without a commit. */
+    val bugfixRatio: Double?,
     val firstChange: LocalDate?,
     val lastChange: LocalDate?,
+    /** The days from the first and the last change to the end of the read period, never below 0. */
+    val daysSinceFirstCommit: Int?,
+    val daysSinceLastChange: Int?,
     val authors: AuthorStats,
     /** The shas of the commits that touch the file and have at most `filters.maxFilesPerCommit` files. */
     val couplingCommits: Set<String>,
@@ -67,7 +74,9 @@ object FileFactsFactory {
         commitsChronological = emptyList(),
         changeDates = emptyList(),
         commitCount = 0,
-        linesAdded = 0, linesDeleted = 0, linesChurned = 0, bugfixCommits = 0, firstChange = null, lastChange = null,
+        linesAdded = 0, linesDeleted = 0, linesChurned = 0,
+        bugfixes = emptyList(), bugfixCommits = 0, bugfixRatio = null,
+        firstChange = null, lastChange = null, daysSinceFirstCommit = null, daysSinceLastChange = null,
         authors = AuthorStats.of(emptyList()), couplingCommits = emptySet(),
     )
 }

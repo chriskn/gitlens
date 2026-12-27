@@ -50,8 +50,9 @@ class AuthorTimeTest {
     private fun facts(commits: List<HistoryCommit>) = FactsBuilder.build(
         listOf(file),
         FileHistory.build(commits.sortedByDescending { it.committed.instant }, setOf(file.path)),
-        50,
-        commits
+        commits,
+        settings,
+        end
     )
 
     @Test
