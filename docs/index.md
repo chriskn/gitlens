@@ -7,9 +7,6 @@ description: "GitLens reads the Git history of a local repository and reports ho
 
 GitLens reads the history of a local Git repository and writes tables about it: per file, class and package how often and by whom it changed, which files change together, who owns them, and where the history looks risky. It runs from the command line, only reads the repository, and writes CSV, JSON, Excel and HTML.
 
-!!! warning
-    GitLens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on multiple repositories. There is no guarantee of any kind.
-
 ## What it answers
 
 - **Where does the code change most**, and how recently? Commits, lines churned, age and idle time per class and package.
@@ -30,3 +27,9 @@ GitLens reads the history of a local Git repository and writes tables about it: 
 | understand a value, its formula and its source | [Metrics](metrics/index.md) |
 | know what happens to names and e-mail addresses | [Privacy](privacy.md) |
 | change GitLens | [Architecture](architecture/index.md) and [Development](development/contributing.md) |
+
+## Disclaimer
+
+> GitLens is 100 % LLM generated and was reviewed and tested from a product owner perspective. It was checked for correctness and performance on multiple repositories. There is no guarantee of any kind.
+
+GitLens is released under the MIT License.
