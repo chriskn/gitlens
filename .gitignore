@@ -16,7 +16,7 @@ out/
 CLAUDE.md
 .DS_Store
 Thumbs.db
-report/
+/report/
 out-*/
 app-data.json
 *.local.yml
