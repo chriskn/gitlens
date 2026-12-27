@@ -23,7 +23,7 @@ Every value GitLens writes has one entry in a registry: a label, a type, a unit,
 - A **unit** is one of `count`, `lines`, `days`, `ratio` (a quotient), `score` or `none` (keys, names, flags, enumerations).
 - A **ratio** is a decimal with three decimals, never a percentage. It lies between 0 and 1, except `Relative Churn` and `Coordination Gap Ratio`, which can exceed 1.
 - A value is **relative to the read period** unless it says otherwise; see [Scope](../scope.md#the-analysed-commit-and-the-read-period).
-- A **heuristic** is called one. `Commit Risk Score` and `History Risk Score` combine signals with weights that nobody has calibrated; they point at where to look and decide nothing.
+- A **heuristic** is called one. `Commit Risk Score` and `History Risk Score` combine signals with weights that are own choices; they decide nothing. `History Risk Score` was put to the test and is [deprecated](insights.md#history-risk).
 - The same label in two tables can mean two things (`Commits` of a class and of a ticket). The legend gives each table its own text.
 
 ## What GitLens does not measure

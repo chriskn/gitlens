@@ -228,6 +228,40 @@ class SettingsValidatorTest {
         ).isEmpty()
     }
 
+    // ------------------------------------------------------------------ check
+
+    private fun checks(change: (CheckSettings) -> CheckSettings) = errors(defaults.copy(check = change(defaults.check)))
+
+    @Test
+    fun `the smallest Truck Factor is at least 0`() {
+        assertThat(checks { it.copy(minTruckFactor = -1) }.single()).startsWith("check.minTruckFactor:")
+        assertThat(checks { it.copy(minTruckFactor = 0) }).isEmpty()
+    }
+
+    @Test
+    fun `the shares of the check lie between 0 and 1`() {
+        for (share in listOf(-0.1, 1.1, Double.NaN)) {
+            val found = mapOf(
+                "inactiveRatio.warn" to checks { it.copy(inactiveRatio = RatioLimits(share, null)) },
+                "inactiveRatio.fail" to checks { it.copy(inactiveRatio = RatioLimits(null, share)) },
+                "singleAuthorRatio.warn" to checks { it.copy(singleAuthorRatio = RatioWarning(share)) },
+                "refactorRatio.warn" to checks { it.copy(refactorRatio = RatioLimits(share, null)) },
+                "refactorRatio.fail" to checks { it.copy(refactorRatio = RatioLimits(null, share)) },
+            )
+            for ((key, errors) in found) assertThat(errors.single()).startsWith("check.$key:")
+        }
+        assertThat(checks { it.copy(singleAuthorRatio = RatioWarning(null)) }).isEmpty()
+    }
+
+    @Test
+    fun `a share that warns is not above the one that fails`() {
+        assertThat(checks { it.copy(inactiveRatio = RatioLimits(0.4, 0.3)) }.single())
+            .startsWith("check.inactiveRatio: warn")
+        assertThat(checks { it.copy(refactorRatio = RatioLimits(0.4, 0.3)) }.single())
+            .startsWith("check.refactorRatio: warn")
+        assertThat(checks { it.copy(inactiveRatio = RatioLimits(0.3, 0.3)) }).isEmpty()
+    }
+
     // ------------------------------------------------------------------ anonymize
 
     @Test

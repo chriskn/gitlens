@@ -90,7 +90,7 @@ const HELP: HelpBlock[] = [
   { heading: 'What the page shows', text: 'The summary reads from the top down: what was analysed, how the repository works, the checks and the places that stand out. Every tile and list links to the page with the detail.' },
   fixHelp(hasIssueTypes(run)),
   { heading: 'How this repository works', text: 'The same number means something else in a repository that squashes its pull requests and in one that merges them. Read this block before you compare numbers.' },
-  { heading: 'Checks', text: 'The four rules of the check of GitLens with their default limits. The limits are own choices and no result of a study. A rule without data is named as not checked.' },
+  { heading: 'Checks', text: 'The rules of the check of GitLens with the limits of this run. The defaults of the limits are own choices and no result of a study. A rule without a limit is left out, a rule without data is named as not checked.' },
   { heading: 'What stands out', text: 'Each list ranks inside this repository. A place in a list is a reason to look, not a verdict.' }
 ];
 </script>
@@ -122,7 +122,7 @@ const HELP: HelpBlock[] = [
             </tr>
           </tbody>
         </table>
-        <p class="muted small">Default limits of GitLens. A check with limits of its own can come to another result.</p>
+        <p class="muted small">The limits come from the settings of the run, section check.</p>
       </section>
 
       <h2>What stands out</h2>

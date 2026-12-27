@@ -678,7 +678,7 @@ enum class Metric(
         "Offboarding table: the file had an author before and has none after the given authors left"
     ),
 
-    // ---- history risk (beta)
+    // ---- history risk (deprecated)
     REL_CHURN(
         "rel_churn",
         "Relative Churn",
@@ -702,7 +702,8 @@ enum class Metric(
             "Relative Churn, Blame Minor Contributors, 1 / max(1, DoA Author Count), Fractal Value and DoA " +
             "Main Author Inactive with the weights of the run, scaled between the worst and the best class " +
             "of the run, so the value is relative and not comparable between repositories; an empty " +
-            "value counts as 0; beta, the weights are own choices"
+            "value counts as 0; deprecated: a study found that it does not predict later fixes, Churn Size Score " +
+            "does so better"
     ),
     HISTORY_RISK_CLASS(
         "history_risk_class",
@@ -711,7 +712,8 @@ enum class Metric(
         MetricUnit.NONE,
         MetricLevel.CLASS,
         MetricCategory.RISK,
-        "REFACTOR above the refactor limit of the run, SUPERVISE above the supervise limit, otherwise OK"
+        "REFACTOR above the refactor limit of the run, SUPERVISE above the supervise limit, otherwise OK; " +
+            "deprecated like History Risk Score"
     ),
 
     // ---- commits (commit_messages and commit_risk)

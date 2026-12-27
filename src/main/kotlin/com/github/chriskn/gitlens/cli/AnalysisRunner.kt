@@ -31,7 +31,6 @@ import com.github.chriskn.gitlens.filter.patternErrors
 import com.github.chriskn.gitlens.index.IndexSourcesStep
 import com.github.chriskn.gitlens.index.TextFilesStep
 import com.github.chriskn.gitlens.model.AnalysisResult
-import com.github.chriskn.gitlens.model.CheckThresholds
 import com.github.chriskn.gitlens.model.MappingRow
 import com.github.chriskn.gitlens.model.ReportContext
 import com.github.chriskn.gitlens.model.RunParameters
@@ -186,7 +185,7 @@ object AnalysisRunner {
     private fun reportContext(result: AnalysisResult.Success, options: RunOptions, settings: Settings) = ReportContext(
         repository = GitCli.top(options.input).toAbsolutePath().normalize().fileName?.toString().orEmpty(),
         rootPackage = RootPackage.of(result.classes.map { it.packageName }),
-        checks = CheckRules(CheckThresholds()).check(CheckRules.inputOf(result.insights)),
+        checks = CheckRules(settings.check.thresholds()).check(CheckRules.inputOf(result.insights)),
         itemLinks = itemLinks(result, settings.links),
     )
 

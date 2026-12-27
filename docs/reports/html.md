@@ -47,7 +47,7 @@ Ownership counts the files that keep no author when the chosen people leave, and
 
 - Without `--blame` the page Ownership and the history risk say what they need. The other pages are complete.
 - Without issue keys Work Items is empty and names the reason.
-- The checks on the Summary use the default limits. [`gitlens check`](tools.md) with your own limits can come to another result.
+- The checks on the Summary use the limits of the run ([`check` in the configuration](../configuration.md#check)). A rule without a limit is left out.
 
 ## Passing it on
 

@@ -8,28 +8,27 @@ import com.github.chriskn.gitlens.model.CheckThresholds
 import com.github.chriskn.gitlens.model.HistoryRiskClass
 import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.OwnershipFlags
+import com.github.chriskn.gitlens.model.ShareLimits
 
 /**
  * The rules that judge the numbers of a run against limits: one outcome per rule. The Truck Factor fails below its
- * minimum. A share warns above its first limit and fails above the second, if it has one.
+ * minimum. A share warns above its first limit and fails above the second; a rule without a limit has no outcome.
  */
 class CheckRules(private val limits: CheckThresholds) {
 
-    fun check(input: CheckInput): List<CheckOutcome> = listOf(
+    fun check(input: CheckInput): List<CheckOutcome> = listOfNotNull(
         truckFactor(input.truckFactor),
         share(
             CheckRule.INACTIVE_MAIN_AUTHOR,
             input.ownership?.map { it.mainAuthorInactive },
-            limits.warnInactiveRatio,
-            limits.failInactiveRatio
+            limits.inactive
         ),
         share(
             CheckRule.SINGLE_AUTHOR_FILE,
             input.ownership?.map { it.singleAuthorFile },
-            limits.warnSingleAuthorRatio,
-            null
+            limits.singleAuthor
         ),
-        share(CheckRule.HISTORY_RISK, input.refactor, limits.warnRefactorRatio, limits.failRefactorRatio),
+        share(CheckRule.HISTORY_RISK, input.refactor, limits.refactor),
     )
 
     companion object {
@@ -52,14 +51,16 @@ class CheckRules(private val limits: CheckThresholds) {
     }
 
     /** Judges the share of the true [flags]; without a flag there is no share and the rule passes. */
-    private fun share(rule: CheckRule, flags: List<Boolean>?, warn: Double, fail: Double?): CheckOutcome {
-        if (flags == null) return CheckOutcome(rule, CheckResult.SKIPPED, null, warn)
-        val share = if (flags.isEmpty()) null else flags.count { it }.toDouble() / flags.size
+    private fun share(rule: CheckRule, flags: List<Boolean>?, limits: ShareLimits): CheckOutcome? {
+        val (warn, fail) = limits
+        val first = warn ?: fail ?: return null
+        val share = if (flags.isNullOrEmpty()) null else flags.count { it }.toDouble() / flags.size
         return when {
-            share == null -> CheckOutcome(rule, CheckResult.PASSED, null, warn)
+            flags == null -> CheckOutcome(rule, CheckResult.SKIPPED, null, first)
+            share == null -> CheckOutcome(rule, CheckResult.PASSED, null, first)
             fail != null && share > fail -> CheckOutcome(rule, CheckResult.FAILED, share, fail)
-            share > warn -> CheckOutcome(rule, CheckResult.WARNING, share, warn)
-            else -> CheckOutcome(rule, CheckResult.PASSED, share, warn)
+            warn != null && share > warn -> CheckOutcome(rule, CheckResult.WARNING, share, warn)
+            else -> CheckOutcome(rule, CheckResult.PASSED, share, first)
         }
     }
 }

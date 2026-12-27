@@ -13,6 +13,7 @@ data class Settings(
     val filters: FilterSettings,
     val changeCoupling: ChangeCouplingSettings,
     val insights: InsightSettings,
+    val check: CheckSettings,
     val links: LinkSettings,
     val anonymize: AnonymizeSettings,
 ) {
@@ -120,6 +121,20 @@ data class HistoryRiskWeights(
     val fractalValue: Double,
     val mainAuthorInactive: Double,
 )
+
+/** The limits that `gitlens check` and the checks of the HTML report apply to the numbers of a run. */
+@Serializable
+data class CheckSettings(
+    val minTruckFactor: Int,
+    val inactiveRatio: RatioLimits,
+    val singleAuthorRatio: RatioWarning,
+    val refactorRatio: RatioLimits,
+)
+
+/** A share above [warn] is a warning, above [fail] a failure; null is no limit. */
+@Serializable data class RatioLimits(val warn: Double?, val fail: Double?)
+
+@Serializable data class RatioWarning(val warn: Double?)
 
 /** The addresses that the report puts behind a commit and an issue key; nothing is taken from the repository. */
 @Serializable

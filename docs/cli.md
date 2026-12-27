@@ -62,11 +62,13 @@ A duration is counted back from the date of the tip of the branch. When the day 
 
 ### Limits of `check`
 
-| Option | Meaning | Default |
+The limits come from the configuration of the run, section [`check`](configuration.md#check). An option replaces one of them.
+
+| Option | Meaning | Default of the configuration |
 |---|---|---|
 | `--min-truck-factor` | fail below this Truck Factor | 2 |
 | `--warn-inactive-ratio`, `--fail-inactive-ratio` | warn or fail above this share of files whose main author is inactive | 0.15, 0.30 |
-| `--warn-refactor-ratio`, `--fail-refactor-ratio` | warn or fail above this share of classes in the class REFACTOR | 0.20, 0.40 |
+| `--warn-refactor-ratio`, `--fail-refactor-ratio` | warn or fail above this share of classes in the class REFACTOR (deprecated) | none, the rule is off |
 | `--warn-single-author-ratio` | warn above this share of files with one author | 0.20 |
 | `--strict` | treats warnings like failures | off |
 

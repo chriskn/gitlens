@@ -1,14 +1,15 @@
 package com.github.chriskn.gitlens.model
 
-/** The limits of the check rules. The defaults are own choices without a source. */
+/** The limits of the check rules; their defaults are in the configuration. */
 data class CheckThresholds(
-    val minTruckFactor: Int = 2,
-    val failInactiveRatio: Double = 0.30,
-    val warnInactiveRatio: Double = 0.15,
-    val failRefactorRatio: Double = 0.40,
-    val warnRefactorRatio: Double = 0.20,
-    val warnSingleAuthorRatio: Double = 0.20,
+    val minTruckFactor: Int,
+    val inactive: ShareLimits,
+    val singleAuthor: ShareLimits,
+    val refactor: ShareLimits,
 )
+
+/** A share above [warn] is a warning, above [fail] a failure. Null is no limit; without both the rule is off. */
+data class ShareLimits(val warn: Double?, val fail: Double?)
 
 /** The rules that judge a report, in the order in which they are reported. */
 enum class CheckRule(val id: String) {

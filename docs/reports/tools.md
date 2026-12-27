@@ -15,14 +15,16 @@ gitlens check -i out
 
 `check` compares numbers of the report with limits and says which rule failed. Use it as a step of a build, or to see whether a repository is within what you accept.
 
+The limits are those of the run, see [Configuration](../configuration.md#check), so `check` and the Summary of the HTML report give the same result. These are the defaults:
+
 | Rule | Looks at | Warns above | Fails |
 |---|---|---|---|
-| `truck-factor-min` | the Truck Factor of the project | | below `--min-truck-factor` (2) |
+| `truck-factor-min` | the Truck Factor of the project | | below 2 |
 | `inactive-main-author-ratio` | the share of files whose DoA main author is inactive | 15 % | above 30 % |
 | `single-author-file-ratio` | the share of files that one author changed | 20 % | |
-| `history-risk-refactor-ratio` | the share of classes in the class REFACTOR | 20 % | above 40 % |
+| `history-risk-refactor-ratio` | the share of classes in the class REFACTOR; deprecated, off without a limit of your own | | |
 
-The limits are options of `check`, see the [CLI reference](../cli.md#limits-of-check). A share is a number from 0 to 1 (`0.2` for 20 %). `--strict` makes a warning fail as well.
+An option of `check` replaces a limit of the run, see the [CLI reference](../cli.md#limits-of-check). A report of version 0.4 holds no limits and is judged by the defaults. A share is a number from 0 to 1 (`0.2` for 20 %). `--strict` makes a warning fail as well.
 
 ```
 FAIL  [truck-factor-min]  Truck Factor is too low  (actual=1, limit=>= 2)
@@ -30,7 +32,7 @@ WARN  [single-author-file-ratio]  More than 20.0% of the files were changed by o
 1 failure(s), 1 warning(s).
 ```
 
-All four rules need a report from a run with `--blame`. When the report has no ownership or history risk table, the rules are skipped, and the output names them (`(needs a run with --blame)`). A skipped rule is no failure. Exit code 0 means no failure (and, with `--strict`, no warning), 1 a violated limit, 2 an unreadable report.
+All rules need a report from a run with `--blame`. When the report has no ownership or history risk table, the rules are skipped, and the output names them (`(needs a run with --blame)`). A skipped rule is no failure. Exit code 0 means no failure (and, with `--strict`, no warning), 1 a violated limit, 2 an unreadable report.
 
 ## diff
 

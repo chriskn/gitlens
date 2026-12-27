@@ -40,6 +40,10 @@ links:
 changeCoupling:
   minCouplingDegree: 0.7
   minSharedCommits: 2
+check:
+  minTruckFactor: 1
+  singleAuthorRatio: {warn: null}
+  refactorRatio: {fail: 0.75}
 insights:
   issueKeyPatterns: ['\[\[(.+?)\]\]']
 links:
