@@ -19,7 +19,6 @@ The enumeration `Metric` has one entry for every value that a report writes, wit
 |---|---|
 | `id` | the internal name, used by the registry, `--insights` and the tests |
 | `label` | the header in CSV, Excel and HTML; the JSON key is its camel-case form (`key`) |
-| `shortLabel` | an optional shorter header for a narrow column |
 | `type`, `unit` | the type (text, integer, decimal, enum, boolean) and the unit (count, lines, days, ratio, score, none) |
 | `level`, `category` | the object that the value describes and its group |
 | `description` | what the value measures, its formula, its unit and its source |

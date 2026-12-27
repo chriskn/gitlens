@@ -9,7 +9,7 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 
 ## Where to put things
 
-- **A column or a table:** first an entry in `Metric` (label, short label if it is long, type, unit, level, category, description), then the column in `Tables.kt` and the field in the row type under `model`. Append a column; never insert one. The legend follows by itself. Update the table on [Files and columns](../reports/files.md); `DocsColumnsTest` fails until you do.
+- **A column or a table:** first an entry in `Metric` (label, type, unit, level, category, description), then the column in `Tables.kt` and the field in the row type under `model`. Append a column; never insert one. The legend follows by itself. Update the table on [Files and columns](../reports/files.md); `DocsColumnsTest` fails until you do.
 - **An insight:** a class in `analyzer`, a step in `InsightSteps` (with its key in `InsightStage` and its entry in the collecting step), a row class in `model`, a table in `Tables` and in `Tables.all`, entries in `Metric`, the name in `KNOWN_INSIGHTS` and the keys in the configuration.
 - **A value from the history:** in `FileFacts`, `PackageFacts`, `CommitFact` or `AuthorFacts`, built in `FactsBuilder` and `CommitFactsBuilder`, never computed again in an insight. This holds for a count and for what follows from it: a ratio, a number of days, a flag of a commit. Outside `FactsBuilder.kt` no `distinctBy` may stand, and `ArchitectureTest` names the values that only the builders may derive.
 - **A column in a second table:** from the same field. `ComputedOnceTest` compares every column that stands in several tables, `DescriptionTest` computes values again by the words of their description; a new column with a formula gets its line there.
