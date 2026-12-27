@@ -44,11 +44,17 @@ class ClockSkewTest {
     /** Newest first as the walk lists them: the tip, then its parent. */
     private val commits = listOf(tip, skewed)
 
-    private val facts = FactsBuilder.build(listOf(file), FileHistory.build(commits, setOf("A.java")), 50, commits)
+    private val facts = FactsBuilder.build(
+        listOf(file),
+        FileHistory.build(commits, setOf("A.java")),
+        commits,
+        settings,
+        end
+    )
 
     @Test
     fun `the days since the last change are never negative`() {
-        val row = ClassMetricsAnalyzer(settings, commits, end).analyze(listOf(file), facts).single()
+        val row = ClassMetricsAnalyzer(settings, end).analyze(listOf(file), facts).single()
 
         assertThat(row.daysSinceLastChange).isEqualTo(0)
         assertThat(row.daysSinceFirstCommit).isEqualTo(0)
@@ -64,14 +70,14 @@ class ClockSkewTest {
 
     @Test
     fun `an author whose commit is dated after the end of the period is active`() {
-        val row = ClassMetricsAnalyzer(settings, commits, end).analyze(listOf(file), facts).single()
+        val row = ClassMetricsAnalyzer(settings, end).analyze(listOf(file), facts).single()
 
         assertThat(row.activeAuthorsRatio).isCloseTo(1.0, within(1e-9))
     }
 
     @Test
     fun `the creator is the author of the first change in history, not of the oldest date`() {
-        val row = OwnershipInsight(settings, commits, end)
+        val row = OwnershipInsight(settings, end)
             .analyze(listOf(OwnershipElement("p.A", "p", "A.java")), facts, null).rows.single()
 
         assertThat(row.doaMainAuthor).isEqualTo("Ann")

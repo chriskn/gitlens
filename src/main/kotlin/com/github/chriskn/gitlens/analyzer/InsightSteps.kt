@@ -3,7 +3,6 @@ package com.github.chriskn.gitlens.analyzer
 import com.github.chriskn.gitlens.model.InsightResults
 import com.github.chriskn.gitlens.model.WorkInsightResults
 import com.github.chriskn.gitlens.pipeline.BlameStage
-import com.github.chriskn.gitlens.pipeline.FilterStage
 import com.github.chriskn.gitlens.pipeline.IndexStage
 import com.github.chriskn.gitlens.pipeline.ResultKey
 import com.github.chriskn.gitlens.pipeline.Results
@@ -57,7 +56,6 @@ object InsightSteps {
         InsightStage.OWNERSHIP,
         setOf(
             RunInput.SETTINGS,
-            FilterStage.FILTERED,
             WindowStage.WINDOW,
             IndexStage.SOURCES,
             MetricsStage.FACTS,
@@ -69,7 +67,7 @@ object InsightSteps {
         val sourcePaths = files.map { it.path }.toSet()
         val elements = files.map { OwnershipElement(it.classFqn, it.packageName, it.path) } +
             r[BlameStage.TEXT_FILES].keys.filter { it !in sourcePaths }.map { OwnershipElement(it, "", it) }
-        OwnershipInsight(r[RunInput.SETTINGS], r[FilterStage.FILTERED].commits, r[WindowStage.WINDOW].end)
+        OwnershipInsight(r[RunInput.SETTINGS], r[WindowStage.WINDOW].end)
             .analyze(elements, r[MetricsStage.FACTS], r[BlameStage.BLAME_BY_AUTHOR].lines)
     }
 
@@ -89,16 +87,8 @@ object InsightSteps {
     private fun workContext() = InsightStep(
         "WorkContext",
         InsightStage.WORK_CONTEXT,
-        setOf(RunInput.SETTINGS, FilterStage.FILTERED, IndexStage.SOURCES, MetricsStage.FACTS, WindowStage.WINDOW),
-    ) { r ->
-        WorkContext(
-            r[RunInput.SETTINGS],
-            r[FilterStage.FILTERED].commits,
-            r[IndexStage.SOURCES].files,
-            r[MetricsStage.FACTS],
-            r[WindowStage.WINDOW].end
-        )
-    }
+        setOf(RunInput.SETTINGS, MetricsStage.FACTS),
+    ) { r -> WorkContext(r[RunInput.SETTINGS], r[MetricsStage.FACTS]) }
 
     private fun churnBase() = InsightStep(
         "ChurnBase",

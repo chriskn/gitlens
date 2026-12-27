@@ -59,10 +59,11 @@ class OwnershipInsightTest {
                 },
                 elements.map { it.path }.toSet()
             ),
-            50,
-            emptyList()
+            commits,
+            settings,
+            end
         )
-        return OwnershipInsight(s, commits, end).analyze(elements, history, blame)
+        return OwnershipInsight(s, end).analyze(elements, history, blame)
     }
 
     // ------------------------------------------------------------------ DoA
@@ -264,10 +265,11 @@ class OwnershipInsightTest {
                 },
                 files.map { it.path }.toSet()
             ),
-            50,
-            emptyList()
+            commits,
+            settings,
+            end
         )
-        val ownership = OwnershipInsight(settings, commits, end).analyze(
+        val ownership = OwnershipInsight(settings, end).analyze(
             files.map {
                 OwnershipElement(it.classFqn, "p", it.path)
             },
@@ -296,8 +298,9 @@ class OwnershipInsightTest {
         val history = FactsBuilder.build(
             files,
             FileHistory.build(commits, files.map { it.path }.toSet()),
-            50,
-            emptyList()
+            commits,
+            settings,
+            end
         )
         fun classOf(refactorAbove: Double, superviseAbove: Double): Map<String, HistoryRiskClass> {
             val limits = settings.insights.historyRisk.copy(
@@ -320,7 +323,7 @@ class OwnershipInsightTest {
     fun `a single class has the calmest score`() {
         val a = file("A", 10)
         val c = listOf(commit("A.java", ann, "2026-01-01"))
-        val history = FactsBuilder.build(listOf(a), FileHistory.build(c, setOf("A.java")), 50, emptyList())
+        val history = FactsBuilder.build(listOf(a), FileHistory.build(c, setOf("A.java")), c, settings, end)
         val row = HistoryRiskInsight(settings).analyze(listOf(a), history, emptyMap()).single()
         assertThat(row.historyRiskScore).isCloseTo(0.0, within(1e-9))
     }
@@ -361,7 +364,7 @@ class OwnershipInsightTest {
         assertThat(
             HistoryRiskInsight(
                 settings
-            ).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), 50, emptyList()), emptyMap())
+            ).analyze(emptyList(), FactsBuilder.build(emptyList(), emptyMap(), emptyList(), settings, end), emptyMap())
         ).isEmpty()
     }
 

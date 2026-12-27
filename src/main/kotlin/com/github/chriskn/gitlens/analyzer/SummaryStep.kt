@@ -48,7 +48,7 @@ class SummaryStep(
         val insights = results[InsightStage.INSIGHTS]
         val work = insights.work
         val merges = if (settings.filters.ignoreMergeCommits) loaded.history.mergeCommits else 0
-        val commitFacts = results[MetricsStage.FACTS].commits
+        val commitFacts = results[MetricsStage.FACTS].commitTotals
         val ran = setOfNotNull(
             "churn_size".takeIf { insights.churnSize != null },
             "repeat_offenders".takeIf { insights.repeatOffenders != null },

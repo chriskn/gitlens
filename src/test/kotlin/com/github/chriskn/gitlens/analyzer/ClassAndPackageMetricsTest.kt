@@ -65,12 +65,13 @@ class ClassAndPackageMetricsTest {
         10
     )
 
-    private fun facts(commits: List<HistoryCommit>, files: List<SourceFile>) =
+    private fun facts(commits: List<HistoryCommit>, files: List<SourceFile>, end: String = "2026-03-31") =
         FactsBuilder.build(
             files,
             FileHistory.build(commits, files.map { it.path }.toSet()),
-            settings.filters.maxFilesPerCommit,
-            emptyList()
+            commits,
+            settings,
+            LocalDate.parse(end)
         )
 
     /** Newest first, like the reader delivers them. */
@@ -82,9 +83,8 @@ class ClassAndPackageMetricsTest {
     ) =
         ClassMetricsAnalyzer(
             SettingsLoader.load(yaml, "gitlens.yml"),
-            commits,
             LocalDate.parse(end)
-        ).analyze(files, facts(commits, files))
+        ).analyze(files, facts(commits, files, end))
 
     private fun packages(commits: List<HistoryCommit>, files: List<SourceFile>) =
         PackageMetricsAnalyzer().analyze(facts(commits, files))

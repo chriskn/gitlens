@@ -61,10 +61,11 @@ class WorkInsightsTest {
                 commits.sortedByDescending { it.committed.instant },
                 files.map { it.path }.toSet() + extraPaths
             ),
-            50,
-            emptyList()
+            commits,
+            settings,
+            end
         )
-        return WorkContext(settings, commits, files, history, end)
+        return WorkContext(settings, history)
     }
 
     private fun path(name: String, pkg: String = "p") = "src/$pkg/$name.java"

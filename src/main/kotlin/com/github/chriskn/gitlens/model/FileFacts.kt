@@ -19,9 +19,16 @@ data class FileFacts(
     val linesAdded: Long,
     val linesDeleted: Long,
     val linesChurned: Long,
+    /** The bug fixes among [commitsChronological]; their number is [bugfixCommits]. */
+    val bugfixes: List<HistoryCommit>,
     val bugfixCommits: Int,
+    /** The fixes divided by the commits; null without a commit. */
+    val bugfixRatio: Double?,
     val firstChange: LocalDate?,
     val lastChange: LocalDate?,
+    /** The days from the first and the last change to the end of the read period, never below 0. */
+    val daysSinceFirstCommit: Int?,
+    val daysSinceLastChange: Int?,
     val authors: AuthorStats,
     /** The shas of the commits that touch the file and have at most `filters.maxFilesPerCommit` files. */
     val couplingCommits: Set<String>,
@@ -42,17 +49,56 @@ data class PackageFacts(
 
 /**
  * What the filtered commits give for the summary: how many there are, how many fix a bug, how many name a
- * ticket and how many take the ticket of their merge.
+ * ticket, how many take the ticket of their merge and how many have one either way.
  */
 data class CommitFacts(
     val count: Int,
     val bugfixCommits: Int,
     val commitsWithIssueKey: Int,
-    val commitsKeyedByMerge: Int = 0,
+    val commitsKeyedByMerge: Int,
+    val commitsWithKey: Int,
 )
 
-/** The facts of a run: for every file of the analysed commit, for every package and for the commits as a whole. */
-class Facts(private val byPath: Map<String, FileFacts>, val packages: List<PackageFacts>, val commits: CommitFacts) {
+/**
+ * What follows from one filtered commit and the settings of the run, computed once per run. The commit messages, the
+ * risk, the features and the authors read it.
+ */
+data class CommitFact(
+    val commit: HistoryCommit,
+    /** Lines added plus lines deleted over all files of the commit. */
+    val linesChanged: Long,
+    val bugfix: Boolean,
+    /** More files or more lines than `insights.bigBang` allows. */
+    val bigBang: Boolean,
+    /** Written within `insights.lateNightHours` in the author's local time. */
+    val lateNight: Boolean,
+    /** Written on a Saturday or a Sunday in the author's local time. */
+    val weekend: Boolean,
+    /** The message of the commit itself names a key. */
+    val hasOwnKey: Boolean,
+    /** The commit has a key, its own or that of its merge. */
+    val hasKey: Boolean,
+    /** The classes of the analysed commit that the commit changed, along their renames. */
+    val classes: List<SourceFile>,
+)
+
+/** The filtered commits of one author, in the order of the history; the dates are UTC author dates. */
+data class AuthorFacts(
+    val author: Identity,
+    val commits: List<CommitFact>,
+    val firstCommit: LocalDate,
+    val lastCommit: LocalDate,
+)
+
+/** The facts of a run: for every file of the analysed commit, for every package and for the commits. */
+class Facts(
+    private val byPath: Map<String, FileFacts>,
+    val packages: List<PackageFacts>,
+    /** Every filtered commit, in the order of the history. */
+    val commits: List<CommitFact>,
+    val commitTotals: CommitFacts,
+    val authors: List<AuthorFacts>,
+) {
     val paths: Set<String> get() = byPath.keys
 
     /** The facts of [path]; a path without history has facts with no commits. */
@@ -67,7 +113,9 @@ object FileFactsFactory {
         commitsChronological = emptyList(),
         changeDates = emptyList(),
         commitCount = 0,
-        linesAdded = 0, linesDeleted = 0, linesChurned = 0, bugfixCommits = 0, firstChange = null, lastChange = null,
+        linesAdded = 0, linesDeleted = 0, linesChurned = 0,
+        bugfixes = emptyList(), bugfixCommits = 0, bugfixRatio = null,
+        firstChange = null, lastChange = null, daysSinceFirstCommit = null, daysSinceLastChange = null,
         authors = AuthorStats.of(emptyList()), couplingCommits = emptySet(),
     )
 }

@@ -11,7 +11,9 @@ Read [Architecture](../architecture/index.md) and [Quality gates](quality-gates.
 
 - **A column or a table:** first an entry in `Metric` (label, short label if it is long, type, unit, level, category, description), then the column in `Tables.kt` and the field in the row type under `model`. Append a column; never insert one. The legend follows by itself. Update the table on [Files and columns](../reports/files.md); `DocsColumnsTest` fails until you do.
 - **An insight:** a class in `analyzer`, a step in `InsightSteps` (with its key in `InsightStage` and its entry in the collecting step), a row class in `model`, a table in `Tables` and in `Tables.all`, entries in `Metric`, the name in `KNOWN_INSIGHTS` and the keys in the configuration.
-- **A value from the history:** in `FileFacts`, built in `FactsBuilder`, never computed again in an insight. Outside `FactsBuilder.kt` no `distinctBy` may stand.
+- **A value from the history:** in `FileFacts`, `PackageFacts`, `CommitFact` or `AuthorFacts`, built in `FactsBuilder`, never computed again in an insight. This holds for a count and for what follows from it: a ratio, a number of days, a flag of a commit. Outside `FactsBuilder.kt` no `distinctBy` may stand, and `ArchitectureTest` names the values that only the builder may derive.
+- **A column in a second table:** from the same field. `ComputedOnceTest` compares every column that stands in several tables, `DescriptionTest` computes values again by the words of their description; a new column with a formula gets its line there.
+- **A rule of `check`:** in `CheckRules`; the command only reads the report and prints the outcome.
 - **A step:** in `reader`, `filter`, `index` or `analyzer`. Its keys go to `pipeline/Keys.kt` or the stage object of the analyzer, never into the step class.
 - **An option or a configuration key:** in `Settings` and `SettingsLoader`; an invalid value ends the run with exit code 1. `default-gitlens.yml` and `gitlens.yml.example` change together, and `ExampleConfigTest` checks that they are equal.
 - **A number in a report:** through `MetricText`. No `String.format` and no `DecimalFormat` for a value of a report.

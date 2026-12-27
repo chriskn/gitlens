@@ -84,6 +84,36 @@ class ArchitectureTest {
         assertThat(offenders).describedAs("files that call distinctBy outside the FactsBuilder").isEmpty()
     }
 
+    /**
+     * What a fix is, how many days a date is old and which hour is late is decided in the facts builder. An insight
+     * reads the value; the files besides the builder define the function, or read, check and explain the setting.
+     */
+    @Test
+    fun `values of the facts are not derived again`() {
+        val owners = mapOf(
+            Regex("""features\.bugfix""") to setOf("FactsBuilder.kt"),
+            // with a date and an end; the function of the same name of a duration has one argument
+            Regex("""daysBefore\([^,)]*,""") to setOf("FactsBuilder.kt", "FileHistory.kt"),
+            Regex("""lateNightHours""") to setOf(
+                "FactsBuilder.kt",
+                "Settings.kt",
+                "SettingsValidator.kt",
+                "TypedSettings.kt",
+                "RunLimits.kt"
+            ),
+        )
+        for ((derived, allowed) in owners) {
+            val users = Files.walk(Path.of("src/main/kotlin")).use { paths ->
+                paths.filter { it.toString().endsWith(".kt") && codeOf(it).any(derived::containsMatchIn) }
+                    .map { it.fileName.toString() }.toList()
+            }
+            assertThat(users).describedAs("files that match $derived").contains("FactsBuilder.kt").isSubsetOf(allowed)
+        }
+    }
+
+    private fun codeOf(file: Path): List<String> =
+        Files.readAllLines(file).filterNot { it.trim().startsWith("*") || it.trim().startsWith("/") }
+
     /** Every UTC date and every start of a UTC day comes from the time file of the model, never inline. */
     @Test
     fun `the UTC zone is named only in the time file of the model`() {

@@ -7,7 +7,7 @@ description: "The data types of GitLens, the registry of values and how a table 
 
 ## Data
 
-The `model` package holds data and nothing else: `HistoryCommit`, `FileChange`, `Identity`, `SourceFile`, the facts (`FileFacts`, `PackageFacts`, `CommitFacts`), the rows of every table, `Summary`, `AnalysisResult` and the models of a run (the read period, the cached history, the filter result, the source set, the warnings). `GitTime` is the one type for a time from Git.
+The `model` package holds data and nothing else: `HistoryCommit`, `FileChange`, `Identity`, `SourceFile`, the facts (`FileFacts`, `PackageFacts`, `CommitFact` for one commit, `CommitFacts` for all of them, `AuthorFacts`), the limits and outcomes of `check`, the rows of every table, `Summary`, `AnalysisResult` and the models of a run (the read period, the cached history, the filter result, the source set, the warnings). `GitTime` is the one type for a time from Git.
 
 `AnalysisResult` is sealed. A `Success` holds the summary, the rows of the tables and the insights that ran; a `Failure` holds a message and an exit code.
 

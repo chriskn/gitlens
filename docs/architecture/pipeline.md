@@ -30,9 +30,11 @@ Reading, mailmap and pseudonyms are one step, `LoadHistoryStep`, because the sna
 
 `FactsStep` builds, from the filtered commits, the touches of every file along its renames (`FileHistory`) and from them once the `Facts`:
 
-- `FileFacts` per file: distinct commits, dates, lines, bugfixes, the statistics of the authors and the commits for Change Coupling;
+- `FileFacts` per file: distinct commits, dates, lines, bugfixes and their ratio, the days since the first and the last change, the statistics of the authors and the commits for Change Coupling;
 - `PackageFacts`: the union of the commits of its files, not the sum of the classes;
-- `CommitFacts`: the counters for the summary.
+- `CommitFact` per commit: lines, the marks (bugfix, big bang, late night, weekend, key) and the classes it changed;
+- `AuthorFacts` per author: the commits, the first and the last date;
+- `CommitFacts`: the counters over all commits.
 
 Only `FactsBuilder` and `FactsStep` use `FileHistory` and the touches, and only `FactsBuilder` removes duplicate commits. Every metric and every insight reads the facts.
 

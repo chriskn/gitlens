@@ -15,12 +15,11 @@ class ClassRowsStep : Step<List<ClassRow>> {
     override val name = "ClassRows"
     override val produces: ResultKey<List<ClassRow>> = MetricsStage.CLASS_ROWS
     override val needs: Set<ResultKey<*>> =
-        setOf(RunInput.SETTINGS, FilterStage.FILTERED, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS)
+        setOf(RunInput.SETTINGS, WindowStage.WINDOW, IndexStage.SOURCES, MetricsStage.FACTS)
 
     override fun run(results: Results): List<ClassRow> =
         ClassMetricsAnalyzer(
             results[RunInput.SETTINGS],
-            results[FilterStage.FILTERED].commits,
             results[WindowStage.WINDOW].end
         )
             .analyze(results[IndexStage.SOURCES].files, results[MetricsStage.FACTS])
