@@ -4,7 +4,6 @@ import com.github.chriskn.gitlens.config.Settings
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CouplingType
 import com.github.chriskn.gitlens.model.Facts
-import com.github.chriskn.gitlens.model.HistoryCommit
 import com.github.chriskn.gitlens.model.SourceFile
 
 /**
@@ -32,13 +31,12 @@ class CouplingResult(
 class CouplingAnalyzer(private val settings: Settings) {
 
     fun analyze(
-        commits: List<HistoryCommit>,
         files: List<SourceFile>,
         otherPaths: Collection<String>,
         facts: Facts,
     ): CouplingResult {
         val limit = settings.filters.maxFilesPerCommit
-        val excluded = commits.count { it.changes.size > limit }
+        val excluded = facts.commits.count { it.countedFiles > limit }
 
         // element id -> the commits (sha) that touched it
         val packageOf = HashMap<String, String?>()

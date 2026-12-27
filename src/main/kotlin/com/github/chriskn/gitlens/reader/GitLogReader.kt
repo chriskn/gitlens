@@ -24,12 +24,15 @@ data class RawCommit(
     val isMerge: Boolean,
     val message: String,
     val changes: List<FileChange>,
-    /** An offset is beyond what Java can hold (±18:00); [committed] or [authored] then carries the offset 0. */
-    val offsetOutOfRange: Boolean = false,
+    /**
+     * A date is missing or no time, or an offset is beyond what Java can hold (±18:00); see [LogParser] for what
+     * [committed] and [authored] hold then.
+     */
+    val timeNotReadable: Boolean = false,
 )
 
 /** A merge commit with its message: the message names the branch or the pull request that was merged. */
-data class RawMerge(val sha: String, val committedEpoch: Long, val message: String)
+data class RawMerge(val sha: String, val message: String)
 
 /**
  * [commits] are in the order of `git rev-list` (newest committer date first). [totalCommits] and [mergeCommits] count
@@ -40,7 +43,7 @@ data class RawHistory(
     val totalCommits: Int,
     val mergeCommits: Int,
     val shallow: Boolean,
-    val offsetsOutOfRange: Int = 0,
+    val timesNotReadable: Int = 0,
     val renameDetectionSkipped: Boolean = false,
     /**
      * The parents of every commit that the analysed commit reaches, also outside the read period; empty when the
@@ -68,13 +71,13 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         val period = reachable.filter { it.isIn(window) }
         val merges = period.filter { it.isMerge }
         val shas = period.filterNot { ignoreMerges && it.isMerge }.map { it.sha }
-        val chunk = if (shas.isEmpty()) Chunk(emptyList(), false) else readChunks(shas, ignoreMerges, processes)
+        val chunk = if (shas.isEmpty()) Chunk(emptyList(), false) else readChunks(shas, tip, ignoreMerges, processes)
         return RawHistory(
             chunk.commits,
             period.size,
             merges.size,
             GitCli.isShallow(repo),
-            chunk.commits.count { it.offsetOutOfRange },
+            chunk.commits.count { it.timeNotReadable },
             chunk.renameDetectionSkipped,
             if (merges.isEmpty()) emptyMap() else reachable.associate { it.sha to it.parents },
             if (merges.isEmpty()) emptyList() else readMerges(tip, merges.map { it.sha }.toSet()),
@@ -121,7 +124,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
             .lineSequence().filter { it.isNotBlank() }
             .map { line ->
                 val fields = line.trim().split(' ')
-                ListedCommit(fields[1], fields[0].toLong(), fields.drop(2))
+                ListedCommit(fields[1], GitCli.epoch(fields[0]) ?: 0, fields.drop(2))
             }.toList()
 
     /** The merges [wanted] with their messages: no diff, so it is cheap. */
@@ -129,21 +132,21 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         // NUL ends every field and every record: it is the one character a message cannot hold.
         val log = GitCli.run(
             repo,
-            listOf("log", "--merges", "-z", "--encoding=UTF-8", "--no-color", "--format=%H%x00%ct%x00%B", tip)
+            listOf("log", "--merges", "-z", "--encoding=UTF-8", "--no-color", "--format=%H%x00%B", tip)
         )
         return log.split('\u0000').chunked(MERGE_FIELDS)
             .filter { it.size == MERGE_FIELDS && it[0] in wanted }
-            .map { fields -> RawMerge(fields[0], fields[1].toLong(), fields[2]) }
+            .map { fields -> RawMerge(fields[0], fields[1]) }
     }
 
-    private fun readChunks(shas: List<String>, ignoreMerges: Boolean, processes: Int): Chunk {
+    private fun readChunks(shas: List<String>, tip: String, ignoreMerges: Boolean, processes: Int): Chunk {
         val chunkCount = maxOf(1, minOf(processes, (shas.size + minChunk - 1) / minChunk))
         val chunkSize = (shas.size + chunkCount - 1) / chunkCount
         val parts = shas.chunked(chunkSize)
-        if (parts.size == 1) return readChunk(parts[0], ignoreMerges)
+        if (parts.size == 1) return readChunk(parts[0], tip, ignoreMerges)
         val pool = Executors.newFixedThreadPool(parts.size) { r -> Thread(r).apply { isDaemon = true } }
         try {
-            val futures = parts.map { part -> pool.submit(Callable { readChunk(part, ignoreMerges) }) }
+            val futures = parts.map { part -> pool.submit(Callable { readChunk(part, tip, ignoreMerges) }) }
             val chunks = futures.map {
                 try {
                     it.get()
@@ -158,7 +161,11 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
         }
     }
 
-    private fun readChunk(shas: List<String>, ignoreMerges: Boolean): Chunk {
+    /**
+     * The commits [shas] with their changes. The attributes of [tip] say which files are binary, for every commit: not
+     * those of the working tree, which can hold another branch.
+     */
+    private fun readChunk(shas: List<String>, tip: String, ignoreMerges: Boolean): Chunk {
         val args = buildList {
             addAll(
                 listOf(
@@ -177,7 +184,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
             if (!ignoreMerges) add("--diff-merges=first-parent")
             add("--format=$FORMAT")
         }
-        val running = GitCli.start(repo, args)
+        val running = GitCli.start(repo, args, attributesOf = tip)
         val writer = Thread {
             running.process.outputStream.use {
                 it.write(
@@ -207,7 +214,7 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
          */
         const val MIN_CHUNK = 300
 
-        private const val MERGE_FIELDS = 3
+        private const val MERGE_FIELDS = 2
 
         /** Git writes this warning to standard error when `diff.renameLimit` is exceeded. */
         fun renameDetectionSkipped(stderr: String): Boolean = "rename detection was skipped" in stderr
@@ -223,6 +230,9 @@ class GitLogReader(private val repo: Path, private val minChunk: Int = MIN_CHUNK
  * seconds, committer date, parents), the message up to its end marker, the `--raw` entries (status, then one path, or
  * two for a rename) and the same number of `--numstat` entries (counts and path, or counts, an empty path and two
  * paths for a rename).
+ *
+ * Old, converted histories hold commits without a proper date. Such a committer date is 1970, as Git itself lists the
+ * commit, such an author date is the committer date, and an offset beyond ±18:00 counts as UTC.
  */
 object LogParser {
 
@@ -304,36 +314,20 @@ object LogParser {
     }
 
     private fun toCommit(h: List<String>, message: String, changes: List<FileChange>): RawCommit {
-        val offset = offsetSeconds(h[ISO_DATE_INDEX])
-        val authorOffset = offsetSeconds(h[AUTHOR_ISO_INDEX])
+        val committed = CommitTime.of(h[EPOCH_INDEX], h[ISO_DATE_INDEX])
+        val authored = CommitTime.of(h[AUTHOR_EPOCH_INDEX], h[AUTHOR_ISO_INDEX])
+        val committedOrStart = committed.time ?: GitTime(Instant.EPOCH, 0)
         return RawCommit(
             sha = h[0],
             authorName = h[1],
             authorEmail = h[2],
-            committed = GitTime(Instant.ofEpochSecond(h[EPOCH_INDEX].toLong()), offset ?: 0),
-            authored = GitTime(Instant.ofEpochSecond(h[AUTHOR_EPOCH_INDEX].toLong()), authorOffset ?: 0),
+            committed = committedOrStart,
+            authored = authored.time ?: committedOrStart,
             isMerge = h[PARENTS_INDEX].trim().split(' ').count { it.isNotEmpty() } > 1,
             message = lineEndings(message),
             changes = changes,
-            offsetOutOfRange = offset == null || authorOffset == null,
+            timeNotReadable = !committed.exact || !authored.exact,
         )
-    }
-
-    /**
-     * The offset of a strict ISO date (`...+01:00`, or `Z` for UTC) in seconds, or null if Git wrote one beyond
-     * ±18:00, which Git accepts and Java does not.
-     */
-    private fun offsetSeconds(iso: String): Int? {
-        if (iso.endsWith('Z')) return 0
-        val match = OFFSET.find(iso)
-            ?: throw GitException("Unexpected git log output: ${iso.take(SHOWN_LENGTH)} is no date.")
-        val (sign, hours, minutes) = match.destructured
-        val seconds = hours.toInt() * SECONDS_PER_HOUR + minutes.toInt() * SECONDS_PER_MINUTE
-        return when {
-            seconds > MAX_OFFSET_SECONDS || minutes.toInt() >= MINUTES_PER_HOUR -> null
-            sign == "-" -> -seconds
-            else -> seconds
-        }
     }
 
     /** The message as lines were read before: every line end is `\n`, a lone carriage return too. */
@@ -389,11 +383,6 @@ private const val READ_BUFFER_SIZE = 1 shl 16
 private const val HEADER_FIELDS = 8
 private const val NUMSTAT_FIELDS = 3
 private const val SHOWN_LENGTH = 60
-private val OFFSET = Regex("""([+-])(\d{2}):(\d{2})$""")
-private const val SECONDS_PER_HOUR = 3600
-private const val SECONDS_PER_MINUTE = 60
-private const val MINUTES_PER_HOUR = 60
-private const val MAX_OFFSET_SECONDS = 18 * SECONDS_PER_HOUR
 private const val ISO_DATE_INDEX = 4
 private const val EPOCH_INDEX = 3
 private const val AUTHOR_EPOCH_INDEX = 5

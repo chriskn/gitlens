@@ -55,7 +55,8 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
         val keysUsed = usesIssueKeys()
         val seen = HashMap<Identity, MutableSet<String>>()
         val rows = ArrayList<CommitRiskRow>()
-        for (fact in ctx.facts.commits.sortedWith(compareBy({ it.commit.authored.instant }, { it.commit.sha }))) {
+        // oldest first; commits with the same author time stay in the order of the history
+        for (fact in ctx.facts.commits.asReversed().sortedBy { it.commit.authored.instant }) {
             val c = fact.commit
             val dirs = c.changes.map { it.path.substringBeforeLast('/', "") }.toSet()
             val known = seen.getOrPut(c.author) { HashSet() }
@@ -78,7 +79,7 @@ class CommitRiskInsight(private val ctx: WorkContext, private val churnSize: Lis
     /** Whether enough commits have a key, of their own or of their merge, for a missing one to mean something. */
     private fun usesIssueKeys(): Boolean {
         val totals = ctx.facts.commitTotals
-        return totals.commitsWithKey >= ctx.settings.insights.commitRisk.minIssueKeyShare * totals.count
+        return totals.commitsWithKey.toDouble() / totals.count >= ctx.settings.insights.commitRisk.minIssueKeyShare
     }
 
     private companion object {

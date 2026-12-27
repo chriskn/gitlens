@@ -1,6 +1,9 @@
 package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.config.SettingsLoader
+import com.github.chriskn.gitlens.fixtures.CliRun
+import com.github.chriskn.gitlens.fixtures.CliRun.text
+import com.github.chriskn.gitlens.fixtures.TestRepo
 import com.github.chriskn.gitlens.model.ChangeType
 import com.github.chriskn.gitlens.model.CouplingRow
 import com.github.chriskn.gitlens.model.CouplingType
@@ -13,6 +16,9 @@ import com.github.chriskn.gitlens.model.SourceFile
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.time.LocalDate
 
@@ -66,7 +72,7 @@ class CouplingAnalyzerTest {
             settings,
             LocalDate.parse("2026-03-31")
         )
-        return CouplingAnalyzer(settings).analyze(commits, files, other, facts)
+        return CouplingAnalyzer(settings).analyze(files, other, facts)
     }
 
     private fun CouplingRow.key() = "$sourceId|$targetId"
@@ -232,5 +238,31 @@ class CouplingAnalyzerTest {
         val r = run(emptyList(), listOf(file("A.java", "p")))
         assertThat(r.classes.isEmpty() && r.packages.isEmpty()).isTrue()
         assertThat(r.excludedCommits).isEqualTo(0)
+    }
+
+    @Test
+    fun `a mass commit is excluded also when its files were moved in from an excluded path`(
+        @TempDir dir: Path,
+        @TempDir tmp: Path
+    ) {
+        val repo = TestRepo(dir)
+        val names = (10..49).map { "C$it" }
+        for (n in 1..3) {
+            val files = names.associate { name ->
+                val fields = (1..12).joinToString("") { "  int $name$it = 1;\n" }
+                "src/test/java/p/$name.java" to "package p;\nclass $name {\n$fields  int v = $n;\n}\n"
+            }
+            repo.commit("Change $n", files, date = "2026-01-0${n}T10:00:00Z")
+        }
+        Files.createDirectories(dir.resolve("src/main"))
+        repo.git("mv", "src/test/java", "src/main/java")
+        repo.commitAll("Move", date = "2026-01-05T10:00:00Z")
+        val out = tmp.resolve("out")
+
+        CliRun.analyse(tmp.resolve("home"), dir, out)
+
+        assertThat(CliRun.rows(out, "classes").map { it.text("commits") }.toSet()).containsExactly("4")
+        assertThat(CliRun.rows(out, "change_coupling_classes")).isEmpty()
+        assertThat(CliRun.summary(out).text("couplingCommitsExcluded")).isEqualTo("4")
     }
 }

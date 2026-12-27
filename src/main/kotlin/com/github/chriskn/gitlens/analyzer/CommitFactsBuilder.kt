@@ -15,12 +15,13 @@ import java.time.DayOfWeek
 /** What follows from single commits: the marks and keys of each, their totals and the commits by author. */
 object CommitFactsBuilder {
 
-    fun of(commit: HistoryCommit, classes: List<SourceFile>, settings: Settings): CommitFact {
+    fun of(commit: HistoryCommit, countedFiles: Int, classes: List<SourceFile>, settings: Settings): CommitFact {
         val lines = commit.changes.sumOf { it.linesAdded.toLong() + it.linesDeleted }
         val limits = settings.insights.bigBang
         val written = commit.authored.local()
         return CommitFact(
             commit = commit,
+            countedFiles = countedFiles,
             linesChanged = lines,
             bugfix = commit.fixSource != null,
             bigBang = commit.changes.size > limits.maxFiles || lines > limits.maxLines,
@@ -60,7 +61,7 @@ object CommitFactsBuilder {
         commitsKeyedByMerge = commits.count { it.hasKey && !it.hasOwnKey },
         commitsWithKey = commits.count { it.hasKey },
         commitsWithTicket = commits.count { it.has(IssueKeyKind.TICKET) },
-        commitsWithPullRequest = commits.count { it.has(IssueKeyKind.PULL_REQUEST) },
+        commitsWithPullRequest = commits.count { it.commit.fromPullRequest || it.has(IssueKeyKind.PULL_REQUEST) },
         commitsWithIssueType = commits.count { it.commit.issueType != null },
         bugfixCommitsByTicket = commits.count { it.commit.fixSource == FixSource.TICKET },
         commitsByAutomatedAuthors = commits.count { it.commit.automated },

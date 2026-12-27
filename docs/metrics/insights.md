@@ -91,7 +91,7 @@ Each signal becomes a Z-score over all classes of the run, the Z-scores are summ
 | `Late Night` | the commit was written within `insights.lateNightHours` in the local time of the author | Eyolfson et al. (2011) found commits between midnight and 4 AM buggier in two projects, a correlation and no proof of cause |
 | `Touches Top Churn Size Class` | the commit changes one of the 50 classes with the highest `Churn Size Score` | own choice |
 | `No Issue Key` | neither the commit nor the merge that brought it in names an issue key. Empty, and without weight, when fewer than `insights.commitRisk.minIssueKeyShare` of the commits have a key: where nobody uses keys, a missing one says nothing | no source found; own choice, the share too |
-| `Author New To Module` | the author wrote no earlier commit (by author date) in the read period in a directory that the commit touches | own heuristic, after the experience measures of Mockus and Weiss (2000) |
+| `Author New To Module` | the author wrote no earlier commit (by author date) in the read period in a directory that the commit touches; of two commits with the same author date the older one in the history counts as earlier | own heuristic, after the experience measures of Mockus and Weiss (2000) |
 
 A module here is a directory. `Big Bang Commit` follows `insights.bigBang`, not `filters.maxFilesPerCommit`.
 
@@ -114,7 +114,7 @@ A module here is a directory. `Big Bang Commit` follows `insights.bigBang`, not 
 | `TICKET` | the key is more than a number: `PROJ-12`, or whatever your own pattern finds |
 | `UNKNOWN` | any other `#12` or `GH-12`: GitHub counts issues and pull requests together, and the message does not say which it is |
 
-**Which commits a merge brought in.** The mainline is the chain of first parents from the analysed commit. A merge takes the commits that are reachable from its second and further parents and are not on the mainline. A branch merged into a branch keeps the key of its inner merge, and a merge of the mainline into a branch takes nothing. A merge without a key takes nothing. Squash and rebase workflows leave no merge commit, so their commits have a feature only through a key in the message.
+**Which commits a merge brought in.** The mainline is the chain of first parents from the analysed commit. A merge takes the commits that are reachable from its second and further parents and are not on the mainline. For a branch merged into a branch the inner merge takes only what it added: commits that the outer branch had before belong to the outer merge. The order follows the history and not the dates of the merges. A merge of the mainline into a branch takes nothing. A merge without a key takes nothing. Squash and rebase workflows leave no merge commit, so their commits have a feature only through a key in the message.
 
 **Limits**
 

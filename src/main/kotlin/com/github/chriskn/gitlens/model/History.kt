@@ -62,6 +62,11 @@ data class HistoryCommit(
     val mergeKeys: List<String> = emptyList(),
     /** Those of its own keys and of [mergeKeys] that are numbers of pull requests. */
     val pullRequests: Set<String> = emptySet(),
+    /**
+     * A pull request landed it, by its own message or by the merge that brought it in; other than [pullRequests] this
+     * does not depend on the patterns of the issue keys.
+     */
+    val fromPullRequest: Boolean = false,
     /** The author is a bot; recognised by name and address before a pseudonym replaces them. */
     val automated: Boolean = false,
     /** The type of its ticket from the file of issue types; null without a file or without a known ticket. */

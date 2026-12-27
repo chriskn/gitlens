@@ -2,7 +2,6 @@ package com.github.chriskn.gitlens.analyzer
 
 import com.github.chriskn.gitlens.model.ClassRow
 import com.github.chriskn.gitlens.model.PackageRow
-import com.github.chriskn.gitlens.pipeline.FilterStage
 import com.github.chriskn.gitlens.pipeline.IndexStage
 import com.github.chriskn.gitlens.pipeline.ResultKey
 import com.github.chriskn.gitlens.pipeline.Results
@@ -31,7 +30,6 @@ class CouplingStep : Step<CouplingResult> {
     override val produces: ResultKey<CouplingResult> = MetricsStage.COUPLING
     override val needs: Set<ResultKey<*>> = setOf(
         RunInput.SETTINGS,
-        FilterStage.FILTERED,
         IndexStage.SOURCES,
         MetricsStage.FACTS
     )
@@ -40,7 +38,6 @@ class CouplingStep : Step<CouplingResult> {
         val sources = results[IndexStage.SOURCES]
         return CouplingAnalyzer(results[RunInput.SETTINGS])
             .analyze(
-                results[FilterStage.FILTERED].commits,
                 sources.files,
                 sources.otherPaths,
                 results[MetricsStage.FACTS]

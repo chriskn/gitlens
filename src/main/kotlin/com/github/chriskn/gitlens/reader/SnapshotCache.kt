@@ -10,6 +10,7 @@ import com.github.chriskn.gitlens.model.Identity
 import com.github.chriskn.gitlens.model.MainBranch
 import com.github.chriskn.gitlens.model.MessageFeatures
 import com.github.chriskn.gitlens.model.ReadWindow
+import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
@@ -17,12 +18,9 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.HexFormat
-import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 
 /** The version of the tool and of the output schema that wrote a snapshot. */
 data class ToolVersion(val tool: String, val schema: Int)
@@ -31,19 +29,25 @@ data class ToolVersion(val tool: String, val schema: Int)
 data class HistorySource(val repo: Path, val sha: String, val window: ReadWindow)
 
 /**
- * What outside the repository history and the settings changes what is read: the `.mailmap`, the git program and the
- * depth of a shallow clone.
+ * What outside the repository history and the settings changes what is read: the `.mailmap`, the git program, the
+ * depth of a shallow clone, and what only this clone says about its commits and files ([localHash]).
  */
-data class ReaderEnvironment(val mailmapHash: String, val gitVersion: String, val shallowHash: String = "none")
+data class ReaderEnvironment(
+    val mailmapHash: String,
+    val gitVersion: String,
+    val shallowHash: String = "none",
+    val localHash: String = "none",
+)
 
 /**
  * The key is a SHA-256 over everything that influences the cached state: repository, commit, period, merge handling,
- * path filter, the patterns, `.mailmap`, the git version, the shallow state, anonymization mode, salt id, and the
- * versions of tool and cache format. A snapshot is only reused for exactly the same key.
+ * path filter, the patterns, `.mailmap`, the git version, the shallow state, replaced commits and local attributes,
+ * anonymization mode, salt id, and the versions of tool and cache format. A snapshot is only reused for exactly the
+ * same key.
  */
 object CacheKey {
 
-    const val FORMAT_VERSION = 14
+    const val FORMAT_VERSION = 15
 
     fun of(
         version: ToolVersion,
@@ -59,18 +63,22 @@ object CacheKey {
             "repo=${repo.toAbsolutePath().normalize()}", "sha=$sha",
             "since=${window.since?.epochSecond}", "until=${window.until?.epochSecond}",
             "ignoreMerges=${s.filters.ignoreMergeCommits}",
-            "include=${s.analysis.includePaths}", "exclude=${s.analysis.excludePaths}",
-            "bugfix=${s.filters.bugfixPatterns}", "ignore=${s.filters.ignoreCommitMessages}",
-            "issueKeys=${s.insights.issueKeyPatterns}",
-            "automation=${s.insights.automationPatterns}",
-            "types=${s.insights.conventionalCommits.types.map { it.lowercase() }.sorted()}",
+            list("include", s.analysis.includePaths), list("exclude", s.analysis.excludePaths),
+            list("bugfix", s.filters.bugfixPatterns), list("ignore", s.filters.ignoreCommitMessages),
+            list("issueKeys", s.insights.issueKeyPatterns),
+            list("automation", s.insights.automationPatterns),
+            list("types", s.insights.conventionalCommits.types.map { it.lowercase() }.sorted()),
             "mailmap=${environment.mailmapHash}", "git=${environment.gitVersion}",
-            "shallow=${environment.shallowHash}",
+            "shallow=${environment.shallowHash}", "local=${environment.localHash}",
             "anonymize=${s.anonymize.mode}", "salt=${saltId.orEmpty()}",
             "blame=false",
         )
         return sha256(parts.joinToString("\u0000"))
     }
+
+    /** The values with their lengths: one value with a comma is not the same as two values. */
+    private fun list(name: String, values: List<String>): String =
+        "$name=" + values.joinToString("") { "${it.length}:$it" }
 
     /** Hash of the `.mailmap` that counts (the file at the root, or the blob of a bare repository), or `none`. */
     fun mailmapHash(repo: Path): String =
@@ -79,6 +87,16 @@ object CacheKey {
     /** Hash of the list of commits at which a shallow clone ends, or `none` for a complete clone. */
     fun shallowHash(repo: Path): String =
         fileHash(repo.resolve(GitCli.run(repo, "rev-parse", "--git-path", "shallow").trim()))
+
+    /**
+     * Hash of what only this clone holds and Git applies to every read: replaced commits (`git replace`), grafts and
+     * the attributes in `info/attributes`.
+     */
+    fun localHash(repo: Path): String {
+        val files = GitCli.run(repo, "rev-parse", "--git-path", "info/grafts", "--git-path", "info/attributes")
+            .lines().filter { it.isNotBlank() }.map { fileHash(repo.resolve(it.trim())) }
+        return sha256(GitCli.run(repo, "for-each-ref", "refs/replace") + files.joinToString("\n"))
+    }
 
     private fun fileHash(file: Path): String = if (Files.isRegularFile(file)) {
         sha256(String(Files.readAllBytes(file), StandardCharsets.UTF_8))
@@ -99,7 +117,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         val file = dir.resolve("$key.glc")
         if (!Files.isRegularFile(file)) return null
         return try {
-            DataInputStream(GZIPInputStream(Files.newInputStream(file)).buffered()).use { read(it) }
+            read(DataInputStream(ByteArrayInputStream(CacheFiles.read(file))))
         } catch (e: IOException) {
             warn("Cache file $file is unreadable (${e.message}); reading the history again.")
             runCatching { Files.deleteIfExists(file) }
@@ -113,10 +131,9 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
 
     fun store(key: String, history: CachedHistory) {
         try {
-            Files.createDirectories(dir)
-            val tmp = Files.createTempFile(dir, key, ".tmp")
-            DataOutputStream(GZIPOutputStream(Files.newOutputStream(tmp)).buffered()).use { write(it, history) }
-            Files.move(tmp, dir.resolve("$key.glc"), StandardCopyOption.REPLACE_EXISTING)
+            CacheFiles.write(dir.resolve("$key.glc")) { out ->
+                DataOutputStream(out.buffered()).use { write(it, history) }
+            }
         } catch (e: IOException) {
             warn("Could not write the cache (${e.message}); the run continues without it.")
         }
@@ -130,7 +147,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
         o.writeInt(h.totalCommits)
         o.writeInt(h.mergeCommits)
         o.writeBoolean(h.shallow)
-        o.writeInt(h.offsetsOutOfRange)
+        o.writeInt(h.timesNotReadable)
         o.writeBoolean(h.renameDetectionSkipped)
         o.writeInt(h.mainBranch.commits)
         o.writeInt(h.mainBranch.merges)
@@ -159,6 +176,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             c.mergeKeys.forEach { str(o, it) }
             o.writeInt(c.pullRequests.size)
             c.pullRequests.forEach { str(o, it) }
+            o.writeBoolean(c.fromPullRequest)
             o.writeBoolean(c.automated)
             o.writeInt(c.changes.size)
             for (ch in c.changes) {
@@ -198,6 +216,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
             val body = i.readBoolean()
             val mergeKeys = List(i.readInt()) { str(i) }
             val pullRequests = List(i.readInt()) { str(i) }.toSet()
+            val fromPullRequest = i.readBoolean()
             val automated = i.readBoolean()
             val changes = List(i.readInt()) {
                 FileChange(
@@ -220,6 +239,7 @@ class SnapshotCache(private val dir: Path, private val warn: (String) -> Unit = 
                 changes,
                 mergeKeys,
                 pullRequests,
+                fromPullRequest,
                 automated,
             )
         }

@@ -23,6 +23,22 @@ All notable changes of GitLens. The format follows [Keep a Changelog](https://ke
 - The HTML report is a folder (about 15 MB) instead of one file, and the JAR is about 4 MB larger.
 - A commit that names a ticket also belongs to the pull request that brought it in, so `insight_features` lists more keys and some have more commits.
 - A table with more rows than a sheet of Excel holds is cut in the workbook, with a warning.
+- The `.gitattributes` of the analysed commit count, no longer those of the working tree or the user (Git 2.41 or newer).
+- `--branch` takes a branch before a tag of the same name.
+- `Commits With Pull Request` no longer depends on `insights.issueKeyPatterns`.
+
+### Fixed
+
+- Stacked pull requests keep their own commits, also when the dates of the merges are out of order.
+- Change Coupling leaves out a mass commit whose files were moved into the selected paths later.
+- The cache is not reused after a list of patterns was corrected, after `git replace` or with changed attributes, and a damaged file no longer ends the run.
+- `--blame` works with `submodule.recurse=true` and counts the lines of the file, not of a text conversion.
+- Runs that start together share a new salt; a salt file that cannot be read gives a message.
+- `--until` after the last commit no longer drops commits of a clock that was ahead.
+- Commits without a valid date, bare repositories without the branch of `HEAD` and paths that are not UTF-8 are read; SHA-256 repositories are refused with a message.
+- Kotlin files with comments or raw strings in a file annotation get their package; a character class in a path pattern no longer matches a slash.
+- The file of issue types is read with commas or line breaks in the names of other columns.
+- Values exactly at `minIssueKeyShare` or `majorCutoff` and exact halves of `Fractal Value` are judged and rounded right; `Blame Lines` is empty for a file without a commit that counts.
 
 ## [0.4.0] - 2026-12-27
 

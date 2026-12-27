@@ -59,6 +59,8 @@ object GitBlame {
         val args = ArrayList<String>()
         args.add("blame")
         args.add("--incremental")
+        // the lines of the file itself, not of the text a program of the configuration makes of it
+        args.add("--no-textconv")
         // A list of commits to ignore would change who wrote a line; the empty name clears the configured ones.
         args.add("--ignore-revs-file=")
         // Without it git marks the first commit as a boundary and its lines are lost in a period that starts earlier.
@@ -67,7 +69,7 @@ object GitBlame {
         args.add(sha)
         args.add("--")
         args.add(path)
-        val running = GitCli.start(repo, args, ownConfigOnly = true)
+        val running = GitCli.start(repo, args, ownConfigOnly = true, attributesOf = sha)
         val text = String(running.process.inputStream.readAllBytes(), StandardCharsets.UTF_8)
         running.finish()
         return if (limit.byDate) {

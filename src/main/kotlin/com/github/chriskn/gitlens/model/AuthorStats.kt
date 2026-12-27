@@ -28,10 +28,9 @@ class AuthorStats private constructor(val total: Int, private val ranked: List<P
         get() = if (total == 0) {
             null
         } else {
-            1.0 - ranked.sumOf {
-                val p = it.second.toDouble() / total
-                p * p
-            }
+            // one division of whole numbers: shares that are added up can miss an exact half
+            val all = total.toLong() * total
+            (all - ranked.sumOf { it.second.toLong() * it.second }).toDouble() / all
         }
 
     companion object {

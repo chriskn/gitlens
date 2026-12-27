@@ -34,7 +34,7 @@ A **duration** is a whole number and `d`, `w`, `m` or `y` (`90d`, `6m`); see [CL
 | Key | Default | Meaning |
 |---|---|---|
 | `ignoreMergeCommits` | `true` | drops merge commits |
-| `maxFilesPerCommit` | `30` | commits with more files are left out of Change Coupling only |
+| `maxFilesPerCommit` | `30` | commits with more files are left out of Change Coupling only; the files are counted after the path filter |
 | `ignoreCommitMessages` | `^\[maven-release-plugin\]` | patterns of commits that are dropped before anything else is counted. Merges need no pattern, `ignoreMergeCommits` drops them |
 | `bugfixPatterns` | `(?i)\bfix(es\|ed)?\b`, `(?i)\bbug\b`, `(?i)\bhotfix\b` | a commit is a bugfix when one pattern matches and no ticket with a known type says otherwise, see [Types of tickets](#types-of-tickets) |
 

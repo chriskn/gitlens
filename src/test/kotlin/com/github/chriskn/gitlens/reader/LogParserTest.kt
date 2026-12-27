@@ -77,7 +77,7 @@ class LogParserTest {
         ).single()
 
         assertThat(c.authored.offsetSeconds).isEqualTo(0)
-        assertThat(c.offsetOutOfRange).isTrue()
+        assertThat(c.timeNotReadable).isTrue()
     }
 
     @Test
@@ -88,7 +88,7 @@ class LogParserTest {
                 record("c", "p1", "m", emptyList(), emptyList(), "2023-11-14T23:13:20+01:00")
         )
         assertThat(commits.map { it.committed.offsetSeconds }).containsExactly(0, 0, 3600)
-        assertThat(commits.map { it.offsetOutOfRange }).containsExactly(true, true, false)
+        assertThat(commits.map { it.timeNotReadable }).containsExactly(true, true, false)
     }
 
     @Test

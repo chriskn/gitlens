@@ -49,7 +49,8 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             ReaderEnvironment(
                 CacheKey.mailmapHash(options.input),
                 GitCli.versionLine(),
-                CacheKey.shallowHash(options.input)
+                CacheKey.shallowHash(options.input),
+                CacheKey.localHash(options.input)
             ),
             saltId
         )
@@ -65,7 +66,7 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             val anonymized = anonymize(mode, salt, commits)
             mapping = anonymized?.mapping.orEmpty()
             CachedHistory(
-                anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow, raw.offsetsOutOfRange,
+                anonymized?.commits ?: commits, raw.totalCommits, raw.mergeCommits, raw.shallow, raw.timesNotReadable,
                 raw.renameDetectionSkipped, builder.mainBranch(raw)
             )
                 .also { if (!options.noCache) cache.store(key, it) }
@@ -74,9 +75,9 @@ class LoadHistoryStep(private val toolVersion: String, private val schemaVersion
             warnings += "The repository is a shallow clone: the history before the clone depth is " +
                 "missing."
         }
-        if (history.offsetsOutOfRange > 0) {
-            warnings += "${history.offsetsOutOfRange} commits have a time zone offset beyond ±18:00; their local " +
-                "time (late night, weekend) is taken as UTC."
+        if (history.timesNotReadable > 0) {
+            warnings += "${history.timesNotReadable} commits have a time zone offset beyond ±18:00 or no valid " +
+                "date; their local time (late night, weekend) is taken as UTC, and a missing committer date as 1970."
         }
         if (history.renameDetectionSkipped) {
             warnings += "Git skipped the exhaustive rename detection for some commits (too many files changed at " +
